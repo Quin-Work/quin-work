@@ -2,14 +2,26 @@ name: Release
 
 # Quin Work 发版流水线：与上游 ZCode 的 GitHub Release 产物集合保持一致。
 #
-# 三平台矩阵（每个平台只出一份宿主架构的安装包）：
+# 四平台矩阵（每个平台只出一份宿主架构的安装包）：
+#   mac-arm64 → Quin Work-<version>-mac-arm64.dmg / .zip
 #   mac-x64   → Quin Work-<version>-mac-x64.dmg / .zip
+#   win-arm64 → Quin Work-<version>-win-arm64.exe
 #   win-x64   → Quin Work-<version>-win-x64.exe
 #
-# mac-arm64（macos-14）与 win-arm64（windows-11-arm）**暂时停用**：两者都需要
-# 付费的 arm64 runner，私有仓库的免费额度只覆盖 x64 macOS 与 windows-latest；
-# 任一平台调度失败会让矩阵整体 failure，release 阶段的 needs 永远不满足。
-# 恢复方法：在下方 all_plats 里取消注释，并同步 release 阶段 expected 的默认平台串。
+# ⚠️ 前置条件：两个 arm64 平台需要 **public 仓库**（GitHub 只在 public 仓库免费提供
+# arm64 macOS / arm64 Windows runner），或 Team/Enterprise + 付费 larger runner。
+# 在 private 免费仓库上，mac-arm64 会被调度层直接拒绝（The configuration
+# 'macos-14-arm64-us-x1' is not supported）、win-arm64 会长期 queued，而任一平台失败
+# 会让矩阵整体 failure、release 阶段的 needs.package.result == 'success' 永远不成立。
+# 临时只发 x64 时，用 workflow_dispatch 传 platforms=mac-x64,win-x64。
+#
+# 平台产物说明（Windows 原生小工具）：
+#   - 安装器进程 helper 与预装入口 shim 都是 **C# / AnyCPU**（csc.exe 构建），CI 的
+#     Windows runner 可直接现编，一份源码同时覆盖 x64 与 arm64；
+#   - CLI Job 宿主（quin-runtime-host.exe）是 C++ / CMake，仅在 x64 上预编译入库
+#     （packages/desktop/bundled-tools/win32-x64/runtime-host/）；win-arm64 缺这一份时
+#     electron-builder 会跳过该条映射、运行时退化为 taskkill /T，不影响打包与 Release。
+# mac-arm64 无此类依赖，native-search 的 arm64 归档已齐。
 # 外加一份 SHA256SUMS，供下载后校验。
 #
 # 与上游一致，本流水线**不产出**：Linux 安装包、CLI SEA 单文件、electron-updater 更新清单
@@ -25,7 +37,7 @@ on:
     inputs:
       platforms:
         description: >-
-          Comma-separated platforms (mac-x64,win-x64) or 'all'. mac-arm64 (needs a paid arm64 macOS runner) and win-arm64 (needs a paid windows-11-arm runner) are temporarily disabled on this private repo.
+          Comma-separated platforms (mac-arm64,mac-x64,win-arm64,win-x64) or 'all'. The arm64 entries require a public repo or paid arm64 runners — on a private free-tier repo their jobs are rejected/queued and the whole Release stage is skipped.
         required: true
         default: "all"
         type: string
@@ -91,17 +103,12 @@ jobs:
           # 每个平台都跑在宿主架构一致的 runner 上：node-pty 等原生模块按宿主
           # platform/arch 选择预编译产物，交叉架构打包会静默打进错误架构的二进制。
           all_plats = [
-              # mac-arm64（macos-14）**暂时停用**：GitHub 只在 public 仓库免费提供 arm64
-              # macOS runner，私有仓库会直接拒绝调度（The configuration
-              # 'macos-14-arm64-us-x1' is not supported），而该 job 失败会让矩阵整体
-              # failure，release 阶段的 needs.package.result == 'success' 永远不成立。
-              # 恢复方法：升级到 Team/Enterprise 或使用付费 larger runner（macos-14-xlarge），
-              # 然后取消下面这行注释，并同步 release 阶段默认的 wanted 平台串。
-              # {"plat": "mac-arm64", "os": "macos-14", "quinOs": "mac", "quinArch": "arm64"},
+              # arm64 两平台依赖 public 仓库（或 Team/Enterprise + 付费 larger runner）：
+              # private 免费仓库上 mac-arm64 会被调度层拒绝、win-arm64 会长期 queued，
+              # 且任一失败会让矩阵整体 failure、release 阶段的 needs 永远不成立。
+              {"plat": "mac-arm64", "os": "macos-14", "quinOs": "mac", "quinArch": "arm64"},
               {"plat": "mac-x64", "os": "macos-15-intel", "quinOs": "mac", "quinArch": "x64"},
-              # win-arm64 暂不启用：windows-11-arm 在私有仓库需要付费 larger runner，
-              # 否则 job 长期 queued、release 阶段的 needs 永远不满足。
-              # {"plat": "win-arm64", "os": "windows-11-arm", "quinOs": "win", "quinArch": "arm64"},
+              {"plat": "win-arm64", "os": "windows-11-arm", "quinOs": "win", "quinArch": "arm64"},
               {"plat": "win-x64", "os": "windows-latest", "quinOs": "win", "quinArch": "x64"},
           ]
           wanted = {
@@ -275,7 +282,7 @@ jobs:
           expected=()
           wanted="${PLATFORMS// /}"
           if [ "$wanted" = "all" ]; then
-            wanted="mac-x64,win-x64"
+            wanted="mac-arm64,mac-x64,win-arm64,win-x64"
           fi
           IFS=',' read -ra parts <<< "$wanted"
           for plat in "${parts[@]}"; do

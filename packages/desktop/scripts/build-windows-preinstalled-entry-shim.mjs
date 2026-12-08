@@ -48,11 +48,10 @@ if (platform() !== "win32") {
 if (targetArch !== "x64" && targetArch !== "arm64") {
   throw new Error(`Unsupported Windows preinstalled entry shim architecture: ${targetArch}`);
 }
-if (targetArch === "arm64" && !process.env.QUIN_CSC_PATH) {
-  throw new Error(
-    "Windows arm64 preinstalled entry shim requires QUIN_CSC_PATH pointing to an arm64-capable Roslyn csc.exe",
-  );
-}
+// 说明：产物编译为 AnyCPU（见下方 csc 参数），同一份托管程序在 x64 / arm64 上由各自
+// JIT 执行。原先对 arm64 强制要求 QUIN_CSC_PATH（Roslyn）——但 .NET Framework 自带的
+// csc 本就不支持 /platform:arm64，而 CI 的 Windows runner 只有 Framework csc，
+// 那条分支实际从未跑通，只会让 win-arm64 打包直接失败。
 if (!cscPath) {
   throw new Error("Windows C# compiler not found; set QUIN_CSC_PATH to a trusted csc.exe");
 }
@@ -84,7 +83,9 @@ try {
     "/nologo",
     "/optimize+",
     "/target:exe",
-    `/platform:${targetArch}`,
+    // AnyCPU：纯托管 + kernel32 P/Invoke，x64 与 arm64 各自 JIT，一份源码覆盖两种架构。
+    // 不能按目标架构指定平台——Framework csc 不支持 arm64，CI 也只有 Framework csc。
+    "/platform:anycpu",
     "/debug-",
     `/out:${outputPath}`,
     resolve(sourceRoot, "Program.cs"),

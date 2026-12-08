@@ -29,11 +29,10 @@ const shouldPrepareMacosWindowBounds = target.os === "darwin";
 // 预装工具的 Windows 入口必须是独立 exe（Python / pdf2image / Node execFile 直接 exec，
 // 不经 shell），因此 win32 构建无条件产出；脚本自身在非 Windows 上跳过。
 const shouldPrepareWindowsEntryShim = target.os === "win32";
-// runtime-host 是 C++ / CMake 工具：CI 的 windows runner **没有 MSVC**（同一份日志里
-// node-gyp 也报 "Could not find any Visual Studio installation to use"），现编必然失败。
-// 因此产物按预编译入库（packages/desktop/bundled-tools/win32-x64/runtime-host/，
-// 见 .gitignore 例外，与 native-search 的预编译归档同一处理方式），CI 直接用；
-// 仅本地开发时现编，保证源码改动能在有工具链的机器上重新产出并提交。
+// CLI 进程组的 Job 宿主（C++ / CMake）是**可选**增强：electron-builder 在缺它时只跳过
+// 该条 extraResources 映射，运行时退化为 taskkill /T，不阻塞打包。CI 的 Windows runner
+// 没有 MSVC（node-gyp 同样报 "Could not find any Visual Studio"），故 CI 不现编、直接用入库
+// 的预编译产物；仅本地开发时按需现编（--ensure：产物就绪即跳过）。
 const shouldBuildWindowsRuntimeHost =
   target.os === "win32" && process.env.GITHUB_ACTIONS !== "true";
 
@@ -47,8 +46,11 @@ const localRuntimeScripts = [
   ...(nativeSearchReleasePlan.enabled ? ["prepare:native-search"] : []),
   ...(shouldPrepareWindowsBrowserImportHelper ? ["prepare:browser-import-helper"] : []),
   ...(shouldPrepareWindowsEntryShim ? ["prepare:preinstalled-entry-shim"] : []),
-  // 安装器进程 helper（C++ / CMake，产出 bundled-tools/win32-<arch>/runtime-host/）：
-  // electron-builder 的 afterPack 会校验它存在，缺失即整包失败。
+  // 安装器进程 helper：C# / AnyCPU（build-windows-installer-helper.mjs），CI 与本地都能编，
+  // x64/arm64 共用一份源码；afterPack 会校验它的存在，缺失即整包失败。
+  ...(target.os === "win32" ? ["prepare:installer-helper"] : []),
+  // Job 宿主（C++ / CMake，预编译入库）：CI 无法现编（runner 无 MSVC），缺它不阻塞打包
+  // （electron-builder 会跳过该条映射、运行时退化为 taskkill /T），因此只在本地现编。
   ...(shouldBuildWindowsRuntimeHost ? ["prepare:windows-runtime-host"] : []),
   ...(shouldPrepareMacosWindowBounds ? ["prepare:macos-window-bounds"] : []),
 ];

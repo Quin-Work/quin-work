@@ -111,6 +111,8 @@ describe("windowsChromeAppBoundKey", () => {
     );
     expect(source).toContain("VerifyProcessImagePathHandle(brokerProcess, GetSelfPath())");
     expect(source).toContain("VerifyPipeClient(pipe.SafePipeHandle, GetSelfPath(), brokerPid)");
+    // 注意：buildSource 是 **browser-import-helper** 的构建脚本（默认关闭、CI 不启用），
+    // 它仍按目标架构编译；entry-shim 与安装器 helper 已改为 AnyCPU（见各自脚本）。
     expect(buildSource).toContain('targetArch === "arm64" && !process.env.QUIN_CSC_PATH');
     expect(buildSource).toContain('`/platform:${targetArch}`');
   });

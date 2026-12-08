@@ -101,32 +101,23 @@ export async function buildWindowsRuntimeTools({ arch, outputDir }) {
   const work = await mkdtemp(join(tmpdir(), "quin-runtime-tools-"));
   try {
     await run(["-S", source, "-B", work, ...plan.configureArgs, "-DCMAKE_BUILD_TYPE=Release"]);
-    await run([
-      "--build",
-      work,
-      "--config",
-      "Release",
-      "--target",
-      INSTALLER_HELPER_TARGET,
-      RUNTIME_HOST_TARGET,
-    ]);
+    // 只构建 Job 宿主：安装器进程 helper 已改由 C# AnyCPU 版本负责
+    // （packages/desktop/scripts/build-windows-installer-helper.mjs），
+    // 两者产物同名同目录，再从这里构建会把它覆盖回「必须 MSVC」的 C++ 版本。
+    await run(["--build", work, "--config", "Release", "--target", RUNTIME_HOST_TARGET]);
     const releaseDir = join(work, ...(process.platform === "win32" ? ["Release"] : []));
-    const helperBytes = await readFile(join(releaseDir, INSTALLER_HELPER_FILE));
     const hostBytes = await readFile(join(releaseDir, RUNTIME_HOST_FILE));
-    verifyRuntimeHostPe(helperBytes, arch);
     verifyRuntimeHostPe(hostBytes, arch);
     await mkdir(outputDir, { recursive: true });
-    await copyFile(
-      join(releaseDir, INSTALLER_HELPER_FILE),
-      join(outputDir, INSTALLER_HELPER_FILE),
-    );
     await copyFile(join(releaseDir, RUNTIME_HOST_FILE), join(outputDir, RUNTIME_HOST_FILE));
+    // build.json 只保留 runtime-host 的核验键；安装器 helper 的摘要由 C# 构建自行保证。
+    const existingManifest = await readFile(join(outputDir, "build.json"), "utf8")
+      .then((raw) => JSON.parse(raw))
+      .catch(() => ({}));
     await writeFile(
       join(outputDir, "build.json"),
       JSON.stringify({
-        // `source` 沿用安装器 helper 的源码摘要，保持既有 build.json 核验键的兼容。
-        source: await sourceDigest(INSTALLER_HELPER_SOURCES),
-        installerProcessHelper: createHash("sha256").update(helperBytes).digest("hex"),
+        ...existingManifest,
         runtimeHostSource: await sourceDigest(RUNTIME_HOST_SOURCES),
         binary: createHash("sha256").update(hostBytes).digest("hex"),
       }),
@@ -146,9 +137,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     args.find((arg) => arg.startsWith("--output-dir="))?.slice(13) ||
     join(root, "packages/desktop/bundled-tools", `win32-${arch}`, "runtime-host");
   if (!args.includes("--if-windows") || process.platform === "win32") {
-    const ready =
-      (await isInstallerHelperReady(outputDir, arch)) &&
-      (await isRuntimeHostReady(outputDir, arch));
+    // 就绪判定只看 Job 宿主；安装器进程 helper 归 C# 构建（build-windows-installer-helper.mjs），
+    // 它的 AnyCPU PE 头（0x14c）本来就不该用 C++ 侧的架构校验来判。
+    const ready = await isRuntimeHostReady(outputDir, arch);
     if (!args.includes("--ensure") || !ready) {
       await buildWindowsRuntimeTools({ arch, outputDir });
     }
