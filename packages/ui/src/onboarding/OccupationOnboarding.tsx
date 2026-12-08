@@ -1,3 +1,4 @@
+import { OnboardingEntryScreen } from "@/onboarding/OnboardingEntryScreen.js";
 import { OnboardingHeader } from "@/onboarding/OnboardingHeader.js";
 import { OccupationOnboardingVisual } from "@/onboarding/OccupationOnboardingVisual.js";
 import { occupations, type OccupationValue } from "@/onboarding/occupationOptions.js";
@@ -72,6 +73,7 @@ export function OccupationOnboarding({
   const savingRef = useRef(false);
   const [error, setError] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [entryCompleted, setEntryCompleted] = useState(false);
   const loadDeviceMid = useCallback(() => platform.getDeviceId(), [platform]);
   const [needsOnboarding, markOnboarded] = useOnboardingTrigger({
     onboardingRecord,
@@ -81,6 +83,8 @@ export function OccupationOnboarding({
     update,
   });
   const onboardingVisible = requested || (needsOnboarding === true && !dismissed);
+  // 首次使用先选「个人本地 / 企业连接」；从设置手动重开时直接进入既有偏好向导。
+  const showEntryScreen = onboardingVisible && !requested && !entryCompleted;
   const closeOnboarding = useCallback(() => {
     if (savingRef.current) return;
     setStep(0);
@@ -203,6 +207,16 @@ export function OccupationOnboarding({
   // onboardingOccupation）不等 RPC 直接进主界面，杜绝黑屏。
   if (!requested && needsOnboarding === null && !settings.onboardingOccupation) return null;
   if (!onboardingVisible) return <>{children}</>;
+  if (showEntryScreen) {
+    return (
+      <OnboardingEntryScreen
+        isMacDesktop={isMacDesktop}
+        isWindowsDesktop={isWindowsDesktop}
+        onComplete={() => setEntryCompleted(true)}
+        showWindowControls={showWindowControls}
+      />
+    );
+  }
   const save = async (skip = false) => {
     if (savingRef.current) return;
     savingRef.current = true;
