@@ -68,7 +68,7 @@ tag 打错（版本号写错、与 `package.json` 不一致、或误推了已有
 
 ```
 prepare   → 读根版本号 + 生成平台矩阵
-package×3 → macos-14 / macos-15-intel / windows-latest
+package×3 → macos-15 / macos-15-intel / windows-latest
 release   → 校验产物集（必须 5 个）→ 生成 SHA256SUMS → 挂 GitHub Release
 ```
 

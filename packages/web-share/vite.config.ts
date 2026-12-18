@@ -31,22 +31,31 @@ export default defineConfig(({ mode }) => {
     publicDir: resolve(REPO_ROOT, "packages/web/public"),
     plugins: [react(), tailwindcss()],
     resolve: {
-      alias: {
-        "@": resolve(REPO_ROOT, "packages/ui/src"),
-        "@quin/shared": resolve(REPO_ROOT, "packages/shared/src/index.ts"),
+      alias: [
+        { find: "@", replacement: resolve(REPO_ROOT, "packages/ui/src") },
+        // 字符串别名会做前缀匹配：以前 `@quin/shared` → `src/index.ts`，子路径
+        // `@quin/shared/quin-protocol-v4` 会被拼成 `src/index.ts/quin-protocol-v4` 直接 UNLOADABLE_DEPENDENCY。
+        // 这里只精确匹配根入口；子路径（quin-protocol-v4、test-ids 等）走 package.json exports。
+        {
+          find: /^@quin\/shared$/,
+          replacement: resolve(REPO_ROOT, "packages/shared/src/index.ts"),
+        },
         // Share 镜像不安装 @quin/ui（它会带入 services/rpc 闭包），子路径导入必须显式指向源码。
-        "@quin/ui/useTheme": resolve(REPO_ROOT, "packages/ui/src/useTheme.ts"),
-        "@quin/ui/conversation-share-readonly": resolve(
-          REPO_ROOT,
-          "packages/share-ui/src/index.ts",
-        ),
+        {
+          find: "@quin/ui/useTheme",
+          replacement: resolve(REPO_ROOT, "packages/ui/src/useTheme.ts"),
+        },
+        {
+          find: "@quin/ui/conversation-share-readonly",
+          replacement: resolve(REPO_ROOT, "packages/share-ui/src/index.ts"),
+        },
         // 登录卡片要用 provider 图标（svg 走 @ -> packages/ui/src 别名解析）。
         // 该模块只依赖 shared/lucide/cn，不会把 services/rpc 闭包带进 share 镜像。
-        "@quin/ui/oauth-provider-icon": resolve(
-          REPO_ROOT,
-          "packages/ui/src/lib/oauthProviderIcon.tsx",
-        ),
-      },
+        {
+          find: "@quin/ui/oauth-provider-icon",
+          replacement: resolve(REPO_ROOT, "packages/ui/src/lib/oauthProviderIcon.tsx"),
+        },
+      ],
     },
     define: {
       __QUIN_VERSION__: JSON.stringify(version),

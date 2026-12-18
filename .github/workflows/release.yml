@@ -14,6 +14,9 @@ name: Release
 # 'macos-14-arm64-us-x1' is not supported）、win-arm64 会长期 queued，而任一平台失败
 # 会让矩阵整体 failure、release 阶段的 needs.package.result == 'success' 永远不成立。
 # 临时只发 x64 时，用 workflow_dispatch 传 platforms=mac-x64,win-x64。
+# 注意：macOS 14 镜像已下线（runner-images 只保留 macOS 15/26），arm64 标准标签用
+# `macos-15`（x64 对应用 `macos-15-intel`）；旧标签会报
+# `The configuration 'macos-14-arm64-us-default' is not supported`。
 #
 # 平台产物说明（Windows 原生小工具）：
 #   - 安装器进程 helper 与预装入口 shim 都是 **C# / AnyCPU**（csc.exe 构建），CI 的
@@ -106,7 +109,7 @@ jobs:
               # arm64 两平台依赖 public 仓库（或 Team/Enterprise + 付费 larger runner）：
               # private 免费仓库上 mac-arm64 会被调度层拒绝、win-arm64 会长期 queued，
               # 且任一失败会让矩阵整体 failure、release 阶段的 needs 永远不成立。
-              {"plat": "mac-arm64", "os": "macos-14", "quinOs": "mac", "quinArch": "arm64"},
+              {"plat": "mac-arm64", "os": "macos-15", "quinOs": "mac", "quinArch": "arm64"},
               {"plat": "mac-x64", "os": "macos-15-intel", "quinOs": "mac", "quinArch": "x64"},
               {"plat": "win-arm64", "os": "windows-11-arm", "quinOs": "win", "quinArch": "arm64"},
               {"plat": "win-x64", "os": "windows-latest", "quinOs": "win", "quinArch": "x64"},
