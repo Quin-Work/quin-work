@@ -42,9 +42,27 @@ git push origin main
 ```bash
 git tag v<version>        # 必须与 package.json version 一致，例如 v3.0.0
 git push origin v<version>
+
+git push origin --delete v2.2.0
+git tag -d v2.2.0
 ```
 
 tag 与版本号不一致会让**每个平台**在构建前直接失败（防发错版本）。
+
+#### 打错 tag 的删除方法
+
+tag 打错（版本号写错、与 `package.json` 不一致、或误推了已有版本）时按顺序清理，**先取消流水线 → 删 Release → 删远端 tag → 删本地 tag**：
+
+1. **流水线还在跑就取消**：Actions → Release → 对应 run → Cancel workflow。并发组按 ref 隔离（`release-${{ github.ref }}`），旧 tag 的 run 不会被新 tag 顶掉，必须手动作废。
+2. **已生成 GitHub Release 的话先删 Release**（只删 tag 不删 Release 会留下悬空 Release）：
+   - 页面：Releases → 该 Release → Delete
+   - 或者 `gh release delete v<wrong> --yes`（连 tag 一起删可加 `--cleanup-tag`）
+3. **删远端 tag**：`git push origin --delete v<wrong>`
+4. **删本地 tag**：`git tag -d v<wrong>`
+5. **确认删干净**：`git ls-remote --tags origin | grep 'v<wrong>'` 应无输出。
+6. **改对版本号后重新打**：先把根 `package.json` 的 `version` 改对并推 `main`（tag 必须等于 `package.json` 的 `version`，prepare 阶段会校验），再 `git tag v<正确版本>` + `git push origin v<正确版本>`。
+
+> 版本号按本项目 SemVer 约定不可回收：删 tag 只是撤掉这次误触发，不要拿已发过的版本号换内容再用。
 
 ### 4. 流水线执行顺序
 

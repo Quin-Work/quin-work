@@ -1,0 +1,37 @@
+{
+  "_comment": "2.9.0 新增 5 种语言：上游只覆盖共享键，Quin 自研键由本基线兜底，运行时按 en-US 回落。本文件是「只减不增」的待译基线：译好一个键就从 keys 里删掉；新增键如果没翻译，必须显式加到这里，否则 i18n:check 失败。现登记 2.7.0 B4 的子智能体键与 2.6.0 B3 的「默认浏览器 / 扩展连接状态」键，译为 5 种语言后再删除。",
+  "catalogs": [
+    "UI"
+  ],
+  "appliesTo": [
+    "es-ES",
+    "pt-BR",
+    "id-ID",
+    "hi-IN",
+    "tr-TR"
+  ],
+  "keys": [
+    "settings.browser.otherBrowser.connected",
+    "settings.browser.otherBrowser.control.chrome",
+    "settings.browser.otherBrowser.control.edge",
+    "settings.browser.otherBrowser.defaultBrowser",
+    "settings.browser.otherBrowser.defaultBrowserDescription",
+    "settings.browser.otherBrowser.extensionsPageCopied",
+    "settings.browser.otherBrowser.extensionsPageFailed",
+    "settings.browser.otherBrowser.notInstalled",
+    "settings.browser.otherBrowser.openFailed",
+    "settings.browser.otherBrowser.openFolder",
+    "settings.browser.otherBrowser.option.chrome",
+    "settings.browser.otherBrowser.option.edge",
+    "settings.browser.otherBrowser.option.iab",
+    "settings.browser.otherBrowser.saveError",
+    "settings.browser.otherBrowser.steps.chrome",
+    "settings.browser.otherBrowser.steps.edge",
+    "settings.browser.otherBrowser.unavailable",
+    "settings.modelProvider.apiFormat.title.googleGenerateContent",
+    "settings.modelProvider.apiFormat.title.googleInteractions",
+    "settings.subagents.model.defaultBuiltIn",
+    "settings.subagents.model.defaultBuiltIn.tooltip",
+    "settings.subagents.model.followMain"
+  ]
+}

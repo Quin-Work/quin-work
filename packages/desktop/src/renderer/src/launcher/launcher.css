@@ -1,0 +1,112 @@
+/* 启动器胶囊 / 引导卡 / 听写光晕的动效（配色一律取主题令牌 --color-brand 等）。 */
+@keyframes launcher-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes launcher-rise-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+.launcher-rise-in {
+  animation: launcher-rise-in 0.24s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.launcher-rise-out {
+  animation: launcher-rise-out 0.16s ease-in both;
+}
+
+/* 听写态输入框边框流光：Quin Work logo 群青（#2743d9 / 亮档 #5a6ff0）绕边框旋转的
+   锥形渐变光带，外加一圈呼吸光晕（对齐 Kimi 听写态的蓝色光晕观感）。 */
+@property --launcher-dictation-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes launcher-dictation-border-flow {
+  to {
+    --launcher-dictation-angle: 360deg;
+  }
+}
+
+@keyframes launcher-dictation-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.launcher-dictation-ring {
+  position: relative;
+  border-color: transparent;
+  --launcher-quin-blue: #2743d9;
+  --launcher-quin-blue-bright: #5a6ff0;
+}
+
+.launcher-dictation-ring::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--launcher-dictation-angle),
+    transparent 0deg,
+    var(--launcher-quin-blue-bright) 70deg,
+    var(--launcher-quin-blue) 140deg,
+    transparent 210deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: launcher-dictation-border-flow 1.6s linear infinite;
+}
+
+.launcher-dictation-ring::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 22px 2px color-mix(in srgb, var(--launcher-quin-blue) 32%, transparent);
+  animation: launcher-dictation-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes launcher-onboarding-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.launcher-onboarding-card {
+  animation: launcher-onboarding-in 0.22s cubic-bezier(0.2, 0, 0, 1) both;
+}

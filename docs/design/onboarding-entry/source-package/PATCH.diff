@@ -1,0 +1,296 @@
+diff --git a/packages/ui/src/onboarding/OccupationOnboarding.tsx b/packages/ui/src/onboarding/OccupationOnboarding.tsx
+index 863db2c4..16c52f3a 100644
+--- a/packages/ui/src/onboarding/OccupationOnboarding.tsx
++++ b/packages/ui/src/onboarding/OccupationOnboarding.tsx
+@@ -212,6 +212,7 @@ export function OccupationOnboarding({
+       <OnboardingEntryScreen
+         isMacDesktop={isMacDesktop}
+         isWindowsDesktop={isWindowsDesktop}
++        onClose={closeOnboarding}
+         onComplete={() => setEntryCompleted(true)}
+         showWindowControls={showWindowControls}
+       />
+diff --git a/packages/ui/src/onboarding/OnboardingEntryScreen.tsx b/packages/ui/src/onboarding/OnboardingEntryScreen.tsx
+index 4ea4a3bc..0621ff31 100644
+--- a/packages/ui/src/onboarding/OnboardingEntryScreen.tsx
++++ b/packages/ui/src/onboarding/OnboardingEntryScreen.tsx
+@@ -8,6 +8,7 @@ import {
+   Laptop,
+   Lock,
+   Server,
++  X,
+ } from "lucide-react";
+ import { Button } from "@/components/ui/button.js";
+ import { Input } from "@/components/ui/input.js";
+@@ -27,6 +28,7 @@ type EntryView = "choose" | "enterprise";
+ export interface OnboardingEntryScreenProps {
+   readonly isMacDesktop?: boolean | undefined;
+   readonly isWindowsDesktop?: boolean | undefined;
++  readonly onClose?: (() => void) | undefined;
+   readonly onComplete: () => void;
+   readonly showWindowControls?: boolean | undefined;
+ }
+@@ -47,6 +49,7 @@ function errorMessageId(result: Exclude<EnterprisePasswordLoginResult, { ok: tru
+ export function OnboardingEntryScreen({
+   isMacDesktop,
+   isWindowsDesktop,
++  onClose,
+   onComplete,
+   showWindowControls = false,
+ }: OnboardingEntryScreenProps) {
+@@ -126,7 +129,7 @@ export function OnboardingEntryScreen({
+ 
+       <div className="relative grid min-h-0 flex-1 grid-cols-1 gap-0 lg:grid-cols-2 lg:gap-1 lg:p-1">
+         <section className="flex min-h-0 flex-col pt-12 [@media(max-height:740px)]:pt-10">
+-          <header className="flex h-14 shrink-0 items-center px-6 sm:px-10">
++          <header className="flex h-14 shrink-0 items-center justify-between px-6 sm:px-10">
+             <div className="flex min-w-0 items-center gap-3">
+               <QuinAboutLogo className="size-9 shrink-0" />
+               <div className="min-w-0">
+@@ -136,6 +139,18 @@ export function OnboardingEntryScreen({
+                 </div>
+               </div>
+             </div>
++            {!showWindowControls && onClose ? (
++              <Button
++                aria-label={t("common.close")}
++                className="size-9 rounded-xl text-foreground-subtle"
++                onClick={onClose}
++                size="icon"
++                type="button"
++                variant="ghost"
++              >
++                <X className="size-4" />
++              </Button>
++            ) : null}
+           </header>
+ 
+           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-4 sm:px-10">
+@@ -163,7 +178,9 @@ export function OnboardingEntryScreen({
+                       </span>
+                       <span className="min-w-0 flex-1">
+                         <span className="flex items-center justify-between gap-3">
+-                          <span className="text-ui-lg font-medium">{t("onboarding.entry.personal")}</span>
++                          <span className="text-ui-lg font-medium">
++                            {t("onboarding.entry.personal")}
++                          </span>
+                           <ArrowRight className="size-4 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
+                         </span>
+                         <span className="mt-1 block text-ui-sm leading-relaxed text-foreground-subtle">
+@@ -182,7 +199,9 @@ export function OnboardingEntryScreen({
+                       </span>
+                       <span className="min-w-0 flex-1">
+                         <span className="flex items-center justify-between gap-3">
+-                          <span className="text-ui-lg font-medium">{t("onboarding.entry.enterprise")}</span>
++                          <span className="text-ui-lg font-medium">
++                            {t("onboarding.entry.enterprise")}
++                          </span>
+                           <ArrowRight className="size-4 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
+                         </span>
+                         <span className="mt-1 block text-ui-sm leading-relaxed text-foreground-subtle">
+@@ -217,14 +236,20 @@ export function OnboardingEntryScreen({
+                     {t("onboarding.entry.enterpriseFormDescription")}
+                   </p>
+ 
+-                  <form className="mt-7 space-y-4" onSubmit={(event) => void submitEnterprise(event)}>
+-                    <label className="block text-ui-sm font-medium text-foreground" htmlFor="onboarding-enterprise-url">
++                  <form
++                    className="mt-7 space-y-4"
++                    onSubmit={(event) => void submitEnterprise(event)}
++                  >
++                    <label
++                      className="block text-ui-sm font-medium text-foreground"
++                      htmlFor="onboarding-enterprise-url"
++                    >
+                       {t("onboarding.entry.baseUrl")}
+-                      <span className="mt-2 flex items-center gap-2">
+-                        <Server className="ms-3 size-4 shrink-0 text-foreground-subtle" />
++                      <span className="relative mt-2 block">
++                        <Server className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-foreground-subtle" />
+                         <Input
+                           autoComplete="url"
+-                          className="h-10 flex-1 rounded-xl"
++                          className="h-10 rounded-xl ps-9"
+                           id="onboarding-enterprise-url"
+                           onChange={(event) => setBaseUrl(event.target.value)}
+                           placeholder={t("onboarding.entry.baseUrlPlaceholder")}
+@@ -233,7 +258,10 @@ export function OnboardingEntryScreen({
+                       </span>
+                     </label>
+ 
+-                    <label className="block text-ui-sm font-medium text-foreground" htmlFor="onboarding-enterprise-username">
++                    <label
++                      className="block text-ui-sm font-medium text-foreground"
++                      htmlFor="onboarding-enterprise-username"
++                    >
+                       {t("onboarding.entry.username")}
+                       <Input
+                         autoComplete="username"
+@@ -245,7 +273,10 @@ export function OnboardingEntryScreen({
+                       />
+                     </label>
+ 
+-                    <label className="block text-ui-sm font-medium text-foreground" htmlFor="onboarding-enterprise-password">
++                    <label
++                      className="block text-ui-sm font-medium text-foreground"
++                      htmlFor="onboarding-enterprise-password"
++                    >
+                       {t("onboarding.entry.password")}
+                       <span className="relative mt-2 block">
+                         <Input
+@@ -259,22 +290,38 @@ export function OnboardingEntryScreen({
+                         />
+                         <button
+                           type="button"
+-                          aria-label={t(showPassword ? "onboarding.entry.hidePassword" : "onboarding.entry.showPassword")}
++                          aria-label={t(
++                            showPassword
++                              ? "onboarding.entry.hidePassword"
++                              : "onboarding.entry.showPassword",
++                          )}
+                           className="absolute end-1 top-1 flex size-8 items-center justify-center rounded-lg text-foreground-subtle hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+                           onClick={() => setShowPassword((current) => !current)}
+                         >
+-                          {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
++                          {showPassword ? (
++                            <EyeOff className="size-4" />
++                          ) : (
++                            <Eye className="size-4" />
++                          )}
+                         </button>
+                       </span>
+                     </label>
+ 
+                     {errorId ? (
+-                      <p role="alert" className="rounded-xl border border-border bg-surface px-3 py-2 text-ui-sm leading-relaxed text-foreground-subtle">
++                      <p
++                        role="alert"
++                        className="rounded-xl border border-border bg-surface px-3 py-2 text-ui-sm leading-relaxed text-foreground-subtle"
++                      >
+                         {t(errorId)}
+                       </p>
+                     ) : null}
+ 
+-                    <Button className="h-11 w-full rounded-xl text-ui-base" disabled={submitting} size="lg" type="submit">
++                    <Button
++                      className="h-11 w-full rounded-xl text-ui-base"
++                      disabled={submitting}
++                      size="lg"
++                      type="submit"
++                    >
+                       {t(submitting ? "onboarding.entry.loggingIn" : "onboarding.entry.login")}
+                     </Button>
+                   </form>
+@@ -289,9 +336,11 @@ export function OnboardingEntryScreen({
+           </div>
+         </section>
+ 
+-        <OccupationOnboardingVisual isMacDesktop={isMacDesktop} isWindowsDesktop={isWindowsDesktop} />
++        <OccupationOnboardingVisual
++          isMacDesktop={isMacDesktop}
++          isWindowsDesktop={isWindowsDesktop}
++        />
+       </div>
+     </main>
+   );
+ }
+-
+diff --git a/packages/ui/src/onboarding/onboardingEnterpriseLogin.ts b/packages/ui/src/onboarding/onboardingEnterpriseLogin.ts
+index 62c25238..12672c28 100644
+--- a/packages/ui/src/onboarding/onboardingEnterpriseLogin.ts
++++ b/packages/ui/src/onboarding/onboardingEnterpriseLogin.ts
+@@ -29,8 +29,10 @@ export interface EnterpriseLoginFetchResponse {
+ }
+ 
+ export interface EnterpriseLoginFetch {
+-  (url: string, init?: { body?: string; headers?: Record<string, string>; method?: string }):
+-    Promise<EnterpriseLoginFetchResponse>;
++  (
++    url: string,
++    init?: { body?: string; headers?: Record<string, string>; method?: string },
++  ): Promise<EnterpriseLoginFetchResponse>;
+ }
+ 
+ /**
+@@ -76,14 +78,12 @@ function readUser(value: unknown): EnterpriseAccountUser | undefined {
+   };
+ }
+ 
+-export async function submitEnterprisePasswordLogin(
+-  input: {
+-    readonly baseUrl: string;
+-    readonly fetch: EnterpriseLoginFetch;
+-    readonly password: string;
+-    readonly usernameOrEmail: string;
+-  },
+-): Promise<EnterprisePasswordLoginResult> {
++export async function submitEnterprisePasswordLogin(input: {
++  readonly baseUrl: string;
++  readonly fetch: EnterpriseLoginFetch;
++  readonly password: string;
++  readonly usernameOrEmail: string;
++}): Promise<EnterprisePasswordLoginResult> {
+   const normalized = normalizeEnterpriseBaseUrl(input.baseUrl);
+   if (!normalized.ok) return { ok: false, kind: "invalid_url" };
+ 
+diff --git a/packages/ui/test/occupationOnboardingWindowControls.test.ts b/packages/ui/test/occupationOnboardingWindowControls.test.ts
+index 59d79c69..c0928d50 100644
+--- a/packages/ui/test/occupationOnboardingWindowControls.test.ts
++++ b/packages/ui/test/occupationOnboardingWindowControls.test.ts
+@@ -55,12 +55,16 @@ describe("onboarding 窗口控制按钮", () => {
+     expect(titleBar).toContain('variant="titleBar"');
+   });
+ });
+-  it("首次引导先渲染个人/企业入口，再进入既有偏好向导", async () => {
+-    const source = await readFile(
+-      resolve(__dirname, "../src/onboarding/OccupationOnboarding.tsx"),
+-      "utf-8",
+-    );
+-    expect(source).toContain('import { OnboardingEntryScreen } from "@/onboarding/OnboardingEntryScreen.js";');
+-    expect(source).toContain("const showEntryScreen = onboardingVisible && !requested && !entryCompleted;");
+-    expect(source).toMatch(/if \(showEntryScreen\) \{[\s\S]*<OnboardingEntryScreen/);
+-  });
++it("首次引导先渲染个人/企业入口，再进入既有偏好向导", async () => {
++  const source = await readFile(
++    resolve(__dirname, "../src/onboarding/OccupationOnboarding.tsx"),
++    "utf-8",
++  );
++  expect(source).toContain(
++    'import { OnboardingEntryScreen } from "@/onboarding/OnboardingEntryScreen.js";',
++  );
++  expect(source).toContain(
++    "const showEntryScreen = onboardingVisible && !requested && !entryCompleted;",
++  );
++  expect(source).toMatch(/if \(showEntryScreen\) \{[\s\S]*<OnboardingEntryScreen/);
++});
+diff --git a/packages/ui/test/onboardingEntry.test.ts b/packages/ui/test/onboardingEntry.test.ts
+index 3b83743c..33f38b60 100644
+--- a/packages/ui/test/onboardingEntry.test.ts
++++ b/packages/ui/test/onboardingEntry.test.ts
+@@ -18,14 +18,19 @@ describe("enterprise onboarding login", () => {
+   });
+ 
+   it("submits the address, account, and password to /api/auth/login", async () => {
+-    const fetch = vi.fn(async (_url: string, _init?: { body?: string; headers?: Record<string, string>; method?: string }) => ({
+-      headers: { get: () => null },
+-      json: async () => ({
+-        token: "session-token",
+-        user: { displayName: "张三", role: "member", userId: "user-1", username: "zhangsan" },
++    const fetch = vi.fn(
++      async (
++        _url: string,
++        _init?: { body?: string; headers?: Record<string, string>; method?: string },
++      ) => ({
++        headers: { get: () => null },
++        json: async () => ({
++          token: "session-token",
++          user: { displayName: "张三", role: "member", userId: "user-1", username: "zhangsan" },
++        }),
++        status: 200,
+       }),
+-      status: 200,
+-    }));
++    );
+ 
+     const result = await submitEnterprisePasswordLogin({
+       baseUrl: "https://team.example.com/",

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; }
+  body { font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif; background: #f3f4f6; color: #111827; padding: 30px 34px 32px; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.25; letter-spacing: -0.02em; }
+  .sub { margin-top: 6px; color: #6b7280; font-size: 14px; }
+  .tag { border: 1px solid #d1d5db; background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 12px; color: #4b5563; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 22px; }
+  .item { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 12px; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06); }
+  .label { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; font-size: 13px; font-weight: 600; color: #374151; }
+  .label span { font-weight: 500; color: #9ca3af; font-size: 11px; }
+  img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; border: 1px solid #e5e7eb; }
+  .dark-label { color: #111827; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>Quin Work 登录弹窗：个人使用 / 企业使用</h1>
+      <div class="sub">浅色与暗色主题 · 复用现有 Quin Work 语义色值与 ThemeHeroVisual</div>
+    </div>
+    <div class="tag">qu-work · WelcomeScreen v3.4</div>
+  </div>
+  <div class="grid">
+    <div class="item">
+      <div class="label">浅色主题 · 个人使用 <span>仅保留 API Key 入口</span></div>
+      <img src="01-welcome-personal-light.png" alt="浅色个人使用">
+    </div>
+    <div class="item">
+      <div class="label">浅色主题 · 企业使用 <span>企业地址 / 账号 / 密码 + 浏览器授权</span></div>
+      <img src="02-welcome-enterprise-light.png" alt="浅色企业使用">
+    </div>
+    <div class="item">
+      <div class="label">暗色主题 · 个人使用 <span>默认主题</span></div>
+      <img src="03-welcome-personal-dark.png" alt="暗色个人使用">
+    </div>
+    <div class="item">
+      <div class="label">暗色主题 · 企业使用 <span>密码不落盘，登录后写入自托管凭据</span></div>
+      <img src="04-welcome-enterprise-dark.png" alt="暗色企业使用">
+    </div>
+  </div>
+</body>
+</html>

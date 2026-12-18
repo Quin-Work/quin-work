@@ -1,0 +1,1276 @@
+diff --git a/packages/ui/src/WelcomeScreen.tsx b/packages/ui/src/WelcomeScreen.tsx
+index ccf1e5f3..cacb9a8d 100644
+--- a/packages/ui/src/WelcomeScreen.tsx
++++ b/packages/ui/src/WelcomeScreen.tsx
+@@ -1,11 +1,30 @@
+ /* oxlint-disable eslint(max-lines) */
+ /**
+- * WelcomeScreen —— OAuth / API Key 登录入口
++ * WelcomeScreen —— 个人使用 / 企业使用统一登录入口
+  *
+- * 通过 useOAuth hook 驱动 OAuth 流程。
++ * 个人使用保留既有 OAuth / API Key 能力；企业使用通过企业地址、账号和密码登录，
++ * 同时保留自托管实例的浏览器 OIDC 授权入口。
+  */
+-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+-import { Loader2Icon, LoaderIcon, ServerIcon, TriangleAlertIcon } from "lucide-react";
++import {
++  useCallback,
++  useEffect,
++  useMemo,
++  useRef,
++  useState,
++  type FormEvent,
++  type ReactNode,
++} from "react";
++import {
++  Building2,
++  Eye,
++  EyeOff,
++  Laptop,
++  Loader2Icon,
++  LoaderIcon,
++  Lock,
++  ServerIcon,
++  TriangleAlertIcon,
++} from "lucide-react";
+ import {
+   type OAuthProviderMeta,
+   BIGMODEL_PROVIDER_ID,
+@@ -13,18 +32,23 @@ import {
+   TID_LOGIN_USE_API_KEY_BUTTON,
+   TID_OAUTH_CANCEL,
+   TID_OAUTH_ERROR,
+-  TID_OAUTH_LOGIN_BUTTON,
+   ZAI_PROVIDER_ID,
+-  testId,
+ } from "@quin/shared";
+ import { Alert, AlertDescription } from "./components/ui/alert.js";
+ import { Button } from "./components/ui/button.js";
++import { Input } from "./components/ui/input.js";
++import { cn } from "./components/lib/utils.js";
+ import { QuinAboutLogo } from "@/components/ui/QuinAboutLogo.js";
+ import { useOAuth } from "./hooks/useOAuth.js";
+ import { useSelfHostedAccountLogin } from "./hooks/useSelfHostedAccountLogin.js";
++import { useSettings } from "./hooks/useSettingService.js";
+ import { useQuinIntl } from "./i18n/IntlProvider.js";
+ import { LoginApiKeyForm } from "./login/LoginApiKeyForm.js";
+-import { renderOAuthProviderIcon } from "./lib/oauthProviderIcon.js";
++import {
++  normalizeEnterpriseBaseUrl,
++  submitEnterprisePasswordLogin,
++  type EnterprisePasswordLoginResult,
++} from "./onboarding/onboardingEnterpriseLogin.js";
+ import { ThemeHeroVisual } from "./openWorkspacePageThemeHero.js";
+ import { useQuinStore } from "./store/StoreProvider.js";
+ import { DesktopOverlayWindowControls } from "@/DesktopOverlayWindowControls.js";
+@@ -33,17 +57,46 @@ interface WelcomeScreenProps {
+   onComplete: (reason: LoginCompleteReason) => void | Promise<void>;
+ }
+ 
+-export type LoginCompleteReason = "oauth" | "apiKey" | "skip";
++export type LoginCompleteReason = "oauth" | "apiKey" | "enterprise" | "skip";
++
++export type WelcomeEntryMode = "personal" | "enterprise";
++
++function enterpriseErrorMessageId(
++  kind: Exclude<EnterprisePasswordLoginResult, { ok: true }>["kind"],
++): string {
++  switch (kind) {
++    case "invalid_url":
++      return "onboarding.entry.invalidUrl";
++    case "invalid_credentials":
++      return "onboarding.entry.invalidCredentials";
++    case "rate_limited":
++      return "onboarding.entry.rateLimited";
++    case "unreachable":
++      return "onboarding.entry.unreachable";
++  }
++}
+ 
+ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
++  const [entryMode, setEntryMode] = useState<WelcomeEntryMode>("personal");
++
+   return (
+     <main className="relative flex h-full min-h-dvh items-center justify-center overflow-hidden bg-background px-4 py-6 text-foreground sm:px-6">
+       <ThemeHeroVisual className="absolute inset-0" />
+       {/* 原生拖拽命中不受 pointer-events/z-index 约束；拖拽层必须避开窗控，且先于 no-drag 区声明。 */}
+       <div className="pointer-events-none absolute left-0 top-0 right-0 z-10 flex h-12 items-center [app-region:drag] platform-windows-desktop:right-[134px] platform-linux-desktop:right-[134px]" />
+       <DesktopOverlayWindowControls />
+-      <section className="relative z-10 w-full flex flex-col gap-10 max-w-sm rounded-2xl border border-popover-border bg-background p-8 text-ui-base/relaxed shadow-md sm:p-10">
+-        <LoginPanel active onComplete={onComplete} />
++      <section
++        className={cn(
++          "relative z-10 flex max-h-[calc(100dvh-3rem)] w-full flex-col gap-7 overflow-y-auto rounded-2xl border border-popover-border bg-background p-7 text-ui-base/relaxed shadow-md sm:p-9",
++          entryMode === "enterprise" ? "max-w-md" : "max-w-sm",
++        )}
++      >
++        <LoginPanel
++          active
++          entryMode={entryMode}
++          onEntryModeChange={setEntryMode}
++          onComplete={onComplete}
++        />
+       </section>
+     </main>
+   );
+@@ -51,6 +104,8 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
+ 
+ interface LoginPanelProps {
+   active: boolean;
++  entryMode?: WelcomeEntryMode | undefined;
++  onEntryModeChange?: ((mode: WelcomeEntryMode) => void) | undefined;
+   onComplete: (reason: LoginCompleteReason) => void | Promise<void>;
+ }
+ 
+@@ -73,19 +128,10 @@ export function shouldCompleteLoginFromExistingUser(params: {
+   return params.hasUser && !params.attempt;
+ }
+ 
+-export function LoginPanel({ active, onComplete }: LoginPanelProps) {
++export function LoginPanel({ active, entryMode, onEntryModeChange, onComplete }: LoginPanelProps) {
+   const { intl } = useQuinIntl();
+-  const {
+-    startLogin,
+-    cancel,
+-    reset,
+-    status,
+-    error,
+-    providers,
+-    loadingProviders,
+-    pendingProvider,
+-    refreshProviders,
+-  } = useOAuth();
++  const { startLogin, cancel, reset, status, error, providers, pendingProvider, refreshProviders } =
++    useOAuth();
+   const user = useQuinStore((s) => s.user);
+   const oauthError = useQuinStore((s) => s.oauthError);
+   const setOAuthError = useQuinStore((s) => s.setOAuthError);
+@@ -94,7 +140,17 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
+   const loginEntryRequest = useQuinStore((s) => s.loginEntryRequest);
+   const clearLoginEntryRequest = useQuinStore((s) => s.clearLoginEntryRequest);
+   const markLoginEntryAttemptStatus = useQuinStore((s) => s.markLoginEntryAttemptStatus);
++  const { settings, update } = useSettings();
++  const [localEntryMode, setLocalEntryMode] = useState<WelcomeEntryMode>("personal");
+   const [loginMode, setLoginMode] = useState<"providers" | "apiKey">("providers");
++  const [enterpriseBaseUrl, setEnterpriseBaseUrl] = useState(
++    settings?.selfHostedEntitlement?.baseUrl?.trim() ?? "",
++  );
++  const [enterpriseUsername, setEnterpriseUsername] = useState("");
++  const [enterprisePassword, setEnterprisePassword] = useState("");
++  const [showEnterprisePassword, setShowEnterprisePassword] = useState(false);
++  const [enterpriseErrorId, setEnterpriseErrorId] = useState<string | null>(null);
++  const [enterpriseSubmitting, setEnterpriseSubmitting] = useState(false);
+   const {
+     beginLogin: beginSelfHostedLogin,
+     error: selfHostedConnectError,
+@@ -105,6 +161,17 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
+   const observedOAuthSuccessSeqRef = useRef(oauthSuccessSeq);
+   const lastAttemptProviderRef = useRef<OAuthProviderMeta["id"] | null>(null);
+   const activeLoginEntryAttemptRef = useRef<ActiveLoginEntryAttempt | null>(null);
++  const resolvedEntryMode = entryMode ?? localEntryMode;
++  const updateEntryMode = useCallback(
++    (mode: WelcomeEntryMode) => {
++      if (onEntryModeChange) {
++        onEntryModeChange(mode);
++      } else {
++        setLocalEntryMode(mode);
++      }
++    },
++    [onEntryModeChange],
++  );
+ 
+   const finishActiveLoginEntryAttempt = useCallback(
+     (status: "succeeded" | "cancelled" | "failed") => {
+@@ -153,8 +220,6 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
+   const pendingProviderName = pendingProvider
+     ? (providerNameMap.get(pendingProvider) ?? pendingProvider)
+     : null;
+-  const visibleProviders = useMemo(() => resolveVisibleLoginProviders(providers), [providers]);
+-
+   useEffect(() => {
+     if (active) {
+       void refreshProviders();
+@@ -171,6 +236,8 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
+     }
+ 
+     consumedLoginRequestRef.current = loginEntryRequest.id;
++    updateEntryMode("personal");
++    setLoginMode("providers");
+     clearLoginEntryRequest(loginEntryRequest.id);
+     // Model Provider 的登录/连接入口以前绕过统一登录入口直接发起 OAuth，
+     // 导致用户看不到统一的等待、取消和错误状态。这里在 WelcomeScreen 打开后自动启动指定 provider，
+@@ -182,7 +249,7 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
+       },
+       loginEntryRequest.id,
+     );
+-  }, [active, clearLoginEntryRequest, loginEntryRequest, startTrackedLogin]);
++  }, [active, clearLoginEntryRequest, loginEntryRequest, startTrackedLogin, updateEntryMode]);
+ 
+   // Root 层 OAuth 回调失败时写入 Zustand oauthError，统一登录入口负责显示错误。
+   useEffect(() => {
+@@ -253,9 +320,41 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
+     status,
+   ]);
+ 
+-  const resetApiKeyForm = useCallback(() => {
++  useEffect(() => {
++    const savedBaseUrl = settings?.selfHostedEntitlement?.baseUrl?.trim() ?? "";
++    if (!savedBaseUrl) {
++      return;
++    }
++    setEnterpriseBaseUrl((current) => (current.trim() ? current : savedBaseUrl));
++  }, [settings?.selfHostedEntitlement?.baseUrl]);
++
++  useEffect(() => {
++    if (resolvedEntryMode === "enterprise") {
++      return;
++    }
++    setEnterprisePassword("");
++    setShowEnterprisePassword(false);
++    setEnterpriseErrorId(null);
++  }, [resolvedEntryMode]);
++
++  const handleEntryModeChange = useCallback(
++    (mode: WelcomeEntryMode) => {
++      if (mode === "enterprise") {
++        setLoginMode("providers");
++      }
++      setEnterpriseErrorId(null);
++      updateEntryMode(mode);
++    },
++    [updateEntryMode],
++  );
++
++  const resetLoginFlow = useCallback(() => {
+     setLoginMode("providers");
+-  }, []);
++    setEnterprisePassword("");
++    setShowEnterprisePassword(false);
++    setEnterpriseErrorId(null);
++    updateEntryMode("personal");
++  }, [updateEntryMode]);
+ 
+   useEffect(() => {
+     if (active) {
+@@ -275,7 +374,7 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
+     reset();
+     setOAuthError(null);
+     clearLoginEntryRequest();
+-    resetApiKeyForm();
++    resetLoginFlow();
+   }, [
+     active,
+     cancel,
+@@ -283,112 +382,146 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
+     finishActiveLoginEntryAttempt,
+     pendingProvider,
+     reset,
+-    resetApiKeyForm,
++    resetLoginFlow,
+     setOAuthError,
+     status,
+   ]);
+ 
++  const submitEnterpriseLogin = async (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    if (enterpriseSubmitting) {
++      return;
++    }
++    if (!enterpriseBaseUrl.trim() || !enterpriseUsername.trim() || !enterprisePassword) {
++      setEnterpriseErrorId("onboarding.entry.required");
++      return;
++    }
++    const normalized = normalizeEnterpriseBaseUrl(enterpriseBaseUrl);
++    if (!normalized.ok) {
++      setEnterpriseErrorId("onboarding.entry.invalidUrl");
++      return;
++    }
++
++    setEnterpriseSubmitting(true);
++    setEnterpriseErrorId(null);
++    try {
++      const result = await submitEnterprisePasswordLogin({
++        baseUrl: normalized.baseUrl,
++        fetch: globalThis.fetch.bind(globalThis),
++        password: enterprisePassword,
++        usernameOrEmail: enterpriseUsername,
++      });
++      if (!result.ok) {
++        setEnterpriseErrorId(enterpriseErrorMessageId(result.kind));
++        return;
++      }
++      await update({
++        selfHostedEntitlement: {
++          baseUrl: result.baseUrl,
++          token: result.token,
++        },
++      });
++      setEnterprisePassword("");
++      await onComplete("enterprise");
++    } catch {
++      setEnterpriseErrorId("onboarding.entry.unreachable");
++    } finally {
++      setEnterpriseSubmitting(false);
++    }
++  };
++
++  const startEnterpriseBrowserAuth = async () => {
++    if (enterpriseSubmitting || selfHostedConnectStatus === "waiting") {
++      return;
++    }
++    const rawBaseUrl = enterpriseBaseUrl.trim();
++    if (!rawBaseUrl) {
++      setEnterpriseErrorId(null);
++      await beginSelfHostedLogin();
++      return;
++    }
++    const normalized = normalizeEnterpriseBaseUrl(rawBaseUrl);
++    if (!normalized.ok) {
++      setEnterpriseErrorId("onboarding.entry.invalidUrl");
++      return;
++    }
++    setEnterpriseErrorId(null);
++    await beginSelfHostedLogin(normalized.baseUrl);
++  };
++
++  const isIdle = status === "idle" && !oauthError;
++  const headerDescriptionId =
++    isIdle && resolvedEntryMode === "enterprise"
++      ? "onboarding.entry.enterpriseDescription"
++      : "login.description";
++
+   return (
+     <>
+       <LoginPanelHeader
+         title={intl.formatMessage({ id: "login.title" })}
+-        description={intl.formatMessage({ id: "login.description" })}
++        description={intl.formatMessage({ id: headerDescriptionId })}
+       >
+         {null}
+       </LoginPanelHeader>
+ 
+-      <div className="space-y-6">
+-        {/* Bugfix: Root 层写入 oauthError（轮询/回调失败）后 effect 会把 useOAuth reset 回 idle，
+-            若只判断 status==="idle" 会让失败块和渠道按钮列表同屏、状态纠缠。
+-            失败期间统一由下方失败块接管（重新登录/取消），渠道列表等错误清掉后再回来。 */}
+-        {status === "idle" && !oauthError && loginMode === "providers" && (
++      <div className="flex flex-col gap-5">
++        {isIdle ? (
++          <WelcomeEntryModeSwitch value={resolvedEntryMode} onChange={handleEntryModeChange} />
++        ) : null}
++
++        {isIdle && resolvedEntryMode === "personal" && loginMode === "providers" ? (
+           <div className="space-y-4">
+-            {loadingProviders ? (
+-              <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-6 text-ui-base text-foreground-subtle">
+-                <Loader2Icon className="size-4 animate-spin" />
+-                {intl.formatMessage({ id: "login.oauth.loadingProviders" })}
+-              </div>
+-            ) : null}
+-
+-            {!loadingProviders ? (
+-              <div className="space-y-2">
+-                {visibleProviders.map((provider) => (
+-                  <Button
+-                    key={provider.id}
+-                    variant="default"
+-                    className="h-10 w-full text-ui-base"
+-                    size="lg"
+-                    data-testid={
+-                      provider.id === BIGMODEL_PROVIDER_ID
+-                        ? TID_OAUTH_LOGIN_BUTTON
+-                        : testId(TID_OAUTH_LOGIN_BUTTON, provider.id)
+-                    }
+-                    onClick={() => void startTrackedLogin(provider.id)}
+-                  >
+-                    {renderOAuthProviderIcon(provider.id, "size-4")}
+-                    <span className="min-w-0 truncate">
+-                      {intl.formatMessage(
+-                        { id: getLoginOAuthButtonMessageId(provider.id) },
+-                        { provider: provider.displayName },
+-                      )}
+-                    </span>
+-                    <LoginOAuthRegionTag providerId={provider.id} />
+-                  </Button>
+-                ))}
+-                {/*
+-                  自托管入口（FR-4.15）：官方 provider 的按钮与它同屏存在，
+-                  两者不是"二选一"——接了自己实例的用户点这里，用官方账号的用户点上面。
+-                  地址还没填时按钮照常可点，点了在下面如实说"先填地址"，而不是灰掉让人猜原因。
+-                */}
+-                <Button
+-                  variant="outline"
+-                  className="h-10 w-full text-ui-base"
+-                  size="lg"
+-                  data-testid={TID_LOGIN_SELF_HOSTED_CONNECT_BUTTON}
+-                  disabled={selfHostedConnectStatus === "waiting"}
+-                  onClick={() => void beginSelfHostedLogin()}
+-                >
+-                  <ServerIcon aria-hidden="true" className="size-4" />
+-                  {intl.formatMessage({ id: "login.selfHosted.connect" })}
+-                </Button>
+-                {selfHostedConnectStatus === "waiting" ? (
+-                  <p className="text-ui-xs leading-5 text-foreground-subtle">
+-                    {intl.formatMessage({ id: "login.selfHosted.waiting" })}
+-                  </p>
+-                ) : null}
+-                {selfHostedConnectStatus === "error" && selfHostedConnectError ? (
+-                  <p className="text-ui-xs leading-5 text-destructive">{selfHostedConnectError}</p>
+-                ) : null}
+-                <Button
+-                  variant="outline"
+-                  className="h-10 w-full text-ui-base"
+-                  size="lg"
+-                  data-testid={TID_LOGIN_USE_API_KEY_BUTTON}
+-                  onClick={() => {
+-                    setLoginMode("apiKey");
+-                  }}
+-                >
+-                  {intl.formatMessage({ id: "login.useApiKey" })}
+-                </Button>
+-              </div>
+-            ) : null}
++            <Button
++              variant="default"
++              className="h-10 w-full text-ui-base"
++              size="lg"
++              data-testid={TID_LOGIN_USE_API_KEY_BUTTON}
++              onClick={() => {
++                setLoginMode("apiKey");
++              }}
++            >
++              {intl.formatMessage({ id: "login.useApiKey" })}
++            </Button>
++            <div className="flex items-start gap-2 text-ui-xs leading-relaxed text-foreground-subtle">
++              <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.7} />
++              <span>{intl.formatMessage({ id: "onboarding.entry.privacyHint" })}</span>
++            </div>
+           </div>
+-        )}
++        ) : null}
+ 
+-        {status === "idle" && loginMode === "apiKey" ? (
++        {isIdle && resolvedEntryMode === "personal" && loginMode === "apiKey" ? (
+           <LoginApiKeyForm
+             onCancel={() => setLoginMode("providers")}
+             onSaved={() => {
+-              resetApiKeyForm();
++              resetLoginFlow();
+               return onComplete("apiKey");
+             }}
+             onSkipped={() => {
+-              resetApiKeyForm();
++              resetLoginFlow();
+               return onComplete("skip");
+             }}
+           />
+         ) : null}
+ 
++        {isIdle && resolvedEntryMode === "enterprise" ? (
++          <EnterpriseLoginForm
++            baseUrl={enterpriseBaseUrl}
++            browserAuthError={selfHostedConnectError}
++            browserAuthStatus={selfHostedConnectStatus}
++            errorId={enterpriseErrorId}
++            onBaseUrlChange={setEnterpriseBaseUrl}
++            onBrowserAuth={() => void startEnterpriseBrowserAuth()}
++            onPasswordChange={setEnterprisePassword}
++            onSubmit={(event) => void submitEnterpriseLogin(event)}
++            onTogglePassword={() => setShowEnterprisePassword((current) => !current)}
++            onUsernameChange={setEnterpriseUsername}
++            password={enterprisePassword}
++            showPassword={showEnterprisePassword}
++            submitting={enterpriseSubmitting}
++            usernameOrEmail={enterpriseUsername}
++          />
++        ) : null}
++
+         {status === "waiting" && (
+           <div className="space-y-4">
+             <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface p-2 text-ui-base text-foreground-subtle">
+@@ -472,6 +605,218 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
+   );
+ }
+ 
++interface WelcomeEntryModeSwitchProps {
++  readonly onChange: (mode: WelcomeEntryMode) => void;
++  readonly value: WelcomeEntryMode;
++}
++
++function WelcomeEntryModeSwitch({ onChange, value }: WelcomeEntryModeSwitchProps) {
++  const { intl } = useQuinIntl();
++  const options = [
++    { icon: Laptop, labelId: "onboarding.entry.personal", mode: "personal" as const },
++    { icon: Building2, labelId: "onboarding.entry.enterprise", mode: "enterprise" as const },
++  ];
++
++  return (
++    <div
++      role="tablist"
++      aria-label={intl.formatMessage({ id: "onboarding.entry.title" })}
++      className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface p-1"
++    >
++      {options.map(({ icon: Icon, labelId, mode }) => {
++        const active = value === mode;
++        return (
++          <button
++            key={mode}
++            type="button"
++            role="tab"
++            aria-selected={active}
++            className={cn(
++              "flex h-10 items-center justify-center gap-2 rounded-lg border px-3 text-ui-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused",
++              active
++                ? "border-card-border bg-card text-foreground shadow-sm"
++                : "border-transparent text-foreground-subtle hover:bg-hover hover:text-foreground",
++            )}
++            onClick={() => onChange(mode)}
++          >
++            <Icon aria-hidden="true" className="size-4" strokeWidth={1.8} />
++            {intl.formatMessage({ id: labelId })}
++          </button>
++        );
++      })}
++    </div>
++  );
++}
++
++interface EnterpriseLoginFormProps {
++  readonly baseUrl: string;
++  readonly browserAuthError: string | null;
++  readonly browserAuthStatus: "error" | "idle" | "success" | "waiting";
++  readonly errorId: string | null;
++  readonly onBaseUrlChange: (value: string) => void;
++  readonly onBrowserAuth: () => void;
++  readonly onPasswordChange: (value: string) => void;
++  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
++  readonly onTogglePassword: () => void;
++  readonly onUsernameChange: (value: string) => void;
++  readonly password: string;
++  readonly showPassword: boolean;
++  readonly submitting: boolean;
++  readonly usernameOrEmail: string;
++}
++
++function EnterpriseLoginForm({
++  baseUrl,
++  browserAuthError,
++  browserAuthStatus,
++  errorId,
++  onBaseUrlChange,
++  onBrowserAuth,
++  onPasswordChange,
++  onSubmit,
++  onTogglePassword,
++  onUsernameChange,
++  password,
++  showPassword,
++  submitting,
++  usernameOrEmail,
++}: EnterpriseLoginFormProps) {
++  const { intl } = useQuinIntl();
++
++  return (
++    <div className="space-y-3.5">
++      <form className="space-y-3.5" onSubmit={onSubmit}>
++        <label
++          className="block text-ui-sm font-medium text-foreground"
++          htmlFor="welcome-enterprise-url"
++        >
++          {intl.formatMessage({ id: "onboarding.entry.baseUrl" })}
++          <span className="relative mt-1.5 block">
++            <ServerIcon
++              aria-hidden="true"
++              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-foreground-subtle"
++            />
++            <Input
++              autoComplete="url"
++              className="h-10 rounded-xl ps-9"
++              disabled={submitting}
++              id="welcome-enterprise-url"
++              onChange={(event) => onBaseUrlChange(event.target.value)}
++              placeholder={intl.formatMessage({ id: "onboarding.entry.baseUrlPlaceholder" })}
++              value={baseUrl}
++            />
++          </span>
++        </label>
++
++        <label
++          className="block text-ui-sm font-medium text-foreground"
++          htmlFor="welcome-enterprise-username"
++        >
++          {intl.formatMessage({ id: "onboarding.entry.username" })}
++          <Input
++            autoComplete="username"
++            className="mt-1.5 h-10 rounded-xl"
++            disabled={submitting}
++            id="welcome-enterprise-username"
++            onChange={(event) => onUsernameChange(event.target.value)}
++            placeholder={intl.formatMessage({ id: "onboarding.entry.usernamePlaceholder" })}
++            value={usernameOrEmail}
++          />
++        </label>
++
++        <label
++          className="block text-ui-sm font-medium text-foreground"
++          htmlFor="welcome-enterprise-password"
++        >
++          {intl.formatMessage({ id: "onboarding.entry.password" })}
++          <span className="relative mt-1.5 block">
++            <Input
++              autoComplete="current-password"
++              className="h-10 rounded-xl pe-10"
++              disabled={submitting}
++              id="welcome-enterprise-password"
++              onChange={(event) => onPasswordChange(event.target.value)}
++              placeholder={intl.formatMessage({ id: "onboarding.entry.passwordPlaceholder" })}
++              type={showPassword ? "text" : "password"}
++              value={password}
++            />
++            <button
++              type="button"
++              aria-label={intl.formatMessage({
++                id: showPassword
++                  ? "onboarding.entry.hidePassword"
++                  : "onboarding.entry.showPassword",
++              })}
++              className="absolute end-1 top-1 flex size-8 items-center justify-center rounded-lg text-foreground-subtle hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
++              disabled={submitting}
++              onClick={onTogglePassword}
++            >
++              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
++            </button>
++          </span>
++        </label>
++
++        {errorId ? (
++          <Alert variant="warning" className="text-ui-sm">
++            <TriangleAlertIcon className="size-4" />
++            <AlertDescription>{intl.formatMessage({ id: errorId })}</AlertDescription>
++          </Alert>
++        ) : null}
++
++        <Button
++          className="h-10 w-full rounded-xl text-ui-base"
++          disabled={submitting}
++          size="lg"
++          type="submit"
++        >
++          {submitting ? (
++            <>
++              <Loader2Icon className="size-4 animate-spin" />
++              {intl.formatMessage({ id: "onboarding.entry.loggingIn" })}
++            </>
++          ) : (
++            intl.formatMessage({ id: "onboarding.entry.login" })
++          )}
++        </Button>
++      </form>
++
++      <Button
++        variant="outline"
++        className="h-10 w-full text-ui-base"
++        size="lg"
++        data-testid={TID_LOGIN_SELF_HOSTED_CONNECT_BUTTON}
++        disabled={submitting || browserAuthStatus === "waiting"}
++        onClick={onBrowserAuth}
++      >
++        {browserAuthStatus === "waiting" ? (
++          <Loader2Icon className="size-4 animate-spin" />
++        ) : (
++          <ServerIcon aria-hidden="true" className="size-4" />
++        )}
++        {intl.formatMessage({ id: "login.selfHosted.connect" })}
++      </Button>
++
++      {browserAuthStatus === "waiting" ? (
++        <p className="text-center text-ui-xs leading-5 text-foreground-subtle" role="status">
++          {intl.formatMessage({ id: "login.selfHosted.waiting" })}
++        </p>
++      ) : null}
++
++      {browserAuthStatus === "error" && browserAuthError ? (
++        <Alert variant="warning" className="text-ui-sm">
++          <TriangleAlertIcon className="size-4" />
++          <AlertDescription>{browserAuthError}</AlertDescription>
++        </Alert>
++      ) : null}
++
++      <div className="flex items-start gap-2 text-ui-xs leading-relaxed text-foreground-subtle">
++        <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.7} />
++        <span>{intl.formatMessage({ id: "onboarding.entry.credentialHint" })}</span>
++      </div>
++    </div>
++  );
++}
++
+ function LoginPanelHeader({
+   title,
+   description,
+@@ -486,7 +831,7 @@ function LoginPanelHeader({
+       <LoginPanelLogo />
+       <div className="flex flex-col items-center gap-1 text-center">
+         <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+-        <p className="text-ui-base/relaxed text-foreground-subtle">{description}</p>
++        <p className="text-ui-base/relaxed text-balance text-foreground-subtle">{description}</p>
+       </div>
+       {children}
+     </header>
+@@ -506,43 +851,6 @@ function LoginPanelLogo() {
+   );
+ }
+ 
+-function getLoginOAuthButtonMessageId(providerId: string): string {
+-  switch (providerId) {
+-    case ZAI_PROVIDER_ID:
+-      return "login.oauth.button.zai";
+-    case BIGMODEL_PROVIDER_ID:
+-      return "login.oauth.button.bigmodel";
+-    default:
+-      return "login.oauth.button";
+-  }
+-}
+-
+-function getLoginOAuthRegionTagMessageId(providerId: string): string | null {
+-  switch (providerId) {
+-    case ZAI_PROVIDER_ID:
+-      return "login.oauth.regionTag.zai";
+-    case BIGMODEL_PROVIDER_ID:
+-      return "login.oauth.regionTag.bigmodel";
+-    default:
+-      return null;
+-  }
+-}
+-
+-function LoginOAuthRegionTag({ providerId }: { providerId: string }) {
+-  const { intl } = useQuinIntl();
+-  const messageId = getLoginOAuthRegionTagMessageId(providerId);
+-
+-  if (!messageId) {
+-    return null;
+-  }
+-
+-  return (
+-    <span className="ms-1 inline-flex h-5 shrink-0 items-center rounded-full border border-primary-foreground/30 px-2 text-ui-xs font-medium leading-none text-primary-foreground/60">
+-      {intl.formatMessage({ id: messageId })}
+-    </span>
+-  );
+-}
+-
+ function getProviderPriority(provider: OAuthProviderMeta): number {
+   switch (provider.id) {
+     // Windows 登录入口里 z.ai 入口需要固定排在最上面，
+diff --git a/packages/ui/src/hooks/useSelfHostedAccountLogin.ts b/packages/ui/src/hooks/useSelfHostedAccountLogin.ts
+index 2a69ad7e..df42d821 100644
+--- a/packages/ui/src/hooks/useSelfHostedAccountLogin.ts
++++ b/packages/ui/src/hooks/useSelfHostedAccountLogin.ts
+@@ -34,7 +34,7 @@ import {
+ export type SelfHostedLoginStatus = "idle" | "waiting" | "error" | "success";
+ 
+ export interface SelfHostedAccountLogin {
+-  readonly beginLogin: () => Promise<void>;
++  readonly beginLogin: (baseUrlOverride?: string) => Promise<void>;
+   readonly canBegin: boolean;
+   readonly completeIfPending: (url: string) => Promise<boolean>;
+   readonly error: string | null;
+@@ -57,23 +57,27 @@ export function useSelfHostedAccountLogin(
+ 
+   const baseUrl = settings?.selfHostedEntitlement?.baseUrl?.trim() ?? "";
+ 
+-  const beginLogin = useCallback(async () => {
+-    if (!baseUrl) {
+-      setStatus("error");
+-      setError(intl.formatMessage({ id: "settings.selfHostedEntitlement.connect.needsBaseUrl" }));
+-      return;
+-    }
++  const beginLogin = useCallback(
++    async (baseUrlOverride?: string) => {
++      const requestedBaseUrl = baseUrlOverride?.trim() || baseUrl;
++      if (!requestedBaseUrl) {
++        setStatus("error");
++        setError(intl.formatMessage({ id: "settings.selfHostedEntitlement.connect.needsBaseUrl" }));
++        return;
++      }
+ 
+-    // 用时间戳而不是序号作路由键的一部分：`registerOAuthState` 生效期间用户可能连点两次，
+-    // 序号会撞，时间戳不会；而 state 的唯一性正是"这次回调是不是我等的"的判据。
+-    const state = createState();
+-    rememberPendingSelfHostedLogin({ baseUrl, state });
+-    platform.registerOAuthState({ state });
+-    setStatus("waiting");
+-    setError(null);
+-    platform.openExternal(buildSelfHostedDesktopStartUrl({ baseUrl, state }));
+-    logger.info("[self-hosted-login] 已打开浏览器等待授权");
+-  }, [baseUrl, intl, platform]);
++      // 用时间戳而不是序号作路由键的一部分：`registerOAuthState` 生效期间用户可能连点两次，
++      // 序号会撞，时间戳不会；而 state 的唯一性正是"这次回调是不是我等的"的判据。
++      const state = createState();
++      rememberPendingSelfHostedLogin({ baseUrl: requestedBaseUrl, state });
++      platform.registerOAuthState({ state });
++      setStatus("waiting");
++      setError(null);
++      platform.openExternal(buildSelfHostedDesktopStartUrl({ baseUrl: requestedBaseUrl, state }));
++      logger.info("[self-hosted-login] 已打开浏览器等待授权");
++    },
++    [baseUrl, intl, platform],
++  );
+ 
+   const completeIfPending = useCallback(
+     async (url: string): Promise<boolean> => {
+diff --git a/packages/ui/test/welcomeEntryModes.test.tsx b/packages/ui/test/welcomeEntryModes.test.tsx
+new file mode 100644
+index 00000000..68bcd517
+--- /dev/null
++++ b/packages/ui/test/welcomeEntryModes.test.tsx
+@@ -0,0 +1,338 @@
++// @vitest-environment jsdom
++/**
++ * 登录弹窗的个人使用 / 企业使用双入口。
++ *
++ * 默认保持个人使用（OAuth / API Key）可直接操作，避免破坏既有登录入口；
++ * 切到企业使用后提供企业地址、账号、密码登录，并保留自托管实例浏览器授权。
++ */
++import { createElement } from "react";
++import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { TID_LOGIN_SELF_HOSTED_CONNECT_BUTTON, TID_LOGIN_USE_API_KEY_BUTTON } from "@quin/shared";
++
++const oauthState = vi.hoisted(() => ({
++  status: "idle" as "idle" | "waiting" | "error",
++  error: null as string | null,
++  loadingProviders: false,
++  providers: [
++    { id: "bigmodel", displayName: "BigModel", enabled: true, order: 0 },
++    { id: "zai", displayName: "Z.AI", enabled: true, order: 1 },
++  ] as Array<{ id: string; displayName: string; enabled: boolean; order: number }>,
++  startLogin: vi.fn(),
++}));
++
++const selfHostedState = vi.hoisted(() => ({
++  beginLogin: vi.fn(async (_baseUrlOverride?: string) => undefined),
++  error: null as string | null,
++  status: "idle" as "idle" | "waiting" | "error" | "success",
++}));
++
++const settingsState = vi.hoisted(() => ({
++  settings: {} as {
++    selfHostedEntitlement?: { baseUrl?: string; token?: string };
++  },
++  update: vi.fn(async (_patch: unknown) => undefined),
++}));
++
++const storeState = vi.hoisted(() => ({
++  oauthError: null as string | null,
++  setOAuthError: vi.fn(),
++  markLoginEntryAttemptStatus: vi.fn(),
++}));
++
++vi.mock("@/hooks/usePlatform.js", () => ({
++  usePlatform: () => ({
++    executeDesktopCommand: vi.fn().mockResolvedValue(undefined),
++    getDesktopWindowChromeState: async () => ({ isMaximized: false }),
++    onDesktopWindowChromeStateChanged: () => () => undefined,
++  }),
++}));
++
++vi.mock("@/hooks/useOAuth.js", () => ({
++  useOAuth: () => ({
++    startLogin: oauthState.startLogin,
++    cancel: vi.fn(),
++    reset: vi.fn(),
++    status: oauthState.status,
++    error: oauthState.error,
++    providers: oauthState.providers,
++    activeProvider: null,
++    loadingProviders: oauthState.loadingProviders,
++    pendingProvider: null,
++    refreshProviders: vi.fn(),
++  }),
++}));
++
++vi.mock("@/hooks/useSelfHostedAccountLogin.js", () => ({
++  useSelfHostedAccountLogin: () => ({
++    beginLogin: selfHostedState.beginLogin,
++    canBegin: true,
++    completeIfPending: vi.fn(async () => false),
++    error: selfHostedState.error,
++    status: selfHostedState.status,
++  }),
++}));
++
++vi.mock("@/hooks/useSettingService.js", () => ({
++  useSettings: () => ({
++    settings: settingsState.settings,
++    loading: false,
++    error: null,
++    update: settingsState.update,
++    refresh: vi.fn(),
++  }),
++}));
++
++vi.mock("@/i18n/IntlProvider.js", () => ({
++  useQuinIntl: () => ({
++    intl: {
++      formatMessage: ({ id }: { id: string }) => id,
++    },
++  }),
++}));
++
++vi.mock("@/store/StoreProvider.js", () => ({
++  useOptionalQuinStore: () => null,
++  useQuinStore: (selector: (state: unknown) => unknown) =>
++    selector({
++      user: null,
++      oauthError: storeState.oauthError,
++      setOAuthError: storeState.setOAuthError,
++      oauthSuccessSeq: 0,
++      lastOAuthSuccessProvider: null,
++      loginEntryRequest: null,
++      loginEntryAttempt: null,
++      clearLoginEntryRequest: vi.fn(),
++      markLoginEntryAttemptStatus: storeState.markLoginEntryAttemptStatus,
++    }),
++}));
++
++async function renderWelcomeScreen() {
++  const { WelcomeScreen } = await import("@/WelcomeScreen.js");
++  const onComplete = vi.fn();
++  const view = render(createElement(WelcomeScreen, { onComplete }));
++  return { onComplete, view };
++}
++
++function getEnterpriseTab() {
++  return screen.getByRole("tab", { name: "onboarding.entry.enterprise" });
++}
++
++function getPersonalTab() {
++  return screen.getByRole("tab", { name: "onboarding.entry.personal" });
++}
++
++describe("WelcomeScreen 个人使用 / 企业使用", () => {
++  beforeEach(() => {
++    oauthState.status = "idle";
++    oauthState.error = null;
++    oauthState.loadingProviders = false;
++    selfHostedState.beginLogin.mockClear();
++    selfHostedState.error = null;
++    selfHostedState.status = "idle";
++    settingsState.settings = {};
++    settingsState.update.mockClear();
++    storeState.oauthError = null;
++    storeState.setOAuthError.mockClear();
++    storeState.markLoginEntryAttemptStatus.mockClear();
++  });
++
++  afterEach(() => {
++    cleanup();
++    vi.unstubAllGlobals();
++  });
++
++  it("个人使用只展示 API Key 入口，不展示 Z.ai 与 BigModel", async () => {
++    await renderWelcomeScreen();
++
++    expect(getPersonalTab().getAttribute("aria-selected")).toBe("true");
++    expect(getEnterpriseTab().getAttribute("aria-selected")).toBe("false");
++    expect(screen.getByTestId(TID_LOGIN_USE_API_KEY_BUTTON)).toBeTruthy();
++    expect(screen.queryByText("login.oauth.button.zai")).toBeNull();
++    expect(screen.queryByText("login.oauth.button.bigmodel")).toBeNull();
++    expect(screen.queryByPlaceholderText("onboarding.entry.baseUrlPlaceholder")).toBeNull();
++  });
++
++  it("可以切到企业使用填写企业地址、账号、密码，并可切回个人使用", async () => {
++    await renderWelcomeScreen();
++
++    fireEvent.click(getEnterpriseTab());
++
++    expect(getEnterpriseTab().getAttribute("aria-selected")).toBe("true");
++    expect(screen.getByPlaceholderText("onboarding.entry.baseUrlPlaceholder")).toBeTruthy();
++    expect(screen.getByPlaceholderText("onboarding.entry.usernamePlaceholder")).toBeTruthy();
++    expect(screen.getByPlaceholderText("onboarding.entry.passwordPlaceholder")).toBeTruthy();
++    expect(screen.queryByTestId(TID_LOGIN_USE_API_KEY_BUTTON)).toBeNull();
++    expect(screen.getByTestId(TID_LOGIN_SELF_HOSTED_CONNECT_BUTTON)).toBeTruthy();
++
++    fireEvent.click(getPersonalTab());
++
++    expect(screen.getByTestId(TID_LOGIN_USE_API_KEY_BUTTON)).toBeTruthy();
++    expect(screen.queryByText("login.oauth.button.zai")).toBeNull();
++    expect(screen.queryByText("login.oauth.button.bigmodel")).toBeNull();
++    expect(screen.queryByPlaceholderText("onboarding.entry.baseUrlPlaceholder")).toBeNull();
++  });
++
++  it("企业登录缺少必填项时提示，不发网络请求", async () => {
++    const fetchMock = vi.fn();
++    vi.stubGlobal("fetch", fetchMock);
++    await renderWelcomeScreen();
++
++    fireEvent.click(getEnterpriseTab());
++    fireEvent.click(screen.getByRole("button", { name: "onboarding.entry.login" }));
++
++    expect(screen.getByText("onboarding.entry.required")).toBeTruthy();
++    expect(fetchMock).not.toHaveBeenCalled();
++  });
++
++  it("企业地址会先规范化，再调用 /api/auth/login，成功保存企业地址与令牌并完成登录", async () => {
++    const fetchMock = vi.fn(async () => ({
++      headers: { get: () => null },
++      json: async () => ({
++        token: "session-token",
++        user: {
++          displayName: "张三",
++          role: "member",
++          userId: "user-1",
++          username: "zhangsan",
++        },
++      }),
++      status: 200,
++    }));
++    vi.stubGlobal("fetch", fetchMock);
++    const { onComplete } = await renderWelcomeScreen();
++
++    fireEvent.click(getEnterpriseTab());
++    fireEvent.change(screen.getByPlaceholderText("onboarding.entry.baseUrlPlaceholder"), {
++      target: { value: "team.example.com" },
++    });
++    fireEvent.change(screen.getByPlaceholderText("onboarding.entry.usernamePlaceholder"), {
++      target: { value: "zhangsan" },
++    });
++    fireEvent.change(screen.getByPlaceholderText("onboarding.entry.passwordPlaceholder"), {
++      target: { value: "secret" },
++    });
++    fireEvent.click(screen.getByRole("button", { name: "onboarding.entry.login" }));
++
++    await waitFor(() => {
++      expect(settingsState.update).toHaveBeenCalledWith({
++        selfHostedEntitlement: {
++          baseUrl: "https://team.example.com",
++          token: "session-token",
++        },
++      });
++    });
++    await waitFor(() => {
++      expect(onComplete).toHaveBeenCalledWith("enterprise");
++    });
++    expect(fetchMock).toHaveBeenCalledWith(
++      "https://team.example.com/api/auth/login",
++      expect.objectContaining({
++        body: JSON.stringify({ password: "secret", usernameOrEmail: "zhangsan" }),
++        method: "POST",
++      }),
++    );
++    await waitFor(() => {
++      expect(
++        (screen.getByPlaceholderText("onboarding.entry.passwordPlaceholder") as HTMLInputElement)
++          .value,
++      ).toBe("");
++    });
++  });
++
++  it("账号或密码错误时展示错误提示，不保存令牌也不关闭登录弹窗", async () => {
++    const fetchMock = vi.fn(async () => ({
++      headers: { get: () => null },
++      json: async () => ({ error: "invalid" }),
++      status: 401,
++    }));
++    vi.stubGlobal("fetch", fetchMock);
++    const { onComplete } = await renderWelcomeScreen();
++
++    fireEvent.click(getEnterpriseTab());
++    fireEvent.change(screen.getByPlaceholderText("onboarding.entry.baseUrlPlaceholder"), {
++      target: { value: "https://team.example.com" },
++    });
++    fireEvent.change(screen.getByPlaceholderText("onboarding.entry.usernamePlaceholder"), {
++      target: { value: "zhangsan" },
++    });
++    fireEvent.change(screen.getByPlaceholderText("onboarding.entry.passwordPlaceholder"), {
++      target: { value: "wrong-password" },
++    });
++    fireEvent.click(screen.getByRole("button", { name: "onboarding.entry.login" }));
++
++    await waitFor(() => {
++      expect(screen.getByText("onboarding.entry.invalidCredentials")).toBeTruthy();
++    });
++    expect(settingsState.update).not.toHaveBeenCalled();
++    expect(onComplete).not.toHaveBeenCalled();
++  });
++
++  it("企业地址无效时展示地址错误提示，不发网络请求", async () => {
++    const fetchMock = vi.fn();
++    vi.stubGlobal("fetch", fetchMock);
++    await renderWelcomeScreen();
++
++    fireEvent.click(getEnterpriseTab());
++    fireEvent.change(screen.getByPlaceholderText("onboarding.entry.baseUrlPlaceholder"), {
++      target: { value: "ftp://team.example.com" },
++    });
++    fireEvent.change(screen.getByPlaceholderText("onboarding.entry.usernamePlaceholder"), {
++      target: { value: "zhangsan" },
++    });
++    fireEvent.change(screen.getByPlaceholderText("onboarding.entry.passwordPlaceholder"), {
++      target: { value: "secret" },
++    });
++    fireEvent.click(screen.getByRole("button", { name: "onboarding.entry.login" }));
++
++    expect(screen.getByText("onboarding.entry.invalidUrl")).toBeTruthy();
++    expect(fetchMock).not.toHaveBeenCalled();
++  });
++
++  it("切换离开企业使用时会清空已输入的密码", async () => {
++    await renderWelcomeScreen();
++
++    fireEvent.click(getEnterpriseTab());
++    const passwordInput = screen.getByPlaceholderText(
++      "onboarding.entry.passwordPlaceholder",
++    ) as HTMLInputElement;
++    fireEvent.change(passwordInput, { target: { value: "secret" } });
++    expect(passwordInput.value).toBe("secret");
++
++    fireEvent.click(getPersonalTab());
++    fireEvent.click(getEnterpriseTab());
++
++    expect(
++      (screen.getByPlaceholderText("onboarding.entry.passwordPlaceholder") as HTMLInputElement)
++        .value,
++    ).toBe("");
++  });
++
++  it("企业地址会回填已保存的自托管地址", async () => {
++    settingsState.settings = {
++      selfHostedEntitlement: { baseUrl: "https://saved.example.com" },
++    };
++    await renderWelcomeScreen();
++
++    fireEvent.click(getEnterpriseTab());
++
++    expect(
++      (screen.getByPlaceholderText("onboarding.entry.baseUrlPlaceholder") as HTMLInputElement)
++        .value,
++    ).toBe("https://saved.example.com");
++  });
++
++  it("自托管实例浏览器授权会使用当前填写的企业地址，而不是只读已保存配置", async () => {
++    await renderWelcomeScreen();
++
++    fireEvent.click(getEnterpriseTab());
++    fireEvent.change(screen.getByPlaceholderText("onboarding.entry.baseUrlPlaceholder"), {
++      target: { value: "localhost:8787" },
++    });
++    fireEvent.click(screen.getByTestId(TID_LOGIN_SELF_HOSTED_CONNECT_BUTTON));
++
++    await waitFor(() => {
++      expect(selfHostedState.beginLogin).toHaveBeenCalledWith("http://localhost:8787");
++    });
++  });
++});
+diff --git a/packages/ui/test/selfHostedAccountLogin.test.tsx b/packages/ui/test/selfHostedAccountLogin.test.tsx
+new file mode 100644
+index 00000000..cc4a9db4
+--- /dev/null
++++ b/packages/ui/test/selfHostedAccountLogin.test.tsx
+@@ -0,0 +1,106 @@
++// @vitest-environment jsdom
++import { createElement } from "react";
++import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++
++const mocks = vi.hoisted(() => ({
++  formatMessage: vi.fn(({ id }: { id: string }) => id),
++  openExternal: vi.fn(),
++  registerOAuthState: vi.fn(),
++  rememberPending: vi.fn(),
++  settings: {
++    selfHostedEntitlement: { baseUrl: "https://saved.example.com" },
++  } as {
++    selfHostedEntitlement?: { baseUrl?: string };
++  },
++  update: vi.fn(async (_patch: unknown) => undefined),
++}));
++
++vi.mock("@/hooks/useSettingService.js", () => ({
++  useSettings: () => ({
++    settings: mocks.settings,
++    loading: false,
++    error: null,
++    update: mocks.update,
++    refresh: vi.fn(),
++  }),
++}));
++
++vi.mock("@/hooks/usePlatform.js", () => ({
++  usePlatform: () => ({
++    openExternal: mocks.openExternal,
++    registerOAuthState: mocks.registerOAuthState,
++  }),
++}));
++
++vi.mock("@/i18n/IntlProvider.js", () => ({
++  useQuinIntl: () => ({ intl: { formatMessage: mocks.formatMessage } }),
++}));
++
++vi.mock("@/selfHostedAccount/pendingSelfHostedLogin.js", () => ({
++  clearPendingSelfHostedLogin: vi.fn(),
++  readPendingSelfHostedLogin: vi.fn(),
++  rememberPendingSelfHostedLogin: mocks.rememberPending,
++}));
++
++vi.mock("@quin/services", () => ({
++  buildSelfHostedDesktopStartUrl: ({ baseUrl, state }: { baseUrl: string; state: string }) =>
++    `${baseUrl}/api/auth/oidc/start?client=desktop&state=${state}`,
++  exchangeSelfHostedCode: vi.fn(),
++  resolveSelfHostedHandoff: vi.fn(),
++}));
++
++import { useSelfHostedAccountLogin } from "@/hooks/useSelfHostedAccountLogin.js";
++
++function Harness({ override }: { override?: string }) {
++  const { beginLogin } = useSelfHostedAccountLogin();
++  return createElement(
++    "button",
++    { onClick: () => void beginLogin(override), type: "button" },
++    "begin",
++  );
++}
++
++describe("useSelfHostedAccountLogin", () => {
++  beforeEach(() => {
++    mocks.openExternal.mockClear();
++    mocks.registerOAuthState.mockClear();
++    mocks.rememberPending.mockClear();
++    mocks.settings = {
++      selfHostedEntitlement: { baseUrl: "https://saved.example.com" },
++    };
++  });
++
++  afterEach(() => {
++    cleanup();
++  });
++
++  it("浏览器授权优先使用当前登录弹窗传入的企业地址", async () => {
++    render(createElement(Harness, { override: "http://localhost:8787" }));
++
++    fireEvent.click(screen.getByRole("button", { name: "begin" }));
++
++    await waitFor(() => {
++      expect(mocks.rememberPending).toHaveBeenCalledWith({
++        baseUrl: "http://localhost:8787",
++        state: expect.any(String),
++      });
++    });
++    const openedUrl = mocks.openExternal.mock.calls[0]?.[0] as string;
++    expect(openedUrl).toContain("http://localhost:8787/api/auth/oidc/start");
++    expect(openedUrl).not.toContain("saved.example.com");
++  });
++
++  it("未传入地址时沿用设置中已保存的企业地址", async () => {
++    render(createElement(Harness));
++
++    fireEvent.click(screen.getByRole("button", { name: "begin" }));
++
++    await waitFor(() => {
++      expect(mocks.rememberPending).toHaveBeenCalledWith({
++        baseUrl: "https://saved.example.com",
++        state: expect.any(String),
++      });
++    });
++  });
++});

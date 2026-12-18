@@ -113,3 +113,17 @@ i18n-todo.*.json
 
 # CUA 产线 runtime 的构建产物（含 runtime-manifest.json 与两份工件的 sha256）。
 packages/quin-cua/dist-runtime/
+
+# desktop native helper 的 C#/dotnet 构建产物（源码在 packages/desktop/native/ 下，产物不入库）
+packages/desktop/native/**/bin/
+packages/desktop/native/**/obj/
+# prepare:windows-* / prepare:macos-* 在本地现编的 helper 可执行文件（CI 上由 prepare 阶段重编）
+packages/desktop/resources/capture/
+packages/desktop/resources/keyboard-hook/
+packages/desktop/resources/ocr/
+# 本地数据库 schema 备份（dev 运行 tasks sqlite 迁移时生成）
+backup/
+# 本地临时检查目录
+.tmp-check/
+# tsup 的临时配置产物
+packages/server/tsup.config.bundled_*.mjs

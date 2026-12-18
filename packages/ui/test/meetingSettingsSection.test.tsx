@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+// 设置 › 会议助手：开关写入 settings.meeting，引擎状态如实展示（P4）。
+import { createElement, type ReactNode } from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  update: vi.fn(async (_patch: unknown) => undefined),
+  settings: {} as Record<string, unknown>,
+  voiceEngineStatus: vi.fn(async () => ({ ready: true })),
+  providerView: null as unknown,
+  reloadProviderView: vi.fn(),
+}));
+
+vi.mock("@/hooks/useProviderSettingsView.js", () => ({
+  useProviderSettingsView: () => ({
+    state:
+      mocks.providerView === null
+        ? { status: "loading" }
+        : { status: "ready", view: mocks.providerView },
+    reload: mocks.reloadProviderView,
+  }),
+}));
+vi.mock("@/hooks/useSettingService.js", () => ({
+  useSettings: () => ({ settings: mocks.settings, loading: false, update: mocks.update }),
+}));
+vi.mock("@/hooks/usePlatform.js", () => ({
+  useOptionalPlatform: () => ({ voiceEngineStatus: mocks.voiceEngineStatus }),
+}));
+vi.mock("@/i18n/IntlProvider.js", () => ({
+  useQuinIntl: () => ({ intl: { formatMessage: ({ id }: { id: string }) => id } }),
+}));
+vi.mock("@/settings/SettingsPageParts.js", () => ({
+  SettingsRow: ({
+    label,
+    description,
+    control,
+  }: {
+    label: ReactNode;
+    description?: ReactNode;
+    control: ReactNode;
+  }) =>
+    createElement(
+      "div",
+      null,
+      createElement("span", { "data-testid": "row-label" }, label),
+      createElement("span", { "data-testid": "row-description" }, description),
+      control,
+    ),
+}));
+
+import { MeetingSettingsSection } from "@/settings/MeetingSettingsSection.js";
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.voiceEngineStatus.mockResolvedValue({ ready: true });
+  // 默认：有一个声明了语音识别（ASR）能力且已配置好的 provider。
+  mocks.providerView = {
+    providers: [
+      {
+        providerId: "asr-provider",
+        enabled: true,
+        executable: true,
+        effectiveConfig: {
+          capabilities: ["text", "stt"],
+          api: { baseUrl: "https://api.deepseek.com" },
+          access: { type: "api-key", apiKey: "sk-test" },
+        },
+        models: [],
+      },
+    ],
+  };
+  mocks.settings = {
+    meeting: {
+      detectEnabled: true,
+      detectCooldownMinutes: 30,
+      captureSystemAudio: true,
+      retentionDays: 0,
+    },
+  };
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("会议助手设置分区", () => {
+  it("切换检测提示开关时写入 settings.meeting", async () => {
+    render(createElement(MeetingSettingsSection));
+
+    const toggle = screen.getByRole("switch", { name: "settings.meeting.detectEnabled" });
+    fireEvent.click(toggle);
+
+    await waitFor(() => {
+      expect(mocks.update).toHaveBeenCalledTimes(1);
+    });
+    expect(mocks.update.mock.calls[0]?.[0]).toMatchObject({
+      meeting: { detectEnabled: false },
+    });
+  });
+
+  it("引擎就绪时右侧状态胶囊显示已就绪，并支持重新检查", async () => {
+    render(createElement(MeetingSettingsSection));
+    await waitFor(() => {
+      expect(screen.getByTestId("meeting-engine-status").textContent).toContain(
+        "settings.meeting.engineStatus.ready",
+      );
+    });
+    const callsBefore = mocks.reloadProviderView.mock.calls.length;
+    // 右侧不再是「—」占位：有状态胶囊与「重新检查」按钮。
+    fireEvent.click(screen.getByRole("button", { name: "settings.meeting.engineRecheck" }));
+    await waitFor(() => {
+      expect(mocks.reloadProviderView.mock.calls.length).toBeGreaterThan(callsBefore);
+    });
+  });
+
+  it("引擎未就绪时胶囊显示未就绪", async () => {
+    mocks.providerView = { providers: [] };
+    mocks.voiceEngineStatus.mockResolvedValue({ ready: false });
+    render(createElement(MeetingSettingsSection));
+    await waitFor(() => {
+      expect(screen.getByTestId("meeting-engine-status").textContent).toContain(
+        "settings.meeting.engineStatus.missing",
+      );
+    });
+  });
+});

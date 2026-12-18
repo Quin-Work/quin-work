@@ -1,0 +1,18 @@
+{
+  "extensionName": { "message": "Quin Browser Bridge" },
+  "extensionDescription": {
+    "message": "Lets the Quin desktop app control the Chrome tabs it opens, using this Chrome profile's sign-ins."
+  },
+  "popupTitle": { "message": "Quin Browser Bridge" },
+  "statusConnected": { "message": "Connected to Quin" },
+  "statusDisconnected": { "message": "Quin is not running" },
+  "statusConnecting": { "message": "Looking for Quin…" },
+  "controlledTabs": {
+    "message": "Tabs controlled by Quin: $COUNT$",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "popupHint": {
+    "message": "Quin opens its tabs in a \"Quin\" tab group. Chrome shows a debugging bar while Quin controls a tab; click Cancel there to stop it."
+  },
+  "reconnect": { "message": "Reconnect" }
+}

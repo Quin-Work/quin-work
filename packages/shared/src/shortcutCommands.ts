@@ -106,7 +106,7 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommandEntry[] = [
   { id: "toggleInterfaceMode", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+u"] },
   { id: "openOnboarding", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+o"] },
   // 语音听写（设置 › 语音 › 听写）：与语音页共享同一份覆盖数据（settings.shortcutBindings）。
-  // 「开始或结束语音输入」默认 Ctrl+Shift+D（对齐上游 ZCode）；「按住听写」默认 Ctrl+Alt+D。
+  // 「开始或结束语音输入」默认 Ctrl+Shift+D（与上游默认一致）；「按住听写」默认 Ctrl+Alt+D。
   { id: "voiceDictationHold", channel: "window", defaultBindings: ["AltRight"] },
   { id: "voiceDictationToggle", channel: "window", defaultBindings: ["Ctrl+Shift+d"] },
 ];
