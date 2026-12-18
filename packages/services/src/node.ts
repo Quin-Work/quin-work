@@ -510,10 +510,16 @@ import { createTerminalService } from "./terminal/terminalService.js";
 import { createGitCommandProvider } from "./git/providers/gitCommandProvider.js";
 import { createGitWorktreeRepo } from "./git/managed-worktree/index.js";
 import {
-  createManagedWorktreeService,
+  createManagedWorktreeServices,
   createWorktreeRemovalGate,
+  IManagedWorktreeInventoryService,
   IManagedWorktreeService,
 } from "./managed-worktree-tasks/index.js";
+export {
+  createManagedWorktreeRouter,
+  type ManagedWorktreeRouter,
+} from "./managed-worktree-tasks/index.js";
+import { walkStorageRoot } from "./storage/adapters/fsWalker.js";
 import { createSettingServiceWithMigrations } from "./setting/settingService.js";
 import { createHasExistingLocalTask, hasAnyAgentSessionRow, resolveAgentSessionDbPath } from "./onboarding/localUsageEvidence.js";
 import { createOnboardingRecordService } from "./onboarding/onboardingRecordService.js";
@@ -1427,9 +1433,14 @@ export function createLocalServices(options: {
    * 不注入时仍在当前线程同步建立，独立 CLI / Server 行为不变。
    */
   fileWatchStarter?: FileWatchStarter;
-  /** 阻止退出的事项变化；桌面 Host 转发给 main 汇总确认。 */
-  quitBlockerReporter?: {
-    onQuitBlockersChanged(blockers: import("@quin/shared").HostQuitBlocker[]): void;
+  /**
+   * 正在进行的受管 worktree 操作清单变化（docs/git/worktree.md §6.4）：桌面 Host 按类型计数为阻止退出事项，
+   * 转发给 main 汇总确认；Source Server Core 列入上报给 Supervisor 的运行中任务清单。
+   */
+  worktreeActivityReporter?: {
+    onDidChangeWorktreeActivities(
+      activities: readonly import("@quin/shared").ManagedWorktreeActivity[],
+    ): void;
   };
   /** workspace 文件搜索默认使用内置过滤器；后续规则来源只需在 Host 装配时注入最终实现。 */
   workspaceFileSearchFilter?: WorkspaceFileSearchFilter;
@@ -2463,6 +2474,11 @@ export function createLocalServices(options: {
     options.auditLog === undefined ? undefined : (event) => options.auditLog!.append(event);
   // 会话控制 facade 在 Agent 服务之后创建（它依赖 Agent 服务），Agent 侧只持有惰性读取入口。
   let appControlService: AppControlService | undefined;
+  // 受管 worktree 的删除租约：worktree 服务取得，Agent 服务与终端服务据此拒绝新操作（§8.3）。
+  // 租约只在本 Host 内生效，前提是一台机器只有一个本地 Host：应用持有单实例锁，主窗口只经
+  // primaryWindowCoordinator 创建并复用已有窗口，renderer 刷新复用原 Host。以后支持多个主窗口时，
+  // 删除需要改由 main 跨 Host 协调（docs/git/worktree.md §8.3）。
+  const worktreeRemovalGate = createWorktreeRemovalGate();
   const quinAgentService = createQuinAgentService({
     ...(agentAccountProviderConfigSource
       ? { accountProviderConfigSource: agentAccountProviderConfigSource }
@@ -2476,6 +2492,26 @@ export function createLocalServices(options: {
     // App 控制服务在下方创建（它依赖本 Agent 服务），因此只注入惰性读取入口。
     resolveAppControlService: () => appControlService,
     appControlSourceServerId: options?.projectStorageHostId ?? "local",
+    // 删除 worktree 期间拒绝其中会话的新命令与冷订阅（§8.3）。
+    runSessionOperation: (target, operation) =>
+      worktreeRemovalGate.runSessionOperation(
+        target.sessionId,
+        async () => {
+          // cwd 只经 tasks-index 同一行得到（§2.1）；本地与远程任务都可能运行在受管 worktree 中（§3.13）。
+          // 没有任务行时返回 null（未知），由闸门在删除检查期间拒绝，不回退为 workspace 目录。
+          const repository = await taskIndexRepo.getProjectRepository();
+          return (
+            repository.readTaskCwd({
+              workspacePath: target.workspacePath,
+              ...(target.workspaceIdentity?.trim()
+                ? { workspaceIdentity: target.workspaceIdentity.trim() }
+                : {}),
+              taskId: target.sessionId,
+            }) ?? null
+          );
+        },
+        operation,
+      ),
     ...offPeakToolWiring,
     // 动态工作流灰度：与 Off-Peak 不同，
     // 这里不按 serviceAuthorityMode 裁剪——SSH/WSL/Docker 的 desktop-attached-remote Host
@@ -2864,15 +2900,13 @@ export function createLocalServices(options: {
   const publishProjectChange = async () => {
     await broadcastService.send({ channel: "state:projects", payload: {} });
   };
-  // 受管 worktree：删除租约与终端服务共享同一实例（删除期间该目录下不能新建终端），
-  // 会话卸载与命令查询走 agent 服务的内部端口。
-  const worktreeRemovalGate = createWorktreeRemovalGate();
+  // 受管 worktree：删除租约与 Agent 服务、终端服务共享同一实例（删除期间该目录下不能新建终端，
+  // 也不能启动会话命令）；会话卸载与命令查询走 agent 服务的内部端口。
   const terminalService = createTerminalService({
     settingService,
     isCwdBlocked: (cwd) => worktreeRemovalGate.isRemoving(cwd),
   });
-  const managedWorktreeService = createManagedWorktreeService({
-    isLocalHost: !options?.projectStorageHostId || options.projectStorageHostId === "local",
+  const managedWorktrees = createManagedWorktreeServices({
     repository: () => taskIndexRepo.getProjectRepository(),
     git: createGitWorktreeRepo({
       commandProvider: createGitCommandProvider(),
@@ -2882,10 +2916,25 @@ export function createLocalServices(options: {
     runtime: {
       hasTerminalsUnder: async (path) =>
         (await terminalService.listTerminalIdsUnderPath({ path })).length > 0,
-      releaseSessionsUnder: async (target) => {
+      releaseSessionsUnder: async (directory) => {
         if (!quinAgentService.releaseSessionsUnderDirectory)
           throw new Error("worktree.release-unsupported");
-        return await quinAgentService.releaseSessionsUnderDirectory(target);
+        return await quinAgentService.releaseSessionsUnderDirectory({ directory });
+      },
+      // 占用空间与存储页同一口径：lstat 求和，不跟随符号链接；低并发，避免大目录占满 IO（§3.10）。
+      measureDirectory: async (path) => {
+        let bytes = 0;
+        let lastModifiedAt: number | null = null;
+        await walkStorageRoot({
+          rootPath: path,
+          concurrency: 2,
+          onEntry: (entry) => {
+            bytes += entry.bytes;
+            if (lastModifiedAt === null || entry.mtimeMs > lastModifiedAt)
+              lastModifiedAt = entry.mtimeMs;
+          },
+        });
+        return { bytes, lastModifiedAt };
       },
     },
     agent: {
@@ -2899,10 +2948,8 @@ export function createLocalServices(options: {
         return await quinAgentService.queryCommandResult(target);
       },
     },
-    reportCreatingCount: (count) =>
-      options?.quitBlockerReporter?.onQuitBlockersChanged(
-        count > 0 ? [{ kind: "worktree-creating", count }] : [],
-      ),
+    reportActivity: (activities) =>
+      options?.worktreeActivityReporter?.onDidChangeWorktreeActivities(activities),
     afterChange: publishProjectChange,
   });
   const remoteProjectService = createRemoteProjectService({
@@ -3097,7 +3144,8 @@ export function createLocalServices(options: {
     .register(IGitCheckpointService, gitCheckpointService)
     .register(ISystemService, systemService)
     .register(ITerminalService, terminalService)
-    .register(IManagedWorktreeService, managedWorktreeService)
+    .register(IManagedWorktreeService, managedWorktrees.worktrees)
+    .register(IManagedWorktreeInventoryService, managedWorktrees.inventory)
     .register(ISettingService, settingService)
     .register(IOnboardingRecordService, onboardingRecordService)
     // FR-3.9：出网记录是**进程内**数据，注册在 Host 侧；渲染层经同一通道读。
@@ -3375,7 +3423,7 @@ export function createLocalServices(options: {
     .register(IMemoryService, memoryService)
     .register(IIdentityService, createIdentityService())
     .register(ICanvasService, createCanvasService())
-    .register(ILibraryService, createLibraryService())
+    .register(ILibraryService, createLibraryService({ toolArtifactsService }))
     // Computer Use 动作前确认（FR-7.7）：界面列出待确认并答复；宿主侧策略等它的结论。
     .register(ICuaActionConfirmationService, cuaActionConfirmationService)
     .register(IEvolutionService, createEvolutionService())
@@ -3500,6 +3548,10 @@ export async function createServerHostServices(options: {
   providerProvisioningTargetEnabled?: boolean;
   /** 不传 = 独立 Server 自己持有密钥（环境变量 / 可推导回退）。 */
   credentialCipherProvider?: CredentialCipher;
+  /** 正在进行的受管 worktree 操作（docs/git/worktree.md §6.4）：Core 列入运行中任务清单。 */
+  worktreeActivityReporter?: NonNullable<
+    Parameters<typeof createLocalServices>[0]
+  >["worktreeActivityReporter"];
 }) {
   const projectStorageHostId = remoteHostIdFromWorkspaceIdentity(
     buildServerRemoteWorkspaceIdentity({ serverId: options.sourceServerId, workspacePath: "/" }),
@@ -3530,6 +3582,9 @@ export async function createServerHostServices(options: {
     topicResourceRelayChannel: options.topicResourceRelayChannel,
     projectStorageHostId,
     sourceServerWorkspaceService,
+    ...(options.worktreeActivityReporter
+      ? { worktreeActivityReporter: options.worktreeActivityReporter }
+      : {}),
   });
   return { services, workspaceIdentityMapper, migrationFailedPathCount };
 }

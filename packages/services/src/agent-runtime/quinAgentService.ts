@@ -1018,6 +1018,14 @@ interface CreateQuinAgentServiceOptions extends Omit<
   }) => Promise<SubagentRuntimeConfig>;
   sessionRuntimePreferencesAuthority?: "local" | "external";
   /**
+   * 会话操作闸门（受管 worktree 删除租约，docs/git/worktree.md §8.3）：会话命令与冷订阅经它执行，
+   * 会话 cwd 位于删除中的 worktree 时被拒绝。由受管 worktree 服务提供。
+   */
+  runSessionOperation?: <T>(
+    target: QuinAgentSessionTarget,
+    operation: () => Promise<T>,
+  ) => Promise<T>;
+  /**
    * 会话创建预留：Host 在 CLI 首发之前分配 sessionId 并固化项目归属与执行目录。
    * 缺省不传（纯 CLI / 未装配项目仓储的 Host）= 不支持带归属创建；此时显式下发
    * projectId 必须拒绝（project.creation-unavailable），不能静默创建成无归属任务。
@@ -1269,6 +1277,18 @@ export function resolveOffPeakToolSelection(
     ? selection
     : { ...selection, options: { reasoningLevel: thoughtLevel } };
 }
+/** 会话操作闸门要的会话身份：命令信封里的 sessionId + 本次请求的工作区目标。 */
+function sessionTargetOf(
+  params: QuinAgentWorkspaceTarget,
+  sessionId: string,
+): QuinAgentSessionTarget {
+  return {
+    sessionId,
+    workspacePath: params.workspacePath,
+    ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
+  };
+}
+
 export function createQuinAgentService(
   options?: CreateQuinAgentServiceOptions,
 ): IQuinAgentService & { disposeAllAndWait(): Promise<void> } {
@@ -6132,14 +6152,21 @@ export function createQuinAgentService(
     },
 
     async releaseSessionsUnderDirectory(params) {
-      // 绝不为卸载拉起 CLI：没有已登记进程时就没有驻留会话。
-      const client = processManager.getExistingClient(params);
-      if (!client) return { released: [], busy: [] };
-      return await client.request(
-        quinProtocolMethods.sessionReleaseUnderDirectory,
-        { directory: params.directory },
-        quinSessionReleaseUnderDirectoryResultSchema,
-      );
+      // 绝不为卸载拉起 CLI：没有已登记进程时就没有驻留会话。询问全部存活进程，不按 workspace 寻址。
+      // 修复原因：曾按任务与项目 root 的路径找进程；远程设备上进程以 identity 为 key，按路径找不到
+      // 进程会被当作"没有驻留会话"，删除会在会话驻留时继续（docs/git/worktree.md §8.3）。
+      const released: string[] = [];
+      for (const runtime of processManager.listManagedProcesses()) {
+        if (runtime.client.isDisposed) continue;
+        const result = await runtime.client.request(
+          quinProtocolMethods.sessionReleaseUnderDirectory,
+          { directory: params.directory },
+          quinSessionReleaseUnderDirectoryResultSchema,
+        );
+        if (result.busy.length > 0) return { released, busy: result.busy };
+        released.push(...result.released);
+      }
+      return { released, busy: [] };
     },
 
     async queryCommandResult(params) {
@@ -7427,6 +7454,35 @@ export function createQuinAgentService(
           });
         }
       }
+      // worktree 任务的 cwd 不是 workspace 目录，CLI 按 directory 冷扫描看不到它们；从
+      // tasks-index 精确提供 id（docs/git/worktree.md §6.6.2）。读取失败只影响这些任务的摘要。
+      let worktreeSessionIds: string[] = [];
+      if (!params.remoteSessionId) {
+        try {
+          worktreeSessionIds = (
+            await automationTaskIndexRepo.listTaskMetas({
+              workspacePath: params.workspacePath,
+              ...(params.workspaceIdentity?.trim()
+                ? { workspaceIdentity: params.workspaceIdentity.trim() }
+                : {}),
+              provider: "glm",
+            })
+          )
+            .filter((task) => Boolean(task.worktreeRoot))
+            .slice(0, MAX_LEGACY_TASK_IDS_PER_SUBSCRIBE)
+            .map((task) => task.taskId);
+        } catch (error) {
+          logger.warn(
+            undefined,
+            "读取 worktree 任务列表失败，sessions-index 不含这些任务的冷摘要",
+            {
+              error: error instanceof Error ? error.message : String(error),
+              event: "sessions_index.worktree_task_ids_read_failed",
+              workspacePath: params.workspacePath,
+            },
+          );
+        }
+      }
       const result = await client.request(
         V4_METHODS.conversationSubscribe,
         {
@@ -7434,6 +7490,7 @@ export function createQuinAgentService(
           connectionId: connection.connectionId,
           clientMode: connection.clientMode,
           ...(legacyTaskIds.length > 0 ? { legacyTaskIds } : {}),
+          ...(worktreeSessionIds.length > 0 ? { worktreeSessionIds } : {}),
           ...(params.base ? { base: params.base } : {}),
           ...(params.visibility ? { visibility: params.visibility } : {}),
         },
@@ -7554,6 +7611,21 @@ export function createQuinAgentService(
       disposeLocalState();
     },
   };
+
+  // 删除 worktree 期间拒绝其中会话的新命令与冷订阅，避免在正被删除的目录里启动 turn 或恢复会话（§8.3）。
+  const runSessionOperation = options?.runSessionOperation;
+  if (runSessionOperation) {
+    const send = service.sendConversationCommandV4.bind(service);
+    service.sendConversationCommandV4 = (params) => {
+      const sessionId = params.envelope.sessionId;
+      return sessionId
+        ? runSessionOperation(sessionTargetOf(params, sessionId), () => send(params))
+        : send(params);
+    };
+    const subscribe = service.subscribeConversationV4.bind(service);
+    service.subscribeConversationV4 = (params) =>
+      runSessionOperation(sessionTargetOf(params, params.sessionId), () => subscribe(params));
+  }
 
   // 敏感设置读取不挂在 service 对象上：service 会整体登记进 ServiceCollection 并经 RPC 暴露，
   // ProxyChannel 按属性名分派，所以只放进侧表，由 Window Host 进程内取用。

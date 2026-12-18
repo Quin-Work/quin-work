@@ -15,6 +15,8 @@ import {
 const EXPECTED_SOURCES = [
   "context_prefix",
   "skills_listing",
+  // 页面状态：发送时冻结、挂在所属输入上，投影排序结束后才派生。
+  "gen_ui_state",
   // 已加载工具公告：与 agent_listing_delta 同批，随 resume_history 固化。
   "tool_search_announcement",
   "agent_listing_delta",
@@ -76,6 +78,7 @@ describe("system reminder source descriptors", () => {
   it("groups every active system-reminder source by lifecycle bucket", () => {
     expect(SYSTEM_REMINDER_PREFIX_SOURCES).toEqual(["context_prefix", "skills_listing"]);
     expect(SYSTEM_REMINDER_PERSISTED_SOURCES).toEqual([
+      "gen_ui_state",
       "tool_search_announcement",
       "agent_listing_delta",
       "todo_reminder",
@@ -189,6 +192,8 @@ describe("system reminder source descriptors", () => {
 
   it("identifies source-owned reminders that project to mid-conversation system messages", () => {
     const nonMidConversationSystemSources = new Set<SystemReminderSource>([
+      // 页面状态是不可信数据，必须留在 user 侧 untrusted 包装里。
+      "gen_ui_state",
       "context_prefix",
       "resume_referenced_session_context",
       "compact_file_reference",

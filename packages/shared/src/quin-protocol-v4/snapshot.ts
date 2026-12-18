@@ -4,7 +4,10 @@
 import { z } from "zod";
 import { sharedContextImportStateSchema } from "./shared-context-import.js";
 export { sharedContextImportStateSchema } from "./shared-context-import.js";
-import { conversationInputDispatchSchema, conversationInputIntentSchema } from "./input-intent.js";
+import {
+  conversationInputDispatchSchema,
+  conversationInputIntentSchema,
+} from "./input-intent.js";
 import {
   quinContextUsageBreakdownSchema,
   quinInteractionRequestOriginSchema,
@@ -12,13 +15,16 @@ import {
   quinSessionContextCacheUsageSchema,
 } from "../quin-protocol-legacy-types.js";
 import { timestampSchema } from "./core.js";
-import { displayConversationRowSchema } from "./rows.js";
+import { displayConversationRowSchema, turnHeaderRowSchema } from "./rows.js";
 import { toolCallDisplaySchema } from "./toolDisplay.js";
 
 import { workspaceHookReviewRequestPayloadSchema } from "./workspace-hook-review.js";
 import { pluginInstallRequestPayloadSchema } from "./pluginInstall.js";
 import { workflowRunsStateSchema } from "./workflow-runs.js";
-import { sessionConfigStateSchema, sessionModelTransitionSchema } from "./session-config.js";
+import {
+  sessionConfigStateSchema,
+  sessionModelTransitionSchema,
+} from "./session-config.js";
 export {
   sessionConfigStateSchema,
   sessionModelTransitionSchema,
@@ -163,7 +169,9 @@ export const sessionActionAvailabilitySchema = z.object({
   // optional 只用于兼容旧 CLI 的帧（旧 CLI 把锁写在行上）：客户端缺失时按允许处理。
   rewindFiles: actionAvailabilitySchema.optional(),
 });
-export type SessionActionAvailability = z.infer<typeof sessionActionAvailabilitySchema>;
+export type SessionActionAvailability = z.infer<
+  typeof sessionActionAvailabilitySchema
+>;
 
 export const inputRoutingSchema = z.object({
   // choice：held（completed+queue>0+autoDrain=false）下
@@ -251,7 +259,9 @@ export const MAX_PERMISSION_FEEDBACK_CHARS = 4_096;
 
 export const PERMISSION_FULL_ACCESS_OPTION_ID = "fullAccess";
 export const PERMISSION_GUARDED_OPTION_ID = "allowAndSwitchGuarded";
-export function permissionGrantMode(optionId: string | undefined): "guarded" | "yolo" | undefined {
+export function permissionGrantMode(
+  optionId: string | undefined,
+): "guarded" | "yolo" | undefined {
   if (optionId === PERMISSION_GUARDED_OPTION_ID) return "guarded";
   if (optionId === PERMISSION_FULL_ACCESS_OPTION_ID) return "yolo";
   return undefined;
@@ -292,7 +302,9 @@ export const permissionRequestPayloadSchema = z.object({
   /** choose = 允许用户在弹窗里挑模式；fullAccessOnly = 只能确认既有模式。 */
   modeSwitch: z.enum(["choose", "fullAccessOnly"]).optional(),
 });
-export type PermissionRequestPayload = z.infer<typeof permissionRequestPayloadSchema>;
+export type PermissionRequestPayload = z.infer<
+  typeof permissionRequestPayloadSchema
+>;
 
 export const userInputOptionPayloadSchema = z.object({
   value: z.string(),
@@ -300,7 +312,9 @@ export const userInputOptionPayloadSchema = z.object({
   description: z.string().optional(),
   preview: z.string().optional(),
 });
-export type UserInputOptionPayload = z.infer<typeof userInputOptionPayloadSchema>;
+export type UserInputOptionPayload = z.infer<
+  typeof userInputOptionPayloadSchema
+>;
 
 export const userInputQuestionPayloadSchema = z.object({
   question: z.string(),
@@ -308,13 +322,17 @@ export const userInputQuestionPayloadSchema = z.object({
   options: z.array(userInputOptionPayloadSchema),
   multiSelect: z.boolean().optional(),
 });
-export type UserInputQuestionPayload = z.infer<typeof userInputQuestionPayloadSchema>;
+export type UserInputQuestionPayload = z.infer<
+  typeof userInputQuestionPayloadSchema
+>;
 
 export const userInputRequestPayloadSchema = z.object({
   kind: z.literal("userInput"),
   prompt: z.string(),
   freeText: z.boolean(),
-  options: z.array(z.object({ optionId: z.string(), label: z.string() })).optional(),
+  options: z
+    .array(z.object({ optionId: z.string(), label: z.string() }))
+    .optional(),
   // true → 输入框按密码处理，客户端不入草稿/历史。
   sensitive: z.boolean().optional(),
   toolName: z.string().optional(),
@@ -327,7 +345,9 @@ export const userInputRequestPayloadSchema = z.object({
   answerDrafts: z.record(z.string(), z.array(z.string())).optional(),
   origin: quinInteractionRequestOriginSchema.optional(),
 });
-export type UserInputRequestPayload = z.infer<typeof userInputRequestPayloadSchema>;
+export type UserInputRequestPayload = z.infer<
+  typeof userInputRequestPayloadSchema
+>;
 
 export const interactionAutoResolutionSchema = z.discriminatedUnion("state", [
   z.object({
@@ -342,12 +362,19 @@ export const interactionAutoResolutionSchema = z.discriminatedUnion("state", [
     snoozedAt: timestampSchema,
   }),
 ]);
-export type InteractionAutoResolution = z.infer<typeof interactionAutoResolutionSchema>;
+export type InteractionAutoResolution = z.infer<
+  typeof interactionAutoResolutionSchema
+>;
 
 export const pendingInteractionSchema = z
   .object({
     interactionId: z.string(),
-    kind: z.enum(["permission", "userInput", "workspaceHookReview", "pluginInstall"]),
+    kind: z.enum([
+      "permission",
+      "userInput",
+      "workspaceHookReview",
+      "pluginInstall",
+    ]),
     // null = 会话级（如 provider 交互和 workspace Hook review）。
     anchorRowId: z.number().nullable(),
     createdAt: timestampSchema,
@@ -368,13 +395,15 @@ export const pendingInteractionSchema = z
       });
     }
     if (
-      (interaction.kind === "workspaceHookReview" || interaction.kind === "pluginInstall") &&
+      (interaction.kind === "workspaceHookReview" ||
+        interaction.kind === "pluginInstall") &&
       interaction.autoResolution
     ) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["autoResolution"],
-        message: "workspaceHookReview cannot use AskUserQuestion auto-resolution",
+        message:
+          "workspaceHookReview cannot use AskUserQuestion auto-resolution",
       });
     }
     if (
@@ -384,7 +413,8 @@ export const pendingInteractionSchema = z
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["interactionId"],
-        message: "workspaceHookReview interaction id must match its immutable payload",
+        message:
+          "workspaceHookReview interaction id must match its immutable payload",
       });
     }
   });
@@ -433,7 +463,9 @@ export const runningSubagentSummarySchema = z.object({
   status: z.enum(["running", "waiting", "blocked"]),
   startedAt: timestampSchema.optional(),
 });
-export type RunningSubagentSummary = z.infer<typeof runningSubagentSummarySchema>;
+export type RunningSubagentSummary = z.infer<
+  typeof runningSubagentSummarySchema
+>;
 
 export const activitySummaryDismissedSchema = z.object({
   at: timestampSchema,
@@ -456,7 +488,9 @@ export const subagentProjectionStateSchema = z.object({
     )
     .optional(),
 });
-export type SubagentProjectionState = z.infer<typeof subagentProjectionStateSchema>;
+export type SubagentProjectionState = z.infer<
+  typeof subagentProjectionStateSchema
+>;
 
 // ── goal / plan ──
 export const planItemSchema = z.object({
@@ -484,7 +518,14 @@ export const goalStateSchema = z.object({
   activeRunStartedAtMs: z.number().int().nonnegative().nullable().default(null),
   // paused：stop 作用于任何 foreground work 时 target 强制进入（stopPausesActiveGoalTarget）。
   // notSatisfied 与 failed 分离：前者是有效结论，后者是验证过程失败。
-  status: z.enum(["active", "paused", "verifying", "verified", "notSatisfied", "failed"]),
+  status: z.enum([
+    "active",
+    "paused",
+    "verifying",
+    "verified",
+    "notSatisfied",
+    "failed",
+  ]),
   iteration: z.number(),
   verifications: z.array(
     z.object({
@@ -525,7 +566,9 @@ export const workspaceHookAdmissionStateSchema = z.object({
   bundleDigest: z.string(),
   workspaceIdentity: z.string().optional(),
 });
-export type WorkspaceHookAdmissionSnapshotState = z.infer<typeof workspaceHookAdmissionStateSchema>;
+export type WorkspaceHookAdmissionSnapshotState = z.infer<
+  typeof workspaceHookAdmissionStateSchema
+>;
 
 // 冷历史可读不代表 runtime 已可执行；缺席兼容旧发送端。
 export const runtimeInitializationSchema = z.discriminatedUnion("status", [
@@ -567,6 +610,8 @@ export const conversationSnapshotSchema = z.object({
   pendingCommands: z.array(commandStateSummarySchema),
   backgroundWorks: z.array(backgroundWorkSummarySchema),
   activitySummaryDismissed: activitySummaryDismissedSchema.optional(),
+  // 头像/数字的活动边界：与列表摘要分开，新活动只会裁掉重新活跃的 id。
+  activityAvatarDismissed: activitySummaryDismissedSchema.optional(),
   // 完整历史中成功的独立 child 与 Workflow 数；不含 Bash。null 表示完整历史读取失败。
   completedActivityCount: z.number().int().nonnegative().nullable().optional(),
   // optional 只服务旧快照 wire 兼容；新 CLI 的初始态和每次投影都始终携带该字段。
@@ -576,10 +621,14 @@ export const conversationSnapshotSchema = z.object({
   workflowRuns: workflowRunsStateSchema.optional(),
   goal: goalStateSchema.nullable(),
   plan: planStateSchema.nullable(),
+  // 完整历史派生的轻量引用，不依赖 B 区尾部窗口。
+  latestFileChanges: turnHeaderRowSchema.nullable().optional(),
   // 软门禁(Soft Gate)：additive 字段,必须带 default(null)。
   // 旧快照/旧发送端不携带此字段 → 解析得 null,不破坏兼容性(遵守冻结规则)。
   // pendingCount === 0 时投影层置 null(提示条消失)。
-  workspaceHookAdmission: workspaceHookAdmissionStateSchema.nullable().default(null),
+  workspaceHookAdmission: workspaceHookAdmissionStateSchema
+    .nullable()
+    .default(null),
   // （2026-09-12）：原 additive 字段 pluginUiSurfaces 已删除，插件面板 widgetState 只留在
   // 宿主 renderer 内存。
   // B 区

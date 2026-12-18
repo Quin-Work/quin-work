@@ -106,7 +106,7 @@ import type {
   QuinModelOption,
 } from "@quin/shared";
 import type { McpAppsToolVisibility } from "@quin/shared/mcp-apps";
-import type { EffectiveModelSelectionResult } from "@quin/shared/model-selection";
+import type { EffectiveModelSelectionResolver } from "@quin/shared/model-selection";
 import type {
   WorkspaceHookReviewDecision,
   WorkspaceHookTrustRevokeTarget,
@@ -185,7 +185,7 @@ export interface QuinAppOptions {
   modelAdapter?: AiSdkModelAdapter;
   /** Worker 进程拥有的 Registry；App 只借用，不负责释放。 */
   providerRegistry: ProviderRegistryModelSource;
-  resolveEffectiveModelSelection?: (selection: ModelSelection) => EffectiveModelSelectionResult;
+  resolveEffectiveModelSelection?: EffectiveModelSelectionResolver;
   /** 新 Session 使用的 Environment 默认选择；仅在没有显式 runtime modelSelection 时参与初始化。 */
   configuredDefaultModelSelection?: ModelSelection;
   modelIoFullRetentionEnabled?: boolean;

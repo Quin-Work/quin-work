@@ -1,10 +1,10 @@
 // 上游 a4b44451 packages/web/src/web-remote-control/ui/webRemoteControlConnectionSheet.tsx
 //
 // Quin 适配点（相对上游）：
-//   1. `@zcode/ui/bottom-sheet` / `@zcode/ui/button` / `@zcode/ui/device-platform-icon`
+//   1. 上游 `ui` 包的 bottom-sheet / button / device-platform-icon
 //      → `@quin/ui` 的同名组件（BottomSheet 系列、Button、DevicePlatformIcon）。
-//   2. `@zcode/shared/web-remote-relay` → `@quin/shared/web-remote-relay`（第 1 批已补的子包）。
-//   3. 品牌化：文案里的 ZCode → Quin（「这台电脑上有 N 个 Quin 在线」、版本行 `Quin x.y.z`）。
+//   2. 上游 `shared/web-remote-relay` → `@quin/shared/web-remote-relay`（第 1 批已补的子包）。
+//   3. 品牌化：文案里的上游品牌 → Quin（「这台电脑上有 N 个 Quin 在线」、版本行 `Quin x.y.z`）。
 //   4. 样式类逐字保留（`bg-hover`、`text-foreground-subtlest`、`min-h-16` 等 Quin 主题均有）。
 import type { ReactNode } from "react";
 import { ChevronRightIcon } from "lucide-react";

@@ -54,6 +54,18 @@ modules:
       - packages/desktop/src/main/browser-local-preview/index.ts
       - packages/desktop/src/main/browser-local-preview/contract.ts
     owner: platform-runtime
+  # Chrome / Edge 扩展桥：main 侧只监听 127.0.0.1，用户浏览器里的扩展经 WebSocket 接入，
+  # 成为与内置浏览器并列的 extension backend；resources 下是随包发布的扩展本体。
+  - id: chrome-extension-bridge
+    roots:
+      - packages/desktop/src/main/browserView/chromeExtension
+      - packages/desktop/resources/chrome-extension
+    managed: true
+    requires: ["desktop", "services", "shared"]
+    publicEntrypoints:
+      - packages/desktop/src/main/browserView/chromeExtension/index.ts
+      - packages/desktop/src/main/browserView/chromeExtension/contract.ts
+    owner: platform-runtime
   - id: provider
     roots: [packages/provider/src]
     managed: false
@@ -565,6 +577,30 @@ exceptions:
     rule: disable-count
     paths: [packages/services/src/managed-worktree-tasks/service.ts]
     reason: 同上，行数豁免需要一条 eslint-disable。
+  - id: managed-worktree-settings-size
+    rule: max-file-lines
+    paths: [packages/ui/src/managed-worktrees/WorktreesSettingsSection.tsx]
+    reason: 设备 Scope、项目筛选、汇总与删除确认共享同一页面状态；拆分会让设备切换与列表重置顺序分散。
+  - id: managed-worktree-settings-lint
+    rule: disable-count
+    paths: [packages/ui/src/managed-worktrees/WorktreesSettingsSection.tsx]
+    reason: 同上，行数豁免需要一条 eslint-disable。
+  - id: managed-worktree-row-size
+    rule: max-file-lines
+    paths: [packages/ui/src/managed-worktrees/WorktreeInventoryRow.tsx]
+    reason: 设置页一行 worktree 的状态、占用空间、删除确认与打开方式共用一个组件闭包；拆分会让同一行出现多份状态推导。
+  - id: managed-worktree-row-lint
+    rule: disable-count
+    paths: [packages/ui/src/managed-worktrees/WorktreeInventoryRow.tsx]
+    reason: 同上，行数豁免需要一条 eslint-disable。
+  - id: conversation-file-summary-size
+    rule: max-file-lines
+    paths: [packages/ui/src/v4/ConversationFileSummaryPanel.tsx]
+    reason: 轮尾文件摘要的折叠、逐文件打开、撤销预览与来源过滤共享同一份投影读取与状态机；拆分会把「按哪个 revision 读明细」拆成两处。
+  - id: conversation-file-summary-lint
+    rule: disable-count
+    paths: [packages/ui/src/v4/ConversationFileSummaryPanel.tsx]
+    reason: 同上，行数豁免需要一条 eslint-disable。
   - id: credential-security-cipher-lint
     rule: disable-count
     paths: [packages/shared/src/credential-security/systemCredentialCipher.ts]
@@ -576,3 +612,25 @@ exceptions:
       密钥来源判定（enc:v2:os / enc:v2:env / legacy enc:v1）、平台分支、系统库不可用时的
       私有文件回退与自动重置、诊断脱敏、以及「哪把密钥在哪个代次下可用」共用同一批不变量；
       上游同样单文件维护，拆文件会让密钥缓存与代次校验出现两套 owner，后续同步上游时难以逐条比对。
+  - id: chrome-extension-service-worker-size
+    rule: max-file-lines
+    paths: [packages/desktop/resources/chrome-extension/service-worker.js]
+    reason: >-
+      MV3 service worker 只有一个入口，连接/重连、tab 生命周期、debugger 透传与心跳必须共享同一份
+      内存状态（links / debuggees）；拆成模块会让 service worker 重启后的状态归属出现两套事实。
+      这是随包发布的扩展本体（非 TS 源码），不参与主进程打包与类型检查。
+  - id: chrome-extension-backend-size
+    rule: max-file-lines
+    paths: [packages/desktop/src/main/browserView/chromeExtension/chromeExtensionBrowserBackend.ts]
+    reason: >-
+      会话与 tab 归属的唯一事实源：generation 代次、重连保留、pending 取消与 uncertain 标记、
+      tab 生命周期命令分派必须保持在同一闭包内；CONTRACT.md 逐条对应这些不变量，拆文件会把
+      「哪个会话控制哪个 tab」拆成两份状态。
+  - id: chrome-extension-backend-lint
+    rule: disable-count
+    paths: [packages/desktop/src/main/browserView/chromeExtension/chromeExtensionBrowserBackend.ts]
+    reason: 同 chrome-extension-backend-size，行数豁免需要一条 eslint-disable。
+  - id: chrome-extension-service-worker-lint
+    rule: disable-count
+    paths: [packages/desktop/resources/chrome-extension/service-worker.js]
+    reason: 同 chrome-extension-service-worker-size，行数豁免需要一条 eslint-disable。

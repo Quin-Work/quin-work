@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import {
   FolderInputIcon,
   FolderPlusIcon,
@@ -57,15 +57,30 @@ export function LibraryEntryContextMenu({
   onAction,
 }: LibraryEntryContextMenuProps) {
   const { intl } = useQuinIntl();
+  // 与左栏「…」菜单同理：重命名延后到菜单卸载后的 onCloseAutoFocus，
+  // 并阻止焦点归还触发元素，否则内联输入框会被立刻 blur 提交。
+  const pendingRenameRef = useRef<(() => void) | null>(null);
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-      <ContextMenuContent>
+      <ContextMenuContent
+        onCloseAutoFocus={(event) => {
+          const runRename = pendingRenameRef.current;
+          pendingRenameRef.current = null;
+          if (!runRename) return;
+          event.preventDefault();
+          runRename();
+        }}
+      >
         <ContextMenuItem onSelect={() => onAction("addToTask")}>
           <ListPlusIcon />
           {intl.formatMessage({ id: "library.addToTask" })}
         </ContextMenuItem>
-        <ContextMenuItem onSelect={() => onAction("rename")}>
+        <ContextMenuItem
+          onSelect={() => {
+            pendingRenameRef.current = () => onAction("rename");
+          }}
+        >
           <PencilIcon />
           {intl.formatMessage({ id: "library.menu.rename" })}
         </ContextMenuItem>

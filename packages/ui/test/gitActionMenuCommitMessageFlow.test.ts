@@ -164,7 +164,9 @@ describe("GitActionMenu commit message flow", () => {
   it("removes the auxiliary dropdown menu from the trigger", () => {
     const source = readGitActionMenuSource();
 
-    expect(source).toContain('id: "git.actionMenu.trigger"');
+    // 触发器文案按布局二选一：目录操作行用 workspace.context.commitPush，其余仍是 git.actionMenu.trigger。
+    expect(source).toContain('"git.actionMenu.trigger"');
+    expect(source).toContain('"workspace.context.commitPush"');
     expect(source).not.toContain("DropdownMenu");
     expect(source).not.toContain("git.actionMenu.menuTitle");
     expect(source).not.toContain("git.actionMenu.createBranch");

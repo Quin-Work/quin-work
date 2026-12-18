@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- Electron Builder config keeps related packaging hooks together so build order stays explicit. */
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -10,6 +10,7 @@ import { loadBuiltinProviderConfig } from "../../scripts/builtin-provider-config
 import { noticesFileName, stageElectronNotices } from "../../scripts/third-party-notices.mjs";
 import { resolveNativeSearchReleasePlan } from "../../scripts/native-search-tools-config.mjs";
 import { getBuildMetadata } from "./scripts/build-metadata.mjs";
+import { buildAttachmentFileAssociations } from "./scripts/attachment-file-associations.mjs";
 import { collectRuntimeModuleClosureEntries } from "./scripts/runtime-dependency-closure.mjs";
 import {
   resolvePackagedNodePtyPrebuildPath,
@@ -22,6 +23,10 @@ import {
   resolveDesktopProductIdentity,
 } from "./scripts/desktop-product-identity.mjs";
 import { createWindowsPowerShellSecurityArgs } from "./scripts/powershell-command.mjs";
+import {
+  verifyRuntimeHostPe,
+  windowsUpdateSignatureFilename,
+} from "../../scripts/build-windows-runtime-host.mjs";
 import { isSharpRequiredByComputerUse, verifyStagedSharp } from "./scripts/sharp-package-assets.mjs";
 import { isRealComputerUseProducerInstalled } from "./scripts/computer-use-producer.mjs";
 import { verifyStagedKoffi } from "./scripts/koffi-package-assets.mjs";
@@ -65,6 +70,9 @@ const desktopPackageRoot = import.meta.dirname;
 // Computer Use Helper（macOS .app、Windows runtime）只随真实 producer 打包；开源占位包下跳过随包资源与校验。
 const shouldPackageComputerUseHelper = isRealComputerUseProducerInstalled({ desktopPackageRoot });
 const HELPER_FILENAME = "quin-browser-import-helper.exe";
+const BROWSER_IMPORT_HELPER = `browser-import/${HELPER_FILENAME}`;
+// 更新安装包验签器：主进程在退出前用它跑唯一一次 WinVerifyTrust。缺失时自动更新会拒绝安装。
+const WINDOWS_UPDATE_SIGNATURE = `windows-update-signature/${windowsUpdateSignatureFilename}`;
 /**
  * 安装器进程 helper 的 NSIS define 行。
  *
@@ -554,14 +562,9 @@ function assertPackagedCuaKoffi(context) {
   }
 }
 
-function assertSignedWindowsBrowserImportHelper(context) {
-  if (
-    !shouldPackageWindowsBrowserImportHelper ||
-    context.electronPlatformName !== "win32" ||
-    !shouldEnableWindowsVsign
-  )
-    return;
-  const helperPath = resolve(context.appOutDir, "resources", "browser-import", HELPER_FILENAME);
+/** 校验 extraResources 下的 EXE 与主程序同一签名者：状态都必须 Valid，且证书指纹一致。 */
+function assertWindowsResourceSignedLikeApp(context, relativePath) {
+  const helperPath = resolve(context.appOutDir, "resources", relativePath);
   const appExecutablePath = resolve(
     context.appOutDir,
     `${context.packager.appInfo.productFilename}.exe`,
@@ -588,14 +591,8 @@ function assertSignedWindowsBrowserImportHelper(context) {
   );
 }
 
-function signWindowsBrowserImportHelper(context) {
-  if (
-    !shouldPackageWindowsBrowserImportHelper ||
-    context.electronPlatformName !== "win32" ||
-    !shouldEnableWindowsVsign
-  )
-    return;
-  const helperPath = resolve(context.appOutDir, "resources", "browser-import", HELPER_FILENAME);
+/** 用仓库签名脚本给 extraResources 下的 EXE 补签，保证与主程序同一证书链。 */
+function signWindowsResource(context, relativePath) {
   runCommand("powershell.exe", [
     "-NoLogo",
     "-NoProfile",
@@ -605,8 +602,54 @@ function signWindowsBrowserImportHelper(context) {
     "-File",
     resolve(workspaceRoot, "scripts/sign-windows.ps1"),
     "-FilePath",
-    helperPath,
+    resolve(context.appOutDir, "resources", relativePath),
   ]);
+}
+
+function assertSignedWindowsBrowserImportHelper(context) {
+  if (
+    !shouldPackageWindowsBrowserImportHelper ||
+    context.electronPlatformName !== "win32" ||
+    !shouldEnableWindowsVsign
+  )
+    return;
+  assertWindowsResourceSignedLikeApp(context, BROWSER_IMPORT_HELPER);
+}
+
+function signWindowsBrowserImportHelper(context) {
+  if (
+    !shouldPackageWindowsBrowserImportHelper ||
+    context.electronPlatformName !== "win32" ||
+    !shouldEnableWindowsVsign
+  )
+    return;
+  signWindowsResource(context, BROWSER_IMPORT_HELPER);
+}
+
+function signWindowsUpdateSignature(context) {
+  if (context.electronPlatformName !== "win32" || !shouldEnableWindowsVsign) return;
+  signWindowsResource(context, WINDOWS_UPDATE_SIGNATURE);
+}
+
+function assertSignedWindowsUpdateSignature(context) {
+  if (context.electronPlatformName !== "win32" || !shouldEnableWindowsVsign) return;
+  assertWindowsResourceSignedLikeApp(context, WINDOWS_UPDATE_SIGNATURE);
+}
+
+/**
+ * extraResources 缺源文件时 electron-builder 不报错；缺失或架构不符的验签器会让所有更新安装失败，
+ * 所以打包阶段按目标架构校验 PE 头。
+ */
+function assertPackagedWindowsUpdateSignature(context, arch) {
+  const helperPath = resolve(context.appOutDir, "resources", WINDOWS_UPDATE_SIGNATURE);
+  try {
+    verifyRuntimeHostPe(readFileSync(helperPath), arch);
+  } catch (error) {
+    throw new Error(
+      `Packaged update signature helper is missing or has the wrong architecture: ${helperPath}`,
+      { cause: error },
+    );
+  }
 }
 
 /** @type {import("electron-builder").Configuration} */
@@ -640,6 +683,9 @@ export default {
     mirror: resolveElectronDownloadMirror(),
   },
   productName: desktopProductIdentity.productName,
+  // 「用 Quin 打开」：向系统登记输入框支持的附件类型（备选程序，不抢默认），
+  // 文件交给主进程后放进当前会话输入框，见 docs/desktop/open-file-with-quin.md。
+  fileAssociations: buildAttachmentFileAssociations(desktopProductIdentity.productName),
   directories: {
     // macOS arm64/x64 CI 可能共享同一个 checkout 并行打包。
     // 输出根目录允许按架构隔离，避免一个 job 清理 dist 时删除另一个 job 正在签名的 .app。
@@ -750,15 +796,27 @@ export default {
         writeInstallerProcessHelperDefine(context, actualWindowsTarget.arch),
       );
     }
+    if (actualWindowsTarget) {
+      // extraResources 缺源文件时 electron-builder 不报错；验签器缺失会让所有更新安装失败。
+      runTimedSync("afterPack:assertWindowsUpdateSignature", () =>
+        assertPackagedWindowsUpdateSignature(context, actualWindowsTarget.arch),
+      );
+      runTimedSync("afterPack:signWindowsUpdateSignature", () =>
+        signWindowsUpdateSignature(context),
+      );
+    }
     if (shouldPackageWindowsBrowserImportHelper) {
       runTimedSync("afterPack:signWindowsBrowserImportHelper", () =>
         signWindowsBrowserImportHelper(context),
       );
     }
   },
-  ...(shouldPackageWindowsBrowserImportHelper
+  ...(shouldPackageWindowsBrowserImportHelper || targetPlatform.os === "win32"
     ? {
         afterSign: async (context) => {
+          runTimedSync("afterSign:assertSignedWindowsUpdateSignature", () =>
+            assertSignedWindowsUpdateSignature(context),
+          );
           runTimedSync("afterSign:assertSignedWindowsBrowserImportHelper", () =>
             assertSignedWindowsBrowserImportHelper(context),
           );
@@ -776,6 +834,12 @@ export default {
             to: "tools/runtime-host/quin-installer-process-helper.exe",
           },
           {
+            // 更新安装包验签器：主进程按 `<resourcesPath>/windows-update-signature/` 解析。
+            // afterPack 会断言它存在且架构正确，缺失时打包直接失败（不能等用户点安装才发现）。
+            from: `bundled-tools/${targetPlatform.key}/runtime-host/${windowsUpdateSignatureFilename}`,
+            to: WINDOWS_UPDATE_SIGNATURE,
+          },
+          {
             // CLI 进程组 Job 托管 helper：packages/services/windows-runtime-host 按
             // `<resourcesPath>/tools/runtime-host/quin-runtime-host.exe` 解析。
             // 未编译该原生工具时 electron-builder 只会跳过这条映射（afterPack 不做存在性断言），
@@ -789,6 +853,21 @@ export default {
             // 因为 Windows 上没有等价的替代（不能回退 .cmd，调用方直接 exec 入口）。
             from: `bundled-tools/${targetPlatform.key}/preinstalled-entry-shim/quin-preinstalled-entry-shim.exe`,
             to: "preinstalled-entry-shim/quin-preinstalled-entry-shim.exe",
+          },
+          {
+            // 本地离线 OCR helper（Windows.Media.Ocr）；可选产物，缺失时主进程给出可读提示。
+            from: "resources/ocr/quin-ocr.exe",
+            to: "ocr/quin-ocr.exe",
+          },
+          {
+            // 全局键盘钩子 helper（down/up 两相）；可选产物，缺失时回退 globalShortcut。
+            from: "resources/keyboard-hook/quin-keyboard-hook.exe",
+            to: "keyboard-hook/quin-keyboard-hook.exe",
+          },
+          {
+            // 截图采集/滚轮注入 helper（滚动截图）；可选产物，缺失时滚动截图给出可读提示。
+            from: "resources/capture/quin-capture.exe",
+            to: "capture/quin-capture.exe",
           },
         ]
       : []),
@@ -809,8 +888,30 @@ export default {
             from: "resources/macos-window-bounds/quin-window-bounds",
             to: "macos-window-bounds/quin-window-bounds",
           },
+          {
+            // 本地离线 OCR helper（Vision）；可选产物，缺失时主进程给出可读提示。
+            from: "resources/ocr/quin-ocr",
+            to: "ocr/quin-ocr",
+          },
+          {
+            // 全局键盘钩子 helper（CGEventTap）；可选产物，缺失时回退 globalShortcut。
+            from: "resources/keyboard-hook/quin-keyboard-hook",
+            to: "keyboard-hook/quin-keyboard-hook",
+          },
+          {
+            // 截图采集/滚轮注入 helper（滚动截图）；可选产物，缺失时滚动截图给出可读提示。
+            from: "resources/capture/quin-capture",
+            to: "capture/quin-capture",
+          },
         ]
       : []),
+    {
+      // Quin 浏览器连接器（Chrome 扩展）。Main 在用户打开「扩展文件夹」时把它同步到数据目录，
+      // 用户从那里加载；包内路径只作为同步源（macOS 的选择框进不了 .app）。
+      from: "resources/chrome-extension",
+      to: "chrome-extension",
+      filter: ["**/*"],
+    },
     {
       // 正式包不能依赖仓库目录读取社区、反馈等内置兜底配置。
       // 显式放入 resources/config，与主进程的 process.resourcesPath 解析保持一致。
@@ -834,6 +935,16 @@ export default {
             // AppImage 用户级 hicolor 图标安装使用真实 512x512 资源，避免目录标称尺寸和 PNG IHDR 不一致。
             from: "build/icons/512x512.png",
             to: "icon_512x512.png",
+          },
+          {
+            // Linux X11 键盘钩子 helper（长期听写 down/up）；可选产物，缺失时回退 globalShortcut。
+            from: "resources/keyboard-hook/quin-keyboard-hook",
+            to: "keyboard-hook/quin-keyboard-hook",
+          },
+          {
+            // Linux X11 截图采集/滚轮注入 helper（滚动截图）；Wayland/缺失时给出可读提示。
+            from: "resources/capture/quin-capture",
+            to: "capture/quin-capture",
           },
         ]
       : []),

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { LibraryEntryContextMenu } from "@/library/LibraryEntryContextMenu.js";
@@ -47,7 +47,7 @@ describe("LibraryEntryContextMenu", () => {
     }
   });
 
-  it("forwards addToTask, rename, share, copyLink and delete", () => {
+  it("forwards addToTask, rename, share, copyLink and delete", async () => {
     const { onAction } = renderMenu();
 
     fireEvent.click(screen.getByText("添加到任务"));
@@ -55,7 +55,8 @@ describe("LibraryEntryContextMenu", () => {
 
     reopenMenu();
     fireEvent.click(screen.getByText("重命名"));
-    expect(onAction).toHaveBeenCalledWith("rename");
+    // 重命名等菜单卸载后的焦点回调再转发：避免内联输入框被菜单焦点归还冲掉。
+    await waitFor(() => expect(onAction).toHaveBeenCalledWith("rename"));
 
     reopenMenu();
     fireEvent.click(screen.getByText("分享"));

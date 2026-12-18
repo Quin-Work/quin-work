@@ -232,6 +232,7 @@ async function fetchHostCapability(
  */
 function createNodeWebSocketServiceConnection(
   socket: WebSocket,
+  serverInfo: ServerRemoteInfo,
   onClose?: (event: { code: number; reason: string }) => void,
   topicResourceChannel?: IServerChannel,
 ): IServiceAccessor {
@@ -243,13 +244,20 @@ function createNodeWebSocketServiceConnection(
   if (reverseServer && topicResourceChannel)
     reverseServer.registerChannel(TOPIC_RESOURCE_RELAY_CHANNEL, topicResourceChannel);
   rpcSocket.onClose(() => reverseServer?.dispose());
-  return connectViaProtocol(protocol);
+  // 受管 worktree 代理只在 Core 握手声明能力时创建（docs/git/worktree.md §6.1）：代理对象不能证明远端
+  // 注册了频道，旧版本 Core 上订阅会打到不存在的频道。
+  const managedWorktrees = serverInfo.capabilities.managedWorktrees === true;
+  return connectViaProtocol(protocol, {
+    managedWorktreeService: managedWorktrees,
+    managedWorktreeInventoryService: managedWorktrees,
+  });
 }
 
 function connectNodeWebSocket(
   wsUrl: string,
   target: ServerConnectOptions,
   capability: string,
+  serverInfo: ServerRemoteInfo,
   options: ServerRemoteConnectionOptions,
 ): Promise<{ socket: WebSocket; services: IServiceAccessor }> {
   return new Promise((resolve, reject) => {
@@ -294,6 +302,7 @@ function connectNodeWebSocket(
         socket,
         services: createNodeWebSocketServiceConnection(
           socket,
+          serverInfo,
           options.onClose,
           options.topicResourceChannel,
         ),
@@ -324,6 +333,7 @@ export async function connectServerRemote(
     endpoints.hostWsUrl,
     target,
     capability,
+    serverInfo,
     options,
   );
 
@@ -399,6 +409,7 @@ export async function connectServerRemoteOverDuplex(
       onSocketCreated: (webSocket) => {
         services = createNodeWebSocketServiceConnection(
           webSocket,
+          serverInfo.data,
           options.onClose,
           options.topicResourceChannel,
         );

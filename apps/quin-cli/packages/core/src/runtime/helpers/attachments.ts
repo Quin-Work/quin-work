@@ -4,6 +4,8 @@ import type {
   FilePartSource,
   FileSystemPort,
   ImageProcessorPort,
+  Logger,
+  PdfDocumentPort,
   SessionId,
   ToolArtifactStorePort,
   TraceContext,
@@ -35,6 +37,9 @@ type ResolveAttachmentOptions = {
   artifactStore?: ToolArtifactStorePort;
   fileSystemPort?: FileSystemPort;
   imageProcessorPort?: ImageProcessorPort;
+  /** PDF 页数探测与日志：取不到页数照常整份发送（fail-open）。 */
+  logger?: Logger;
+  pdfDocumentPort?: PdfDocumentPort;
   sessionId?: SessionId;
   traceContext: TraceContext;
   turnId?: TurnId;

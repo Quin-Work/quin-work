@@ -93,6 +93,17 @@ describe("quin-file-citation parser", () => {
     expect(extractQuinFileCitations("::quin-file-citation{path=“docs/report.pdf'}")).toEqual([]);
   });
 
+  it("错位弯引号跨行即断，不与下一条 citation 合成畸形卡片", () => {
+    const content = [
+      "::quin-file-citation{path=“docs/a.pdf",
+      "后文 引号” 说明",
+      '::quin-file-citation{path="docs/b.pdf"}',
+    ].join("\n");
+    // 第一行的 `“` 会被第二行的 `”` 闭合、吞掉换行和下一行的 directive 起点，两条合成一条畸形
+    // citation；弯引号值跨行即断后，第一条按原文保留，第二条单独解析。
+    expect(extractQuinFileCitations(content).map(({ path }) => path)).toEqual(["docs/b.pdf"]);
+  });
+
   it("streaming 隐藏最后一行未闭合 citation，但不吞掉异常输出后的正文", () => {
     const incomplete = projectQuinFileCitations(
       '正文\n::quin-file-citation{path="reports/result.pdf"',

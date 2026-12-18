@@ -75,7 +75,7 @@ describe("createQuinSessionService", () => {
           command: "uvx",
           args: ["quin-cua"],
           env: [
-            { name: "QUIN_PLUGIN_ID", value: "computer-use@quin-plugins-official" },
+            { name: "QUIN_PLUGIN_ID", value: "computer-use@zcode-plugins-official" },
             {
               name: "QUIN_CUA_PLUGIN_AUTHORITY",
               value: "dev.quin.cua-helper/dev",

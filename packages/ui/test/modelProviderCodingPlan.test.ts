@@ -1415,6 +1415,8 @@ describe("model provider coding plan", () => {
       "anthropic-messages",
       "openai-chat-completions",
       "openai-responses",
+      "google-interactions",
+      "google-generative-ai",
     ]);
     expect(
       apiFormatOptions.map((format) =>
@@ -1424,6 +1426,8 @@ describe("model provider coding plan", () => {
       "settings.modelProvider.apiFormat.title.anthropicMessages (/v1/messages)",
       "settings.modelProvider.apiFormat.title.chatCompletions (/chat/completions)",
       "settings.modelProvider.apiFormat.title.responses (/responses)",
+      "settings.modelProvider.apiFormat.title.googleInteractions (/interactions)",
+      "settings.modelProvider.apiFormat.title.googleGenerateContent (/models/{model}:streamGenerateContent)",
     ]);
     expect(html).toContain('value="https://api.example.com/v1"');
     expectConnectionApiFormatVisible(html);

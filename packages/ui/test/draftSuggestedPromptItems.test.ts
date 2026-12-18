@@ -45,8 +45,8 @@ function createScene(promptItems: ClientSceneItem[]): ClientSceneConfig {
             id: "document-skills",
             type: "plugin",
             contents: {
-              cn: "document-skills@quin-plugins-official",
-              en: "document-skills@quin-plugins-official",
+              cn: "document-skills@zcode-plugins-official",
+              en: "document-skills@zcode-plugins-official",
             },
             labels: { cn: "文档技能", en: "Document skills" },
           }),
@@ -92,7 +92,7 @@ describe("draft suggested prompt Client Scenes mapping", () => {
           en: "Create a PDF from the workspace",
         },
         plugin: {
-          stableId: "document-skills@quin-plugins-official",
+          stableId: "document-skills@zcode-plugins-official",
           label: { cn: "文档技能", en: "Document skills" },
         },
       },

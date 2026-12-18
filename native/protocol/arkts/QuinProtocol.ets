@@ -18,7 +18,9 @@ export interface HostCapabilities {
   compression: "none" | "permessage-deflate";
   workspaceHookReview?: boolean;
   independentPlanState?: boolean;
+  genUiContext?: boolean;
   workflowRunDeltas?: boolean;
+  pluginDiscovery?: boolean;
   historyFirst?: boolean;
   inputPrediction?: boolean;
   residentRowsRange?: boolean;
@@ -63,8 +65,14 @@ export function parseHostCapabilities(value: unknown): QuinParseResult<HostCapab
   if (record["independentPlanState"] !== undefined && record["independentPlanState"] !== null) {
     if (typeof record["independentPlanState"] !== "boolean") return fail("independentPlanState");
   }
+  if (record["genUiContext"] !== undefined && record["genUiContext"] !== null) {
+    if (typeof record["genUiContext"] !== "boolean") return fail("genUiContext");
+  }
   if (record["workflowRunDeltas"] !== undefined && record["workflowRunDeltas"] !== null) {
     if (typeof record["workflowRunDeltas"] !== "boolean") return fail("workflowRunDeltas");
+  }
+  if (record["pluginDiscovery"] !== undefined && record["pluginDiscovery"] !== null) {
+    if (typeof record["pluginDiscovery"] !== "boolean") return fail("pluginDiscovery");
   }
   if (record["historyFirst"] !== undefined && record["historyFirst"] !== null) {
     if (typeof record["historyFirst"] !== "boolean") return fail("historyFirst");

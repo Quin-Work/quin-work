@@ -77,6 +77,7 @@ describe("旧任务库（0001-0004）升级到项目 schema", () => {
       "0010_remote_task_ownership",
       "0011_task_worktree_root",
       "0012_task_permanent_deletion",
+      "0013_task_unarchived_at",
     ]);
     // 有历史表可保护时必须真的落盘备份，不能静默跳过。
     expect(result.backupSkipped).toBe(false);
@@ -92,6 +93,7 @@ describe("旧任务库（0001-0004）升级到项目 schema", () => {
       "0010_remote_task_ownership",
       "0011_task_worktree_root",
       "0012_task_permanent_deletion",
+      "0013_task_unarchived_at",
     ]);
     expect(facts(db)).toEqual(factsBefore);
     expect(db.prepare("SELECT count(*) AS n FROM tasks").get()?.n).toBe(4);
@@ -155,7 +157,7 @@ describe("旧任务库（0001-0004）升级到项目 schema", () => {
     expect(second.backupPath).toBeUndefined();
     expect(second.backupSkipped).toBe(false);
     expect(snapshot()).toBe(before);
-    expect(db.prepare("SELECT count(*) AS n FROM schema_migration").get()?.n).toBe(8);
+    expect(db.prepare("SELECT count(*) AS n FROM schema_migration").get()?.n).toBe(9);
   });
 
   it("checksum 漂移会被拒绝且不写入任何项目表", async () => {
@@ -178,6 +180,6 @@ describe("旧任务库（0001-0004）升级到项目 schema", () => {
     });
     expect(result.backupSkipped).toBe(false);
     expect(db.prepare("SELECT count(*) AS n FROM projects").get()?.n).toBe(0);
-    expect(db.prepare("SELECT count(*) AS n FROM schema_migration").get()?.n).toBe(8);
+    expect(db.prepare("SELECT count(*) AS n FROM schema_migration").get()?.n).toBe(9);
   });
 });

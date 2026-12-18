@@ -53,6 +53,21 @@ const localRuntimeScripts = [
   // （electron-builder 会跳过该条映射、运行时退化为 taskkill /T），因此只在本地现编。
   ...(shouldBuildWindowsRuntimeHost ? ["prepare:windows-runtime-host"] : []),
   ...(shouldPrepareMacosWindowBounds ? ["prepare:macos-window-bounds"] : []),
+  // 本地离线 OCR helper：可选增强，缺工具链时脚本自行跳过（运行时回退可读提示/远程 OCR）。
+  ...(target.os === "darwin" ? ["prepare:macos-ocr"] : []),
+  ...(target.os === "win32" ? ["prepare:windows-ocr"] : []),
+  // 平台键盘钩子（长按听写 down/up）；缺失时主进程自动回退 globalShortcut。
+  ...(target.os === "darwin"
+    ? ["prepare:macos-keyboard-hook"]
+    : target.os === "win32"
+      ? ["prepare:windows-keyboard-hook"]
+      : ["prepare:linux-keyboard-hook"]),
+  // 平台采集/滚轮注入 helper（滚动截图）；缺失或 Wayland 下滚动截图给出可读提示。
+  ...(target.os === "darwin"
+    ? ["prepare:macos-capture"]
+    : target.os === "win32"
+      ? ["prepare:windows-capture"]
+      : ["prepare:linux-capture"]),
 ];
 
 function runTimedPnpmScript(scriptName) {

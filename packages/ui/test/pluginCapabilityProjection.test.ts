@@ -70,7 +70,7 @@ const skills = [
 // enabled=true，否则类型强转会把缺失字段伪装成合法数据并错误测试成空投影。
 const sameNamePlugins = [
   {
-    id: "computer-use@quin-plugins-official",
+    id: "computer-use@zcode-plugins-official",
     name: "computer-use",
     enabled: true,
     source: "official",
@@ -266,7 +266,7 @@ describe("Plugin capability projection", () => {
         name: "official-skill",
         scope: "plugin",
         pluginName: "computer-use",
-        pluginId: "computer-use@quin-plugins-official",
+        pluginId: "computer-use@zcode-plugins-official",
         path: "/official",
       },
       {
@@ -283,7 +283,7 @@ describe("Plugin capability projection", () => {
     const groups = groupScopedSkillsBySource(selected, "User");
 
     expect(groups.map((group) => [group.id, group.label])).toEqual([
-      ["plugin:computer-use@quin-plugins-official", "computer-use"],
+      ["plugin:computer-use@zcode-plugins-official", "computer-use"],
       ["plugin:quin-cua@custom-marketplace", "quin-cua"],
     ]);
     expect(groups.map((group) => group.skills[0]?.id)).toEqual(["official-skill", "custom-skill"]);
@@ -295,7 +295,7 @@ describe("Plugin capability projection", () => {
         id: "official-command",
         source: "plugin",
         pluginName: "computer-use",
-        pluginMarketplace: "quin-plugins-official",
+        pluginMarketplace: "zcode-plugins-official",
       },
       {
         id: "custom-command",
@@ -355,7 +355,7 @@ it.skip("puts official PDF, PPT, Excel and Word first in the preset group", () =
   const plugins = names.map(
     (name) =>
       ({
-        id: `${name}@quin-plugins-official`,
+        id: `${name}@zcode-plugins-official`,
         name,
         source: "official",
         enabled: false,

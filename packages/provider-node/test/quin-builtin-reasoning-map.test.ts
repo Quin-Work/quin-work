@@ -126,6 +126,10 @@ describe("Todo95 专用 Map 合法请求等价", () => {
       ".*qwen3\\.8-omni-flash(?:-20\\d{2}(?:-?\\d{2}){2})?(?:[:/\\[].*)?",
       // MiMo V2.6 与 V2.5 同协议、同映射，只新增型号锚定，不扩宽到家族通配。
       ".*mimo-v2\\.6-(?:pro|flash)(?:[.\\-:/\\[].*)?",
+      // Gemini 4 走 Google 原生协议，思考档由 google-generative-ai / google-interactions
+      // 两套独立 Map 承接，与 Anthropic 风格的历史专用表达式无关。
+      ".*gemini-4-(?:carbon|neon|hydrogen|argon).*",
+      ".*gemini-4-(?:carbon|neon|hydrogen|argon)(?:[.\\-:/\\[].*)?",
     ]);
     const current = ["modelApiRules", "providerSiteRules"].flatMap((scope) =>
       rules[scope]!.flatMap((rule) =>

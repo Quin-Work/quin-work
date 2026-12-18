@@ -30,7 +30,9 @@ import {
 import { createServiceLogger } from "../logger/serviceLogger.js";
 import { getConversationWorkspaceDir } from "../paths.js";
 const DEFAULT_TEXT_READ_BYTES = 128 * 1024;
-const MAX_TEXT_READ_BYTES = 256 * 1024;
+// 文本读取的硬上限，本地与远程 Source Server 共用。必须与 UI 的 FILE_VIEWER_MAX_TEXT_BYTES
+// （packages/ui/src/lib/codeViewer.ts）一致，否则预览拿不到 UI 期望的长度。
+const MAX_TEXT_READ_BYTES = 512 * 1024;
 const DEFAULT_MEDIA_PREVIEW_BYTES = 4 * 1024 * 1024;
 const MAX_MEDIA_PREVIEW_BYTES = 8 * 1024 * 1024;
 const DEFAULT_BINARY_READ_BYTES = 256 * 1024;

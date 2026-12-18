@@ -505,7 +505,9 @@ describe("MCP OAuth cross-process end-to-end", () => {
       expect(budgeted.authorization?.authorizationUrl).toContain(stack.asBaseUrl);
 
       let final = budgeted;
-      for (let attempt = 0; attempt < 100 && final.status !== "connected"; attempt += 1) {
+      // 轮询上限按「机器满载」给余量：完成后端到端还包含两次 fetch 与一次令牌交换，
+      // 并发跑全量时 1500ms 的模拟授权可以拖到 10s 以上。事实断言不变，只放宽等待。
+      for (let attempt = 0; attempt < 200 && final.status !== "connected"; attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 100));
         final = (await adapter.status()).budget ?? final;
       }

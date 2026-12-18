@@ -12,6 +12,10 @@ import { ModelOptionCheckbox } from "@/settings/model-provider-section/ProviderM
  *
  * `text` **不可取消**：它是缺省能力，取消它会得到一个"什么都不能做"的 provider，
  * 而 schema 明确拒绝空能力数组。与其让用户点出一个保存时报错的组合，不如在这里禁用它。
+ *
+ * 2026-12-17：语音合成（TTS）、语音识别（ASR，内部能力 id 沿用 `stt`）与 OCR
+ * 重新回到表单里，默认都不选中（缺省能力仍只有 `text`）；语音设置页不再有独立的
+ * 「远程 ASR」配置，录音转写改为消费声明了 ASR 能力的 provider。
  */
 
 const CAPABILITY_ORDER: readonly ProviderCapability[] = [
@@ -19,8 +23,9 @@ const CAPABILITY_ORDER: readonly ProviderCapability[] = [
   "image",
   "video",
   "embedding",
-  "stt",
   "tts",
+  "stt",
+  "ocr",
 ];
 
 export function ProviderCapabilitiesField({

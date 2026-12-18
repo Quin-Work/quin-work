@@ -1,14 +1,17 @@
 /**
  * useSettingService —— 设置服务 hooks
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import {
   APP_RUNTIME_PREFERENCES_CHANGED_BROADCAST_CHANNEL,
   CUA_APP_GRANTS_CHANGED_CHANNEL,
+  DEFAULT_BROWSER_USE_DEFAULT_BROWSER,
   type AppSettings,
+  type BrowserUseDefaultBrowser,
 } from "@quin/shared";
 import type { ISettingService } from "@quin/services";
 import { useServices } from "./useServices.js";
+import { useOptionalBaseWorkspaceServices } from "./useWorkspaceServices.js";
 import { usePlatform } from "./usePlatform.js";
 
 export type SettingsSnapshot = {
@@ -107,6 +110,35 @@ export async function refreshSettingsStore(settingService: ISettingService | und
   });
 
   return store.inflightRefresh;
+}
+
+/**
+ * 只读「默认浏览器」偏好（`browserUseDefaultBrowser`）。
+ * 无 ServiceProvider 的宿主（分享页 / 普通 Web）没有 base 设置服务，返回默认值 `iab`；
+ * 消息外链左键的默认目标据此决定是否用内置浏览器面板。
+ */
+export function useDefaultBrowserPreference(): BrowserUseDefaultBrowser {
+  const services = useOptionalBaseWorkspaceServices();
+  const settingService = services?.settingService;
+  const store = getSettingsStore(settingService);
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      store.listeners.add(listener);
+      return () => store.listeners.delete(listener);
+    },
+    [store],
+  );
+  // 第三参给 SSR：消息 Markdown 会在 renderToStaticMarkup 下渲染（分享页/预览），
+  // 缺 getServerSnapshot 会直接抛错并退化成客户端渲染。
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    () => store.snapshot,
+    () => store.snapshot,
+  );
+  useEffect(() => {
+    void refreshSettingsStore(settingService);
+  }, [settingService]);
+  return snapshot.settings?.browserUseDefaultBrowser ?? DEFAULT_BROWSER_USE_DEFAULT_BROWSER;
 }
 
 /** 获取和更新应用设置 */

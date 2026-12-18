@@ -69,7 +69,7 @@ export function resolveComposerScope(
   };
 }
 
-// 键前缀与上游 `zcode-composer-workspace-scope:v1:` 逐字对应，只做品牌归一；
+// 键前缀按品牌归一自上游同名存储键，本仓使用 `quin-composer-workspace-scope:v1:`；
 // e2e 依据该前缀构造「丢失导航作用域」的负向分支。
 function workspaceScopeKey(
   path: string,

@@ -7,7 +7,10 @@
 //    然后卸载运行时、清磁盘、最后删数据库行并把凭据标成 deleted。
 // 3. 中途失败保留 deleting：重试时 `incomplete=true`，不会重复建凭据。
 import { createHash } from "node:crypto";
+import { isAbsolute, win32 } from "node:path";
 import type { SessionDeletionSnapshot, SessionId, SessionStorePort } from "@quin/contracts";
+import { resolveRemoteWorkspaceExecutionPath } from "@quin/core";
+import { classifyLocalSessionDirectory } from "@quin/adapters/config";
 import type { SessionDataFilesPort } from "@quin/adapters/storage";
 import {
   v4SessionDeletionExecuteParamsSchema,
@@ -149,12 +152,27 @@ async function inspectMany(
       }
       const snapshot = entry;
       try {
-        if (
-          snapshot.workspacePath &&
-          (snapshot.workspacePath !== params.workspace.workspacePath ||
-            (snapshot.workspaceIdentity ?? "") !== (params.workspace.workspaceIdentity ?? ""))
-        )
-          throw new Error("session-data.identity-mismatch");
+        // 归属校验：受管 worktree 会话的 cwd 是 worktree，请求方传的是源仓库；
+        // 先比 identity，再按目录关系（same / worktree / 已删除 worktree）判定。
+        // 旧快照可能没有路径（无 root 记录），此时保持旧语义：不校验归属。
+        const stored = snapshot.ownerProjectPath ?? snapshot.workspacePath;
+        const identity = params.workspace.workspaceIdentity;
+        if (stored) {
+          if ((snapshot.workspaceIdentity ?? "") !== (identity ?? ""))
+            throw new Error("session-data.identity-mismatch");
+          const asExecutionPath = (path: string) =>
+            identity ? resolveRemoteWorkspaceExecutionPath(path) : path;
+          const directory = asExecutionPath(stored);
+          const workspacePath = asExecutionPath(params.workspace.workspacePath);
+          const absolute = process.platform === "win32" ? win32.isAbsolute : isAbsolute;
+          if (!absolute(directory) || !absolute(workspacePath))
+            throw new Error("session-data.identity-mismatch");
+          if (directory !== workspacePath) {
+            const relation = await classifyLocalSessionDirectory({ directory, workspacePath });
+            if (relation !== "same" && (snapshot.ownerProjectPath || relation !== "worktree"))
+              throw new Error("session-data.identity-mismatch");
+          }
+        }
         const files: Array<SessionDataFile & { sessionId: string }> = [];
         for (const sessionId of snapshot.sessionIds)
           for (const file of await filesOf(sessionId)) files.push({ ...file, sessionId });

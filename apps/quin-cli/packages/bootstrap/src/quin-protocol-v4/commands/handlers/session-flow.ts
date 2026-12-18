@@ -16,6 +16,7 @@ import {
   V4InputAdmissionRejectedError,
 } from "../input-admission.js";
 import { inputIntentMetadata } from "../input-intent.js";
+import { normalizeGenUiInput } from "@quin/core";
 import {
   resolveTurnAutomationId,
   startPromptTurn,
@@ -76,8 +77,16 @@ async function sendText(
   const intentEnvelope = dropsHighspeed ? ({ ...envelope, payload } as CommandEnvelope) : envelope;
   const attachments = await mapAttachmentRefsToTurnAttachments(record.app, payload.attachments);
   const submittedExecutionState = resolveSubmittedExecutionState(record, payload);
+  // 旧 App 把页面状态拼在正文尾块里；在输入边界归一，正文与 intent 必须用同一份。
+  const normalizedInput = normalizeGenUiInput(payload.text, payload.genUiContext);
   const submissionIntent = (options: Parameters<typeof inputIntentMetadata>[1]) =>
-    inputIntentMetadata(intentEnvelope, { ...options, ...submittedExecutionState });
+    inputIntentMetadata(intentEnvelope, {
+      ...options,
+      ...submittedExecutionState,
+      ...(normalizedInput.genUiContext !== undefined
+        ? { genUiContext: normalizedInput.genUiContext }
+        : {}),
+    });
   const routingMode = host.getInputRoutingMode?.(envelope.sessionId ?? "") ?? null;
   const forceStartNow = payload.requestedDelivery === "startNow";
   // 加速本轮由「标准 Selection 指向加速 Provider + 单次执行材料」表达；判定必须用 Family
@@ -111,14 +120,14 @@ async function sendText(
       const requestedDelivery = routingMode === "guide" ? "guide" : "queue";
       // 加速轮的 Selection 必须进 canonical intent：提升时只从队列项读模型，不再回看会话。
       const intent = submissionIntent({
-        text: payload.text,
+        text: normalizedInput.text,
         requestedDelivery,
         admittedDelivery: "queue",
         ...(routingMode === "guide" ? { fallbackReasonCode: HIGHSPEED_QUEUE_FALLBACK_REASON } : {}),
         attachmentRefs: payload.attachments,
       });
       const queued = await startPromptTurn(host, record, {
-        content: payload.text,
+        content: normalizedInput.text,
         ...(payload.browserAmbientContext
           ? { browserAmbientContext: payload.browserAmbientContext }
           : {}),
@@ -203,7 +212,7 @@ async function sendText(
   // 附件命令面：AttachmentRef → TurnAttachment 在闸门后映射（active turn 已排除）。
   try {
     const intent = submissionIntent({
-      text: payload.text,
+      text: normalizedInput.text,
       inputOrigin: payload.inputOrigin,
       botGroupSource: payload.botGroupSource,
       conversationQuotes: payload.conversationQuotes,
@@ -218,7 +227,7 @@ async function sendText(
       ...(payload.source ? { source: payload.source } : {}),
     });
     started = await startPromptTurn(host, record, {
-      content: payload.text,
+      content: normalizedInput.text,
       ...(payload.browserAmbientContext
         ? { browserAmbientContext: payload.browserAmbientContext }
         : {}),

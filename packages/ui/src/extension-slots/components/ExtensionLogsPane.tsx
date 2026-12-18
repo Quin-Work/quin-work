@@ -22,6 +22,7 @@ import {
 import { toast } from "@/components/ui/toast.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { logger } from "@/logger.js";
 import { useExtensionLogs } from "@/extension-slots/adapters/useExtensionLogs.js";
 import {
@@ -62,6 +63,8 @@ const ExtensionLogRow = memo(function ExtensionLogRow({
   entry: ExtensionLogEntry;
   hostLabel: string;
 }) {
+  // 时间戳跟随应用语言，不跟随系统区域。
+  const formatters = useLocaleFormatters();
   const source = entry.pluginId ?? `${hostLabel} gen=${entry.gen}`;
   // 终端式的一行：元信息与消息连成一段文字，换行处悬挂缩进。
   // 修复：最初用 flex 分列，侧栏宽度下消息列只剩约 230px，长消息被挤成窄长条；
@@ -73,7 +76,7 @@ const ExtensionLogRow = memo(function ExtensionLogRow({
       data-level={entry.level}
       data-gen={entry.gen}
       data-plugin-id={entry.pluginId}
-      title={`${new Date(entry.ts).toLocaleString()} · gen=${entry.gen}`}
+      title={`${formatters.preciseDateTime(entry.ts)} · gen=${entry.gen}`}
       className={cn(
         "min-w-0 py-0.5 pr-3 pl-9 -indent-6 font-mono text-ui-sm break-words whitespace-pre-wrap",
         LEVEL_ROW_CLASS[entry.level],

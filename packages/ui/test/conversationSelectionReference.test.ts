@@ -255,15 +255,27 @@ test("边界：单条选段最长 8000 字符，8000 通过、8001 被拒且不�
   assert.equal(getConversationSelectionReferenceLimitReason("s", ws), "single");
 });
 
-test("边界：一个作用域最多 8 条，第 9 条被拒且顺序保持不变", () => {
+test("注释条数不设上限：第 9 条及以后仍可追加，只受合计长度约束", () => {
   const ws = "count-limit";
-  for (let index = 0; index < 8; index += 1) {
+  for (let index = 0; index < 12; index += 1) {
     assert.equal(push("s", ws, messageReference(`t${index}`, index + 1)).ok, true);
   }
-  assert.deepEqual(scopeTexts("s", ws), ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"]);
-  assert.deepEqual(push("s", ws, messageReference("t8", 9)), { ok: false, reason: "count" });
-  assert.equal(getConversationSelectionReferenceLimitReason("s", ws), "count");
-  assert.equal(scopeTexts("s", ws).length, 8);
+  assert.deepEqual(scopeTexts("s", ws), [
+    "t0",
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8",
+    "t9",
+    "t10",
+    "t11",
+  ]);
+  assert.equal(getConversationSelectionReferenceLimitReason("s", ws), null);
+  assert.equal(scopeTexts("s", ws).length, 12);
 });
 
 test("边界：合计上限 16000，正好 16000 通过，再多一点被拒并给出 total 原因", () => {
@@ -284,18 +296,18 @@ test("边界：合计上限 16000，正好 16000 通过，再多一点被拒并�
   });
 });
 
-test("判定顺序：单条超长优先于条数上限，重复引用在满额时仍然成功", () => {
+test("判定顺序：单条超长优先于合计上限，重复引用始终成功", () => {
   const ws = "check-order";
   for (let index = 0; index < 8; index += 1) {
     push("s", ws, messageReference(`t${index}`, index + 1));
   }
   assert.equal(scopeTexts("s", ws).length, 8);
-  // 满额 + 超长：先报 single，而不是 count
+  // 已有若干条 + 超长：先报 single，而不是 total
   assert.deepEqual(push("s", ws, messageReference("x".repeat(8001), 50)), {
     ok: false,
     reason: "single",
   });
-  // 满额 + 重复：成功，条数不变，并且把上一次的失败原因清掉
+  // 重复引用：成功，条数不变，并且把上一次的失败原因清掉
   const duplicate = push("s", ws, messageReference("t0", 1));
   assert.equal(duplicate.ok, true);
   assert.equal(duplicate.ok && duplicate.duplicate, true);
@@ -320,17 +332,20 @@ test("不变量：被拒的选段不写入，原因按作用域记录、被覆�
   assert.equal(getConversationSelectionReferenceLimitReason("s", ws), null);
   assert.deepEqual(scopeTexts("s", ws), ["keep", "next"]);
 
-  // 填满后新的失败写出 count，覆盖旧原因
-  for (let index = 0; index < 8; index += 1) {
-    push("s", ws, messageReference(`n${index}`, 100 + index));
-  }
-  assert.equal(scopeTexts("s", ws).length, 8);
-  assert.equal(getConversationSelectionReferenceLimitReason("s", ws), "count");
+  // 合计长度超限时新的失败写出 total，覆盖旧原因
+  assert.equal(push("s", ws, messageReference("b".repeat(8000), 100)).ok, true);
+  assert.equal(getConversationSelectionReferenceLimitReason("s", ws), null);
+  assert.deepEqual(push("s", ws, messageReference("c".repeat(8000), 101)), {
+    ok: false,
+    reason: "total",
+  });
+  assert.equal(scopeTexts("s", ws).length, 3);
+  assert.equal(getConversationSelectionReferenceLimitReason("s", ws), "total");
 
   // 只清原因，不清数据
   clearConversationSelectionReferenceLimitReason("s", ws);
   assert.equal(getConversationSelectionReferenceLimitReason("s", ws), null);
-  assert.equal(scopeTexts("s", ws).length, 8);
+  assert.equal(scopeTexts("s", ws).length, 3);
 
   // 清空作用域后配额重新可用
   clearConversationSelectionReferenceScope("s", ws);

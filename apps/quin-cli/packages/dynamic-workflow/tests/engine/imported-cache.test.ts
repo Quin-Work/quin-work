@@ -37,6 +37,8 @@ interface SetupOpts {
   caps?: Caps;
   importedCache?: ImportedRunCache;
   inheritedTokens?: number;
+  /** 脚本声明的 world.run 命令集；本文件的用例默认放开这四条（引擎对缺席按空集拒绝）。 */
+  worldRunCommands?: ReadonlySet<string>;
 }
 
 function setup(opts: SetupOpts = {}) {
@@ -48,6 +50,7 @@ function setup(opts: SetupOpts = {}) {
     caps: opts.caps ?? { maxConcurrency: 16 },
     askSpecs: ASK_SITES,
     validate: () => [],
+    worldRunCommands: opts.worldRunCommands ?? new Set(["npm", "pnpm", "sed", "deploy.sh"]),
     resumedFrom: "run-a",
     ...(opts.importedCache === undefined ? {} : { importedCache: opts.importedCache }),
     ...(opts.inheritedTokens === undefined ? {} : { inheritedTokens: opts.inheritedTokens }),

@@ -9,7 +9,7 @@ import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { sanitizeSvgForInjection } from "@/lib/sanitizeHtmlSinks.js";
 import type { Theme } from "@/useTheme.js";
-import { resolveTheme } from "@/useTheme.js";
+import { useResolvedTheme } from "@/useTheme.js";
 
 type MermaidRenderState =
   | {
@@ -190,37 +190,6 @@ function createMermaidConfig(resolvedTheme: "light" | "dark"): MermaidConfig {
   };
 }
 
-function resolveBrowserTheme(theme: Theme): "light" | "dark" {
-  if (typeof window === "undefined") {
-    return theme === "dark" || theme === "zai-dark" ? "dark" : "light";
-  }
-
-  return resolveTheme(theme);
-}
-
-function useSystemThemeRevision(theme: Theme): number {
-  const [revision, setRevision] = useState(0);
-
-  useEffect(() => {
-    if (theme !== "system" || typeof window === "undefined") {
-      return;
-    }
-
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleChange = () => setRevision((current) => current + 1);
-
-    if (typeof mediaQuery.addEventListener === "function") {
-      mediaQuery.addEventListener("change", handleChange);
-      return () => mediaQuery.removeEventListener("change", handleChange);
-    }
-
-    mediaQuery.addListener(handleChange);
-    return () => mediaQuery.removeListener(handleChange);
-  }, [theme]);
-
-  return revision;
-}
-
 function normalizeMermaidRenderError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -234,11 +203,11 @@ export function MermaidBlock({
   ...props
 }: MermaidBlockProps) {
   const { intl } = useQuinIntl();
-  const systemThemeRevision = useSystemThemeRevision(theme);
   const renderIdPrefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const trimmedCode = code.trim();
-  const resolvedTheme = resolveBrowserTheme(theme);
-  const themeKey = `${theme}:${resolvedTheme}:${systemThemeRevision}`;
+  // 系统外观订阅统一走 useResolvedTheme，系统切换时 resolvedTheme 变化即触发重新渲染。
+  const resolvedTheme = useResolvedTheme(theme);
+  const themeKey = `${theme}:${resolvedTheme}`;
   const mermaidConfig = useMemo(
     () => createMermaidConfig(resolvedTheme),
     [resolvedTheme, themeKey],

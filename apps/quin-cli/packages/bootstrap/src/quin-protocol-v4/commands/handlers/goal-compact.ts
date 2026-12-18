@@ -57,6 +57,46 @@ function rejectUnavailableModel(
 }
 
 /**
+ * 手动 compact 的准入，只判不写：edit/retry 要在破坏性 branch cut 之前调用它，
+ * compact 命令入口也用它，保证「已经压缩中 / 恢复告警」在改写历史之前被拒。
+ */
+export function preflightCompactOperation(
+  host: V4CommandCoreHost,
+  record: V4SessionRecordView,
+): void {
+  const controller = record.activeAbortController;
+  if (
+    record.app.runtime.getActiveTurnInfo()?.kind === "compact" ||
+    (controller && manualCompactControllers.has(controller)) ||
+    host.hasQueueItemKind?.(record.app.sessionId, "compact")
+  ) {
+    throw new V4GoalCompactRejectedError(
+      "compactOperationLock",
+      "Compact is already running or queued",
+    );
+  }
+  if (record.restoreWarning)
+    throw new V4GoalCompactRejectedError("restoreWarning", record.restoreWarning.message);
+}
+
+/**
+ * goal 目标的模型准入，只判不写：edit/retry 要在破坏性 branch cut 之前调用它，
+ * 否则 setTarget 已经改了目标才被模型缺失拒绝（applyGoalCommand 内部的同一道闸只保护它自己）。
+ */
+export function preflightGoalModel(
+  record: V4SessionRecordView,
+  selection: Parameters<typeof resolveModelUnavailableMessage>[1],
+  planEnabled?: boolean,
+): void {
+  if (planEnabled)
+    throw new V4GoalCompactRejectedError(
+      "guard.planGoalMutuallyExclusive",
+      "Plan and Goal cannot be active at the same time.",
+    );
+  rejectUnavailableModel(record, selection);
+}
+
+/**
  * compact：手动上下文压缩（v4 payload 为空对象，无 instructions 变体）。
  *
  * barrier 语义：
@@ -70,26 +110,7 @@ async function compact(
 ): Promise<CommandResult | undefined> {
   const record = requireRecord(host, envelope.sessionId);
   const activeTurn = record.app.runtime.getActiveTurnInfo();
-  const activeController = record.activeAbortController;
-  if (
-    activeTurn?.kind === "compact" ||
-    (activeController ? manualCompactControllers.has(activeController) : false) ||
-    host.hasQueueItemKind?.(record.app.sessionId, "compact")
-  ) {
-    host.logger?.info?.("v4 compact already running or queued, rejected", {
-      commandId: envelope.commandId,
-      sessionId: record.app.sessionId,
-      workspacePath: record.workspace.workspacePath,
-    });
-    throw new V4GoalCompactRejectedError(
-      "compactOperationLock",
-      "Compact is already running or queued",
-    );
-  }
-  if (record.restoreWarning) {
-    // 与 prompt-turn 相同的闸门：恢复失败的会话不能静默续写（含 compact turn）。
-    throw new V4GoalCompactRejectedError("restoreWarning", record.restoreWarning.message);
-  }
+  preflightCompactOperation(host, record);
 
   const routingMode = host.getInputRoutingMode?.(record.app.sessionId) ?? null;
   const busy = Boolean(record.activeAbortController) || Boolean(activeTurn);
@@ -124,7 +145,7 @@ async function compact(
     return undefined;
   }
 
-  await startManualCompact(host, record, envelope.commandId);
+  await startManualCompact(host, record, { inputId: envelope.commandId });
   return undefined;
 }
 
@@ -132,15 +153,17 @@ async function compact(
 export async function startManualCompact(
   host: V4CommandCoreHost,
   record: V4SessionRecordView,
-  inputId: string,
-  foregroundPromotionLeaseId?: string,
+  params: { inputId: string; foregroundPromotionLeaseId?: string; preflighted?: boolean },
 ): Promise<void> {
-  if (record.restoreWarning) {
+  const foregroundPromotionLeaseId = params.foregroundPromotionLeaseId;
+  if (!params.preflighted && record.restoreWarning) {
     throw new V4GoalCompactRejectedError("restoreWarning", record.restoreWarning.message);
   }
   // 冷恢复后用户可能直接触发 /compact（不先经 sendText），compact 的后台模型请求
   // 同样需要模型就绪检查；与 sendText 共用同一份准入，模型不在 Registry 时在接纳前拒绝。
-  rejectUnavailableModel(record, record.app.runtime?.getSessionModelSelection?.());
+  if (!params.preflighted) {
+    rejectUnavailableModel(record, record.app.runtime?.getSessionModelSelection?.());
+  }
   const abortController = new AbortController();
   // compact 的真实模型请求在后台执行，但 Stop 仍通过
   // record.activeAbortController 中断。不登记 controller，压缩中的请求会跑到自然结束。
@@ -150,7 +173,7 @@ export async function startManualCompact(
     runCompactTurnInBackground(host, record, {
       abortController,
       foregroundPromotionLeaseId,
-      inputId,
+      inputId: params.inputId,
     }),
   ).catch(() => {
     // 后台 compact 的错误经事件流（CompactStarted/终态 marker）降级上报；兜底防 unhandled rejection。
@@ -325,13 +348,16 @@ export async function applyGoalCommand(
     objective: string;
     foregroundPromotionLeaseId?: string;
     intent?: SteerTurnOptions["intent"];
+    preflighted?: boolean;
   },
 ): Promise<void> {
   // 目标写入后会立刻后台续跑；模型准入必须先于 held queue 裁决与 setTarget，避免先改目标再拒绝。
-  rejectUnavailableModel(
-    record,
-    params.intent?.modelSelection ?? record.app.runtime?.getSessionModelSelection?.(),
-  );
+  if (!params.preflighted) {
+    rejectUnavailableModel(
+      record,
+      params.intent?.modelSelection ?? record.app.runtime?.getSessionModelSelection?.(),
+    );
+  }
   // held choice 裁决（同 sendText；sendGoalCommand）。
   await applyHeldQueueDisposition(
     host,
@@ -412,6 +438,19 @@ async function resumeGoal(
   envelope: CommandEnvelope,
 ): Promise<CommandResult | undefined> {
   const record = requireRecord(host, envelope.sessionId);
+  await applyResumeGoal(host, record, { inputId: envelope.commandId });
+  return undefined;
+}
+
+/**
+ * 恢复目标的实现，edit/retry 也用它：`preflighted` 时调用方已在破坏性 branch cut 之前
+ * 完成计划冲突与模型准入，这里不再重复（重复会在历史已截断后才抛错）。
+ */
+export async function applyResumeGoal(
+  host: V4CommandCoreHost,
+  record: V4SessionRecordView,
+  params: { inputId: string; foregroundPromotionLeaseId?: string; preflighted?: boolean },
+): Promise<void> {
   if (record.activeAbortController) {
     // 同 sendGoalCommand：resume 属旧 goalSession 的非 pause 动作，运行中拒绝。
     throw new V4GoalCompactRejectedError(
@@ -421,27 +460,34 @@ async function resumeGoal(
   }
   // 只跳过续跑仍会留下 active Goal + Plan；恢复目标前就检查，不能先写入再拒绝。
   const planEnabled = record.app.runtime?.getPlanEnabled?.() ?? record.app.getMode?.() === "plan";
-  if (planEnabled && (await record.app.readTarget())) {
+  if (!params.preflighted && planEnabled && (await record.app.readTarget())) {
     throw new V4GoalCompactRejectedError(
       "guard.planGoalMutuallyExclusive",
       "Plan and Goal cannot be active at the same time.",
     );
   }
   // 恢复目标后会用会话常驻模型续跑；同样先于状态写入做模型准入。
-  rejectUnavailableModel(record, record.app.runtime?.getSessionModelSelection?.());
+  if (!params.preflighted) {
+    rejectUnavailableModel(record, record.app.runtime?.getSessionModelSelection?.());
+  }
   const target = await record.app.updateTargetStatus("active");
   if (!target) {
     host.logger?.info?.("v4 resumeGoal without target, noop", {
-      commandId: envelope.commandId,
+      commandId: params.inputId,
       sessionId: record.app.sessionId,
     });
-    return undefined;
+    if (params.foregroundPromotionLeaseId) {
+      record.app.runtime.releaseForegroundPromotionLease(params.foregroundPromotionLeaseId);
+    }
+    return;
   }
   await continueGoalAfterChange(host, record, {
-    inputId: envelope.commandId,
+    inputId: params.inputId,
+    ...(params.foregroundPromotionLeaseId
+      ? { foregroundPromotionLeaseId: params.foregroundPromotionLeaseId }
+      : {}),
     reason: "goal_resumed",
   });
-  return undefined;
 }
 
 /**

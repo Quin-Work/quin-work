@@ -164,6 +164,22 @@ describe("project repository contract", () => {
     ).toEqual([]);
   });
 
+  it("手动取消归档记一次活动，自动归档不再立刻收回", async () => {
+    const { db, add, context } = await fixture();
+    add("recently-unarchived", "/outside/recently-unarchived");
+    await port.migrate(db, context);
+    db.exec(`UPDATE tasks SET project_id=NULL,cli_updated_at=10;
+      UPDATE tasks SET unarchived_at=150 WHERE task_id='recently-unarchived'`);
+    const repo = port.repository(db);
+
+    // CLI 最后活动早已过期，但取消归档发生在保留期内：不能被下一轮扫描写回 archived=1。
+    expect(repo.archiveInactive({ cutoff: 100, activeTasks: [] })).toEqual([]);
+    // 取消归档本身也早于保留期后，才重新成为候选。
+    expect(
+      repo.archiveInactive({ cutoff: 200, activeTasks: [] }).map((task) => task.taskId),
+    ).toEqual(["recently-unarchived"]);
+  });
+
   it("reserves creation before facts, keeps explicit NULL and never overwrites a later move on retry", async () => {
     const { db, context } = await fixture();
     await port.migrate(db, context);

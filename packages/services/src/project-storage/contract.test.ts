@@ -65,6 +65,7 @@ describe("project-storage migration contract", () => {
       { id: "0010_remote_task_ownership" },
       { id: "0011_task_worktree_root" },
       { id: "0012_task_permanent_deletion" },
+      { id: "0013_task_unarchived_at" },
     ]);
   });
 
@@ -92,6 +93,7 @@ describe("project-storage migration contract", () => {
       "0010_remote_task_ownership",
       "0011_task_worktree_root",
       "0012_task_permanent_deletion",
+      "0013_task_unarchived_at",
     ]);
     expect(
       db.prepare("SELECT id,checksum FROM schema_migration WHERE id='0005_projects'").all(),

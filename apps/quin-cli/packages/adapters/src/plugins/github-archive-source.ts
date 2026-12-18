@@ -1,5 +1,6 @@
 import { readFile, readdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { isHttpClientPortError } from "@quin/contracts";
 import {
   appendPluginSourceCleanupError,
   cleanupPluginSourceBestEffort,
@@ -121,7 +122,19 @@ export function shouldFallbackGitHubArchiveToGit(error: unknown): boolean {
   return (
     error instanceof GitHubArchiveRequiresGitError ||
     (error instanceof PluginZipDownloadError &&
-      (error.status === 401 || error.status === 403 || error.status === 404)) ||
+      // 401/403/404：归档端点不可用（私有、被限流或仓库迁移）；
+      // 5xx：归档服务暂时不可用。两种都值得回到完整 Git 语义再试一次。
+      (error.status === 401 ||
+        error.status === 403 ||
+        error.status === 404 ||
+        (error.status ?? 0) >= 500)) ||
+    // 归档下载的网络层失败（超时 / 连接重置 / 代理失败）同样回退 Git：
+    // codeload 被限速时整仓 zip 会一直下不完，而 git 通道通常仍可用；
+    // Git 不可用时 resolveGitPluginSource 会给出明确的 plugin_git_unavailable，不会静默。
+    (isHttpClientPortError(error) &&
+      (error.code === "timeout" ||
+        error.code === "network_error" ||
+        error.code === "proxy_error")) ||
     /plugin zip entry symlinks are not supported|unsupported plugin zip entry type/iu.test(message)
   );
 }

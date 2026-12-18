@@ -38,16 +38,13 @@ test("空串与纯空白视为没配，两项都空时整体为 undefined", () =
   assert.deepEqual(normalizeVoiceSettings({ sttLanguage: "ja" }), { sttLanguage: "ja" });
 });
 
-test("载荷映射：缺省不产生字段，配了才带（名字必须是协议里的那两个）", () => {
+test("载荷映射：旧 providerId 不再下发（能力路由决定 provider），语言提示保留", () => {
   assert.deepEqual(voiceTranscriptionOverrides(undefined), {});
   assert.deepEqual(voiceTranscriptionOverrides({}), {});
   assert.deepEqual(voiceTranscriptionOverrides({ sttLanguage: "zh" }), { language: "zh" });
-  assert.deepEqual(voiceTranscriptionOverrides({ sttProviderId: "local-whisper" }), {
-    providerId: "local-whisper",
-  });
+  assert.deepEqual(voiceTranscriptionOverrides({ sttProviderId: "local-whisper" }), {});
   assert.deepEqual(voiceTranscriptionOverrides({ sttLanguage: "zh", sttProviderId: "p" }), {
     language: "zh",
-    providerId: "p",
   });
 });
 
@@ -61,17 +58,15 @@ test("语言候选满足协议约束（ISO-639-1 形状，2..16），且不含�
   }
 });
 
-test("朗读设置：三种字段各自映射到协议里的名字（voice / speed / providerId）", () => {
+test("朗读设置：载荷只保留音色与语速，旧 providerId 不再下发", () => {
   assert.deepEqual(voiceSynthesisOverrides(undefined), {});
   assert.deepEqual(voiceSynthesisOverrides({ sttLanguage: "zh" }), {}, "转写设置不该漏进朗读载荷");
   assert.deepEqual(voiceSynthesisOverrides({ ttsVoice: "alloy" }), { voice: "alloy" });
   assert.deepEqual(voiceSynthesisOverrides({ ttsSpeed: 1.5 }), { speed: 1.5 });
-  assert.deepEqual(voiceSynthesisOverrides({ ttsProviderId: "local-tts" }), {
-    providerId: "local-tts",
-  });
+  assert.deepEqual(voiceSynthesisOverrides({ ttsProviderId: "local-tts" }), {});
   assert.deepEqual(
     voiceSynthesisOverrides({ ttsProviderId: "p", ttsSpeed: 2, ttsVoice: "alloy" }),
-    { providerId: "p", speed: 2, voice: "alloy" },
+    { speed: 2, voice: "alloy" },
   );
 });
 
@@ -164,4 +159,101 @@ test("撤销窗口解析：缺省/非法取默认 8 秒，数字夹到边界", (
   assert.equal(resolveVoiceAutoSendUndoSeconds(30), 30);
   assert.equal(resolveVoiceAutoSendUndoSeconds(600), 30);
   assert.equal(resolveVoiceAutoSendUndoSeconds(6.4), 6);
+});
+
+test("本地转写只在显式启用时保留；模型档位与引擎路径被规范化", () => {
+  // 未启用 = 不存（缺省就是关）。
+  assert.equal(
+    normalizeVoiceSettings({
+      localTranscription: { enabled: false, model: "sensevoice" },
+    }),
+    undefined,
+  );
+  assert.deepEqual(
+    normalizeVoiceSettings({
+      localTranscription: {
+        enabled: true,
+        model: "whisper-small",
+        enginePath: "  /opt/whisper-cli  ",
+      },
+    }),
+    {
+      localTranscription: {
+        enabled: true,
+        model: "whisper-small",
+        enginePath: "/opt/whisper-cli",
+      },
+    },
+  );
+  // 不在册的模型档位丢弃（回落默认），不影响 enabled 本身。
+  assert.deepEqual(
+    normalizeVoiceSettings({
+      localTranscription: { enabled: true, model: "huge" as never },
+    }),
+    { localTranscription: { enabled: true } },
+  );
+  // 三个在册档位都保留（与 huiyi 的模型选择页一致：SenseVoice / Whisper Base / Whisper Small）。
+  assert.deepEqual(
+    normalizeVoiceSettings({
+      localTranscription: { enabled: true, model: "whisper-base" },
+    }),
+    { localTranscription: { enabled: true, model: "whisper-base" } },
+  );
+});
+
+test("远程 ASR：没有地址不保留；默认协议与默认超时不落盘", () => {
+  // 没有 baseUrl = 远程 ASR 不成立。
+  assert.equal(normalizeVoiceSettings({ remoteAsr: { model: "whisper-1" } }), undefined);
+  // 默认协议（openai）与默认超时（15）都等价于不存。
+  assert.deepEqual(
+    normalizeVoiceSettings({
+      remoteAsr: { baseUrl: "  https://api.openai.com/v1  ", protocol: "openai", timeoutSeconds: 15 },
+    }),
+    { remoteAsr: { baseUrl: "https://api.openai.com/v1" } },
+  );
+  // 非默认协议/模型/超时保留；fallbackToLocal 只保留 false。
+  assert.deepEqual(
+    normalizeVoiceSettings({
+      remoteAsr: {
+        baseUrl: "https://api.deepseek.com",
+        protocol: "deepseek",
+        model: "  FunAudioLLM/SenseVoiceSmall  ",
+        timeoutSeconds: 99,
+        fallbackToLocal: false,
+      },
+    }),
+    {
+      remoteAsr: {
+        protocol: "deepseek",
+        baseUrl: "https://api.deepseek.com",
+        model: "FunAudioLLM/SenseVoiceSmall",
+        timeoutSeconds: 60,
+        fallbackToLocal: false,
+      },
+    },
+  );
+  // 非默认服务商保留；默认服务商（DeepSeek ASR）不落盘。
+  assert.deepEqual(
+    normalizeVoiceSettings({
+      remoteAsr: { providerId: "groq", baseUrl: "https://api.groq.com/openai/v1" },
+    }),
+    { remoteAsr: { providerId: "groq", baseUrl: "https://api.groq.com/openai/v1" } },
+  );
+  assert.deepEqual(
+    normalizeVoiceSettings({
+      remoteAsr: { providerId: "deepseek", baseUrl: "https://api.deepseek.com" },
+    }),
+    { remoteAsr: { protocol: "deepseek", baseUrl: "https://api.deepseek.com" } },
+  );
+  // 选了 DeepSeek 预设却手动切回 OpenAI 兼容协议：必须保留 protocol，否则会被地址反推成 DeepSeek。
+  assert.deepEqual(
+    normalizeVoiceSettings({
+      remoteAsr: {
+        providerId: "deepseek",
+        protocol: "openai",
+        baseUrl: "https://api.deepseek.com",
+      },
+    }),
+    { remoteAsr: { protocol: "openai", baseUrl: "https://api.deepseek.com" } },
+  );
 });

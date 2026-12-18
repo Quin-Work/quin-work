@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- 设置服务的读写、迁移、默认值与变更广播共用同一份状态机；拆分需要先厘清「谁负责落盘 / 谁负责广播」，属独立重构项（2026-11-12 登记基线债）。 */
-import { access, readFile, mkdir, rename } from "node:fs/promises";
+import { access, readFile, mkdir, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import type {
@@ -10,21 +10,28 @@ import type {
 import {
   appSettingsPatchSchema,
   appSettingsSchema,
+  DATA_BASE_DIR_MIGRATION_CORRUPT_ERROR_CODE,
+  DATA_BASE_DIR_MIGRATION_SYMLINK_ERROR_CODE,
+  DATA_BASE_DIR_MIGRATION_UNVERIFIED_ERROR_CODE,
   formatLogPrefix,
   formatZodError,
+  voiceRemoteAsrPersistenceSchema,
 } from "@quin/shared";
+import type { VoiceRemoteAsrSettings } from "@quin/shared";
 import type { ISettingService } from "./setting.js";
 import { normalizeSettingsPatch } from "#src/setting/normalizeSettingsPatch.js";
 import { planAgentConfigSync, runAgentConfigSync } from "#src/setting/agentConfigSync.js";
 import {
+  CorruptDataDirectoryTarget,
   copyDataDirectory,
   getAgentUserInstructionsFilePath,
   getDataBaseDir,
   validateDataBaseDirTarget,
-} from "../paths.js";
-import { isEffectiveDevelopmentNodeEnv } from "../runtime-tools/nodeEnv.js";
-import { maybeThrowInjectedFsFault } from "../fs/fsFaultInjection.js";
-import { withAtomicFileLock } from "../fs/atomicFileUtils.js";
+  verifyDataDirectoryMigrationOnStartup,
+} from "#src/paths.js";
+import { isEffectiveDevelopmentNodeEnv } from "#src/runtime-tools/nodeEnv.js";
+import { maybeThrowInjectedFsFault } from "#src/fs/fsFaultInjection.js";
+import { withAtomicFileLock, type AtomicWriteTextOptions } from "../fs/atomicFileUtils.js";
 import { atomicWritePrivateTextFile } from "@quin/shared/node";
 import {
   USER_INSTRUCTIONS_MAX_BYTES,
@@ -71,6 +78,77 @@ function getSettingsDir() {
 
 function getSettingsFile() {
   return join(getSettingsDir(), "setting.json");
+}
+
+function getVoiceRemoteAsrSettingsFile() {
+  return join(getSettingsDir(), "voice-remote-asr.json");
+}
+
+/**
+ * 远程 ASR 的独立落点（`voice-remote-asr.json`）。
+ *
+ * 背景：账号 provider 自动同步会以旧 `voice` 快照整体覆盖 setting.json，写入方在
+ * 账号/bundled 进程、不经过本服务，用户手填的远程 ASR 会被静默清掉。这里把它另存一份，
+ * **读取时以文件为准**（文件存在即覆盖 settings 内嵌值），写入时与 setting.json 同步维护。
+ * 文件缺失/损坏一律退回 setting.json，兼容升级前的旧数据。
+ */
+async function readVoiceRemoteAsrOverride(): Promise<VoiceRemoteAsrSettings | undefined> {
+  try {
+    const contents = await readFile(getVoiceRemoteAsrSettingsFile(), "utf8");
+    const parsed = voiceRemoteAsrPersistenceSchema.safeParse(JSON.parse(contents));
+    return parsed.success ? parsed.data.remoteAsr : undefined;
+  } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      (error as { code?: string }).code === "ENOENT"
+    ) {
+      return undefined;
+    }
+    // 损坏的文件不该让整份设置读不出来：退回内嵌值，等下一次保存重写。
+    debugLog("voice remote-asr override unreadable, using settings value.", error);
+    return undefined;
+  }
+}
+
+async function applyVoiceRemoteAsrOverride(settings: AppSettings): Promise<AppSettings> {
+  const remoteAsr = await readVoiceRemoteAsrOverride();
+  if (remoteAsr === undefined) return settings;
+  return { ...settings, voice: { ...settings.voice, remoteAsr } };
+}
+
+async function writeVoiceRemoteAsrOverride(remoteAsr: VoiceRemoteAsrSettings): Promise<void> {
+  const settingsDir = getSettingsDir();
+  const file = getVoiceRemoteAsrSettingsFile();
+  maybeThrowInjectedFsFault({ operation: "mkdir", path: settingsDir });
+  await mkdir(settingsDir, { recursive: true });
+  maybeThrowInjectedFsFault({ operation: "writeFile", path: file });
+  await atomicWritePrivateTextFile(file, JSON.stringify({ remoteAsr }, null, 2));
+}
+
+async function removeVoiceRemoteAsrOverride(): Promise<void> {
+  await rm(getVoiceRemoteAsrSettingsFile(), { force: true });
+}
+
+function bootstrapSettingsFile(): string {
+  return join(resolveUserHomeDir(), ".quin", "v2", "setting.json");
+}
+
+/**
+ * 启动期核对当前数据目录是否由一次已完成的迁移提交而来。
+ * 只有 Worker 会调用；核验失败一律上抛，由启动状态呈现结构化错误，绝不静默重建。
+ */
+export function verifyConfiguredDataDirectoryMigrationOnStartup(
+  onCheck?: () => void,
+  onCorruptSelected?: (path: string) => Promise<void>,
+): Promise<void> {
+  return verifyDataDirectoryMigrationOnStartup(
+    getDataBaseDir(),
+    bootstrapSettingsFile(),
+    onCheck,
+    onCorruptSelected,
+  );
 }
 
 function defaultSettings(): AppSettings {
@@ -206,6 +284,7 @@ async function writeSettings(
   runExclusiveCommit: (commit: () => Promise<void>) => Promise<void> = (commit) => commit(),
   enterCommitPhase: () => void = () => undefined,
   commitAccountSelection = false,
+  migration?: { selectionId?: string; runRename?: AtomicWriteTextOptions["runRename"] },
 ): Promise<void> {
   const settingsDir = getSettingsDir();
   const settingsFile = getSettingsFile();
@@ -218,13 +297,25 @@ async function writeSettings(
   maybeThrowInjectedFsFault({ operation: "writeFile", path: settingsFile });
   const raw = await readLegacyAccountConnectionSettingsFile(settingsFile);
   const rollbackFields = retainLegacyAccountConnectionFields(raw);
-  const persisted = { ...rollbackFields, ...settings };
+  const persisted = {
+    ...rollbackFields,
+    ...settings,
+    // 这是仅供 bootstrap 核验的提交代数，不进入 AppSettings 或 RPC。普通写入不能丢失它，
+    // 未经迁移直接修改路径时也不能把旧代数移到新路径，造成对未生效凭据的误判。
+    dataDirectorySelectionId: migration
+      ? migration.selectionId
+      : raw.dataBaseDir === settings.dataBaseDir
+        ? raw.dataDirectorySelectionId
+        : undefined,
+  };
   // 旧 Team 尚待 OAuth 补组织时，schema 的默认 {} 不是用户的新选择。
   // 普通偏好保存必须保留新字段缺席；只有迁移提交或用户显式选连接才结束旧导入。
   if (!commitAccountSelection && readIncompleteLegacyTeamConnections(raw).length > 0) {
     delete persisted.providerFamilyConnectionSelections;
   }
   await atomicWriteText(settingsFile, JSON.stringify(persisted, null, 2), {
+    // 迁移提交调用方已在设置文件锁内，且替换必须嵌进同一轮同步的 SQLite 提交屏障。
+    ...(migration ? { useFileLock: false, runRename: migration.runRename } : {}),
     beforeRename: () => {
       if (!shouldCommit()) {
         // 提交前超时的旧写只能清理临时文件，不能晚到 rename 覆盖新语言偏好。
@@ -232,11 +323,16 @@ async function writeSettings(
       }
       enterCommitPhase();
     },
-    runRename: (renameFile) =>
-      runExclusiveCommit(async () => {
-        if (!shouldCommit()) throw new Error("stale settings write skipped before atomic rename");
-        await renameFile();
-      }),
+    ...(migration
+      ? {}
+      : {
+          runRename: (renameFile: () => Promise<void>) =>
+            runExclusiveCommit(async () => {
+              if (!shouldCommit())
+                throw new Error("stale settings write skipped before atomic rename");
+              await renameFile();
+            }),
+        }),
   });
   log("write done");
 }
@@ -245,9 +341,23 @@ export function createSettingService(): ISettingService {
   return createSettingServiceWithMigrations().service;
 }
 
+export interface SettingServiceDependencies {
+  /**
+   * 桌面 Host 为 true：数据目录只能经 Main 准入的迁移命令修改（需要原生确认弹窗与窗口生命周期守卫）。
+   * Web / 自托管 Server 不注入，普通 `update` / `updateDataBaseDir` 行为不变。
+   */
+  desktopDataDirectoryManaged?: boolean;
+}
+
 /** Host 私有迁移入口，不加入 Setting RPC；普通 get/update 从不等待 OAuth 查询。 */
-export function createSettingServiceWithMigrations(): {
+export function createSettingServiceWithMigrations(
+  dependencies: SettingServiceDependencies = {},
+): {
   service: ISettingService;
+  migrateDesktopDataBaseDir: (
+    newDir: string | undefined,
+    confirmCorruptTarget?: () => Promise<boolean>,
+  ) => Promise<void>;
   prepareLegacyAccountConnections: (
     resolveOrganization: (connection: LegacyTeamConnection) => Promise<string | null>,
   ) => Promise<readonly ProviderFamilyDomain[]>;
@@ -264,10 +374,18 @@ export function createSettingServiceWithMigrations(): {
 
   const enqueueSettingsWrite = async (
     runUpdate: (shouldCommit: () => boolean, enterCommitPhase: () => void) => Promise<void>,
+    isMigration = false,
   ) => {
     const runCurrentUpdate = () => {
       const currentGeneration = ++writeQueueGeneration;
       const shouldCommit = () => currentGeneration === writeQueueGeneration;
+      // 迁移跨越文件复制、SQLite 快照和指针替换，不能由普通偏好保存超时先释放锁；
+      // 整段迁移持有设置文件锁，唯一提交点仍是 atomicWriteText 的原子替换。
+      if (isMigration) {
+        return withAtomicFileLock(getSettingsFile(), () =>
+          runUpdate(shouldCommit, () => undefined),
+        );
+      }
       return withSettingsWriteQueueTimeout(
         (enterCommitPhase) => runUpdate(shouldCommit, enterCommitPhase),
         () => {
@@ -293,6 +411,72 @@ export function createSettingServiceWithMigrations(): {
     return queued;
   };
 
+  const migrateDataBaseDir = async (
+    newDir: string | undefined,
+    confirmCorruptTarget?: () => Promise<boolean>,
+  ): Promise<void> => {
+    const currentBaseDir = getDataBaseDir();
+    const dataBaseDir = newDir?.trim() || undefined;
+    const targetBaseDir = dataBaseDir ?? dirname(dirname(getSettingsDir()));
+    const validation = validateDataBaseDirTarget(targetBaseDir);
+    if (!validation.ok) {
+      // 安装器会清理旧安装目录；必须在创建迁移产物前拦截。
+      throw Object.assign(new Error(`${validation.code}: ${validation.forbiddenDir}`), {
+        code: validation.code,
+      });
+    }
+    const run = (confirmedTarget?: CorruptDataDirectoryTarget) =>
+      enqueueSettingsWrite(async (shouldCommit, enterCommitPhase) => {
+        let committing = false;
+        try {
+          await copyDataDirectory(currentBaseDir, targetBaseDir, {
+            bootstrapSettingsFile: getSettingsFile(),
+            confirmedTarget,
+            commit: async (selectionId, runRename) => {
+              committing = true;
+              // 提交点：指针里的路径与代数在同一份设置文件里原子替换。
+              const merged = appSettingsSchema.parse({ ...(await readSettings()), dataBaseDir });
+              await writeSettings(
+                merged,
+                shouldCommit,
+                runSettingsCommit,
+                enterCommitPhase,
+                false,
+                { selectionId, runRename },
+              );
+            },
+          });
+        } catch (error) {
+          if (
+            committing ||
+            error instanceof CorruptDataDirectoryTarget ||
+            (error as NodeJS.ErrnoException | undefined)?.code ===
+              DATA_BASE_DIR_MIGRATION_SYMLINK_ERROR_CODE
+          )
+            throw error;
+          const code = DATA_BASE_DIR_MIGRATION_UNVERIFIED_ERROR_CODE;
+          throw Object.assign(
+            new Error(`${code}: Data directory migration could not be verified`, { cause: error }),
+            { code },
+          );
+        }
+      }, true);
+    try {
+      await run();
+    } catch (error) {
+      if (!(error instanceof CorruptDataDirectoryTarget)) throw error;
+      // 用户确认必须在写队列及文件锁之外，不能阻塞其他设置，也不能持有源 SQLite 写锁。
+      if (await confirmCorruptTarget?.()) {
+        await run(error);
+        return;
+      }
+      const code = DATA_BASE_DIR_MIGRATION_CORRUPT_ERROR_CODE;
+      throw Object.assign(new Error(`${code}: Target database retained`, { cause: error }), {
+        code,
+      });
+    }
+  };
+
   const service: ISettingService = {
     async get(): Promise<AppSettings> {
       // 设置切换后可能立即创建或冷恢复 Session；读取若越过已入队写入，
@@ -300,7 +484,7 @@ export function createSettingServiceWithMigrations(): {
       await updateQueue;
       const result = await readSettingsWithMeta();
       if (!result.needsMigrationPersist) {
-        return result.settings;
+        return applyVoiceRemoteAsrOverride(result.settings);
       }
 
       await enqueueSettingsWrite(async (shouldCommit, enterCommitPhase) => {
@@ -314,7 +498,7 @@ export function createSettingServiceWithMigrations(): {
         await writeSettings(latest.settings, shouldCommit, runSettingsCommit, enterCommitPhase);
       });
 
-      return readSettings();
+      return applyVoiceRemoteAsrOverride(await readSettings());
     },
 
     async getUserInstructions(): Promise<{ content: string; filePath: string }> {
@@ -359,8 +543,20 @@ export function createSettingServiceWithMigrations(): {
     },
 
     async update(patch: Partial<AppSettings>, expectedAccountSettings): Promise<void> {
+      if (dependencies.desktopDataDirectoryManaged && Object.hasOwn(patch, "dataBaseDir")) {
+        throw new Error("Use the Desktop data directory migration command");
+      }
       const runUpdate = async (shouldCommit: () => boolean, enterCommitPhase: () => void) => {
         const validatedPatch = appSettingsPatchSchema.parse(normalizeSettingsPatch(patch));
+        // 远程 ASR 的独立落点（见 readVoiceRemoteAsrOverride）：按**原始补丁**判断键是否到场，
+        // 因为 schema 归一化会丢掉 undefined 叶子。键在场且为 undefined = 显式清除；
+        // 键缺席 = 本补丁不管理该字段，独立文件保持不动。
+        const rawVoicePatch = (patch as { voice?: unknown }).voice;
+        const hasRemoteAsrPatch =
+          typeof rawVoicePatch === "object" &&
+          rawVoicePatch !== null &&
+          Object.hasOwn(rawVoicePatch, "remoteAsr");
+        const remoteAsrPatch = hasRemoteAsrPatch ? validatedPatch.voice?.remoteAsr : undefined;
         const current = await readSettings();
         if (expectedAccountSettings) {
           // 账号查询期间用户可能已手动切换。必须在同一写队列内校验，不能靠调用方先读再写。
@@ -394,6 +590,12 @@ export function createSettingServiceWithMigrations(): {
           Object.hasOwn(patch, "providerFamilyConnectionSelections"),
         );
 
+        // setting.json 与独立文件同批维护；账号同步覆盖前者时，后者仍保住用户的远程 ASR。
+        if (shouldCommit() && hasRemoteAsrPatch) {
+          if (remoteAsrPatch === undefined) await removeVoiceRemoteAsrOverride();
+          else await writeVoiceRemoteAsrOverride(remoteAsrPatch);
+        }
+
         // 称呼与身份（N7）、用量预算（FR-10.6）、路由策略（FR-10.7）、沙箱档位（FR-6.5）：
         // 设置与 agent 配置是两个文件，必须显式搬运一步。判断与执行都在
         // `agentConfigSync` 里（收在一处，设置项再多也不用改这里）。只在补丁真的带了
@@ -407,24 +609,10 @@ export function createSettingServiceWithMigrations(): {
     },
 
     async updateDataBaseDir(newDir: string | undefined): Promise<void> {
-      const currentBaseDir = getDataBaseDir();
-      const targetBaseDir = newDir?.trim() || homedir();
-      const validation = validateDataBaseDirTarget(targetBaseDir);
-      if (!validation.ok) {
-        // Windows 安装目录由安装器/自动更新管理，把 .quin/v2 放进去可能在升级时被覆盖。
-        // 迁移前在 service 层拦截，避免 UI 入口变化或 RPC 调用绕过前端判断。
-        const error = new Error(`${validation.code}: ${validation.forbiddenDir}`);
-        (error as Error & { code: string }).code = validation.code;
-        throw error;
+      if (dependencies.desktopDataDirectoryManaged) {
+        throw new Error("Use the Desktop data directory migration command");
       }
-
-      if (currentBaseDir !== targetBaseDir) {
-        log("copying data directory from", currentBaseDir, "to", targetBaseDir);
-        await copyDataDirectory(currentBaseDir, targetBaseDir);
-        log("data directory copy done");
-      }
-
-      await this.update({ dataBaseDir: newDir });
+      await migrateDataBaseDir(newDir);
     },
 
     async ensureDefaultProject(userHomeDir: string): Promise<{ path: string; created: boolean }> {
@@ -450,6 +638,7 @@ export function createSettingServiceWithMigrations(): {
   let migrationComplete = false;
   return {
     service,
+    migrateDesktopDataBaseDir: migrateDataBaseDir,
     prepareLegacyAccountConnections(resolveOrganization) {
       // 已完成导入后不让每次请求鉴权重复读迁移文件。恢复旧备份需要重启 Host。
       if (migrationComplete) return Promise.resolve([]);

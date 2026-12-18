@@ -24,11 +24,34 @@ export const SUPPORTED_LOCALES: readonly Locale[] = [
   "ja-JP",
   "ru-RU",
   "ko-KR",
+  // 2.9.0：新增 5 种语言。默认语言（DEFAULT_LOCALE）保持 en-US，中文用户行为不变。
+  "es-ES",
+  "pt-BR",
+  "id-ID",
+  "hi-IN",
+  "tr-TR",
 ];
 
 export function isSupportedLocale(value: unknown): value is Locale {
   return typeof value === "string" && (SUPPORTED_LOCALES as readonly string[]).includes(value);
 }
+
+/**
+ * 各语言的本名，用于语言选择 UI；不进 i18n 文案表，任何界面语言下都显示本名。
+ * 新增语言时与 `SUPPORTED_LOCALES` 一起补，否则 i18n 门禁与下拉会漏项。
+ */
+export const LOCALE_NATIVE_NAMES: Record<Locale, string> = {
+  "zh-CN": "简体中文",
+  "en-US": "English",
+  "ja-JP": "日本語",
+  "ko-KR": "한국어",
+  "es-ES": "Español",
+  "pt-BR": "Português (Brasil)",
+  "ru-RU": "Русский",
+  "id-ID": "Bahasa Indonesia",
+  "hi-IN": "हिन्दी",
+  "tr-TR": "Türkçe",
+};
 
 /**
  * 只支持中英两种的外部集成（第三方 webview、模板选择器等）用这个归一：
@@ -47,6 +70,13 @@ export function resolveLocaleFromLanguageTag(tag: string | null | undefined): Lo
   if (primary === "ja") return "ja-JP";
   if (primary === "ru") return "ru-RU";
   if (primary === "ko") return "ko-KR";
+  if (primary === "es") return "es-ES";
+  // 葡萄牙语只提供巴西变体；pt-PT 也落到这里，比回落到英文更接近用户预期。
+  if (primary === "pt") return "pt-BR";
+  // 印尼语的旧 ISO 639 代码是 in，部分系统仍会给出 in-ID / in。
+  if (primary === "id" || primary === "in") return "id-ID";
+  if (primary === "hi") return "hi-IN";
+  if (primary === "tr") return "tr-TR";
   return DEFAULT_LOCALE;
 }
 

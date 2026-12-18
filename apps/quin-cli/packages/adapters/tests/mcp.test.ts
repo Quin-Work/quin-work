@@ -97,7 +97,7 @@ vi.mock("@modelcontextprotocol/client", async (importOriginal) => {
 vi.mock("@modelcontextprotocol/client/stdio", () => ({
   StdioClientTransport: class {
     readonly close = transportCloseMock;
-    readonly pid = 42_424;
+    readonly pid = 4_000_000;
     readonly stderr = {
       on: vi.fn((event: "data", handler: (chunk: Buffer) => void) => {
         if (event === "data") capturedStdioStderrHandlers.push(handler);
@@ -324,7 +324,7 @@ describe("createMcpAdapter", () => {
         mcpProtocolEra: "modern",
         mcpProtocolVersion: "2026-07-28",
         mcpServerName: "auto-modern",
-        mcpTransportPid: 42_424,
+        mcpTransportPid: 4_000_000,
         mcpVersionNegotiationMode: "auto",
         sessionId: "session-1",
         workspaceKey: "workspace-1",
@@ -581,7 +581,10 @@ describe("createMcpAdapter", () => {
         stderr: expect.stringContaining("fatal: database refused connection"),
       }),
     );
-    const warnContext = warnMock.mock.calls[0]?.[1] as { stderr?: string };
+    const warnCall = warnMock.mock.calls.find(
+      ([message]) => message === "MCP server connection failed",
+    );
+    const warnContext = warnCall?.[1] as { stderr?: string };
     expect(warnContext.stderr).toContain("MYSQL_PASS=[Redacted]");
     expect(warnContext.stderr).toContain("Authorization: Bearer [Redacted]");
     expect(warnContext.stderr).not.toContain("super-secret");
@@ -618,7 +621,7 @@ describe("createMcpAdapter", () => {
       type: "stdio",
     });
     expect(processRegistry.listProcesses()).toEqual([
-      { mcpSource: "builtin", pid: 42_424, serverName: "node_repl" },
+      { mcpSource: "builtin", pid: 4_000_000, serverName: "node_repl" },
     ]);
     capturedStdioStderrHandlers[0]?.(
       Buffer.from("node_repl uncaughtException: boom from async timer\n"),
@@ -631,7 +634,7 @@ describe("createMcpAdapter", () => {
       expect.objectContaining({
         event: "mcp.server.connection_lost",
         mcpServerName: "node_repl",
-        mcpTransportPid: 42_424,
+        mcpTransportPid: 4_000_000,
         stderr: expect.stringContaining("boom from async timer"),
       }),
     );

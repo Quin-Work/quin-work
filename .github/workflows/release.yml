@@ -1,6 +1,6 @@
 name: Release
 
-# Quin Work 发版流水线：与上游 ZCode 的 GitHub Release 产物集合保持一致。
+# Quin Work 发版流水线：与上游产品的 GitHub Release 产物集合保持一致。
 #
 # 四平台矩阵（每个平台只出一份宿主架构的安装包）：
 #   mac-arm64 → Quin Work-<version>-mac-arm64.dmg / .zip

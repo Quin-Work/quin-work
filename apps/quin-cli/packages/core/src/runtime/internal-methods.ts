@@ -164,6 +164,7 @@ export interface AgentRuntimeCoreMethods {
   drainRuntimeCommandQueue(): Promise<void>;
   hasActiveOrQueuedTurnWork(): boolean;
   hasResidencyBlockingWork(): boolean;
+  onResidencyWorkChanged(notify: () => void): () => void;
   trackResidencyBlockingWork<T>(work: Promise<T>): Promise<T>;
   getActiveForegroundExecutionId(): string | undefined;
   acquireForegroundPromotionLease(options: {

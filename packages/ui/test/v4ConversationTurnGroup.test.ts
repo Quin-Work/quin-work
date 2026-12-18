@@ -404,7 +404,7 @@ describe("ConversationTurnGroup layout", () => {
     ]);
     const html = renderUnit({ ...unit!, assistantHistoryDefaultOpen: true });
 
-    // ZCode v3.18 起用「跨类型摘要分组」取代按类型聚合：CUA 工具走普通工具行，
+    // 上游 v3.18 起用「跨类型摘要分组」取代按类型聚合：CUA 工具走普通工具行，
     // 正文不再被吸收进分组。
     expect(unit?.flowItems.map((item) => item.kind)).not.toContain("cuaGroup");
     expect(html).toContain("我先检查电脑操作权限与应用列表。");

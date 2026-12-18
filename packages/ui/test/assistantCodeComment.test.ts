@@ -31,16 +31,42 @@ describe("assistant code-comment parser", () => {
     ]);
   });
 
-  it("默认不为 code-comment 放宽智能引号语法", () => {
+  it("code-comment 与 citation 共用兼容语法：接受单/三冒号和中文弯引号", () => {
     expect(
-      extractAssistantCodeComments("::code-comment{title=“标题” body=“正文” file=“src/main.ts”}"),
+      extractAssistantCodeComments(
+        [
+          ':code-comment{title="单冒号" body="正文" file="src/a.ts"}',
+          ":::code-comment{title=“三冒号弯引号” body=“正文” file=“src/b.ts”}",
+        ].join("\n"),
+      ),
     ).toMatchObject([
-      {
-        title: "“标题”",
-        body: "“正文”",
-        file: "“src/main.ts”",
-      },
+      { title: "单冒号", body: "正文", file: "src/a.ts" },
+      { title: "三冒号弯引号", body: "正文", file: "src/b.ts" },
     ]);
+  });
+
+  it("错位弯引号跨行即断，不与下一条 directive 合成畸形卡片", () => {
+    const content = [
+      "::code-comment{title=“错位引号",
+      "后文 引号” 说明",
+      '::code-comment{title="后一条" body="正文" file="src/b.ts"}',
+    ].join("\n");
+    const projection = projectAssistantCodeComments(content, { streaming: false });
+
+    // 第一行的 `“` 会被第二行的 `”` 闭合，继续吞掉换行和下一行的 directive 起点，
+    // 把两条合成一张畸形卡片；弯引号值跨行即断后，第一条按原文保留，第二条单独出卡。
+    expect(projection.comments).toHaveLength(1);
+    expect(projection.comments[0]?.title).toBe("后一条");
+    expect(projection.visibleText).toContain("错位引号");
+  });
+
+  it("弯引号未闭合时流式尾部不隐藏其后正文", () => {
+    const result = projectAssistantCodeComments(
+      '正文\n::code-comment{title=“错位 body="x" file="src/a.ts"\n后续说明仍然可见',
+      { streaming: true },
+    );
+    expect(result.visibleText).toContain("后续说明仍然可见");
+    expect(result.visibleText).toContain("::code-comment");
   });
 
   it("允许 body 中包含 Markdown 反引号和 directive 样例文本，不产生嵌套伪卡片", () => {
@@ -125,7 +151,7 @@ describe("assistant code-comment parser", () => {
     ).toContain("::code-comment");
     expect(
       projectAssistantCodeComments(
-        ':code-comment{title="Legacy" body="must stay strict" file="src/a.ts"}',
+        '::::code-comment{title="Four colons" body="must stay strict" file="src/a.ts"}',
         { streaming: false },
       ).comments,
     ).toEqual([]);

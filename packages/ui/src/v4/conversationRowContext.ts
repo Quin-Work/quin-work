@@ -18,6 +18,7 @@ import type { QuinWorkflowsForRunCandidate } from "@quin/shared";
 import type { ConversationAttachmentReadParams, ConversationTransport } from "@/v4/transport.js";
 import type {
   OpenPlanDetailSideTabRequest,
+  OpenAttachmentPreviewSideTabRequest,
   OpenWorkflowActorSessionSideTabRequest,
   OpenWorkflowArtifactSideTabRequest,
   OpenWorkflowRunSideTabRequest,
@@ -98,6 +99,12 @@ export interface ConversationRowRenderContext {
    * 由宿主补齐。**不带版本号**——chip 的语义是「让我看这个产物」，落点恒为最新版。
    */
   onOpenWorkflowArtifact?: (request: OpenWorkflowArtifactSideTabRequest) => void;
+  /**
+   * 消息行里的附件 → 右侧面板附件预览 tab（docs/ui/chat-file-attachments.md「附件预览落点」）。
+   * 与 `onOpenWorkflowArtifact` 同构：行只发意图，会话与 workspace 身份由宿主补齐。
+   * 宿主没注入（没有右侧面板的窄屏 / 只读兜底）时，附件退回原来的弹窗与文本预览。
+   */
+  onOpenAttachmentPreview?: (request: OpenAttachmentPreviewSideTabRequest) => void;
   /**
    * 取消一项后台工作（`cancelBackgroundWork{workId}`），由宿主绑定 dispatchCommand + sessionId。
    *

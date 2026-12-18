@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { TRANSCRIPTION_ALLOWED_EXTENSIONS, transcriptionCostSchema } from "../transcription.js";
+import { VOICE_REMOTE_ASR_PROTOCOLS } from "../voice-remote-asr.js";
 
 /**
  * `transcribeVoice` 命令 —— 桌面麦克风录音（FR-14「语音输入」）的协议面。
@@ -42,6 +43,25 @@ export type VoiceTranscriptionRejectionReason =
 export const VOICE_TRANSCRIPTION_REJECTED_FAULT_PREFIX =
   "fault.command.voiceTranscriptionRejected." as const;
 
+/**
+ * 远程 ASR 载荷（语音设置 › 远程 ASR 的直连配置）。
+ *
+ * 这是「不让用户为了语音转写先去配置一个完整 provider」的那条路：界面里填的协议、
+ * 地址、模型与 Key 随命令带下来，CLI 直接请求对应端点；Key 只活在本次命令里，
+ * 不落 setting.json（界面把它存进加密凭据服务）。
+ */
+export const v4VoiceRemoteAsrPayloadSchema = z
+  .object({
+    protocol: z.enum(VOICE_REMOTE_ASR_PROTOCOLS).optional(),
+    baseUrl: z.string().trim().url(),
+    model: z.string().trim().min(1).max(200).optional(),
+    apiKey: z.string().trim().min(1).max(4096).optional(),
+    language: z.string().trim().min(2).max(16).optional(),
+    timeoutSeconds: z.number().int().min(5).max(60).optional(),
+  })
+  .strict();
+export type V4VoiceRemoteAsrPayload = z.infer<typeof v4VoiceRemoteAsrPayloadSchema>;
+
 export const v4TranscribeVoicePayloadSchema = z
   .object({
     /** 录音字节的 base64（不带 data URL 前缀）。 */
@@ -59,6 +79,8 @@ export const v4TranscribeVoicePayloadSchema = z
     prompt: z.string().trim().max(1_000).optional(),
     /** 指定转写 provider；缺省按能力路由选默认。 */
     providerId: z.string().trim().min(1).optional(),
+    /** 远程 ASR 直连配置；存在时优先于 provider 路由。 */
+    remote: v4VoiceRemoteAsrPayloadSchema.optional(),
   })
   .strict();
 export type V4TranscribeVoicePayload = z.infer<typeof v4TranscribeVoicePayloadSchema>;

@@ -138,6 +138,8 @@ export interface AgentRuntimeInternal
   mcpSession?: McpSession;
   mcpStartupPromise?: Promise<McpConnectionSnapshot>;
   residencyBlockingWorkCount: number;
+  /** 常驻工作变化订阅者（见 onResidencyWorkChanged）；只在计数释放与 turn 队列排空时通知。 */
+  workChanged: Set<() => void>;
   /** 初始化 / 上次刷新时注册的 MCP 工具名与集合签名。 */
   registeredMcpToolNames?: string[];
   mcpToolsSignature?: string;

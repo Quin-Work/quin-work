@@ -38,13 +38,29 @@ const EXCLUDED_DIRS = new Set([
   ".import-snapshots",
   ".e2e-cache",
   ".e2e-artifacts",
+  // turbo 构建缓存是打包后的二进制 tar.zst，按文本扫描会产生随机命中。
+  ".turbo",
   // superpowers 子智能体开发流程的本地台账/任务简报（自带 .gitignore `*`，不进版本库）。
   // 它们必然点名 ZCode 才能描述导入适配器的改造，属工具产物而非仓库内容。
   ".superpowers",
 ]);
 
-/** 仓库相对路径前缀级豁免。 */
-const EXCLUDED_PREFIXES = ["third-party/", "scripts/license-texts/", ".agents/skills/"];
+/**
+ * 仓库相对路径前缀级豁免。
+ * - `docs/superpowers/plans/`：迁移方案与交接归档。它们必须点名上游仓库（`D:/projects/ZCode`）
+ *   才能描述「从哪个版本迁了什么」，改写会把历史记录变成错的；这些文档不进入产品。
+ */
+const EXCLUDED_PREFIXES = [
+  "third-party/",
+  "scripts/license-texts/",
+  ".agents/skills/",
+  "docs/superpowers/plans/",
+  // 设计插件的 skill 资源：第三方素材（open-design / anthropics/skills）按 Apache-2.0 第 4(b) 条
+  // 保留了上游改写声明 `Modified by ZCode:`，改掉就是伪造归属，必须原样保留。
+  "apps/quin-cli/packages/design-plugin/skills/design/design-resources/",
+  // 同一批素材的随包副本（build 时原样 vendored）。
+  "packages/desktop/bundled-agents/",
+];
 
 /** 文件级豁免。 */
 const EXCLUDED_FILES = new Set([
@@ -53,8 +69,19 @@ const EXCLUDED_FILES = new Set([
   "check-brand-residuals.mjs",
 ]);
 
-/** 无注释载体、但需要豁免的文件（package.json 里的测试脚本路径指向导入测试）。 */
-const EXEMPT_FILES = new Set(["apps/quin-cli/packages/cli/package.json"]);
+/**
+ * 无注释载体、但需要豁免的文件：
+ * - `apps/quin-cli/packages/cli/package.json`：测试脚本路径指向导入测试。
+ * - `packages/desktop/src/preinstalled-tools/catalog.json`：`zcode/constraints.txt` 与
+ *   `/__zcode_python_install__` 是**预构建产物内部真实路径**（远端资源包内的文件、以及烘焙进
+ *   python overlay 的 pyvenv.cfg 占位符），改名会让已发布资源 404 或重写失败。
+ * - `apps/quin-cli/packages/design-plugin/MIGRATION.md`：设计插件的上游迁移对照记录。
+ */
+const EXEMPT_FILES = new Set([
+  "apps/quin-cli/packages/cli/package.json",
+  "packages/desktop/src/preinstalled-tools/catalog.json",
+  "apps/quin-cli/packages/design-plugin/MIGRATION.md",
+]);
 
 /**
  * 文件头声明的豁免标记。要求带理由，避免出现无说明的永久豁免。
@@ -135,6 +162,25 @@ const ZCODE_ALLOWED = [
   /Zcode(?=[A-Z])/g, // extractZcodeConversation / ZcodeConversation
   /zcode(?=[A-Z_])/g, // zcodeSessionAdapter / zcode_xxx
   /\.zcode\b/g, // adapters.zcode（属性访问，与 .zcode/ 数据目录同源）
+  // 第三方 skill / hook 脚本按上游变量名取值：改名会让已发布的 skill 与 hook 失效。
+  /\bZCODE_[A-Z0-9_]+/g,
+  // 上游 usage 查询接口与官方插件资产 CDN 的真实主机名（换成 Quin 域会 404）。
+  /\bzcode\.z\.ai\b/g,
+  /cdn-zcode/g,
+  // 预构建资源包内的文件名（`catalog.json` 的 requiredFiles 同名）。
+  /zcode-tool-resource\.json/g,
+  // 上游 CLI 的模块名（architecture-policy 的 `zcode-cli`）与源码 / 包路径引用（注释里的出处）。
+  /"zcode-cli"/g,
+  /apps\/zcode-cli\//g,
+  /@zcode\//g,
+  // 第三方参考项目（用量状态栏）的名字，注释里作为数据来源出处。
+  /zcode-token-usage-statusbar/g,
+  // 官方插件资产 CDN 的发布目录名（图标路径），与 `cdn-zcode` 同源。
+  /zcode-guide/g,
+  // 已在禁迁清单里的遥测头名字：注释用来说明「我们不发送它」。
+  /x-zcode-anomaly-guard/g,
+  // 差异文档的文件名（README 链接目标），改名会让链接与历史引用断掉。
+  /quin-vs-zcode\.md/g,
 ];
 
 /**

@@ -3,6 +3,10 @@ import {
   findAssistantDirectivePrefixStart,
   findMarkdownCodeRanges,
   findUnclosedAssistantDirectiveStart,
+  MODEL_TOLERANT_DIRECTIVE_NAMES,
+  MODEL_TOLERANT_DIRECTIVE_PREFIX_OPTIONS,
+  MODEL_TOLERANT_DIRECTIVE_SYNTAX,
+  QUIN_FILE_CITATION_DIRECTIVE_NAME,
 } from "@/lib/assistantDirectiveParser.js";
 
 export type QuinFileCitationPreviewKind = "docx" | "xlsx" | "pptx" | "pdf" | "video" | "audio";
@@ -55,19 +59,11 @@ const PREVIEW_EXTENSION_TO_KIND: Readonly<Record<string, QuinFileCitationPreview
   ".webm": "video",
   ".weba": "audio",
 };
-const QUIN_FILE_CITATION_DIRECTIVE_NAME = "quin-file-citation";
-const QUIN_FILE_CITATION_SINGLE_COLON_PREFIX_LENGTH = ":quin".length;
-const QUIN_FILE_CITATION_SYNTAX = {
-  allowSingleColon: true,
-  allowSmartQuotes: true,
-  allowTripleColon: true,
-} as const;
-
 export function extractQuinFileCitationDirectives(content: string): QuinFileCitationDirective[] {
   return extractAssistantDirectives(
     content,
     QUIN_FILE_CITATION_DIRECTIVE_NAME,
-    QUIN_FILE_CITATION_SYNTAX,
+    MODEL_TOLERANT_DIRECTIVE_SYNTAX,
   ).map((directive) => ({
     start: directive.start,
     end: directive.end,
@@ -111,18 +107,14 @@ export function projectQuinFileCitations(
     content,
     QUIN_FILE_CITATION_DIRECTIVE_NAME,
     protectedRanges,
-    QUIN_FILE_CITATION_SYNTAX,
+    MODEL_TOLERANT_DIRECTIVE_SYNTAX,
   );
   if (unclosedStart === null) {
     const prefixStart = findAssistantDirectivePrefixStart(
       content,
-      ["code-comment", QUIN_FILE_CITATION_DIRECTIVE_NAME],
+      MODEL_TOLERANT_DIRECTIVE_NAMES,
       protectedRanges,
-      {
-        minimumSingleColonPrefixLength: QUIN_FILE_CITATION_SINGLE_COLON_PREFIX_LENGTH,
-        singleColonDirectiveNames: [QUIN_FILE_CITATION_DIRECTIVE_NAME],
-        tripleColonDirectiveNames: [QUIN_FILE_CITATION_DIRECTIVE_NAME],
-      },
+      MODEL_TOLERANT_DIRECTIVE_PREFIX_OPTIONS,
     );
     return prefixStart === null
       ? { visibleText: content }

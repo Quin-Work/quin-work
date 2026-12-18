@@ -37,7 +37,9 @@ export type ShortcutCommandId =
   | "resetZoom"
   | "toggleFullScreen"
   | "composerSend"
-  | "composerInsertNewline";
+  | "composerInsertNewline"
+  | "voiceDictationHold"
+  | "voiceDictationToggle";
 
 /**
  * 命令作用域：global = 全局分发（useAppKeyboard / 菜单 accelerator）；
@@ -103,6 +105,10 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommandEntry[] = [
   },
   { id: "toggleInterfaceMode", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+u"] },
   { id: "openOnboarding", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+o"] },
+  // 语音听写（设置 › 语音 › 听写）：与语音页共享同一份覆盖数据（settings.shortcutBindings）。
+  // 「开始或结束语音输入」默认 Ctrl+Shift+D（对齐上游 ZCode）；「按住听写」默认 Ctrl+Alt+D。
+  { id: "voiceDictationHold", channel: "window", defaultBindings: ["AltRight"] },
+  { id: "voiceDictationToggle", channel: "window", defaultBindings: ["Ctrl+Shift+d"] },
 ];
 
 /** 按命令 ID 取默认绑定；未知命令返回空数组（生效表 resolve 对未知命令整体忽略）。 */
@@ -158,6 +164,8 @@ const NAMED_KEYS: ReadonlySet<string> = new Set([
   "Delete",
   "Insert",
   "Enter",
+  "AltRight",
+  "AltLeft",
 ]);
 
 /** 键名规范化：合法返回规范化键名，非法返回 null。 */

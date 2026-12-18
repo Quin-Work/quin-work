@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createSessionId, type SessionTaskType } from "@quin/contracts";
 import { dirname, join } from "node:path";
+import type { AgentRuntimeDeps } from "../src/runtime/types.js";
 import { resolveProjectMemoryRoot } from "../src/memory/project-root.js";
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
@@ -102,6 +103,7 @@ describe("AgentRuntime project Memory context", () => {
     const updatedContent = `${indexContent}\n- [Deployment policy](deployment-policy.md) — staging approval required`;
     const result = await executeMemoryTurn({
       files: { [indexPath]: indexContent },
+      permissionBroker: APPROVE_ALL_BROKER,
       modelReply(request, callIndex) {
         if (callIndex === 1) {
           return {
@@ -147,6 +149,7 @@ describe("AgentRuntime project Memory context", () => {
       "- [Database test policy](database-test-policy.md) — integration tests use isolated databases";
     const result = await executeMemoryTurn({
       files: { [indexPath]: indexContent },
+      permissionBroker: APPROVE_ALL_BROKER,
       modelReply(request, callIndex) {
         if (callIndex === 1) {
           return {
@@ -240,6 +243,8 @@ async function executeMemoryTurn(
     fileSystemPort?: MemoryFileSystem;
     memory?: { enabled?: boolean; use?: boolean };
     modelReply?: (request: any, callIndex: number) => any;
+    /** D9 之后记忆文件写入不再免审批；需要验证写盘结果的用例显式注入审批端口。 */
+    permissionBroker?: AgentRuntimeDeps["permissionBroker"];
     prompt?: string;
     taskType?: SessionTaskType;
     workspaceIdentity?: string;
@@ -263,6 +268,7 @@ async function executeMemoryTurn(
     {
       eventStore: createTestSessionEventStore(),
       fileSystemPort,
+      ...(options.permissionBroker ? { permissionBroker: options.permissionBroker } : {}),
       modelFactory: createTestModelFactory({
         async generateText(request) {
           providerTexts.push(request.messages.map((message) => String(message.content)).join("\n"));
@@ -276,8 +282,12 @@ async function executeMemoryTurn(
   return { fileSystemPort, providerText: providerTexts.join("\n"), providerTexts };
 }
 
-function completedModelReply() {
-  return {
+/** D9 之后记忆文件写入也要审批；这里只放行确认弹窗，不改 read-state 语义。 */
+const APPROVE_ALL_BROKER: AgentRuntimeDeps["permissionBroker"] = {
+  requestPermission: async () => ({ decision: "allow", resolvedAt: new Date() }),
+};
+
+function completedModelReply() {  return {
     finishReason: "stop" as const,
     text: "done",
     usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },

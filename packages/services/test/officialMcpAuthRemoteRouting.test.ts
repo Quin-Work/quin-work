@@ -175,7 +175,7 @@ function officialMcpAuthRequest(
     method: quinProtocolMethods.interactionRequestOfficialMcpAuthHeaders,
     params: {
       mcpKey: "image-search",
-      pluginId: "quin-tools@quin-plugins-official",
+      pluginId: "quin-tools@zcode-plugins-official",
       requestId: `official-mcp-auth:${id}`,
       targetOrigin: "https://mcp.quin.example",
       workspace,
@@ -364,7 +364,7 @@ describe("official mcp auth headers over desktop-attached remote", () => {
           seen.push(input);
           return {
             trusted:
-              input.pluginId === "quin-tools@quin-plugins-official" &&
+              input.pluginId === "quin-tools@zcode-plugins-official" &&
               input.mcpKey === "image-search" &&
               input.origin === "https://mcp.quin.example",
           };
@@ -421,7 +421,7 @@ describe("official mcp auth headers over desktop-attached remote", () => {
       expect(resolveHeaders).toHaveBeenCalledWith(
         expect.objectContaining({
           mcpKey: "image-search",
-          pluginId: "quin-tools@quin-plugins-official",
+          pluginId: "quin-tools@zcode-plugins-official",
           targetOrigin: "https://mcp.quin.example",
           workspace: expect.objectContaining({
             workspaceIdentity: REMOTE_WORKSPACE.workspaceIdentity,
@@ -452,7 +452,7 @@ describe("official mcp auth headers over desktop-attached remote", () => {
         params: {
           jwt: "leaked",
           mcpKey: "image-search",
-          pluginId: "quin-tools@quin-plugins-official",
+          pluginId: "quin-tools@zcode-plugins-official",
           requestId: "official-mcp-auth:bad",
           workspace: REMOTE_WORKSPACE,
         },

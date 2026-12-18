@@ -240,10 +240,13 @@ describe("LibraryNavColumn", () => {
 
     openRowMenu("说明");
     fireEvent.click(await screen.findByRole("menuitem", { name: "重命名" }));
-    expect(props.onEntryAction).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "item", id: "itm_a" }),
-      "rename",
-      undefined,
+    // 重命名等菜单卸载后的焦点回调再转发：避免输入框被菜单焦点归还冲掉。
+    await waitFor(() =>
+      expect(props.onEntryAction).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "item", id: "itm_a" }),
+        "rename",
+        undefined,
+      ),
     );
 
     openRowMenu("说明");

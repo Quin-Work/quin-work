@@ -12,6 +12,7 @@ import {
   finalizeSuspiciousEmptyModelResult,
   isContextExceededFinishReason,
   isSuspiciousEmptyModelResult,
+  isPdfPageLimitReference,
   logModelRequestMediaSummary,
   logMediaBudgetProjection,
   logMediaCapabilityProjection,
@@ -84,6 +85,10 @@ export async function runModelTextRequest(
   const mediaPathMessages = await projectMessagesWithMediaAttachmentPaths(
     options.messages,
     this.artifactStore,
+    {
+      // 超限 PDF 的路径写在它自己的引用文字里，不再追加路径行。
+      omitPathTextFor: (block) => isPdfPageLimitReference(block, model.properties.inputFormat),
+    },
   );
   const capabilityProjection = projectMessagesForInputFormat(
     mediaPathMessages,
@@ -304,7 +309,9 @@ export async function runModelTextRequest(
         }
 
         case "text_start": {
-          createTextBlock({ id: event.id, textBlocks, textById, allocateBlockIndex });
+          const block = createTextBlock({ id: event.id, textBlocks, textById, allocateBlockIndex });
+          // Gemini 流式把文字 thoughtSignature 放在 start / delta 上；记到当前文字块，随 text part 保存并回放。
+          if (event.providerReplay) block.providerReplay = event.providerReplay;
           hasTextBlockInResponse = true;
           await enqueueStreamingEvent({
             assistantMessageId: options.assistantMessageId,
@@ -324,6 +331,7 @@ export async function runModelTextRequest(
             lastAllocatedBlockIndex,
           });
           block.text += event.text;
+          if (event.providerReplay) block.providerReplay = event.providerReplay;
           if (created && hasTextBlockInResponse) {
             // 这个块没有 text_start（例如工具之后复用了旧 id），上一段文字的行可能还开着。
             // 补发一次，live 才会和冷恢复一样每个文字块一行。
@@ -348,6 +356,11 @@ export async function runModelTextRequest(
         }
 
         case "text_end": {
+          // Gemini 把 thoughtSignature 挂在文字 part 上；记到当前文字块，随 text part 保存并回放。
+          if (event.providerReplay) {
+            const block = textById.get(event.id);
+            if (block) block.providerReplay = event.providerReplay;
+          }
           await enqueueStreamingEvent({
             assistantMessageId: options.assistantMessageId,
             delta: "",
@@ -440,6 +453,7 @@ export async function runModelTextRequest(
         }
 
         case "tool_input_delta": {
+          options.onStreamToolInputDelta?.(event.id, event.delta);
           await appendToolInputDelta(event.id as ToolCallId, event.delta);
           break;
         }

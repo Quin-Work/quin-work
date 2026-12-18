@@ -50,7 +50,7 @@ describe("resolvePluginSourceLabel", () => {
       resolvePluginSourceLabel({
         ...common,
         source: "official",
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
       }),
     ).toBe("Built-in");
   });

@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { GitBranch } from "lucide-react";
 import { shallow } from "zustand/shallow";
 import type {
   IProjectService,
@@ -37,7 +38,10 @@ type Props = Pick<
   | "onReconnectRemoteWorkspace"
   | "reconnectingRemoteWorkspaceKeys"
 > &
-  Pick<ProjectSidebarProps, "isDesktop" | "isWebRemoteControl" | "onCreateTask"> & {
+  Pick<
+    ProjectSidebarProps,
+    "isDesktop" | "isWebRemoteControl" | "onCreateTask" | "onOpenCodeViewer"
+  > & {
     service?: IProjectService;
     remoteService?: IRemoteProjectService;
     onExpandedChange(project: VirtualProject, expanded: boolean): void;
@@ -57,6 +61,7 @@ export const ProjectSidebarNode = memo(
     isDesktop: _isDesktop,
     isWebRemoteControl: _isWebRemoteControl,
     onCreateTask,
+    onOpenCodeViewer,
     onExpandedChange,
     onEdit,
     onViewFiles,
@@ -67,14 +72,29 @@ export const ProjectSidebarNode = memo(
     const confirm = useConfirmDialog();
     const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
     const { refresh } = display;
+    // 目录区 Git 入口（D1=A：不迁顶栏浮层，改挂项目菜单）。只开放本地项目：
+    // 远程项目的 Git 查询要按设备建连接，交给设备管理与远端面板处理。
+    const gitRoot = project.hostId === "local" ? project.roots[0] : undefined;
+    const gitActions: ProjectRowAction[] = [];
+    if (gitRoot && onOpenCodeViewer) {
+      gitActions.push({
+        id: "git",
+        label: intl.formatMessage({ id: "project.gitChanges" }),
+        icon: GitBranch,
+        run: () =>
+          onOpenCodeViewer({
+            type: "repository-review",
+            title: intl.formatMessage({ id: "sidePane.review" }),
+            workspacePath: gitRoot.rootPath,
+          }),
+      });
+    }
     return (
       <ProjectNode
         {...display}
         project={project}
         remoteHost={remoteHost}
-        additionalActions={[
-          ...remoteActions(project),
-        ]}
+        additionalActions={[...gitActions, ...remoteActions(project)]}
         onExpandedChange={(expanded) => onExpandedChange(project, expanded)}
         onCreate={() =>
           runProjectAction(async () => {
@@ -84,7 +104,9 @@ export const ProjectSidebarNode = memo(
           })
         }
         onEdit={() => onEdit({ project })}
-        onViewFiles={(rootPath) => runProjectAction(() => onViewFiles(project, rootPath))}
+        onViewFiles={(rootPath) =>
+          runProjectAction(() => onViewFiles(project, rootPath))
+        }
         onDelete={() =>
           runProjectAction(async () => {
             await service!.deleteProject(project.id, project.hostId);
@@ -105,14 +127,23 @@ export const ProjectSidebarNode = memo(
           runProjectAction(async () => {
             if (!service) return;
             try {
-              await service.moveTask({ task, projectId: project.id, hostId: project.hostId });
+              await service.moveTask({
+                task,
+                projectId: project.id,
+                hostId: project.hostId,
+              });
             } catch (cause) {
               if (
                 project.hostId !== "local" ||
                 !String(cause).includes("project.root-confirmation-required")
               )
                 throw cause;
-              if (!(await confirm({ title: msg("addFolder"), description: task.workspacePath })))
+              if (
+                !(await confirm({
+                  title: msg("addFolder"),
+                  description: task.workspacePath,
+                }))
+              )
                 return;
               await service.moveTask({
                 task,
@@ -130,6 +161,8 @@ export const ProjectSidebarNode = memo(
   (previous, next) => {
     const { tasks: previousTasks, ...previousProps } = previous;
     const { tasks: nextTasks, ...nextProps } = next;
-    return shallow(previousProps, nextProps) && shallow(previousTasks, nextTasks);
+    return (
+      shallow(previousProps, nextProps) && shallow(previousTasks, nextTasks)
+    );
   },
 );

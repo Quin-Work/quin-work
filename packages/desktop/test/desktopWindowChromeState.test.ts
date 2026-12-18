@@ -27,6 +27,7 @@ describe("resolveDesktopWindowChromeState", () => {
   ] as const)("maps Darwin release %s to macOS major %s", (release, macOSMajorVersion) => {
     expect(resolveDesktopWindowChromeState(false, "darwin", release)).toEqual({
       isMaximized: false,
+      isTransforming: false,
       macOSMajorVersion,
       supportsNativeRoundedCorners: false,
     });

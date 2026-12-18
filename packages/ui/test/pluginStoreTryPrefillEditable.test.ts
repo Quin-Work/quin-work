@@ -32,12 +32,12 @@ const TRY_NOW_MENTION = {
 };
 
 const SECOND_PLUGIN_MENTION = {
-  id: "plugin:pdf@quin-plugins-official",
+  id: "plugin:pdf@zcode-plugins-official",
   category: "plugins" as const,
   label: "pdf",
-  value: "pdf@quin-plugins-official",
-  markdown: "[@pdf](plugin://pdf@quin-plugins-official)",
-  data: { pluginId: "pdf@quin-plugins-official" },
+  value: "pdf@zcode-plugins-official",
+  markdown: "[@pdf](plugin://pdf@zcode-plugins-official)",
+  data: { pluginId: "pdf@zcode-plugins-official" },
 };
 
 async function prefill(trailingText?: string) {

@@ -1,7 +1,7 @@
 // 上游 a4b44451 packages/web/src/web-remote-control/ui/webRemoteControlConnectingScreen.tsx
 //
 // Quin 适配点（相对上游）：
-//   1. `@zcode/ui/device-platform-icon` → `@quin/ui` 的 `DevicePlatformIcon`；`lucide-react`
+//   1. 上游 `ui` 包的 device-platform-icon → `@quin/ui` 的 `DevicePlatformIcon`；`lucide-react`
 //      的 `LoaderCircle` 原样保留（Quin 全仓同一个图标库）。
 //   2. 相对路径按 Quin 的目录形状改写：`#src/web-remote-control/...` → `./` / `../`。
 //   3. 样式类逐字保留；`pt-[calc(env(safe-area-inset-top)+12px)]` 依赖 Web 包被 Tailwind

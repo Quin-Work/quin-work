@@ -1,6 +1,11 @@
 import { APICallError } from "ai";
 import { describe, expect, it } from "vitest";
+import { ModelErrorCode, ModelFailureReason } from "@quin/contracts";
 import { classifyModelFailure, inspectProviderFailure } from "../src/model/failure-classifier.js";
+import {
+  AiSdkModelAdapterError,
+  createLocalProviderConfigurationErrorContext,
+} from "../src/model/errors.js";
 import { detectProviderBusinessFinishError } from "../src/model/provider-finish-business-error.js";
 import { ProviderBusinessError } from "../src/model/model-execution.js";
 
@@ -1066,3 +1071,55 @@ function providerBusinessError(input: {
     statusCode: input.statusCode,
   });
 }
+
+describe("classifyModelFailure local provider configuration errors", () => {
+  const localConfigurationError = () =>
+    new AiSdkModelAdapterError(
+      ModelErrorCode.ProviderNotConfigured,
+      "API key for provider openai is missing.",
+      {
+        context: createLocalProviderConfigurationErrorContext({
+          envKey: "OPENAI_API_KEY",
+          providerId: "openai",
+        }),
+      },
+    );
+
+  it("把请求发出前的本地配置错误归类为 provider_not_configured 而不是 unknown", () => {
+    expect(classifyModelFailure(localConfigurationError())).toMatchObject({
+      code: "provider_not_configured",
+      reason: "provider_not_configured",
+      retryReason: "auth_refresh",
+      retryable: false,
+    });
+  });
+
+  it("沿 cause 链识别被重新包装的本地配置错误", () => {
+    const wrapped = new Error("stream failed", { cause: localConfigurationError() });
+
+    expect(classifyModelFailure(wrapped)).toMatchObject({
+      code: "provider_not_configured",
+      reason: "provider_not_configured",
+    });
+  });
+
+  it("不改写 401/403 归一出的 provider_not_configured（reason=auth_failed）", () => {
+    const authFailure = new AiSdkModelAdapterError(
+      ModelErrorCode.ProviderNotConfigured,
+      "Provider authentication failed.",
+      { context: { reason: ModelFailureReason.AuthFailed, source: "provider" } },
+    );
+
+    expect(classifyModelFailure(authFailure).reason).not.toBe("provider_not_configured");
+  });
+
+  it("本地配置错误经 stream error chunk 回传时不被重建成供应商业务错误", () => {
+    expect(
+      detectProviderBusinessFinishError({
+        providerId: "openai",
+        providerKind: "openai-compatible",
+        source: { type: "error", error: localConfigurationError() },
+      }),
+    ).toBeUndefined();
+  });
+});

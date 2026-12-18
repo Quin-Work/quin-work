@@ -957,6 +957,12 @@ export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
     sql: SESSION_PERMANENT_DELETION_MIGRATION_SQL,
     apply: applySessionPermanentDeletion,
   },
+  {
+    appVersion: "1.2.0",
+    id: "0027_session_owner_project_path",
+    sql: SESSION_OWNER_PROJECT_PATH_MIGRATION_SQL,
+    apply: applySessionOwnerProjectPath,
+  },
 ];
 import { OFFICIAL_GLM_SELECTION_MIGRATION_SQL } from "./migrations/0021-official-glm-selection.js";
 import { BACKFILLED_SESSION_REASONING_MIGRATION_SQL } from "./migrations/0022-backfilled-session-reasoning.js";
@@ -966,3 +972,7 @@ import {
   SESSION_PERMANENT_DELETION_MIGRATION_SQL,
   applySessionPermanentDeletion,
 } from "./migrations/0026-session-permanent-deletion.js";
+import {
+  SESSION_OWNER_PROJECT_PATH_MIGRATION_SQL,
+  applySessionOwnerProjectPath,
+} from "./migrations/0027-session-owner-project-path.js";

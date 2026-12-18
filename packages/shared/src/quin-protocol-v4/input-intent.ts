@@ -8,6 +8,7 @@ import { attachmentRefSchema } from "./attachment-ref.js";
 import { highspeedMessageMetaSchema } from "../highspeed.js";
 import { modelSelectionSchema } from "../model-selection.js";
 import { submissionModeSchema } from "./submission.js";
+import { genUiModelContextSchema } from "../gen-ui/contract.js";
 import { sharedContextRefSchema } from "./shared-context-ref.js";
 
 /**
@@ -105,6 +106,8 @@ export const conversationInputIntentSchema = z
     modelSelection: modelSelectionSchema.optional(),
     mode: submissionModeSchema.optional(),
     planEnabled: z.boolean().optional(),
+    // 页面状态（只含 modelContent）随输入事实持久化；模型请求时才渲染成不可信提示块。
+    genUiContext: genUiModelContextSchema.optional(),
     sharedContextRefs: z.array(sharedContextRefSchema).max(1).optional(),
     delivery: conversationInputDeliverySchema,
     order: conversationInputOrderSchema,

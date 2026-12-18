@@ -76,6 +76,8 @@ const EXPECTED_LITERAL_UNIONS: Readonly<Record<string, readonly string[]>> = {
  */
 const EXPECTED_STRUCTURAL_UNIONS = [
   "CreateManagedWorktreeResult",
+  // B0 #6b：分支对比失败按 code 判别，属结构化联合，不参与字面量快照。
+  "GitBranchComparisonFailure",
   "ManagedWorktreeCreationSettlement",
   "RemoveManagedWorktreeResult",
 ] as const;

@@ -231,7 +231,7 @@ interface MarketplaceRefreshFailure {
 1. loopback GitHub Archive fixture + PATH 无 Git：Marketplace add/update 和 plugin install 成功；
 2. `sha/commit > ref > HEAD` URL 选择与 plugin `path` / `git-subdir` 解析；
 3. 私有语义 fallback 在无 Git 时返回 `plugin_git_unavailable`；
-4. Archive 网络失败不误 fallback Git；
+4. Archive 网络失败（超时 / 连接重置 / 代理失败）时回退 Git；Git 不可用返回 `plugin_git_unavailable`（不静默成功）。已知超大官方源（`anthropics/claude-plugins-official`、`openai/plugins`）直接走 Git，不先试归档；
 5. 一个 Marketplace refresh 失败时另一个成功，旧 snapshot 和 failure 状态保留；
 6. 下一次成功清除 failure；
 7. 声明 `sparsePaths` 的公开 GitHub Marketplace 不发 Archive 请求，保留系统 Git sparse 路由；

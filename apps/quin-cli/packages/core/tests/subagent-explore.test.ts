@@ -3282,7 +3282,8 @@ describe("Explore subagent", () => {
     expect(secondChildRequestText).toContain(
       "The coordinator sent a message while you were working:",
     );
-    expect(secondChildRequestText).toContain("补充检查目标");
+    // 只交付 message：summary 只用于 UI 预览，不再拼进子 agent 的输入。
+    expect(secondChildRequestText).not.toContain("补充检查目标");
     expect(secondChildRequestText).toContain("Address this before completing your current task.");
     expect(secondChildRequestText).toContain("请把检查目标改成权限链路");
   });

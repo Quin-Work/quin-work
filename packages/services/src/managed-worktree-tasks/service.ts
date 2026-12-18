@@ -1,34 +1,33 @@
-/* eslint-disable max-lines -- worktree 创建/续跑/放弃/删除是同一状态机，拆文件会让创建记录出现两个 owner。 */
+/* eslint-disable max-lines -- worktree 创建/续跑/放弃是同一状态机，拆文件会让创建记录出现两个 owner；设备级列表与删除已拆到 inventory.ts。 */
 // 受管 worktree 的编排（docs/git/worktree.md §3.3–§3.6、§3.11、§8）。
 // 本服务是 worktree 生命周期的唯一执行者；git 操作、任务行、会话命令、终端查询都经注入端口完成。
-// 创建记录只在内存中，是创建阶段的唯一数据源；renderer 只订阅，不推算。
+// 创建记录只在内存中，是创建阶段的唯一数据源；renderer 只订阅，不推算。设备级列表与删除在 inventory.ts。
 import { randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { Emitter } from "@quin/rpc";
 import {
   MANAGED_WORKTREE_OUTPUT_LIMIT,
+  GIT_BINARY_UNAVAILABLE_ERROR,
   type CreateManagedWorktreeResult,
+  type ManagedWorktreeActivity,
   type ManagedWorktreeCreation,
   type ManagedWorktreeCreationSettlement,
   type ManagedWorktreeError,
 } from "@quin/shared";
-import {
-  isPathInside,
-  mapProjectRootsIntoWorktree,
-  isSamePath,
-} from "@quin/shared/managed-worktree";
+import { mapProjectRootsIntoWorktree, isSamePath } from "@quin/shared/managed-worktree";
 import {
   COMMAND_QUERY_UNAVAILABLE_REASON,
   type CommandAck,
   type CommandEnvelope,
   type CommandKey,
 } from "@quin/shared/quin-protocol-v4";
+import { createWorktreeInventory } from "#src/managed-worktree-tasks/inventory.js";
 import type { ManagedWorktreeServicePorts } from "#src/managed-worktree-tasks/ports.js";
-import { createWorktreeRemoval, errorOf } from "#src/managed-worktree-tasks/removal.js";
+import { errorOf } from "#src/managed-worktree-tasks/removal.js";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
 import type {
+  IManagedWorktreeInventoryService,
   IManagedWorktreeService,
-  ManagedWorktreeGroup,
   ManagedWorktreeWorkspace,
   StartManagedWorktreeCreationResult,
 } from "./contract.js";
@@ -55,7 +54,6 @@ interface CreationState {
   envelope: CommandEnvelope;
   /** worktree 的检出源目录：新建任务为项目主目录，fork 为父任务 cwd。 */
   sourcePath: string;
-  workspaceIdentity?: string;
   /** worktree 建好后保存，重试会话创建时复用。 */
   created: Extract<CreateManagedWorktreeResult, { ok: true }> | null;
   /** 预分配的会话 ID（新建任务）或子会话 ID（fork），重试时不变。 */
@@ -85,28 +83,70 @@ function startedSessionId(ack: CommandAck, expected: string): string {
     : expected;
 }
 
+/** 任务所属 workspace 的 identity（远程项目）；本地项目没有。CLI 进程与任务行都按它寻址。 */
+function identityOf(state: { record: ManagedWorktreeCreation }): { workspaceIdentity?: string } {
+  return state.record.workspaceIdentity
+    ? { workspaceIdentity: state.record.workspaceIdentity }
+    : {};
+}
+
+function workspaceIdentityField(params: ManagedWorktreeWorkspace): { workspaceIdentity?: string } {
+  const identity = params.workspaceIdentity?.trim();
+  return identity ? { workspaceIdentity: identity } : {};
+}
+
 function sessionIdOf(envelope: CommandEnvelope): string | undefined {
   const value = (envelope.payload as { sessionId?: unknown } | null)?.sessionId;
   return typeof value === "string" && value ? value : undefined;
 }
 
-export function createManagedWorktreeService(
-  ports: ManagedWorktreeServicePorts,
-): IManagedWorktreeService {
+/**
+ * 创建编排与设备级管理由同一工厂创建：两者共享创建记录、删除记录与删除租约（docs/git/worktree.md §6.1）。
+ */
+export function createManagedWorktreeServices(ports: ManagedWorktreeServicePorts): {
+  worktrees: IManagedWorktreeService;
+  inventory: IManagedWorktreeInventoryService;
+} {
   const now = ports.now ?? Date.now;
   const creations = new Map<string, CreationState>();
   const changeEmitter = new Emitter<ManagedWorktreeCreation[]>();
   const settleEmitter = new Emitter<ManagedWorktreeCreationSettlement>();
+  const inventory = createWorktreeInventory({
+    ports,
+    creatingPaths: () =>
+      [...creations.values()]
+        .map((state) => state.record.worktreePath)
+        .filter((path): path is string => Boolean(path)),
+    onRemovingChanged: () => reportActivity(),
+  });
+  /** 上一次上报的操作清单；内容不变时不再上报。 */
+  let reportedActivityKey = "";
 
   function snapshot(): ManagedWorktreeCreation[] {
     return [...creations.values()].map((state) => ({ ...state.record }));
   }
 
+  function reportActivity(): void {
+    const activities: ManagedWorktreeActivity[] = [
+      ...[...creations.values()]
+        .filter((state) => state.record.phase !== "failed")
+        .map((state) => ({
+          kind: "worktree-creating" as const,
+          path: state.record.worktreePath ?? state.record.workspacePath,
+        })),
+      ...inventory.removingPaths().map((path) => ({ kind: "worktree-removing" as const, path })),
+    ];
+    // 修复原因：git 的每段输出都会 publish 创建记录，曾每次都上报，大仓库检出时向 main 或 Supervisor
+    // 发出成百上千条内容相同的消息（§6.4）。只在清单变化时上报。
+    const key = JSON.stringify(activities);
+    if (key === reportedActivityKey) return;
+    reportedActivityKey = key;
+    ports.reportActivity?.(activities);
+  }
+
   function publish(): void {
     changeEmitter.fire(snapshot());
-    ports.reportCreatingCount?.(
-      [...creations.values()].filter((state) => state.record.phase !== "failed").length,
-    );
+    reportActivity();
   }
 
   function appendOutput(state: CreationState, text: string): void {
@@ -129,6 +169,7 @@ export function createManagedWorktreeService(
       detail: error.detail,
     });
     publish();
+    inventory.notifyChanged();
   }
 
   function settle(state: CreationState, settlement: ManagedWorktreeCreationSettlement): void {
@@ -136,15 +177,11 @@ export function createManagedWorktreeService(
     // 先发结束事件再推送列表：renderer 先切到真实会话，避免创建视图消失后闪出空草稿。
     settleEmitter.fire(settlement);
     publish();
+    inventory.notifyChanged();
     void ports.afterChange?.();
   }
 
-  function assertLocal(): void {
-    if (!ports.isLocalHost) throw new Error("worktree.local-only");
-  }
-
   async function requireProject(projectId: string) {
-    assertLocal();
     const project = (await ports.repository())
       .readTree({ includeTasks: false })
       .projects.find((item) => item.id === projectId && !item.deleted);
@@ -176,18 +213,6 @@ export function createManagedWorktreeService(
     return candidates.filter((_, index) => exists[index]);
   }
 
-  const removal = createWorktreeRemoval({
-    ports,
-    requireProject,
-    // 创建中的 worktree 由创建记录的"放弃"处理，不允许从管理弹窗删除（§3.11）。
-    isCreatingAt: (worktreeRoot) =>
-      [...creations.values()].some(
-        (state) =>
-          state.record.worktreePath !== null && isSamePath(state.record.worktreePath, worktreeRoot),
-      ),
-  });
-  const releaseCliSessionsUnder = removal.releaseCliSessionsUnder;
-
   function requireState(creationId: string): CreationState {
     const state = creations.get(creationId);
     if (!state) throw new Error("worktree.creation-not-found");
@@ -201,11 +226,7 @@ export function createManagedWorktreeService(
   async function unloadFailedSessionsIn(state: CreationState, worktreePath: string): Promise<void> {
     let cli: { released: string[]; busy: string[] };
     try {
-      cli = await releaseCliSessionsUnder(
-        state.record.projectId,
-        [{ workspacePath: state.record.workspacePath }],
-        worktreePath,
-      );
+      cli = await ports.runtime.releaseSessionsUnder(worktreePath);
     } catch (error) {
       log.warn(undefined, "卸载残留 worktree 中的会话失败", {
         creationId: state.record.id,
@@ -226,7 +247,7 @@ export function createManagedWorktreeService(
     const release = (await ports.repository()).releaseReservedTask({
       task: {
         workspacePath: state.record.workspacePath,
-        ...(state.workspaceIdentity ? { workspaceIdentity: state.workspaceIdentity } : {}),
+        ...identityOf(state),
         taskId: state.sessionId,
       },
     });
@@ -240,12 +261,13 @@ export function createManagedWorktreeService(
     await unloadFailedSessionsIn(state, path);
     const result = await ports.git.remove({ path, force: true });
     if (!result.ok && result.error.code !== "not-managed")
-      log.warn(undefined, "清理残留 worktree 失败，保留给管理弹窗处理", {
+      log.warn(undefined, "清理残留 worktree 失败，保留给设置页处理", {
         creationId: state.record.id,
         code: result.error.code,
       });
     state.created = null;
     state.record.worktreePath = null;
+    inventory.notifyChanged();
     return true;
   }
 
@@ -276,7 +298,7 @@ export function createManagedWorktreeService(
     if (!sent) return false;
     const result = await queryPreviousCommand({
       workspacePath: state.record.workspacePath,
-      ...(state.workspaceIdentity ? { workspaceIdentity: state.workspaceIdentity } : {}),
+      ...identityOf(state),
       key: sent.key,
     });
     if (result !== "unknown" && isAccepted(result)) {
@@ -293,7 +315,7 @@ export function createManagedWorktreeService(
     const release = (await ports.repository()).releaseReservedTask({
       task: {
         workspacePath: state.record.workspacePath,
-        ...(state.workspaceIdentity ? { workspaceIdentity: state.workspaceIdentity } : {}),
+        ...identityOf(state),
         taskId: state.sessionId,
       },
     });
@@ -322,6 +344,7 @@ export function createManagedWorktreeService(
     state.sentCommand = { key: { sessionId: null, commandId }, sessionId: state.sessionId };
     const ack = await ports.agent.sendCommand({
       workspacePath: state.record.workspacePath,
+      ...identityOf(state),
       projectId: state.record.projectId,
       envelope: {
         ...state.envelope,
@@ -349,14 +372,16 @@ export function createManagedWorktreeService(
       creationId: state.record.id,
       outcome: "session-started",
       workspacePath: state.record.workspacePath,
+      ...identityOf(state),
       sessionId,
     });
   }
 
-  async function createWorktree(state: CreationState): Promise<boolean> {
+  async function createWorktree(state: CreationState, initializeBranch?: string): Promise<boolean> {
     const created = await ports.git.create(
       {
         sourcePath: state.sourcePath,
+        ...(initializeBranch ? { initializeBranch } : {}),
         ...(state.record.ref ? { startRef: state.record.ref } : {}),
         // fork 的新 worktree 是父任务 cwd 当前状态的副本，带入未提交改动（§3.6）。
         ...(state.record.kind === "fork" ? { carryChanges: true } : {}),
@@ -366,6 +391,8 @@ export function createManagedWorktreeService(
         onPathAllocated: (path) => {
           state.record.worktreePath = path;
           publish();
+          // 设置页显示新目录为"创建中"。
+          inventory.notifyChanged();
         },
       },
     );
@@ -387,7 +414,7 @@ export function createManagedWorktreeService(
     const repository = await ports.repository();
     const worktreeCreation = {
       path: created.worktree.path,
-      sha: created.worktree.head ?? "",
+      sha: created.worktree.head,
       ref: state.record.ref,
       output: state.record.output,
     };
@@ -395,7 +422,7 @@ export function createManagedWorktreeService(
     repository.reserveCreatedTask({
       task: {
         workspacePath: state.record.workspacePath,
-        ...(state.workspaceIdentity ? { workspaceIdentity: state.workspaceIdentity } : {}),
+        ...identityOf(state),
         taskId: state.sessionId,
       },
       projectId: state.record.projectId,
@@ -432,7 +459,7 @@ export function createManagedWorktreeService(
     };
     const ack = await ports.agent.sendCommand({
       workspacePath: state.record.workspacePath,
-      ...(state.workspaceIdentity ? { workspaceIdentity: state.workspaceIdentity } : {}),
+      ...identityOf(state),
       ...(state.record.kind === "new-task" ? { projectId: state.record.projectId } : {}),
       envelope,
     });
@@ -444,7 +471,7 @@ export function createManagedWorktreeService(
     settleStarted(state, startedSessionId(ack, state.sessionId));
   }
 
-  async function run(state: CreationState): Promise<void> {
+  async function run(state: CreationState, initializeBranch?: string): Promise<void> {
     if (state.running) return;
     state.running = true;
     try {
@@ -452,13 +479,15 @@ export function createManagedWorktreeService(
         state.record.phase = "creating";
         state.record.error = null;
         publish();
-        if (!(await createWorktree(state))) return;
+        if (!(await createWorktree(state, initializeBranch))) return;
       }
       await startSession(state);
     } catch (error) {
       fail(
         state,
-        errorOf("session-failed", error instanceof Error ? error.message : String(error)),
+        error instanceof Error && error.message === GIT_BINARY_UNAVAILABLE_ERROR
+          ? errorOf("git-unavailable")
+          : errorOf("session-failed", error instanceof Error ? error.message : String(error)),
       );
     } finally {
       state.running = false;
@@ -477,7 +506,6 @@ export function createManagedWorktreeService(
   }
 
   async function supports(target: ManagedWorktreeWorkspace): Promise<boolean> {
-    if (!ports.isLocalHost || target.workspaceIdentity?.trim()) return false;
     return await ports.agent.supportsWorktreeCwd(target);
   }
 
@@ -508,7 +536,6 @@ export function createManagedWorktreeService(
   async function startNewTaskNow(
     params: Parameters<IManagedWorktreeService["startNewTask"]>[0],
   ): Promise<StartManagedWorktreeCreationResult> {
-    if (params.workspaceIdentity?.trim()) return { ok: false, error: errorOf("local-only") };
     const { envelope } = params;
     const payload = envelope.payload as { firstInput?: { text?: unknown } } | null;
     if (envelope.type !== "createSession" || !payload?.firstInput)
@@ -525,6 +552,7 @@ export function createManagedWorktreeService(
         kind: "new-task",
         projectId: params.projectId,
         workspacePath: params.workspacePath,
+        ...workspaceIdentityField(params),
         phase: "creating",
         ref: params.ref,
         worktreePath: null,
@@ -548,8 +576,6 @@ export function createManagedWorktreeService(
   async function forkToWorktreeNow(
     params: Parameters<IManagedWorktreeService["forkToWorktree"]>[0],
   ): Promise<StartManagedWorktreeCreationResult> {
-    if (!ports.isLocalHost || params.workspaceIdentity?.trim())
-      return { ok: false, error: errorOf("local-only") };
     const { envelope } = params;
     if (envelope.type !== "forkAssistant" || !envelope.sessionId)
       throw new Error("worktree.invalid-command");
@@ -557,6 +583,7 @@ export function createManagedWorktreeService(
     // 父任务的 cwd 与项目取 tasks-index（不信任 UI 传入）。
     const parent = (await ports.repository()).resolveSessionDirectories({
       workspacePath: params.workspacePath,
+      ...workspaceIdentityField(params),
       taskId: envelope.sessionId,
     });
     if (!parent.projectId) throw new Error("worktree.requires-project");
@@ -566,6 +593,7 @@ export function createManagedWorktreeService(
         kind: "fork",
         projectId: parent.projectId,
         workspacePath: params.workspacePath,
+        ...workspaceIdentityField(params),
         phase: "creating",
         ref: null,
         worktreePath: null,
@@ -587,15 +615,21 @@ export function createManagedWorktreeService(
     });
   }
 
-  return {
+  const worktrees: IManagedWorktreeService = {
     startNewTask: (params) => startOnce(params.envelope.commandId, () => startNewTaskNow(params)),
 
     forkToWorktree: (params) =>
       startOnce(params.envelope.commandId, () => forkToWorktreeNow(params)),
 
-    async retryCreation({ creationId }) {
+    async retryCreation({ creationId, initializeBranch }) {
       const state = requireState(creationId);
       assertFailed(state);
+      if (
+        initializeBranch &&
+        (state.record.error?.code !== "unborn-head" ||
+          state.record.error.unbornBranch !== initializeBranch)
+      )
+        throw new Error("worktree.invalid-command");
       // 重发前确认上一次命令：已执行则直接打开，确认未执行则换新命令 ID（§3.5）。
       state.running = true;
       try {
@@ -605,7 +639,7 @@ export function createManagedWorktreeService(
       }
       // 项目主目录模式下重试的是主目录发送，不再创建 worktree。
       if (!state.localMode) {
-        await run(state);
+        await run(state, initializeBranch);
         return;
       }
       state.running = true;
@@ -671,56 +705,17 @@ export function createManagedWorktreeService(
         creationId,
         outcome: "dismissed",
         workspacePath: state.record.workspacePath,
+        ...identityOf(state),
         promptText: state.record.promptText,
       });
     },
 
     async listCreations() {
-      return ports.isLocalHost ? snapshot() : [];
+      return snapshot();
     },
 
     onDidChangeCreations: changeEmitter.event,
     onDidSettleCreation: settleEmitter.event,
-
-    async listWorktrees(params) {
-      const project = await requireProject(params.projectId);
-      const repository = await ports.repository();
-      const groups = new Map<string, ManagedWorktreeGroup>();
-      const owned = [...creations.values()]
-        .map((state) => state.record.worktreePath)
-        .filter((path): path is string => Boolean(path));
-      // 项目可有多个 root 属于同一仓库；按源仓库去重，每个仓库只列一次。
-      for (const root of project.roots) {
-        const listed = await ports.git.list({ sourcePath: root.rootPath }).catch(() => null);
-        if (!listed?.sourceRoot || groups.has(listed.sourceRoot)) continue;
-        groups.set(listed.sourceRoot, {
-          sourceRoot: listed.sourceRoot,
-          worktrees: listed.worktrees.map((worktree) => ({
-            ...worktree,
-            creating: owned.some((path) => isSamePath(path, worktree.path)),
-            tasks: repository
-              .listTasksByWorktree({ worktreeRoot: worktree.path })
-              .map(({ taskId, workspacePath, workspaceIdentity, title, archived }) => ({
-                taskId,
-                workspacePath,
-                ...(workspaceIdentity ? { workspaceIdentity } : {}),
-                title,
-                archived,
-              })),
-          })),
-        });
-      }
-      return { groups: [...groups.values()] };
-    },
-
-    removeWorktree: (params) => removal.removeWorktree(params),
-
-    async pruneWorktrees(params) {
-      const project = await requireProject(params.projectId);
-      if (!project.roots.some((root) => isPathInside(params.sourceRoot, root.rootPath)))
-        throw new Error("worktree.not-managed");
-      await ports.git.prune({ sourcePath: params.sourceRoot });
-    },
 
     async listStartRefs(params) {
       const project = await requireProject(params.projectId);
@@ -729,7 +724,6 @@ export function createManagedWorktreeService(
     },
 
     async isWorktreeAvailable(params) {
-      if (!ports.isLocalHost) return true;
       return (await ports.git.resolveManagedWorktree(params.worktreeRoot)) !== null;
     },
 
@@ -737,4 +731,5 @@ export function createManagedWorktreeService(
       return await supports(params);
     },
   };
+  return { worktrees, inventory: inventory.service };
 }

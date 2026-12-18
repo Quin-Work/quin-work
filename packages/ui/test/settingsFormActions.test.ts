@@ -55,21 +55,22 @@ describe("settings form actions", () => {
     expect(source).toContain("justify-end");
   });
 
-  it.each([
-    "McpServerForm.tsx",
-    "CommandForm.tsx",
-    "HookForm.tsx",
-    "SubagentsSection.tsx",
-  ])("统一 %s 的保存可用状态", (file) => {
-    const source = readSource(`src/settings/${file}`);
-    expect(source).toContain("const canSave =");
-    expect(source).toMatch(/disabled=\{[^}]*!canSave/);
-  });
+  // 子智能体表单不再用 canSave 禁用保存：错误文案由当前值派生并就地展示，
+  // 保存按钮只在保存中禁用（见 2.7.0 B4 的名称校验就地提示）。
+  it.each(["McpServerForm.tsx", "CommandForm.tsx", "HookForm.tsx"])(
+    "统一 %s 的保存可用状态",
+    (file) => {
+      const source = readSource(`src/settings/${file}`);
+      expect(source).toContain("const canSave =");
+      expect(source).toMatch(/disabled=\{[^}]*!canSave/);
+    },
+  );
 
-  it("子智能体的保存判定属于编辑表单", () => {
+  it("子智能体的保存判定属于编辑表单，错误就地展示而不是禁用按钮", () => {
     const source = readSource("src/settings/SubagentsSection.tsx");
     const formSource = source.slice(source.indexOf("function SubagentForm("));
-    expect(formSource).toContain("const canSave =");
-    expect(formSource).toContain("disabled={!canSave || saving}");
+    expect(formSource).toContain("const formInvalid =");
+    expect(formSource).toContain("setSubmitAttempted(true)");
+    expect(formSource).toContain("disabled={saving}");
   });
 });

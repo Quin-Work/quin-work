@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { LibraryItem } from "@quin/services";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
@@ -103,6 +104,8 @@ export function LibraryPreviewPane({
   onWriteAsset,
 }: LibraryPreviewPaneProps) {
   const { intl } = useQuinIntl();
+  // 时间与日期跟随应用语言，不跟随系统区域。
+  const formatters = useLocaleFormatters();
   const platform = useOptionalPlatform();
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -262,7 +265,7 @@ export function LibraryPreviewPane({
           <span className="shrink-0 text-ui-xs text-foreground-subtlest">
             {intl.formatMessage(
               { id: "library.autosavedAt" },
-              { time: savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) },
+              { time: formatters.time(savedAt, { hour: "2-digit", minute: "2-digit" }) },
             )}
           </span>
         ) : null}
@@ -422,13 +425,13 @@ export function LibraryPreviewPane({
               <dt className="text-foreground-subtle">
                 {intl.formatMessage({ id: "library.info.updated" })}
               </dt>
-              <dd>{new Date(item.updatedAt).toLocaleString()}</dd>
+              <dd>{formatters.preciseDateTime(item.updatedAt)}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-foreground-subtle">
                 {intl.formatMessage({ id: "library.info.created" })}
               </dt>
-              <dd>{new Date(item.createdAt).toLocaleString()}</dd>
+              <dd>{formatters.preciseDateTime(item.createdAt)}</dd>
             </div>
           </dl>
         </DialogContent>

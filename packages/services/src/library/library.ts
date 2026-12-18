@@ -103,6 +103,38 @@ export interface ImportFromPathsResult {
   readonly failures: readonly ImportFailure[];
 }
 
+/** 自动收录任务产物：扩展名白名单（用户可消费的文档 / 图片 / 媒体 / 数据）。 */
+export const LIBRARY_AUTO_IMPORT_EXTENSIONS = [
+  // 文档 / 办公
+  "doc", "docx", "xls", "xlsx", "ppt", "pptx", "pdf", "odt", "ods", "odp", "rtf",
+  "md", "markdown", "txt", "log", "csv", "tsv", "json", "xml", "yaml", "yml",
+  "html", "htm", "drawio", "excalidraw",
+  // 图片 / 设计
+  "png", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg",
+  // 音视频
+  "mp4", "webm", "mov", "m4v", "mp3", "wav", "m4a", "aac", "ogg", "opus", "flac",
+] as const;
+
+/** 单个自动收录产物的体积上限（超过则不复制入库，避免文档库被巨型媒体拖慢）。 */
+export const LIBRARY_AUTO_IMPORT_MAX_FILE_BYTES = 200 * 1024 * 1024;
+
+/** 一次同步最多处理的文件数；超出部分留待下一次同步。 */
+export const LIBRARY_AUTO_IMPORT_MAX_FILES = 200;
+
+export interface SyncWorkspaceArtifactsInput {
+  /** 任务所在工作区根目录（绝对路径）。 */
+  workspacePath: string;
+  workspaceIdentity?: string;
+  /** 只收录 mtime ≥ sinceMs 的文件（调用方按任务起始时间 / 资料库上次同步时间给出）。 */
+  sinceMs: number;
+}
+
+export interface SyncWorkspaceArtifactsResult {
+  readonly imported: readonly LibraryItem[];
+  readonly updated: readonly LibraryItem[];
+  readonly failures: readonly ImportFailure[];
+}
+
 /**
  * 资料库服务：目录树 / 导入 / 稳定文本 / 修订 / 检索的唯一所有者。
  * UI 只通过该契约读写，不落第二份事实（见 SPEC「状态所有者」）。
@@ -152,6 +184,10 @@ export interface ILibraryService {
     itemId: string;
   }): Promise<{ dataBase64: string; fileName: string }>;
   searchLibrary(input: { query: string; limit?: number }): Promise<LibrarySearchHit[]>;
+  /** 自动收录工作区中生成的任务产物（文档 / 图片 / PPT 等；按源路径去重并跟随改写）。 */
+  syncWorkspaceArtifacts(
+    input: SyncWorkspaceArtifactsInput,
+  ): Promise<SyncWorkspaceArtifactsResult>;
 }
 
 export class LibraryError extends Error {

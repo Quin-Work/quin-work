@@ -8,8 +8,6 @@ import type {
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import type { Theme } from "@/useTheme.js";
 import type {
-  IManagedWorktreeService,
-  ManagedWorktreeGroup,
   ProjectDataDeleteResult,
   ProjectDataMeasure,
   ProjectDirectories,
@@ -20,12 +18,9 @@ import type {
   SaveProjectInput,
   VirtualProject,
 } from "@quin/services";
-import type { ManagedWorktreeEntry, ManagedWorktreeTaskRef } from "@quin/shared";
 
 export { LEGACY_SINGLE_ROOT_PROJECT_PREFIX } from "@quin/services";
 export type {
-  IManagedWorktreeService,
-  ManagedWorktreeGroup,
   ProjectDirectories,
   ProjectRoot,
   ProjectTask,
@@ -34,8 +29,6 @@ export type {
   SaveProjectInput,
   VirtualProject,
 };
-/** worktree 管理弹窗的数据形状：git 事实 + 使用它的任务，与 Host `listWorktrees` 逐字段一致。 */
-export type { ManagedWorktreeEntry, ManagedWorktreeTaskRef as ManagedWorktreeTask };
 export type { WebRemoteControlStatus } from "@quin/shared";
 export type { WebRemoteControlMobileTaskView } from "./local-types.js";
 
@@ -272,6 +265,14 @@ export interface ProjectAvailability {
 }
 export type { Locale, Theme };
 export type ProjectSidebarView = "projects" | "grouped" | "timeline" | "unread";
+/** 一次性展示意图，不是导航命令或任务事实。 */
+export interface TaskRevealRequest {
+  target: ProjectTaskRef;
+  view: ProjectSidebarView;
+  expectedGroupId?: string | null;
+}
+/** 定位只需要路由身份和显示归属，不订阅会话活动或标题。 */
+export type TaskRevealTarget = ProjectTaskRef & Pick<ProjectTask, "hostId" | "projectId" | "pinned">;
 export interface SidebarFileTreeTarget {
   workspacePath: string;
   workspaceName: string;

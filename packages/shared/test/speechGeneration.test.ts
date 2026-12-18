@@ -57,9 +57,10 @@ test("端点拼接：去掉 baseUrl 尾部斜杠，路径固定为 /audio/speech
     "https://api.openai.com/v1/audio/speech",
     "连续多个尾斜杠也要一次去干净",
   );
-  // 边界：空 baseUrl 只剩路径；只有斜杠才被去掉，尾空格不算
+  // 边界：空 baseUrl 只剩路径；两侧空白被剪掉，只有源站时自动补 /v1
   assert.equal(buildAudioSpeechUrl(""), AUDIO_SPEECH_PATH);
-  assert.equal(buildAudioSpeechUrl("https://tts.test/v1 "), "https://tts.test/v1 /audio/speech");
+  assert.equal(buildAudioSpeechUrl("https://tts.test/v1 "), "https://tts.test/v1/audio/speech");
+  assert.equal(buildAudioSpeechUrl("https://api.openai.com"), "https://api.openai.com/v1/audio/speech");
 });
 
 test("媒体类型：provider 声明的 audio/* 优先，只取分号前的主类型", () => {

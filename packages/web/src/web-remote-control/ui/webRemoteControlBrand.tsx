@@ -1,9 +1,9 @@
 // 上游 a4b44451 packages/web/src/web-remote-control/ui/webRemoteControlBrand.tsx
 //
 // Quin 适配点（相对上游）：
-//   1. `@zcode/ui/app-logo` 的 `ZCodeAppLogo` → `@quin/ui` 的 `QuinAppLogo`：同一份品牌资产
+//   1. 上游 `ui` 包的 `app-logo`（AppLogo）→ `@quin/ui` 的 `QuinAppLogo`：同一份品牌资产
 //      （墨黑圆角方块 + 白色 Q + 群青斜笔），与桌面端、安装包图标同源，不新造 logo。
-//   2. 品牌文字 ZCode → Quin。样式类与上游逐字一致（`text-ui-xs` 等 token Quin 全有）。
+//   2. 品牌文字按品牌归一。样式类与上游逐字一致（`text-ui-xs` 等 token Quin 全有）。
 import { QuinAppLogo } from "@quin/ui";
 
 /** 连接前各页的页头品牌：桌面端同款 logo 图标 + “Quin”文字，纯静态标识，不可点击。 */

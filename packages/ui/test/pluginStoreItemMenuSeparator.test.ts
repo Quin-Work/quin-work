@@ -24,9 +24,9 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
 
 function storeItem(overrides: Partial<StorePluginItem> = {}): StorePluginItem {
   return {
-    id: "skill-creator@quin-plugins-official",
+    id: "skill-creator@zcode-plugins-official",
     name: "skill-creator",
-    marketplace: "quin-plugins-official",
+    marketplace: "zcode-plugins-official",
     installed: true,
     restorable: false,
     orphaned: false,
@@ -64,9 +64,9 @@ describe("PluginStoreItemMenu separator", () => {
     const html = await renderMenu(
       storeItem({
         installedMeta: {
-          id: "skill-creator@quin-plugins-official",
+          id: "skill-creator@zcode-plugins-official",
           name: "skill-creator",
-          marketplace: "quin-plugins-official",
+          marketplace: "zcode-plugins-official",
           enabled: true,
           scope: "user",
           updateStatus: "update-available",

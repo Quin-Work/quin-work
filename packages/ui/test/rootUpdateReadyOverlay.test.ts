@@ -242,6 +242,10 @@ vi.mock("@/UpdateStatusButton.js", () => ({
   UpdateStatusButton: () => createElement("div", { "data-testid": "update-ready-button" }),
 }));
 
+// Root 串起全部顶层模块，首轮 import 的模块图很大。放在文件加载期只做一次，不落进单个用例的
+// 超时预算：满载时 15s 内跑不完首轮 import，会把「模块图变重」误判成功能回归。
+const { Root } = await import("@/Root.js");
+
 async function renderRoot(options?: {
   webRemoteControlFeatureEnabled?: boolean;
   isDesktop?: boolean;
@@ -249,7 +253,6 @@ async function renderRoot(options?: {
   initialWorkspaceLoadingFallback?: ReturnType<typeof createElement>;
   platformOverrides?: Record<string, unknown>;
 }) {
-  const { Root } = await import("@/Root.js");
   const html = renderToStaticMarkup(
     createElement(Root, {
       services: {

@@ -4,7 +4,12 @@ import { formatTaskNotification } from "../runtime-task/notification.js";
 export type LocalAgentTaskNotificationStatus =
   | "completed"
   | "failed"
-  | "stopped";
+  | "stopped"
+  /**
+   * 后台子代理 parked 时的中间通知，不是这次运行的终态（07-subagent.md「子代理自己的后台工作」）。
+   * 崩溃后的对账按 `<status>` 区分中间通知和终态通知。
+   */
+  | "parked";
 
 export interface LocalAgentTaskNotificationInput {
   agentId: string;
@@ -51,7 +56,11 @@ function formatLocalAgentNotificationSummary(
     "agentType" | "description" | "error" | "status"
   >,
 ): string {
-  const summary = `Agent ${input.agentType} task "${input.description}" ${input.status}.`;
+  // parked 是中间通知：这一轮结束了，但它还在等自己的后台工作。
+  const summary =
+    input.status === "parked"
+      ? `Agent ${input.agentType} task "${input.description}" is waiting on its own background work.`
+      : `Agent ${input.agentType} task "${input.description}" ${input.status}.`;
   const error =
     input.status === "failed" && input.error?.trim() ? input.error : undefined;
   // 修复原因：失败 summary 是 Agent 卡“子智能体输出”的来源，必须保留原前缀并

@@ -16,6 +16,7 @@ import {
   cloneModelMessageContent,
   isKnownSystemReminderSource,
   isRuntimeAttachmentEntry,
+  systemReminderAttachmentEntry,
   toModelToolCall,
 } from "../../agent/message-history.js";
 import {
@@ -67,7 +68,10 @@ export function buildProviderRequestMessages(input: {
   const midSystemProjection = useMidConversationSystem
     ? projectMidConversationSystemEntries(reorderResult.entries, origins)
     : { entries: reorderResult.entries };
-  const projectedEntries = moveLegacySystemRemindersAfterToolResultRun(midSystemProjection.entries);
+  const projectedEntries = deriveGenUiStates(
+    moveLegacySystemRemindersAfterToolResultRun(midSystemProjection.entries),
+    origins,
+  );
   // media-budget 在 provider-clean messages 上运行，必须在剥离 metadata 前记录
   // latest real user 的 projection 后索引，避免用户 literal system-reminder 被误当成 meta。
   const latestRealUserMessageIndex = findLatestRealUserEntryIndex(projectedEntries, origins);
@@ -368,4 +372,23 @@ function clearNonSystemMessageCacheControl(messages: ModelInputMessage[]): void 
     const { cacheControl: _cacheControl, ...messageWithoutCacheControl } = message;
     messages[index] = messageWithoutCacheControl;
   }
+}
+
+// 页面状态挂在所属输入上，排序全部结束后才在输入旁派生，不参与冒泡和 MCS 合并。
+// 修复原因：状态曾是紧跟输入的独立附件，中途消息冒泡时状态留在原位，和所属 guide 被隔开。
+// 输入并入 MCS system 时状态留在 user 侧、排在这条 system 之前（[状态][system]），其余为 [输入][状态]。
+function deriveGenUiStates(
+  entries: readonly ProjectedRuntimeMessageEntry[],
+  origins: ProviderEntryOrigins,
+): ProjectedRuntimeMessageEntry[] {
+  return entries.flatMap((entry) => {
+    const states = origins.get(entry).flatMap((origin) => {
+      const body = origin.metadata?.genUiState;
+      return body ? [systemReminderAttachmentEntry("gen_ui_state", body)] : [];
+    });
+    if (states.length === 0) return [entry];
+    return !isRuntimeAttachmentEntry(entry) && entry.message.role === "system"
+      ? [...states, entry]
+      : [entry, ...states];
+  });
 }

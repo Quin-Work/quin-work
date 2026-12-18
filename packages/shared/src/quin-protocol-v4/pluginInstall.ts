@@ -1,6 +1,6 @@
 // 插件安装审批的线格式（v4 pendingInteraction `pluginInstall` 与 PluginInstallRequested 事件共用）。
 //
-// 上游 `@zcode/shared/zcode-protocol-v4/pluginInstall.ts`。导入方向：本文件只依赖 shared 内的
+// 上游 shared 包的对应文件。导入方向：本文件只依赖 shared 内的
 // 纯函数（语言表、官方插件可发现判定），不碰宿主实现。
 //
 // 边界纪律（对齐上游注释）：

@@ -68,11 +68,21 @@ interface SpeechGenerationPortDeps {
   routingStrategy?: (() => CapabilityRoutingStrategy) | undefined;
 }
 
-/** 合成用哪个模型：规则与图像/视频一致（会话当前选择优先 → 该 provider 的第一个启用模型）。 */
+/** 像语音合成模型的 modelId（tts / speech / audio / voice …）。 */
+const TTS_MODEL_HINT = /tts|speech|audio|voice|cosyvoice|chattts/i;
+
+/**
+ * 合成用哪个模型：优先该 provider 里属于语音合成的模型（勾了 TTS 能力的 provider
+ * 往往同时挂着对话模型），其次会话当前选择，再退回第一个启用模型。
+ */
 function resolveModel(
   provider: Provider,
   selection: ModelSelection | undefined,
 ): ProviderModel | undefined {
+  const hinted = provider.models.find(
+    (model) => model.config.enabled !== false && TTS_MODEL_HINT.test(model.modelId),
+  );
+  if (hinted) return hinted;
   if (selection && selection.providerId === provider.providerId) {
     const selected = provider.models.find((model) => model.modelId === selection.modelId);
     if (selected) return selected;

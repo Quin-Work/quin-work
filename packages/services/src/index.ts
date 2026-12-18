@@ -29,11 +29,11 @@ export {
 
 // Accessor
 export type { IServiceAccessor } from "./accessor.js";
-// 受管 worktree：UI 只经这个类型入口读服务（docs/git/worktree.md §3）。
-export type {
+// 受管 worktree：UI 与 client 只经这个入口读服务描述符（docs/git/worktree.md §3）。
+export {
+  IManagedWorktreeInventoryService,
   IManagedWorktreeService,
-  ManagedWorktreeGroup,
-  StartManagedWorktreeCreationResult,
+  type StartManagedWorktreeCreationResult,
 } from "./managed-worktree-tasks/contract.js";
 export {
   ConversationShareServiceError,
@@ -246,6 +246,7 @@ export type {
   BotRemoteWorkspaceResolution,
   BotRemoteWorkspaceResolver,
   BotSaveBotParams,
+  BotStorageIssue,
   BotTestResult,
 } from "./bots/bots.js";
 
@@ -284,6 +285,8 @@ export type {
   LibraryItem,
   LibrarySearchHit,
   LibraryTree,
+  SyncWorkspaceArtifactsInput,
+  SyncWorkspaceArtifactsResult,
 } from "./library/library.js";
 
 // 称呼与身份（FR-19）—— IIdentityService 既是类型（接口）也是值（descriptor）。

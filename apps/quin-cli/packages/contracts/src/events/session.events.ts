@@ -182,6 +182,8 @@ export const SessionEventType = {
   MicrocompactBoundary: "microcompact_boundary",
   RewindTriggered: "rewind_triggered",
   CheckpointCreated: "checkpoint_created",
+  /** 一轮文件改动收尾：成功、失败与中断都必须发出，回退据此判定整轮是否完整。 */
+  WorkspaceFileChangeSummary: "workspace_file_change_summary",
   TargetChanged: "target_changed",
   TargetCompletionVerification: "target_completion_verification",
   SubagentSpawned: "subagent_spawned",
@@ -356,6 +358,8 @@ export interface BackgroundResultOriginMeta {
   };
   /** `workflow` 是 dynamic-workflow run（workId ≡ runId），复用整条后台通知管线。 */
   backgroundSource: "bash" | "subagent" | "workflow";
+  /** 子代理中间通知（parked）：不是这次运行的结果，不计入「消费了后台 Agent 结果」。 */
+  subagentInterim?: true;
   workId: string;
   title: string;
   /** 只在 backgroundSource === "workflow" 的单条通知轮上在场；manifest 渲染的唯一数据源。 */
@@ -834,6 +838,8 @@ export type ModelNetworkStatusPayload = ModelNetworkStatusEvent;
 export type ModelAnomalyWarningCategory =
   | "tool_call_budget"
   | "repeated_tool_call"
+  | "repeated_tool_result"
+  | "repetition_loop"
   | "provider_finish_mismatch"
   | "malformed_tool_call";
 
@@ -899,6 +905,12 @@ export interface ModelCompletePayload {
 }
 
 export interface TurnFileChangeSummary {
+  /** 归属的用户消息；同轮多次收尾按它分组。 */
+  messageId?: string;
+  /** 外部写入夹在两次 Agent 修改之间，不能跨越外部内容计算净 diff。 */
+  discontinuous?: boolean;
+  /** 同一消息的收尾版本，单调递增；回退按版本拒绝过期证明。 */
+  version?: number;
   additions: number;
   deletions: number;
   files: number;
@@ -906,6 +918,9 @@ export interface TurnFileChangeSummary {
 }
 
 export interface TurnFileChangeSummaryItem {
+  /** 文件已写入但回退记录不完整：不可回退，必须拒绝部分撤销。 */
+  checkpointMissing?: boolean;
+  discontinuous?: boolean;
   additions: number;
   deletions: number;
   path: string;
@@ -1015,6 +1030,8 @@ export interface BackgroundTaskPayloadBase {
   childSessionId?: SessionId | string;
   blocked?: boolean;
   blockedReason?: "interactive_prompt_detected" | "no_output_progress" | string;
+  /** 后台启动的子代理 parked：这一轮已结束、还有自己的后台工作在运行，任务仍是 running。 */
+  parked?: boolean;
   cancellable?: boolean;
   cancelRequestedAt?: Date;
   command?: string;

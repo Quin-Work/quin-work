@@ -108,6 +108,8 @@ export const backgroundResultOriginMetaSchema = z.object({
       executionId: z.string().optional(),
     })
     .optional(),
+  // 子代理中间通知（parked）：不是这次运行的结果，不计入「消费了后台 Agent 结果」。
+  subagentInterim: z.literal(true).optional(),
 });
 export type BackgroundResultOriginMeta = z.infer<typeof backgroundResultOriginMetaSchema>;
 

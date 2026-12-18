@@ -1,7 +1,7 @@
 import { decorateRequestSecurityLogArgs } from "./request-security-edition/index.js";
 /* eslint-disable max-lines -- 桌面平台 IPC 集中装配，拆散会让权限边界更难审计；行数随平台能力增长。 */
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { BrowserWindow, clipboard, dialog, ipcMain, nativeTheme } from "electron";
 import { readQuinStdioTapDevState } from "@quin/services/node";
 import {
@@ -14,6 +14,7 @@ import {
   PlatformChannels,
   rendererLogPayloadSchema,
   stringArraySchema,
+  updateDataBaseDirPathSchema,
   type AppSettingsPatch,
   webRemoteControlTaskTargetsSchema,
   webRemoteControlWorkspaceTargetsSchema,
@@ -52,6 +53,7 @@ import { applyWindowsTitleBarTheme, getWindowOverlayTheme } from "./desktopWindo
 import { syncWindowControlsOverlayForZoomLevel } from "./desktopWindowButtonPosition.js";
 import { resolveDesktopZoomLevelFromFactor } from "./desktopZoom.js";
 import { resolveDesktopWindowChromeState } from "./desktopWindowChromeState.js";
+import { isWindowTransforming } from "./desktopWindowTransform.js";
 import { handleWindowUnreadCountSync } from "./desktopWindowLifecycle.js";
 import { captureWindowScreenshot, openPathInFileManager } from "./desktopMainIpcHelpers.js";
 import { registerCuaPermissionIpcHandlers } from "./desktopCuaPermissionIpc.js";
@@ -86,6 +88,8 @@ export function registerPlatformIpcHandlers(options: {
     warn: (...args: unknown[]) => void;
   };
   applyApplicationLocale: (locale: Locale) => Promise<void>;
+  /** 数据目录迁移：Main 准入后交给发起窗口的 Host 执行，自己只负责窗口/Host 生命周期守卫。 */
+  updateDataBaseDir: (win: BrowserWindow, dataBaseDir: string | undefined) => Promise<void>;
   /** 保存 Agent 回复语言（空串清除）：写盘成功后更新 Main 内存并推送各窗口 Host。 */
   applyReplyLanguage: (language: string) => Promise<void>;
   resolveSystemLocale: () => Locale;
@@ -144,7 +148,21 @@ export function registerPlatformIpcHandlers(options: {
   browserViewResidencyHandlers?: BrowserViewResidencyIpcHandlers;
   /** 皮肤壁纸路径 → 本机媒体白名单登记（quin-media:// 的安全边界）。 */
   authorizeSkinMediaPath?: (path: string) => Promise<string>;
+  /** 全局热键统一仲裁器（启动器/截图/录屏/语音共用）。 */
+  hotkeyArbitrator?: import("./launcherHotkeyArbitrator.js").GlobalHotkeyArbitrator;
 }) {
+  ipcMain.handle(PlatformChannels.UpdateDataBaseDir, (event, payload: unknown) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || win.webContents !== event.sender || event.senderFrame !== event.sender.mainFrame) {
+      throw new Error("Data directory migration requires a desktop window");
+    }
+    const parsed = updateDataBaseDirPathSchema.safeParse(payload);
+    if (!parsed.success || (parsed.data !== undefined && !isAbsolute(parsed.data))) {
+      throw new Error("Invalid data directory");
+    }
+    return options.updateDataBaseDir(win, parsed.data);
+  });
+
   ipcMain.handle(PlatformChannels.SelectDirectory, async () => {
     const result = await dialog.showOpenDialog({
       properties: ["openDirectory", "createDirectory"],
@@ -215,7 +233,10 @@ export function registerPlatformIpcHandlers(options: {
   registerDesktopPrintToPdfIpcHandler(options.logger);
   // 语音输入全局热键（FR-14.14 ③）：renderer 请求 → main 注册 / 注销；只有持有注册的
   // 那个窗口会被投递触发。main 不读设置，也不因注册失败去改设置。
-  const voiceGlobalHotkey = registerDesktopVoiceGlobalHotkeyIpc({ logger: options.logger });
+  const voiceGlobalHotkey = registerDesktopVoiceGlobalHotkeyIpc({
+    logger: options.logger,
+    ...(options.hotkeyArbitrator ? { arbitrator: options.hotkeyArbitrator } : {}),
+  });
   options.onShutdown?.(async () => {
     voiceGlobalHotkey.dispose();
   });
@@ -532,7 +553,12 @@ export function registerPlatformIpcHandlers(options: {
   });
   ipcMain.handle(PlatformChannels.GetDesktopWindowChromeState, (event) => {
     const senderWindow = BrowserWindow.fromWebContents(event.sender);
-    return resolveDesktopWindowChromeState(senderWindow?.isMaximized() ?? false);
+    return resolveDesktopWindowChromeState(
+      senderWindow?.isMaximized() ?? false,
+      process.platform,
+      undefined,
+      isWindowTransforming(senderWindow),
+    );
   });
   ipcMain.handle(PlatformChannels.GetInstalledEditors, (_event, filePath?: string) =>
     getInstalledEditors(typeof filePath === "string" ? filePath : undefined),

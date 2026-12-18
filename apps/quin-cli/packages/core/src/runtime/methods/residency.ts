@@ -15,6 +15,7 @@ export function trackResidencyBlockingWork<T>(
   this.residencyBlockingWorkCount += 1;
   return work.finally(() => {
     this.residencyBlockingWorkCount = Math.max(0, this.residencyBlockingWorkCount - 1);
+    for (const notify of this.workChanged ?? []) notify();
   });
 }
 

@@ -186,7 +186,7 @@ env -i PATH=/nonexistent HOME=<tmp> USERPROFILE=<tmp> APPDATA=<tmp> \\
 | `test/catalog.test.ts` | 整套报错：`catalog 缺少 ## Skills` | **同样报错** | CRLF 检出导致 `indexOf("\n## Skills\n")` 失配，与迁移无关 |
 | `test/audit.test.ts` | `classify` 单测通过（2 passed）；45 条浏览器用例未跑完 | — | 浏览器用例需逐个拉起 Chromium，全量耗时超 10 分钟，本次未跑完；`audit.mjs` 的成功路径与兜底路径已各自单独端到端实测 |
 
-那 7 个一致的失败分两类，均为上游 ZCode 仓库在本机以 CRLF 检出 + Windows 路径分隔符 + `sh` 解析引起：
+那 7 个一致的失败分两类，均为上游产品 仓库在本机以 CRLF 检出 + Windows 路径分隔符 + `sh` 解析引起：
 
 1. 断言里写死了 `\n`，但文件是 CRLF（`/^---\nname: design\n/`、`indexOf("\n## Skills\n")`）。
 2. `spawnSync("sh", ...)` 在测试里把 `PATH` 覆盖成 `/usr/bin:/bin`，Windows 上找不到 `sh` → `status` 为 `null`。

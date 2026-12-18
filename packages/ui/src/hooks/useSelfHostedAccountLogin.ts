@@ -34,7 +34,7 @@ import {
 export type SelfHostedLoginStatus = "idle" | "waiting" | "error" | "success";
 
 export interface SelfHostedAccountLogin {
-  readonly beginLogin: () => Promise<void>;
+  readonly beginLogin: (baseUrlOverride?: string) => Promise<void>;
   readonly canBegin: boolean;
   readonly completeIfPending: (url: string) => Promise<boolean>;
   readonly error: string | null;
@@ -57,23 +57,27 @@ export function useSelfHostedAccountLogin(
 
   const baseUrl = settings?.selfHostedEntitlement?.baseUrl?.trim() ?? "";
 
-  const beginLogin = useCallback(async () => {
-    if (!baseUrl) {
-      setStatus("error");
-      setError(intl.formatMessage({ id: "settings.selfHostedEntitlement.connect.needsBaseUrl" }));
-      return;
-    }
+  const beginLogin = useCallback(
+    async (baseUrlOverride?: string) => {
+      const requestedBaseUrl = baseUrlOverride?.trim() || baseUrl;
+      if (!requestedBaseUrl) {
+        setStatus("error");
+        setError(intl.formatMessage({ id: "settings.selfHostedEntitlement.connect.needsBaseUrl" }));
+        return;
+      }
 
-    // 用时间戳而不是序号作路由键的一部分：`registerOAuthState` 生效期间用户可能连点两次，
-    // 序号会撞，时间戳不会；而 state 的唯一性正是"这次回调是不是我等的"的判据。
-    const state = createState();
-    rememberPendingSelfHostedLogin({ baseUrl, state });
-    platform.registerOAuthState({ state });
-    setStatus("waiting");
-    setError(null);
-    platform.openExternal(buildSelfHostedDesktopStartUrl({ baseUrl, state }));
-    logger.info("[self-hosted-login] 已打开浏览器等待授权");
-  }, [baseUrl, intl, platform]);
+      // 用时间戳而不是序号作路由键的一部分：`registerOAuthState` 生效期间用户可能连点两次，
+      // 序号会撞，时间戳不会；而 state 的唯一性正是"这次回调是不是我等的"的判据。
+      const state = createState();
+      rememberPendingSelfHostedLogin({ baseUrl: requestedBaseUrl, state });
+      platform.registerOAuthState({ state });
+      setStatus("waiting");
+      setError(null);
+      platform.openExternal(buildSelfHostedDesktopStartUrl({ baseUrl: requestedBaseUrl, state }));
+      logger.info("[self-hosted-login] 已打开浏览器等待授权");
+    },
+    [baseUrl, intl, platform],
+  );
 
   const completeIfPending = useCallback(
     async (url: string): Promise<boolean> => {

@@ -1562,8 +1562,9 @@ describe("SessionPane model switch recovery", () => {
     const root = createRoot(installMinimalDom());
     try {
       root.render(createPaneElement());
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      expect(mocks.toast).toHaveBeenCalledTimes(1);
+      // 固定 20ms 在满载机器上会先于 microtask 调度完成就断言，属于时间竞态。
+      // 这里等的是「弹一次 toast」这个事实，用轮询而不是猜一个 sleep 时长。
+      await vi.waitFor(() => expect(mocks.toast).toHaveBeenCalledTimes(1), { timeout: 5_000 });
       // 自动 fallback 只修正当前执行事实；App Recent 只能由接受的普通 Submission 写入。
       expect(composerRecentMocks.acceptSubmission).not.toHaveBeenCalled();
     } finally {

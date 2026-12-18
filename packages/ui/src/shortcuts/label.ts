@@ -18,6 +18,8 @@ export function formatShortcutBindingLabelParts(
   binding: string,
   platformInfo?: KeyboardShortcutPlatformInfo,
 ): string[] {
+  if (binding === "AltRight") return ["Alt", "Right"];
+  if (binding === "AltLeft") return ["Alt", "Left"];
   const parsed = parseShortcutBinding(binding);
   if (parsed === null) {
     return [binding];

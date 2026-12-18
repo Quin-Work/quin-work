@@ -94,7 +94,7 @@ import type {
 import { HYDRATION_TRACE_ID } from "../quin-protocol-v4/projection-state.js";
 import { cloneModelSelection, derivedSessionModelSelection } from "./fork-model-selection.js";
 import { resolveWorkspaceRefFromId } from "./mapper.js";
-import { workspaceRefWithCwd } from "./workspace.js";
+import { resolveStoredWorkspaceDirectories, workspaceRefWithCwd } from "./workspace.js";
 import { buildLiveWorkspaceConfigStateV4 } from "./v4-workspace-config.js";
 import {
   hasSessionModelProvider,
@@ -117,6 +117,10 @@ import type {
 import { createProtocolLogger } from "./server-types.js";
 import { resolveSessionAutoCompactThreshold } from "./session-auto-compact-threshold.js";
 import { projectIdFromDirectory } from "../app/paths.js";
+import {
+  classifyLocalSessionDirectory,
+  resolveWorkspaceHookTrustIdentityForWorkspace,
+} from "@quin/adapters/config";
 
 function normalizeStoredTitleSource(
   source: string | undefined,
@@ -124,6 +128,52 @@ function normalizeStoredTitleSource(
   if (source === "custom") return "custom";
   if (source === "default") return "default";
   return "generated";
+}
+
+/** 未加载会话的轻量摘要：store 元信息 → SessionSummary（phase 取空闲完成态默认）。 */
+function storedSessionSummary(
+  session: {
+    id: unknown;
+    parentID?: unknown;
+    title: string;
+    titleSource?: string;
+    time: { updated?: number; created?: number };
+  },
+  workspaceId: string,
+): SessionSummary {
+  return {
+    sessionId: String(session.id),
+    workspaceId,
+    ...(session.parentID ? { parentSessionId: String(session.parentID) } : {}),
+    title: session.title ?? "",
+    titleSource: normalizeStoredTitleSource(session.titleSource),
+    phase: "completedSuccess",
+    sessionEnded: true,
+    hasBackgroundWork: false,
+    lastActivityAt: session.time?.updated ?? 0,
+    createdAt: session.time?.created ?? 0,
+  };
+}
+
+/**
+ * 会话目录是否属于该 workspace：同目录、受管 worktree 映射都算；已删除的 worktree
+ * 只在 projectID 仍指向该 workspace 时算（docs/git/worktree.md §9.3）。
+ */
+async function sessionBelongsToWorkspace(
+  session: { directory: string; projectID?: string },
+  workspacePath: string,
+): Promise<boolean> {
+  if (session.directory === workspacePath) return true;
+  const relation = await classifyLocalSessionDirectory({
+    directory: session.directory,
+    workspacePath,
+  });
+  if (relation === "same" || relation === "worktree") return true;
+  return (
+    relation === "removed-worktree" &&
+    session.projectID !== undefined &&
+    session.projectID === projectIdFromDirectory(workspacePath)
+  );
 }
 
 function sessionUsageSeedFromRuntimeContextUsage(
@@ -1412,6 +1462,13 @@ export function createConversationV4Gateway(
       const { goalBoundary, revisionAtDecision, sourceCommandId, target } = options;
       const record = context.sessions.get(sessionId);
       if (!record) throw new Error("proto.sessionNotFound");
+      // 先校验再读历史：远程 workspace 在任何持久化之前结构化拒绝。
+      // worktree 子会话的权限/记忆项目身份映射回源仓库，与 Hook Trust 同一 resolver（§6.6.3）。
+      const ownerProjectPath = options.targetCwd
+        ? await resolveWorkspaceHookTrustIdentityForWorkspace({
+            workspacePath: options.targetCwd.cwd,
+          })
+        : undefined;
       const store = context.deps.sessionStore;
       if (!store) throw new Error("fault.command.stableForkStoreUnavailable");
       const messages = await store.messages({ sessionID: sessionId as SessionId });
@@ -1441,12 +1498,14 @@ export function createConversationV4Gateway(
         sourceCommandId,
         revisionAtDecision,
         // 子会话换到受管 worktree：cwd 同时写 directory/path，身份仍是父会话的 workspace。
-        ...(options.targetCwd
+        ...(options.targetCwd && ownerProjectPath
           ? {
               forkedSessionId: options.targetCwd.childSessionId as SessionId,
               targetCwd: {
-                directory: options.targetCwd.cwd,
-                projectID: projectIdFromDirectory(options.targetCwd.cwd),
+                directory: workspaceRefWithCwd(record.workspace, options.targetCwd.cwd).workspacePath,
+                // 权限与记忆的项目身份按映射回源仓库的路径派生（§6.6.3）。
+                projectID: projectIdFromDirectory(ownerProjectPath),
+                ownerProjectPath,
                 worktreeCreation: options.targetCwd.worktreeCreation,
               },
             }
@@ -1623,7 +1682,9 @@ export function createConversationV4Gateway(
       // authority 的会话会被误标成当前 workspace。legacy 空 identity 不能只凭路径
       // claim，只允许使用 host task-index 给出的精确 taskId 归属证明。
       const parsedRemote = parseRemoteWorkspaceIdentity(workspaceId);
-      const persistedWorkspacePath = parsedRemote?.workspacePath ?? workspaceId;
+      // Windows 旧记录把 identity 的 /C:/ 盘符路径原样落库，新记录是 C:\；列表必须同时查
+      // 两种精确旧目录，只按一种过滤会让旧会话整体消失。
+      const directories = resolveStoredWorkspaceDirectories(workspaceId);
       if (
         parsedRemote &&
         legacyTaskIds &&
@@ -1631,11 +1692,14 @@ export function createConversationV4Gateway(
         context.deps.sessionStore.claimLegacySessionWorkspace
       ) {
         try {
-          const claimedCount = await context.deps.sessionStore.claimLegacySessionWorkspace({
-            sessionIDs: legacyTaskIds as SessionId[],
-            directory: persistedWorkspacePath,
-            workspaceID: workspaceId as WorkspaceId,
-          });
+          let claimedCount = 0;
+          for (const directory of directories) {
+            claimedCount += await context.deps.sessionStore.claimLegacySessionWorkspace({
+              sessionIDs: legacyTaskIds as SessionId[],
+              directory,
+              workspaceID: workspaceId as WorkspaceId,
+            });
+          }
           if (claimedCount > 0) {
             context.logger?.info("legacy remote sessions claimed by task-index allowlist", {
               claimedCount,
@@ -1655,27 +1719,24 @@ export function createConversationV4Gateway(
           });
         }
       }
-      const stored = await context.deps.sessionStore.listSessions({
-        directory: persistedWorkspacePath,
-        includeArchived: false,
-        limit: 200,
-        // parentID 只表达会话层级，不能作为左侧任务 membership。
-        // 显式 fork 必然带 parentID，但重启后仍应由 taskType 投影进 sessions-index。
-        taskTypes: [...TASK_LIST_SESSION_TYPES],
-        workspaceID: parsedRemote ? (workspaceId as WorkspaceId) : null,
-      });
-      return stored.map((session) => ({
-        sessionId: String(session.id),
-        workspaceId,
-        ...(session.parentID ? { parentSessionId: String(session.parentID) } : {}),
-        title: session.title ?? "",
-        titleSource: normalizeStoredTitleSource(session.titleSource),
-        phase: "completedSuccess" as const,
-        sessionEnded: true,
-        hasBackgroundWork: false,
-        lastActivityAt: session.time?.updated ?? 0,
-        createdAt: session.time?.created ?? 0,
-      }));
+      // 查询精确旧目录而非放宽 identity；混合新旧记录后统一排序和限额。
+      const batches = await Promise.all(
+        directories.map((directory) =>
+          context.deps.sessionStore!.listSessions({
+            directory,
+            includeArchived: false,
+            limit: 200,
+            // parentID 只表达会话层级，不能作为左侧任务 membership。
+            // 显式 fork 必然带 parentID，但重启后仍应由 taskType 投影进 sessions-index。
+            taskTypes: [...TASK_LIST_SESSION_TYPES],
+            workspaceID: parsedRemote ? (workspaceId as WorkspaceId) : null,
+          }),
+        ),
+      );
+      const stored = [...new Map(batches.flat().map((session) => [session.id, session])).values()]
+        .sort((a, b) => b.time.updated - a.time.updated || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
+        .slice(0, 200);
+      return stored.map((session) => storedSessionSummary(session, workspaceId));
     } catch (error) {
       context.logger?.warn("sessions-index stored summaries failed", {
         error: error instanceof Error ? error.message : String(error),
@@ -1684,6 +1745,45 @@ export function createConversationV4Gateway(
       });
       return [];
     }
+  };
+  /**
+   * cwd 位于受管 worktree 的会话（docs/git/worktree.md §6.6.2）：目录扫描看不到，Host 从
+   * tasks-index 精确提供 id。只读：逐个读取并校验 workspace 身份与归属后才返回，不改写存储。
+   */
+  const loadWorktreeSessionSummaries = async (
+    workspaceId: string,
+    sessionIds: readonly string[],
+  ): Promise<SessionSummary[]> => {
+    const store = context.deps.sessionStore;
+    if (!store) return [];
+    const remote = parseRemoteWorkspaceIdentity(workspaceId);
+    if (!remote && workspaceId.startsWith("remote:")) return [];
+    const directory = resolveWorkspaceRefFromId(workspaceId).workspacePath;
+    const summaries = await Promise.all(
+      [...new Set(sessionIds)].map(async (sessionId) => {
+        try {
+          const session = await store.getSession(sessionId as SessionId);
+          if (
+            !session ||
+            session.time.deleted !== undefined ||
+            (remote ? session.workspaceID !== workspaceId : Boolean(session.workspaceID)) ||
+            !TASK_LIST_SESSION_TYPES.some((type) => type === session.taskType) ||
+            !(await sessionBelongsToWorkspace(session, directory))
+          )
+            return null;
+          return storedSessionSummary(session, workspaceId);
+        } catch (error) {
+          context.logger?.warn("sessions-index worktree summary failed", {
+            error: error instanceof Error ? error.message : String(error),
+            event: "quin_protocol.v4.sessions_index_worktree_summary_failed",
+            module: "bootstrap.quin_protocol",
+            sessionId,
+          });
+          return null;
+        }
+      }),
+    );
+    return summaries.filter((summary): summary is SessionSummary => summary !== null);
   };
   return new ConversationV4Gateway({
     cliVersion: context.deps.version,
@@ -1837,6 +1937,7 @@ export function createConversationV4Gateway(
     // ── workspace-config hook（配置目录订阅种子；live session 快路径，避免临时 app）──
     getWorkspaceConfig: (workspaceId) => buildLiveWorkspaceConfigStateV4(context, workspaceId),
     getStoredSessionSummaries: loadStoredSessionSummaries,
+    getWorktreeSessionSummaries: loadWorktreeSessionSummaries,
     refreshLegacySessionSummaries: (workspaceId, legacyTaskIds) =>
       parseRemoteWorkspaceIdentity(workspaceId)
         ? loadStoredSessionSummaries(workspaceId, legacyTaskIds)

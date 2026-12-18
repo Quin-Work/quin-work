@@ -16,6 +16,8 @@ SilentInstall silent
 
 !define APP_DESCRIPTION "Quin NSIS smoke fixture"
 !define APP_FILENAME "Quin"
+; 正式卸载器由 electron-builder 的 common.nsh 提供该常量；夹具按同样顺序补上。
+!define APP_EXECUTABLE_FILENAME "Quin.exe"
 !define APP_ID "dev.quin.installer-nsh-smoke"
 !define UNINSTALL_REGISTRY_KEY "Software\\QuinInstallerSmoke\\{7C2A992D-72BB-4F8C-8DF0-0EA8A7B1F1C3}"
 ; This fixture invokes the cleanup macro from a normal section; electron-builder's real uninstaller uses un.*.
@@ -102,7 +104,11 @@ Section
   FileClose $0
 
   ; Expand cleanup diagnostics in the uninstaller smoke fixture so /WX checks the reference.
+  ; 普通卸载现在只按所有权清单删除，且清单必须列出主程序；夹具按正式安装的形态写一份。
   !ifdef BUILD_UNINSTALLER
+    FileOpen $0 "$INSTDIR\${QUIN_INSTALL_MANIFEST_NAME}" w
+    FileWrite $0 "${APP_EXECUTABLE_FILENAME}$\r$\nlaunch-link.txt$\r$\n"
+    FileClose $0
     !insertmacro customRemoveFiles
   !endif
 

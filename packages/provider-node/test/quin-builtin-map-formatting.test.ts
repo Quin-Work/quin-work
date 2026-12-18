@@ -30,11 +30,15 @@ describe("F98-01 Built-in 源 Map 结构排版", () => {
           }
           if (nested) {
             checked++;
-            for (const token of tokens.filter((t) => t.value === "{")) {
-              expect(map.slice(token.end), map).toMatch(/^\n +\S/);
+            // maxOutputTokens 的 Map 一律保持单行（见下方断言）：Google 的
+            // generation_config.max_output_tokens 天然嵌套一层，展开会把简单字段变成多行。
+            if (name !== "maxOutputTokens") {
+              for (const token of tokens.filter((t) => t.value === "{")) {
+                expect(map.slice(token.end), map).toMatch(/^\n +\S/);
+              }
+              for (const line of map.split("\n"))
+                expect(line.match(/^ */)![0].length % 2, map).toBe(0);
             }
-            for (const line of map.split("\n"))
-              expect(line.match(/^ */)![0].length % 2, map).toBe(0);
           }
           // 简单三目不拆行；结构分支由对象展开体现，不把规则变成一个 formatter。
           tokens.forEach((token, index) => {

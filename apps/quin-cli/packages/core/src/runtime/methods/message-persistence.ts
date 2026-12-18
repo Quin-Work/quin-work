@@ -1,5 +1,5 @@
 import type { RuntimeInputPresentation } from "@quin/contracts";
-import { createModelId, createModelProviderId } from "@quin/contracts";
+import { createModelId, createModelProviderId, providerReplayPartMetadata } from "@quin/contracts";
 import { SessionEventType, createPartId, traceContextToLogContext } from "../deps.js";
 import { withConversationQuotes } from "../helpers/conversation-quotes.js";
 import type {
@@ -405,6 +405,10 @@ export async function persistTextBlockParts(
         type: "text",
         text: block.text,
         ...(block.blockIndex !== undefined ? { blockIndex: block.blockIndex } : {}),
+        // 只有 Gemini 签名会写入；其他 Provider 的 text part 仍不带 metadata，存储内容不变。
+        ...(block.providerReplay
+          ? { metadata: providerReplayPartMetadata(block.providerReplay) }
+          : {}),
         time: { ...input.time },
       },
       traceContext,

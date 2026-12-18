@@ -1,4 +1,4 @@
-/* @brand-check-exempt: 本文件注释记录浅色主题空态 logo 曾是上游 ZCode 的线框 Z 标记、以及为何换掉，必须点名才能说明品牌迁移的动机。 */
+/* @brand-check-exempt: 本文件注释记录浅色主题空态 logo 曾是上游产品 的线框 Z 标记、以及为何换掉，必须点名才能说明品牌迁移的动机。 */
 /**
  * 草稿态空态问候：时间问候语 + Quin Logo。
  * 自旧版 ChatView/ChatViewEmptyState.tsx 恢复（该组件随旧 ChatView 删除，

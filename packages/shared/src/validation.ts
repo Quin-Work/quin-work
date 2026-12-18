@@ -1,10 +1,29 @@
 import { databaseStartupControlSchema, databaseStartupStateSchema } from "./database-startup.js";
 import { externalSessionImportSourceSchema } from "./externalImportSources.js";
+import {
+  hostLauncherListSlashCommandsMessageSchema,
+  hostLauncherListSlashCommandsResultSchema,
+  hostLauncherSubmitTaskMessageSchema,
+  hostLauncherSubmitTaskResultSchema,
+  hostLauncherTranscribeVoiceMessageSchema,
+  hostLauncherTranscribeVoiceResultSchema,
+  hostLauncherTranscriptionReadyMessageSchema,
+  hostLauncherTranscriptionReadyResultSchema,
+  hostScreenshotOcrRemoteMessageSchema,
+  hostScreenshotOcrRemoteResultSchema,
+} from "./launcher.js";
 import { mcpAppInstanceSchema } from "./mcp-apps/instance.js";
 /* eslint-disable max-lines -- 运行时 schema 当前集中在共享包入口，外部 relay payload 校验加入后先保持单一导出面。 */
 import { z } from "zod";
 import { networkCaptureControlSchema, networkCaptureBatchSchema } from "./networkCapture.js";
+import {
+  DATA_BASE_DIR_FORBIDDEN_WINDOWS_INSTALL_DIR_ERROR_CODE,
+  DATA_BASE_DIR_MIGRATION_CORRUPT_ERROR_CODE,
+  DATA_BASE_DIR_MIGRATION_SYMLINK_ERROR_CODE,
+  DATA_BASE_DIR_MIGRATION_UNVERIFIED_ERROR_CODE,
+} from "./settings-errors.js";
 import { browserCommandSchema } from "./browser-use/commands.js";
+import { browserBackendDescriptorSchema } from "./browser-use/backend.js";
 import { browserCommandResultSchema } from "./browser-use/result.js";
 import { modelSelectionSchema } from "./model-selection.js";
 import { quinProcessDiagnosticSchema } from "./process-diagnostic.js";
@@ -51,6 +70,7 @@ export {
   localeSchema,
   postUpdateReleaseNotesPayloadSchema,
   REPLY_LANGUAGE_MAX_LENGTH,
+  voiceRemoteAsrPersistenceSchema,
 } from "./validationAppSettings.js";
 import { replyLanguageSchema } from "./validationAppSettings.js";
 export type { AppSettingsPatch } from "./validationAppSettings.js";
@@ -557,6 +577,8 @@ const hostAgentWarmupTargetSchema = z.object({
 
 export const hostInitLocalMessageSchema = z.object({
   type: z.literal("init-local"),
+  /** 已连接的 Chrome 扩展 backend；Host 重建时由 Main 带上当前快照，之后靠变更消息增量同步。 */
+  browserExtensionBackends: z.array(browserBackendDescriptorSchema).optional(),
   databaseStartupId: z.string().min(1).max(128).optional(),
   hostId: nonEmptyStringSchema.optional(),
   deliveryKind: taskRealtimeHostDeliveryKindSchema.optional(),
@@ -833,6 +855,14 @@ export const hostBrowserExecuteResultMessageSchema = z.object({
   result: browserCommandResultSchema,
 });
 
+// main → host：Chrome 扩展 backend 连接/断开后的完整快照（Main 是唯一事实源，Host 只缓存最新值）。
+export const hostBrowserExtensionBackendsChangedMessageSchema = z
+  .object({
+    type: z.literal("browser-extension-backends-changed"),
+    browsers: z.array(browserBackendDescriptorSchema),
+  })
+  .strict();
+
 export const hostLocalMediaPreviewPathAuthorizeResultMessageSchema = z
   .object({
     type: z.literal("local-media-preview-path-authorize-result"),
@@ -979,8 +1009,49 @@ export const hostProjectWorkspacePreparedResponseSchema = z
   })
   .strict();
 
+/** 目标数据根路径上限：覆盖 Windows 长路径，同时限制私有通道载荷。 */
+const DATA_BASE_DIR_PATH_MAX_CHARS = 32_767;
+export const updateDataBaseDirPathSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(DATA_BASE_DIR_PATH_MAX_CHARS)
+  .refine((path) => !path.includes("\0"))
+  .optional();
+
+export const hostUpdateDataBaseDirMessageSchema = z
+  .object({
+    type: z.literal("update-data-base-dir"),
+    requestId: z.uuid(),
+    dataBaseDir: updateDataBaseDirPathSchema,
+  })
+  .strict();
+
+export const hostDataBaseDirUpdateResultResponseSchema = z
+  .object({
+    type: z.literal("data-base-dir-update-result"),
+    requestId: z.uuid(),
+    ok: z.boolean(),
+    errorCode: z
+      .enum([
+        DATA_BASE_DIR_FORBIDDEN_WINDOWS_INSTALL_DIR_ERROR_CODE,
+        DATA_BASE_DIR_MIGRATION_CORRUPT_ERROR_CODE,
+        DATA_BASE_DIR_MIGRATION_SYMLINK_ERROR_CODE,
+        DATA_BASE_DIR_MIGRATION_UNVERIFIED_ERROR_CODE,
+      ])
+      .optional(),
+  })
+  .strict();
+export type HostDataBaseDirUpdateResult = z.infer<typeof hostDataBaseDirUpdateResultResponseSchema>;
+
 export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
+  hostLauncherListSlashCommandsMessageSchema,
+  hostLauncherSubmitTaskMessageSchema,
+  hostLauncherTranscribeVoiceMessageSchema,
+  hostLauncherTranscriptionReadyMessageSchema,
+  hostScreenshotOcrRemoteMessageSchema,
   hostPrepareProjectWorkspaceMessageSchema,
+  hostUpdateDataBaseDirMessageSchema,
   z.object({ type: z.literal("network-capture"), control: networkCaptureControlSchema }).strict(),
   z
     .object({ type: z.literal("database-startup-control"), control: databaseStartupControlSchema })
@@ -1015,6 +1086,7 @@ export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
   hostCronRunMessageSchema,
   hostOffPeakRunMessageSchema,
   hostBrowserExecuteResultMessageSchema,
+  hostBrowserExtensionBackendsChangedMessageSchema,
   hostLocalMediaPreviewPathAuthorizeResultMessageSchema,
   hostCredentialCipherResultMessageSchema,
   hostPluginSandboxRegisterResultMessageSchema,
@@ -1198,7 +1270,7 @@ export const hostAgentRunningTaskCountChangedResponseSchema = z.object({
  * 第一版只有"正在新 worktree 中启动的任务"；以后可加入其他会被关闭中断的 Host 任务。
  */
 export const hostQuitBlockerSchema = z.object({
-  kind: z.enum(["worktree-creating"]),
+  kind: z.enum(["worktree-creating", "worktree-removing"]),
   count: z.number().int().positive(),
 });
 export type HostQuitBlocker = z.infer<typeof hostQuitBlockerSchema>;
@@ -1530,7 +1602,13 @@ export const hostMobileRelayReadyResponseSchema = z
   .strict();
 
 export const hostResponseMessageSchema = z.discriminatedUnion("type", [
+  hostLauncherListSlashCommandsResultSchema,
+  hostLauncherSubmitTaskResultSchema,
+  hostLauncherTranscribeVoiceResultSchema,
+  hostLauncherTranscriptionReadyResultSchema,
+  hostScreenshotOcrRemoteResultSchema,
   hostProjectWorkspacePreparedResponseSchema,
+  hostDataBaseDirUpdateResultResponseSchema,
   z.object({ type: z.literal("network-capture-batch"), batch: networkCaptureBatchSchema }).strict(),
   z
     .object({ type: z.literal("database-startup-state"), state: databaseStartupStateSchema })

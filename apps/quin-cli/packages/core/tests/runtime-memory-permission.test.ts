@@ -1,96 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { join } from "node:path";
 import { createSessionId, SessionEventType } from "@quin/contracts";
-import type { PermissionDecisionResult } from "../src/permission/service.js";
 import { createInMemoryHookRunner } from "../src/hooks/index.js";
 import { resolveProjectMemoryRoot } from "../src/memory/project-root.js";
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
-import { applyMemoryFilePermission } from "../src/tool/executor/memory-file-permission.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
 import { MemoryFileSystem } from "./memory-test-utils.js";
 import { createTestModelFactory } from "./test-runtime-model.js";
 
-const MEMORY_ROOT = "/storage/memories/projects/project-0123456789abcdef/memory";
-
+/**
+ * memory 目录内的 Markdown 写入**不再**有按路径的自动放行豁免。
+ *
+ * 回归背景：此前 Write/Edit 指向 memory 根下的小写 .md 时会被静默改成 allow，覆盖了 build 模式的
+ * 副作用确认与 plan 模式的只读拒绝，使未受信任输入可以零弹窗改写 MEMORY.md 并在新会话注入指令。
+ * 现在前台 memory 写入与其他写操作一样走统一审批；后台 Extraction/Dream 在独立 yolo 执行器中
+ * 由 evaluateMemoryAgentToolPolicy 拦截，不依赖该豁免。
+ */
 describe("project Memory foreground permission", () => {
-  it("allows only contained lowercase Markdown Write/Edit after generic policy", () => {
-    expect(apply({ file_path: `${MEMORY_ROOT}/user-preference.md` }).decision).toBe("allow");
-    expect(
-      apply({ file_path: `${MEMORY_ROOT}/nested/project-context.md` }, { toolName: "Edit" })
-        .decision,
-    ).toBe("allow");
-
-    expect(apply({ file_path: `${MEMORY_ROOT}/user-preference.MD` })).toMatchObject({
-      decision: "ask",
-      ruleId: "mode.build.sideEffect",
-    });
-    expect(apply({ file_path: `${MEMORY_ROOT}-other/user-preference.md` })).toMatchObject({
-      decision: "ask",
-      ruleId: "mode.build.sideEffect",
-    });
-  });
-
-  it.each([
-    ".git",
-    "hooks",
-    ".husky",
-    ".githooks",
-    "node_modules",
-    ".vscode",
-    ".idea",
-    "head",
-    "config",
-    "objects",
-    "refs",
-    ".claude",
-    "skills",
-    "commands",
-    "agents",
-    ".cargo",
-    ".devcontainer",
-    ".yarn",
-    ".mvn",
-  ])("does not auto-allow the sensitive %s path segment", (segment) => {
-    expect(apply({ file_path: `${MEMORY_ROOT}/${segment}/fact.md` })).toMatchObject({
-      decision: "ask",
-      ruleId: "mode.build.sideEffect",
-    });
-  });
-
-  it("normalizes only the baseline-sensitive segment disguises", () => {
-    for (const segment of [".GIT", ".git.", ".git ", ".g\u200cit", ".git:stream"]) {
-      expect(apply({ file_path: `${MEMORY_ROOT}/${segment}/fact.md` }).decision).toBe("ask");
-    }
-    expect(apply({ file_path: `${MEMORY_ROOT}/.git-notes/fact.md` }).decision).toBe("allow");
-  });
-
-  it("preserves explicit ask/deny while overriding only generic and plan policy", () => {
-    expect(
-      apply({ file_path: `${MEMORY_ROOT}/fact.md` }, { decision: askDecision("rule.project.ask") }),
-    ).toMatchObject({ decision: "ask", ruleId: "rule.project.ask" });
-    expect(
-      apply(
-        { file_path: `${MEMORY_ROOT}/fact.md` },
-        { decision: denyDecision("rule.project.deny") },
-      ),
-    ).toMatchObject({ decision: "deny", ruleId: "rule.project.deny" });
-    expect(
-      apply(
-        { file_path: `${MEMORY_ROOT}/fact.md` },
-        { decision: denyDecision("mode.plan.nonReadOnly") },
-      ),
-    ).toMatchObject({ decision: "allow", ruleId: "memory.file.markdown" });
-  });
-
-  it("applies the same file permission to a custom user root outside the workspace", () => {
-    const userRoot = "/storage/agent-memory/reviewer";
-    expect(apply({ file_path: `${userRoot}/preference.md` }, { rootDir: userRoot })).toMatchObject({
-      decision: "allow",
-      ruleId: "memory.file.markdown",
-    });
-  });
-
-  it("applies the permission at the real Write execution boundary", async () => {
+  it("asks for approval before writing a contained Markdown memory file, then writes", async () => {
     const fileSystemPort = new MemoryFileSystem({});
     const workspaceIdentity = "project-boundary";
     const sessionId = createSessionId("memory-permission-write-boundary");
@@ -116,6 +43,7 @@ describe("project Memory foreground permission", () => {
     ].join("\n");
     let modelCallCount = 0;
     let secondRequest = "";
+    let permissionRequestCount = 0;
     const runtime = createTestAgentRuntime(
       sessionId,
       {
@@ -132,7 +60,8 @@ describe("project Memory foreground permission", () => {
         fileSystemPort,
         permissionBroker: {
           requestPermission() {
-            throw new Error("Memory boundary unexpectedly requested permission");
+            permissionRequestCount += 1;
+            return Promise.resolve({ decision: "allow" as const });
           },
         },
         modelFactory: createTestModelFactory({
@@ -165,6 +94,8 @@ describe("project Memory foreground permission", () => {
 
     await runtime.executeTurn("save the durable fact");
 
+    // 关键断言：memory 写入现在必须经过一次用户确认，不再被静默放行。
+    expect(permissionRequestCount).toBe(1);
     expect(fileSystemPort.files[target]).toBe(
       requestedContent.replace(
         "  type: project",
@@ -176,8 +107,8 @@ describe("project Memory foreground permission", () => {
 
   it.each([
     {
-      brokerCalls: 0,
-      caseName: "allows a safe Memory target",
+      brokerCalls: 1,
+      caseName: "reprompts for a safe Memory target",
       expectedContent: "hook-updated content",
       sessionName: "memory-permission-hook-safe-write",
       targetSuffix: "hook-updated.md",
@@ -299,61 +230,3 @@ describe("project Memory foreground permission", () => {
     },
   );
 });
-
-describe("project Memory permission vs alwaysAsk", () => {
-  it("keeps an alwaysAsk decision even for a contained Markdown memory file", () => {
-    // memory 放行是"降级到 allow"的分支；alwaysAsk 的确认不能被它抹掉。
-    // 今天 Write/Edit 都没声明 alwaysAsk，所以这是防回归而不是修现网 bug。
-    expect(
-      apply(
-        { file_path: `${MEMORY_ROOT}/user-preference.md` },
-        { decision: { ...askDecision("tool.alwaysAsk"), alwaysAsk: true } },
-      ),
-    ).toMatchObject({ decision: "ask", ruleId: "tool.alwaysAsk" });
-  });
-});
-
-function apply(
-  executionInput: unknown,
-  options: {
-    decision?: PermissionDecisionResult;
-    rootDir?: string;
-    toolName?: string;
-  } = {},
-): PermissionDecisionResult {
-  return applyMemoryFilePermission({
-    decision: options.decision ?? askDecision("mode.build.sideEffect"),
-    executionInput,
-    memoryRoot: options.rootDir ?? MEMORY_ROOT,
-    toolName: options.toolName ?? "Write",
-    workingDirectory: "/workspace",
-    workspaceRoot: "/workspace",
-  });
-}
-
-function allowDecision(ruleId: string): PermissionDecisionResult {
-  return decision("allow", ruleId);
-}
-
-function askDecision(ruleId: string): PermissionDecisionResult {
-  return decision("ask", ruleId);
-}
-
-function denyDecision(ruleId: string): PermissionDecisionResult {
-  return decision("deny", ruleId);
-}
-
-function decision(
-  value: PermissionDecisionResult["decision"],
-  ruleId: string,
-): PermissionDecisionResult {
-  return {
-    allowed: value === "allow",
-    decision: value,
-    escalated: value === "ask",
-    mode: "build",
-    riskLevel: "medium",
-    ruleId,
-    sideEffectScope: "workspace",
-  };
-}

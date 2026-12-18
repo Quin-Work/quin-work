@@ -1,6 +1,8 @@
 export interface SessionRow {
   id: string;
   project_id: string;
+  /** 受管 worktree 会话回指的源仓库路径；普通会话为 null。 */
+  owner_project_path: string | null;
   workspace_id: string | null;
   parent_id: string | null;
   trace_id: string | null;

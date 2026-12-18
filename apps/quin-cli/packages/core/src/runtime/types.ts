@@ -27,7 +27,7 @@ import type {
   WorkspaceId,
 } from "@quin/contracts";
 import type { QuinProviderAccountAccess } from "@quin/shared";
-import type { EffectiveModelSelectionResult } from "@quin/shared/model-selection";
+import type { EffectiveModelSelectionResolver } from "@quin/shared/model-selection";
 import type { CapabilityPricing } from "@quin/shared/model-pricing";
 import type { UsageBudgetSettings } from "@quin/shared";
 import type { RuntimeMessageEntry } from "../agent/message-history.js";
@@ -171,7 +171,7 @@ export interface AgentRuntimeConfig {
     enabled?: boolean;
     /**
      * Agent 工具总在后台运行（模型可见输入没有 run_in_background）。缺省 true；只有 false 回到旧形态：
-     * 可选 run_in_background，省略时前台。创建 runtime 时固定（07-subagent.md「ZCode 当前实现」）。
+     * 可选 run_in_background，省略时前台。创建 runtime 时固定（07-subagent.md「上游当前实现」）。
      */
     alwaysBackground?: boolean;
     // foreground subagent 没有任何 child 事件的最大静默时间；默认对齐模型流 idle timeout。
@@ -184,8 +184,15 @@ export interface AgentRuntimeConfig {
     backgroundBashMaxMs?: number;
     maxTurns?: number;
     outputRootDir?: string;
+    /**
+     * 子代理由前台启动（缺省 true）：创建 child runtime 时固定。前台启动的子代理之后转后台仍按前台处理
+     * （后台 Bash 文案、运行结束语义），不进入 parked 等待。
+     */
+    startedInForeground?: boolean;
     profiles?: readonly AgentProfile[];
     builtInModelSelectionOverrides?: Partial<Record<"general-purpose" | "Explore", ModelSelection>>;
+    /** 选了「跟随主模型」的内置 agent：不套用默认模型规则，继承父会话主模型。 */
+    builtInModelInheritParent?: readonly ("general-purpose" | "Explore")[];
   };
   toolAllowlist?: readonly string[];
   toolDisallowlist?: readonly string[];
@@ -313,6 +320,11 @@ export interface AgentRuntimeConfig {
    * 文件和命令执行仍只使用规范化后的 workingDirectory。
    */
   workspacePath?: string;
+  /**
+   * 受管 worktree 会话回指的源仓库路径（docs/git/worktree.md §6.6.3）。
+   * bootstrap 解析并校验；缺省时项目身份与记忆按实际工作目录。
+   */
+  projectDirectory?: string;
   /** 仅用于持久化隔离；文件与命令执行仍使用 workingDirectory。 */
   workspaceIdentity?: WorkspaceId;
   envInfo?: EnvInfo; // Optional, will be auto-detected if not provided
@@ -396,7 +408,7 @@ export interface AgentRuntimeDeps {
   sessionMailboxPort?: SessionMailboxPort;
   modelFactory: RuntimeModelFactory;
   /** 可选宿主能力：解析未来执行的显式意图；不用于修改已冻结 Model。 */
-  resolveEffectiveModelSelection?: (selection: ModelSelection) => EffectiveModelSelectionResult;
+  resolveEffectiveModelSelection?: EffectiveModelSelectionResolver;
   modelIoDir?: string;
   providerRuntimeHeadersPort?: ProviderRuntimeHeadersPort;
   /** 回复语言来源：Host 的回复语言设置，只给主线程注入；没有设置时为 null（runtime 发清除公告），读取失败时 reject（runtime 跳过本次公告）。见 docs/i18n/agent-reply-language.md。 */
@@ -816,6 +828,8 @@ export type StableConversationForkChildMetadata = ForkChildSessionMetadata;
  * 只改 child 的 cwd；workspaceID 沿用父会话，权限/记忆用的 projectID 由 cwd 派生。
  */
 export interface StableConversationForkTargetCwd {
+  /** 受管 worktree 回指的源仓库路径；bootstrap 解析并校验，core 只写入子会话。 */
+  ownerProjectPath?: string;
   /** 子会话 cwd，同时写入 session.directory / path。 */
   directory: string;
   /** 权限与记忆使用的项目 ID；由 cwd 映射回源仓库派生，映射失败时按 cwd。 */
@@ -878,7 +892,13 @@ export interface WorkspaceCheckpointSummary {
 }
 
 export interface RuntimeTurnFileChangeEntry {
-  afterContent?: string;
+  /** 文件已写入但回退记录不完整；后续摘要必须携带该缺口。 */
+  checkpointMissing?: boolean;
+  /** 归属的用户消息；外部写入判定与按消息分组收尾都依赖它。 */
+  messageId?: string;
+  /** 外部写入夹在两次工具修改之间，不能跨越外部内容计算净 diff。 */
+  discontinuous?: boolean;
+  afterContent?: string | null;
   beforeContent: string | null;
   fallbackAdditions: number;
   fallbackDeletions: number;
@@ -933,7 +953,15 @@ export interface ExecuteToolsOptions {
   /** 仅透传给当前 turn 同步等待的 Agent child。 */
   subagentModelOverride?: import("@quin/contracts").SubagentRunOptions["modelOverride"];
   model?: Model;
+  /** 文件落盘后先交回 runtime，再发送可能失败的工具事件。 */
+  onFileMutation?: (
+    toolCallId: string,
+    toolName: string,
+    mutation: import("../tool/types.js").FileMutationRecord,
+  ) => void;
   onBatchStart?: (toolCallIds: string[]) => Promise<void>;
+  /** 批次结果先登记再发送可能失败的工具事件。 */
+  onBatchResults?: (results: import("../tool/types.js").ToolExecutionResult[]) => void;
 }
 
 export interface ExecuteToolsResult {
@@ -1030,6 +1058,8 @@ export interface RunModelTextRequestOptions {
   onStreamReasoningDelta?: (text: string) => void;
   onStreamTextDelta?: (text: string) => void;
   onStreamToolCall?: (toolCall: ModelToolCall) => void;
+  /** 工具参数的流式增量（按 toolCallId）；重复循环检测读取，不改变 UI 投影。 */
+  onStreamToolInputDelta?: (toolCallId: string, delta: string) => void;
   onModelNetworkStatus?: (event: ModelNetworkStatusEvent) => void;
   streamRecovery?: ModelStreamRecoveryStatus;
   tools: ModelToolContract[];

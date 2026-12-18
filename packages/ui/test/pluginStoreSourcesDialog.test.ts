@@ -156,8 +156,8 @@ describe("PluginStoreSourcesDialog", () => {
               lastUpdated: "2026-01-01T00:00:00Z",
             },
             {
-              id: "quin-plugins-official",
-              name: "quin-plugins-official",
+              id: "zcode-plugins-official",
+              name: "zcode-plugins-official",
               source: {},
               pluginCount: 0,
               lastUpdated: "2026-08-20T23:00:00Z",
@@ -182,7 +182,7 @@ describe("PluginStoreSourcesDialog", () => {
         .getAllByTestId("plugin-store-source-row")
         .map((row) => row.getAttribute("data-marketplace-id")),
     ).toEqual([
-      "quin-plugins-official",
+      "zcode-plugins-official",
       "claude-plugins-official",
       "quin-labs",
       "quin-plugins-test",

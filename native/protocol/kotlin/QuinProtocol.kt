@@ -45,8 +45,12 @@ data class HostCapabilities(
     val workspaceHookReview: Boolean? = null,
     @SerialName("independentPlanState")
     val independentPlanState: Boolean? = null,
+    @SerialName("genUiContext")
+    val genUiContext: Boolean? = null,
     @SerialName("workflowRunDeltas")
     val workflowRunDeltas: Boolean? = null,
+    @SerialName("pluginDiscovery")
+    val pluginDiscovery: Boolean? = null,
     @SerialName("historyFirst")
     val historyFirst: Boolean? = null,
     @SerialName("inputPrediction")

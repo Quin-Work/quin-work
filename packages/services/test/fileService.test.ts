@@ -455,17 +455,17 @@ describe("fileService", () => {
       expect(result.isBinary).toBe(false);
     });
 
-    it("clamps length to MAX_TEXT_READ_BYTES (256KB)", async () => {
+    it("clamps length to MAX_TEXT_READ_BYTES (512KB)", async () => {
       const rootPath = makeTempDir("quin-readtext-clamp-");
       const filePath = join(rootPath, "huge.txt");
-      const content = "y".repeat(512 * 1024);
+      const content = "y".repeat(1024 * 1024);
       writeFileSync(filePath, content);
 
       const service = createFileService();
-      // 请求读取 512KB，应被截断到 256KB
-      const result = await service.readTextFile({ path: filePath, length: 512 * 1024 });
+      // 请求读取 1MB，应被截断到 512KB（与 UI 的 FILE_VIEWER_MAX_TEXT_BYTES 一致）
+      const result = await service.readTextFile({ path: filePath, length: 1024 * 1024 });
 
-      expect(result.bytesRead).toBe(256 * 1024);
+      expect(result.bytesRead).toBe(512 * 1024);
       expect(result.truncated).toBe(true);
     });
 

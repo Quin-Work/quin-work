@@ -10,6 +10,7 @@ import type {
   WorkflowLaunchMeta,
 } from "@quin/contracts";
 import { SessionEventType } from "@quin/contracts";
+import { normalizeGenUiInput } from "@quin/core";
 import type { AttachmentRef } from "@quin/shared/quin-protocol-v4";
 
 export type CanonicalConversationVisibility = "visible" | "modelOnly" | "stateOnly";
@@ -90,6 +91,8 @@ export interface CanonicalUserIntentFact extends CanonicalConversationFactBase {
   requestedDelivery?: "auto" | "startNow" | "queue" | "guide";
   admittedDelivery?: "startNow" | "queue" | "guide";
   sharedContextRefs?: readonly { kind: "shared_context_import"; context_id: string }[];
+  /** 发送时冻结的页面状态；旧会话可能仍写在正文尾块里，由 normalizeGenUiInput 解码。 */
+  genUiContext?: import("@quin/contracts").TurnInputIntentMetadata["genUiContext"];
   fallbackReasonCode?: string;
   modelSelection?: TurnInputIntentMetadata["modelSelection"];
   mode?: TurnInputIntentMetadata["mode"];
@@ -237,6 +240,7 @@ function normalizeTurnStarted(
           eventId: String(event.id),
         },
       ];
+  const normalizedInput = normalizeGenUiInput(payload.input, payload.intent?.genUiContext);
   return {
     semanticKind: "userIntent",
     event,
@@ -250,8 +254,8 @@ function normalizeTurnStarted(
     origin,
     placement: { lane: "trigger", relation: "withinProductTurn" },
     diagnostics,
-    input: payload.input,
-    intentText: payload.intent?.text ?? payload.input,
+    input: normalizedInput.text,
+    intentText: payload.intent?.text ?? normalizedInput.text,
     intentKind: payload.intent?.kind === "sendGoalCommand" ? "sendGoalCommand" : "sendText",
     turnNumber: payload.turnNumber,
     executionKind: payload.executionKind ?? "agent",
@@ -280,6 +284,9 @@ function normalizeTurnStarted(
       : {}),
     ...(payload.intent?.sharedContextRefs
       ? { sharedContextRefs: payload.intent.sharedContextRefs }
+      : {}),
+    ...(normalizedInput.genUiContext !== undefined
+      ? { genUiContext: normalizedInput.genUiContext }
       : {}),
     ...(payload.intent?.fallbackReasonCode
       ? { fallbackReasonCode: payload.intent.fallbackReasonCode }

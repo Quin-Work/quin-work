@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   DEFAULT_LOCALE,
+  SUPPORTED_LOCALES,
   isSupportedLocale,
   resolveLocaleFromLanguageTag,
   resolveLocaleFromLanguageTags,
@@ -38,7 +39,9 @@ test("明确支持的英文标签落到 en-US", () => {
 });
 
 test("无法判断时是 en-US（FR-9.13 的核心断言，此前是 zh-CN）", () => {
-  for (const tag of [undefined, null, "", "   ", "C", "POSIX", "ja-JP", "ko-KR", "*-*"]) {
+  // 这里只能放**不在** catalog 里的语言：ja/ko/ru/es/pt/id/hi/tr 自 2.9.0 起已是受支持语言，
+  // 把它们当「判不出来」的例子会让这条断言在语言集扩张后静默失真。
+  for (const tag of [undefined, null, "", "   ", "C", "POSIX", "fr-FR", "de-DE", "ar-SA", "*-*"]) {
     assert.equal(
       resolveLocaleFromLanguageTag(tag),
       "en-US",
@@ -52,15 +55,34 @@ test("无法判断时是 en-US（FR-9.13 的核心断言，此前是 zh-CN）", 
   );
 });
 
+test("新增语言落到各自目录（2.9.0：5 → 10 种）", () => {
+  const cases: Array<[string, string]> = [
+    ["ja", "ja-JP"],
+    ["ja-JP", "ja-JP"],
+    ["ko-KR", "ko-KR"],
+    ["ru", "ru-RU"],
+    ["es-MX", "es-ES"],
+    // 只提供巴西变体，pt-PT 也落到 pt-BR（比回落英文更接近用户预期）。
+    ["pt-PT", "pt-BR"],
+    // 旧 ISO 639 代码 in 仍可能来自系统环境。
+    ["in-ID", "id-ID"],
+    ["hi", "hi-IN"],
+    ["tr-TR", "tr-TR"],
+  ];
+  for (const [tag, expected] of cases) {
+    assert.equal(resolveLocaleFromLanguageTag(tag), expected, `${tag} 应解析为 ${expected}`);
+  }
+});
+
 test("繁体目前拿简体目录——这是**已知取舍**，不是通用规则", () => {
   // 只有 zh-CN 一个中文目录时，给繁体机器简体总比回落到英文好。
   // 将来加 zh-Hant 目录时，改的就是 resolveLocaleFromLanguageTag 一处；这条用例会随之更新。
   assert.equal(resolveLocaleFromLanguageTag("zh-Hant-TW"), "zh-CN");
 });
 
-test("isSupportedLocale：只认受支持的两个标签，不看大小写以外的花样", () => {
-  for (const value of ["zh-CN", "en-US"]) {
-    assert.equal(isSupportedLocale(value), true);
+test("isSupportedLocale：只认 catalog 里真实存在的完整标签", () => {
+  for (const value of SUPPORTED_LOCALES) {
+    assert.equal(isSupportedLocale(value), true, `${value} 是受支持语言`);
   }
   for (const value of ["zh", "zh-cn", "en", "system", "", null, undefined, 42, {}]) {
     assert.equal(isSupportedLocale(value), false, `${JSON.stringify(value)} 不应被当成受支持语言`);

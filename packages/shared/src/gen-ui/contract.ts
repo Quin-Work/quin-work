@@ -198,8 +198,13 @@ export function buildGenUiScopeKey(scope: GenUiScope): string {
 export function buildGenUiStateKey(target: GenUiStateTarget): string {
   return JSON.stringify([buildGenUiScopeKey(target), target.path]);
 }
-export function buildGenUiModelContext(entries: readonly GenUiStateEntry[]): string {
-  const selected: Array<{ path: string; state: unknown }> = [];
+
+/**
+ * 从页面状态里挑出要随输入带给模型的部分（只取 `modelContent`，跳过 private 内容）。
+ * 输出按 path 排序、受条数与字节上限约束，供协议载荷的 `genUiContext` 使用。
+ */
+export function selectGenUiModelContext(entries: readonly GenUiStateEntry[]): GenUiModelContext {
+  const selected: GenUiModelContext = [];
   for (const entry of [...entries]
     .sort((a, b) => a.path.localeCompare(b.path))
     .slice(0, GEN_UI_STATE_MAX_ENTRIES)) {
@@ -213,6 +218,39 @@ export function buildGenUiModelContext(entries: readonly GenUiStateEntry[]): str
       break;
     selected.push(next);
   }
+  return genUiModelContextSchema.parse(selected);
+}
+
+export const genUiModelContextSchema = z
+  .array(z.object({ path: genUiPathSchema, state: z.unknown() }).strict())
+  .max(GEN_UI_STATE_MAX_ENTRIES)
+  .transform((entries, context) => {
+    try {
+      const serialized = serializeJson(entries);
+      if (
+        new TextEncoder().encode(serialized).byteLength > GEN_UI_CONTEXT_MAX_BYTES ||
+        entries.some(
+          (entry) =>
+            new TextEncoder().encode(serializeJson(entry.state)).byteLength >
+            GEN_UI_STATE_MAX_BYTES,
+        )
+      ) {
+        throw new Error("Gen UI model context exceeds its size limit");
+      }
+      return JSON.parse(serialized) as Array<{ path: string; state: unknown }>;
+    } catch (error) {
+      context.addIssue({
+        code: "custom",
+        message: error instanceof Error ? error.message : "Invalid Gen UI model context",
+      });
+      return z.NEVER;
+    }
+  });
+export type GenUiModelContext = z.infer<typeof genUiModelContextSchema>;
+
+/** 旧 App 的「正文尾块」形态；新输入一律走结构化 `genUiContext`，这里只服务旧历史的展示剥离。 */
+export function buildGenUiModelContext(entries: readonly GenUiStateEntry[]): string {
+  const selected = selectGenUiModelContext(entries);
   return selected.length
     ? `<untrusted_gen_ui_state>\n${JSON.stringify(selected).replaceAll("<", "\\u003c")}\n</untrusted_gen_ui_state>`
     : "";

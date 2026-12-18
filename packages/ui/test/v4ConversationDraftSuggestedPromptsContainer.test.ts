@@ -61,7 +61,7 @@ vi.mock("@/components/ui/toast.js", () => ({ dismissToast, toast }));
  * （@quin/shared 的 QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID，plugin-marketplaces.ts 带
  * @brand-check-exempt 注释）。推荐插入链路在 resolveDraftSuggestedPluginFlowStage 里
  * 以该常量精确对照 result.marketplace 判定信任边界，fixture 若仍写旧 id
- * "quin-plugins-official" 会被判 unavailable、一律退化为纯文本插入（不拼 mention、
+ * "zcode-plugins-official" 会被判 unavailable、一律退化为纯文本插入（不拼 mention、
  * 不弹安装确认 Popover）。本文件全部旧 id 已整体替换为新 id，行为断言不变。
  */
 

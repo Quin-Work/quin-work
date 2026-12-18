@@ -29,7 +29,7 @@ afterEach(async () => {
 async function git(cwd: string, ...args: string[]): Promise<void> {
   await execFileAsync(
     "git",
-    ["-c", "user.name=ZCode Test", "-c", "user.email=test@example.com", ...args],
+    ["-c", "user.name=Quin Test", "-c", "user.email=test@example.com", ...args],
     { cwd },
   );
 }

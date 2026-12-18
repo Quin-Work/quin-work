@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { mediaUsageSchema } from "./media-usage.js";
+import { resolveVendorMediaEndpoint } from "./media-capability-endpoints.js";
 
 /**
  * 语音转写（STT）的契约与 provider 载荷映射（PRD-Quin-Work.md FR-14.1 / FR-14.3）。
@@ -17,9 +18,14 @@ import { mediaUsageSchema } from "./media-usage.js";
 /** OpenAI 兼容的转录端点路径；与 `AUDIO_SPEECH_PATH` 同层，便于对照。 */
 export const AUDIO_TRANSCRIPTIONS_PATH = "/audio/transcriptions";
 
-/** 端点拼接：去掉 baseUrl 尾斜杠。 */
+/**
+ * 端点拼接：按 Base URL 的厂商与形态自动补齐（OpenAI 兼容 `/audio/transcriptions`，
+ * DeepSeek 官方 `/v1/tools/asr`；见 `media-capability-endpoints.ts`）。
+ *
+ * 幂等：已经写全完整端点时保持原样，不会再拼一次得到必 404 的地址。
+ */
 export function buildAudioTranscriptionsUrl(baseUrl: string): string {
-  return `${baseUrl.replace(/\/+$/u, "")}${AUDIO_TRANSCRIPTIONS_PATH}`;
+  return resolveVendorMediaEndpoint(baseUrl, "stt");
 }
 
 /**
@@ -113,6 +119,10 @@ export function buildTranscriptionFormBody(request: MultipartFormRequest): Uint8
     `--${request.boundary}`,
     `Content-Disposition: form-data; name="${request.fileFieldName}"; filename="${request.file.fileName}"`,
     `Content-Type: ${request.file.mimeType}`,
+    // 部件头与正文之间必须是空行（`\r\n\r\n`）：末尾两个空串经 join(CRLF) 后
+    // 得到 `Content-Type: …\r\n\r\n`。少这一行时 DeepSeek 等严格解析器会回
+    // `incomplete multipart stream`。
+    "",
     "",
   );
   const tail = [`--${request.boundary}--`, ""];
@@ -200,3 +210,34 @@ export const TRANSCRIBE_AUDIO_TOOL_LIMITS = {
   sideEffectScope: "network" as const,
   timeoutMs: 300_000,
 };
+
+/** Float32 [-1, 1] → 单声道 16-bit PCM WAV（RIFF 头 + 小端 int16）。 */
+export function encodeMonoPcm16Wav(samples: Float32Array, sampleRate: number): Uint8Array {
+  const dataBytes = samples.length * 2;
+  const buffer = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buffer);
+  const writeAscii = (offset: number, text: string): void => {
+    for (let index = 0; index < text.length; index += 1) {
+      view.setUint8(offset + index, text.charCodeAt(index));
+    }
+  };
+  writeAscii(0, "RIFF");
+  view.setUint32(4, 36 + dataBytes, true);
+  writeAscii(8, "WAVE");
+  writeAscii(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // byteRate
+  view.setUint16(32, 2, true); // blockAlign
+  view.setUint16(34, 16, true); // bitsPerSample
+  writeAscii(36, "data");
+  view.setUint32(40, dataBytes, true);
+  for (let index = 0; index < samples.length; index += 1) {
+    const clamped = Math.max(-1, Math.min(1, samples[index] ?? 0));
+    const value = Math.round(clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff);
+    view.setInt16(44 + index * 2, value, true);
+  }
+  return new Uint8Array(buffer);
+}

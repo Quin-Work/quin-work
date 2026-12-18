@@ -87,7 +87,21 @@
             }
           },
           {
+            "name": "genUiContext",
+            "optional": true,
+            "type": {
+              "kind": "boolean"
+            }
+          },
+          {
             "name": "workflowRunDeltas",
+            "optional": true,
+            "type": {
+              "kind": "boolean"
+            }
+          },
+          {
+            "name": "pluginDiscovery",
             "optional": true,
             "type": {
               "kind": "boolean"

@@ -46,9 +46,18 @@ describe("PreviewPane i18n", () => {
   });
 
   it("localizes the bounded text preview message", () => {
-    expect(enUS["codeViewer.fileTooLarge"]).toContain("256 KB");
+    expect(enUS["codeViewer.fileTooLarge"]).toContain("512 KB");
     expect(enUS["codeViewer.fileTooLarge"]).toContain("another editor");
-    expect(zhCN["codeViewer.fileTooLarge"]).toContain("256 KB");
+    expect(zhCN["codeViewer.fileTooLarge"]).toContain("512 KB");
     expect(zhCN["codeViewer.fileTooLarge"]).toContain("其他编辑器");
+  });
+
+  it("localizes the partial preview hint and banner", () => {
+    expect(enUS["codeViewer.partialPreview"]).toContain("512 KB");
+    expect(enUS["codeViewer.partialPreviewHint"]).toContain("512 KB");
+    expect(enUS["codeViewer.partialPreviewBanner"]).not.toBe("");
+    expect(zhCN["codeViewer.partialPreview"]).toContain("512 KB");
+    expect(zhCN["codeViewer.partialPreviewHint"]).toContain("512 KB");
+    expect(zhCN["codeViewer.partialPreviewBanner"]).not.toBe("");
   });
 });

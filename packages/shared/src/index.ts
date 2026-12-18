@@ -41,6 +41,7 @@ export type { WorkspacePurpose } from "./workspacePurpose.js";
 export { DEFAULT_LOCALE } from "./protocol.js";
 export {
   SUPPORTED_LOCALES,
+  LOCALE_NATIVE_NAMES,
   resolveBilingualLocale,
   isSupportedLocale,
   resolveLocaleFromLanguageTag,
@@ -49,6 +50,7 @@ export {
   textDirectionForLocale,
 } from "./locale.js";
 export type { TextDirection } from "./locale.js";
+export * from "./voice-engine.js";
 export { QUIN_VERSION, QUIN_COMMIT, QUIN_BUILD_TIME } from "./version.js";
 export type { HelloMessage, HelloAckMessage } from "./handshake.js";
 export type { QuinEnv, QuinProductFlavor } from "./env.js";
@@ -141,6 +143,9 @@ export interface ICredentialStore {
 }
 
 export * from "./test-ids.js";
+export * from "./launcher.js";
+export * from "./scrollCapture.js";
+
 export * from "./test-ids-workflow.js";
 export * from "./channels.js";
 export * from "./storage.js";
@@ -195,6 +200,9 @@ export type {
   ChromeBrowserDataImportError,
   ChromeBrowserDataImportOptions,
   ChromeBrowserDataImportResult,
+  ChromeExtensionBridgeStatus,
+  ChromeExtensionDirectoryOpenResult,
+  BrowserExtensionsPageOpenResult,
   ConnectRemoteRequest,
   CreateTempTextAttachmentRequest,
   CreateTempTextAttachmentResult,
@@ -407,11 +415,18 @@ export * from "./generation-payload.js";
 export * from "./video-generation.js";
 export * from "./speech-generation.js";
 export * from "./transcription.js";
+export * from "./media-capability-endpoints.js";
 export * from "./media-usage.js";
 
 export * from "./persona.js";
 export * from "./voice-settings.js";
 export * from "./voice-global-hotkey.js";
+export * from "./voice-remote-asr.js";
+export * from "./voice-text.js";
+export * from "./meeting.js";
+export * from "./meeting-settings.js";
+export * from "./meeting-summary.js";
+export * from "./meeting-export.js";
 export * from "./canvas-board.js";
 
 export * from "./web-push.js";

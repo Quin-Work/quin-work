@@ -21,8 +21,17 @@ import {
   DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
   embeddedBrowserViewportPreferenceSchema,
 } from "./browser-use/command-metadata.js";
+import {
+  DEFAULT_BROWSER_USE_DEFAULT_BROWSER,
+  browserUseDefaultBrowserSchema,
+} from "./browser-use/backend.js";
 import { providerFamilyConnectionSelectionSettingsSchema } from "./provider-family-connection-selection.js";
 import { skinSettingsSchema } from "./skin.js";
+import {
+  MEETING_DETECT_COOLDOWN_MINUTES_MAX,
+  MEETING_RETENTION_DAYS_MAX,
+} from "./meeting-settings.js";
+import { MEETING_SUMMARY_TEMPLATE_IDS } from "./meeting.js";
 import { usageBudgetSettingsSchema } from "./usage-budget.js";
 import { usageRoutingSettingsSchema } from "./usage-routing.js";
 import { imageSafetySettingsSchema } from "./image-safety-settings.js";
@@ -40,6 +49,10 @@ import {
   VOICE_GLOBAL_HOTKEY_MAX_LENGTH,
   resolveVoiceGlobalHotkeyAccelerator,
 } from "./voice-global-hotkey.js";
+import {
+  launcherSettingsPatchSchemaFields,
+  launcherSettingsSchemaFields,
+} from "./launcher.js";
 
 /** 引导职业枚举；单独导出供 onboarding 记录回填 settings 时做窄化校验。 */
 const appSettingsOccupationSchema = z.enum([
@@ -62,7 +75,18 @@ export const appSettingsOccupationEnum = appSettingsOccupationSchema;
 
 const nonEmptyStringSchema = z.string().trim().min(1);
 
-export const localeSchema = z.enum(["zh-CN", "en-US", "ja-JP", "ru-RU", "ko-KR"]);
+export const localeSchema = z.enum([
+  "zh-CN",
+  "en-US",
+  "ja-JP",
+  "ru-RU",
+  "ko-KR",
+  "es-ES",
+  "pt-BR",
+  "id-ID",
+  "hi-IN",
+  "tr-TR",
+]);
 /** Agent 回复语言：用户自由输入的语言名，见 docs/i18n/agent-reply-language.md。 */
 export const REPLY_LANGUAGE_MAX_LENGTH = 256;
 export const replyLanguageSchema = z.string().trim().min(1).max(REPLY_LANGUAGE_MAX_LENGTH);
@@ -73,6 +97,11 @@ export const localePreferenceSchema = z.enum([
   "ja-JP",
   "ru-RU",
   "ko-KR",
+  "es-ES",
+  "pt-BR",
+  "id-ID",
+  "hi-IN",
+  "tr-TR",
 ]);
 const quinInteractionBehaviorSchema = z.enum(["queue", "guide"]);
 // launch.md「The user's choice」：读文件时未知取值（降级后读到新版本写的值）按「跟随」处理，
@@ -553,6 +582,59 @@ const personaSettingsSchema = z
   .strict()
   .optional();
 
+/**
+ * 远程 ASR 的字段形状（设置页与独立持久化文件共用）。
+ *
+ * 为什么单独抽出来：账号 provider 自动同步会以旧 `voice` 快照整体覆盖 setting.json，
+ * 而写入方在账号/bundled 进程、不经过本仓库的设置服务。远程 ASR 是用户手填的端点配置，
+ * 被旧快照连带清掉后没有任何提示。因此它另存一份 `voice-remote-asr.json`（见
+ * `settingService` 的 override 读取），这个 schema 是该文件整体校验与 settings 内嵌共用的唯一形状。
+ */
+const voiceRemoteAsrObjectSchema = z
+  .object({
+    providerId: z.enum(["deepseek", "siliconflow", "groq", "openai", "custom"]).optional(),
+    protocol: z.enum(["openai", "deepseek"]).optional(),
+    baseUrl: z.string().trim().url().optional(),
+    model: nonEmptyStringSchema.optional(),
+    language: z.string().trim().min(2).max(16).optional(),
+    timeoutSeconds: z.number().int().min(5).max(60).optional(),
+    fallbackToLocal: z.boolean().optional(),
+  })
+  .strict();
+
+/** `voice-remote-asr.json` 的文件级形状（`remoteAsr` 必填；清除即删除文件）。 */
+export const voiceRemoteAsrPersistenceSchema = z
+  .object({ remoteAsr: voiceRemoteAsrObjectSchema })
+  .strict();
+
+/** 会议助手设置（设置 › 会议助手）：检测提示 / 双流采集 / 保留策略。
+ *
+ * 与 voice 同一条纪律：整体 `.catch(undefined)`，字段非法只丢这一项，不拖垮整份设置。
+ * 缺省值由 `normalizeMeetingSettings` 在读取侧补齐（schema 只管形状）。
+ */
+const meetingSettingsSchema = z
+  .object({
+    detectEnabled: z.boolean().optional(),
+    detectCooldownMinutes: z
+      .number()
+      .int()
+      .min(1)
+      .max(MEETING_DETECT_COOLDOWN_MINUTES_MAX)
+      .optional(),
+    extraApps: z.array(z.string().trim().min(1).max(120)).max(100).optional(),
+    /** 启用的内置会议应用分组 id（缺省 = 全部）。 */
+    enabledApps: z.array(z.string().trim().min(1).max(64)).max(64).optional(),
+    captureSystemAudio: z.boolean().optional(),
+    /** 首版不落盘；字段保留以兼容未来开启音频保留的版本。 */
+    keepAudio: z.boolean().optional(),
+    retentionDays: z.number().int().min(0).max(MEETING_RETENTION_DAYS_MAX).optional(),
+    summaryTemplate: z.enum(MEETING_SUMMARY_TEMPLATE_IDS).optional(),
+    micDeviceId: nonEmptyStringSchema.optional(),
+  })
+  .strict()
+  .optional()
+  .catch(undefined);
+
 /** 语音设置（FR-14）：转写 / 朗读各自的服务商与参数；全部缺省时整体不存。 */
 const voiceSettingsSchema = z
   .object({
@@ -597,6 +679,28 @@ const voiceSettingsSchema = z
       .refine((value) => resolveVoiceGlobalHotkeyAccelerator(value).kind === "ok")
       .optional()
       .catch(undefined),
+    /**
+     * 本地引擎转写（语音输入与会议助手共用）。
+     *
+     * 整个对象 `catch(undefined)`：字段非法只丢弃这一项，不让 `voice` 整体校验失败
+     * （与 autoSendMode / 全局热键同一条纪律）。模型档位与 `voice-settings.ts` 的
+     * `VOICE_LOCAL_TRANSCRIPTION_MODELS` 保持一致。
+     */
+    localTranscription: z
+      .object({
+        enabled: z.boolean(),
+        model: z.enum(["sensevoice", "whisper-base", "whisper-small"]).optional(),
+        enginePath: nonEmptyStringSchema.optional(),
+      })
+      .strict()
+      .optional()
+      .catch(undefined),
+    /**
+     * 远程 ASR（语音设置 › 远程 ASR）：协议 + 地址 + 模型 + 语言 + 超时。
+     * **API Key 不在这里**（加密凭据服务单独保存）；整体 catch(undefined)，
+     * 字段非法只丢这一项，不让 `voice` 整体校验失败。
+     */
+    remoteAsr: voiceRemoteAsrObjectSchema.optional().catch(undefined),
   })
   .strict()
   .optional();
@@ -655,6 +759,7 @@ const appSettingsObjectSchema = z.object({
   outputStyleRef: nonEmptyStringSchema.optional(),
   // 语音设置（FR-14）：缺省没有配置 = 自动选 provider、自动判语言。
   voice: voiceSettingsSchema,
+  meeting: meetingSettingsSchema,
   /**
    * 聊天 Bot 出站通知（FR-16.5）：完成通知与进度通知的开关与阈值。
    *
@@ -677,6 +782,10 @@ const appSettingsObjectSchema = z.object({
   sandbox: sandboxSettingsSchema.optional(),
   embeddedBrowserAllowInsecureCertificates: z.boolean().default(false),
   fileTreeHtmlClickOpensBrowser: z.boolean().default(false),
+  // 无法识别的取值（如回滚后读到更新版本新增的浏览器）按默认处理，不让整份设置校验失败回到默认值。
+  browserUseDefaultBrowser: browserUseDefaultBrowserSchema.catch(
+    DEFAULT_BROWSER_USE_DEFAULT_BROWSER,
+  ),
   embeddedBrowserViewportPreference: embeddedBrowserViewportPreferenceSchema.default(
     DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
   ),
@@ -759,6 +868,7 @@ const appSettingsObjectSchema = z.object({
   webRemoteControlExternalRelayDevice: webRemoteControlExternalRelayDeviceSchema.optional(),
   webRemoteControlLastEnabledContext: webRemoteControlLastEnabledContextSchema.optional(),
   quinEndpointOrigin: quinEndpointOriginSchema.optional(),
+  ...launcherSettingsSchemaFields,
 });
 
 export const appSettingsSchema = z.preprocess(
@@ -827,6 +937,7 @@ export const appSettingsPatchSchema = z.object({
   outputStyleRef: nonEmptyStringSchema.optional(),
   /** 语音设置（FR-14）：转写 provider 与语言提示，随下一个 `transcribeVoice` 生效。 */
   voice: voiceSettingsSchema,
+  meeting: meetingSettingsSchema,
   /** 聊天 Bot 出站通知（FR-16.5）：与完整设置引用同一份 schema（见上面的说明）。 */
   botNotifications: botNotificationSettingsSchema,
   usageBudget: usageBudgetSettingsSchema.optional(),
@@ -838,6 +949,7 @@ export const appSettingsPatchSchema = z.object({
   sandbox: sandboxSettingsSchema.optional(),
   embeddedBrowserAllowInsecureCertificates: z.boolean().optional(),
   fileTreeHtmlClickOpensBrowser: z.boolean().optional(),
+  browserUseDefaultBrowser: browserUseDefaultBrowserSchema.optional(),
   embeddedBrowserViewportPreference: embeddedBrowserViewportPreferenceSchema.optional(),
   computerUseComposerEntryHidden: z.boolean().optional(),
   taskAutoArchiveEnabled: z.boolean().optional(),
@@ -913,6 +1025,7 @@ export const appSettingsPatchSchema = z.object({
   webRemoteControlExternalRelayDevice: webRemoteControlExternalRelayDeviceSchema.optional(),
   webRemoteControlLastEnabledContext: webRemoteControlLastEnabledContextSchema.optional(),
   quinEndpointOrigin: quinEndpointOriginSchema.optional(),
+  ...launcherSettingsPatchSchemaFields,
 });
 
 /** SyncAppSettings 的 IPC 载荷类型；main 侧用它替代原来的 unknown 契约。 */

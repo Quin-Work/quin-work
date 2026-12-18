@@ -13,6 +13,19 @@ import { logger } from "@/logger.js";
  * Quin 差异（与上游同义）：上游把插件管理 service 包一层 `withPluginTelemetry` 再传给
  * management 方法；Quin 零遥测，直接用原 service，操作本身的失败仍由 store.error 呈现。
  */
+/**
+ * 服务端没有下发推荐时的本地兜底：官方市场的四个文档面板。
+ * 上游完全依赖 `clientConfig.uiPluginRecommendations`；Quin 的服务端可能不下发该字段，
+ * 会让起始页「应用插件」整块空掉，因此按固定 pluginId 从官方市场清单里取（不额外联网）。
+ * 一旦服务端下发了推荐，仍以服务端清单为准。
+ */
+const FALLBACK_OFFICIAL_UI_PLUGIN_IDS = [
+  "pdf@zcode-plugins-official",
+  "presentations@zcode-plugins-official",
+  "spreadsheets@zcode-plugins-official",
+  "documents@zcode-plugins-official",
+] as const;
+
 export function useRecommendedUiPlugins(target: {
   workspacePath: string;
   workspaceIdentity?: string;
@@ -24,9 +37,7 @@ export function useRecommendedUiPlugins(target: {
     useServices();
   const store = useScopedPluginManagementStore(service);
   const state = store();
-  const { recommendations, loading: configLoading } = useUiPluginRecommendations(
-    target.sessionId !== null,
-  );
+  const { recommendations, loading: configLoading } = useUiPluginRecommendations(true);
   const key = JSON.stringify([
     target.workspacePath,
     target.workspaceIdentity,
@@ -43,7 +54,8 @@ export function useRecommendedUiPlugins(target: {
     let active = true;
     current.current = context;
     setReady(undefined);
-    if (service && target.sessionId !== null) {
+    // 草稿 / 空态也要展示推荐：目录来自工作区级市场清单，不依赖会话是否存在。
+    if (service) {
       void store
         .getState()
         .initialize({
@@ -61,11 +73,20 @@ export function useRecommendedUiPlugins(target: {
     };
   }, [context, service, store, target.workspaceIdentity, target.workspacePath, target.sessionId]);
   const items = ready === context ? buildStoreItems(state) : [];
-  const entries = recommendations.flatMap((entry, index) => {
+  // 服务端有推荐就用推荐；没有时退回官方文档四件套（只取市场清单里已存在的条目）。
+  const effectiveRecommendations: readonly { pluginId: string; surfaceId: string }[] =
+    recommendations.length > 0
+      ? recommendations
+      : ready === context
+        ? FALLBACK_OFFICIAL_UI_PLUGIN_IDS.flatMap((pluginId) =>
+            items.some((item) => item.id === pluginId) ? [{ pluginId, surfaceId: "" }] : [],
+          )
+        : [];
+  const entries = effectiveRecommendations.flatMap((entry, index) => {
     const item = items.find((candidate) => candidate.id === entry.pluginId);
     if (
       !item ||
-      recommendations.findIndex(
+      effectiveRecommendations.findIndex(
         (candidate) =>
           candidate.pluginId === entry.pluginId && candidate.surfaceId === entry.surfaceId,
       ) !== index
@@ -116,10 +137,12 @@ export function useRecommendedUiPlugins(target: {
         workspaceIdentity: target.workspaceIdentity,
       });
       if (!isCurrent()) return undefined;
-      return (
-        surfaces.find((surface) => surface.pluginId === pluginId && surface.id === surfaceId) ??
-        null
-      );
+      // 兜底条目没有 surfaceId（服务端没给推荐）：取该插件的第一个面板。
+      return surfaceId
+        ? (surfaces.find(
+            (surface) => surface.pluginId === pluginId && surface.id === surfaceId,
+          ) ?? null)
+        : (surfaces.find((surface) => surface.pluginId === pluginId) ?? null);
     } catch (error) {
       if (!isCurrent()) return undefined;
       logger.warn("[plugin-ui] 推荐面板读取失败", { pluginId, message: String(error) });
@@ -128,8 +151,7 @@ export function useRecommendedUiPlugins(target: {
   };
   return {
     entries,
-    loading:
-      target.sessionId !== null && (configLoading || (Boolean(service) && ready !== context)),
+    loading: Boolean(service) && (configLoading || ready !== context),
     resolveSurface,
     prepare,
     isBusy: (item: StorePluginItem) => isItemBusy(item, state),

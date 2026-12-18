@@ -2995,11 +2995,11 @@ test("command center opens a plugin toggle picker", async () => {
           plugins: [
             {
               commandRootCount: 1,
-              dataPath: "/tmp/quin/plugins/data/ios-simulator@quin-plugins-official",
+              dataPath: "/tmp/quin/plugins/data/ios-simulator@zcode-plugins-official",
               enabled: false,
-              id: "ios-simulator@quin-plugins-official",
+              id: "ios-simulator@zcode-plugins-official",
               manifestPath: "/plugins/ios/.quin-plugin/plugin.json",
-              marketplace: "quin-plugins-official",
+              marketplace: "zcode-plugins-official",
               mcpServerNames: ["ios-simulator"],
               name: "ios-simulator",
               rootPath: "/plugins/ios",
@@ -3036,7 +3036,7 @@ test("command center opens a plugin toggle picker", async () => {
   assert.equal(result.selection?.items[0]?.primary, "○ Ios Simulator");
   assert.equal(
     result.selection?.items[0]?.command,
-    "/plugins enable ios-simulator@quin-plugins-official",
+    "/plugins enable ios-simulator@zcode-plugins-official",
   );
 });
 
@@ -3049,7 +3049,7 @@ test("command center resolves plugin labels from listings by stable plugin id", 
           diagnostics: [],
           mcpServers: {},
           pluginListingsById: {
-            "computer-use@quin-plugins-official": {
+            "computer-use@zcode-plugins-official": {
               displayName: "Computer Use",
               displayNameI18n: { "zh-CN": "电脑控制" },
             },
@@ -3061,11 +3061,11 @@ test("command center resolves plugin labels from listings by stable plugin id", 
           plugins: [
             {
               commandRootCount: 0,
-              dataPath: "/tmp/quin/plugins/data/computer-use@quin-plugins-official",
+              dataPath: "/tmp/quin/plugins/data/computer-use@zcode-plugins-official",
               enabled: true,
-              id: "computer-use@quin-plugins-official",
+              id: "computer-use@zcode-plugins-official",
               manifestPath: "/plugins/cua/.quin-plugin/plugin.json",
-              marketplace: "quin-plugins-official",
+              marketplace: "zcode-plugins-official",
               mcpServerNames: [],
               name: "computer-use",
               rootPath: "/plugins/cua",
@@ -3121,7 +3121,7 @@ test("command center resolves plugin labels from listings by stable plugin id", 
 
   const items = result.selection?.items ?? [];
   assert.equal(
-    items.find((item) => item.id === "computer-use@quin-plugins-official")?.primary,
+    items.find((item) => item.id === "computer-use@zcode-plugins-official")?.primary,
     "✓ 电脑控制",
   );
   assert.equal(
@@ -3146,11 +3146,11 @@ test("command center toggles plugins and refreshes the picker", async () => {
           plugins: [
             {
               commandRootCount: 1,
-              dataPath: "/tmp/quin/plugins/data/ios-simulator@quin-plugins-official",
+              dataPath: "/tmp/quin/plugins/data/ios-simulator@zcode-plugins-official",
               enabled,
-              id: "ios-simulator@quin-plugins-official",
+              id: "ios-simulator@zcode-plugins-official",
               manifestPath: "/plugins/ios/.quin-plugin/plugin.json",
-              marketplace: "quin-plugins-official",
+              marketplace: "zcode-plugins-official",
               mcpServerNames: ["ios-simulator"],
               name: "ios-simulator",
               rootPath: "/plugins/ios",
@@ -3164,18 +3164,18 @@ test("command center toggles plugins and refreshes the picker", async () => {
         }),
         sessionId: "sess_active",
         setPluginEnabled: async (plugin, nextEnabled) => {
-          assert.equal(plugin, "ios-simulator@quin-plugins-official");
+          assert.equal(plugin, "ios-simulator@zcode-plugins-official");
           enabled = nextEnabled;
           return {
             enabled,
             path: "/home/test/.quin/cli/config.json",
             plugin: {
               commandRootCount: 1,
-              dataPath: "/tmp/quin/plugins/data/ios-simulator@quin-plugins-official",
+              dataPath: "/tmp/quin/plugins/data/ios-simulator@zcode-plugins-official",
               enabled,
-              id: "ios-simulator@quin-plugins-official",
+              id: "ios-simulator@zcode-plugins-official",
               manifestPath: "/plugins/ios/.quin-plugin/plugin.json",
-              marketplace: "quin-plugins-official",
+              marketplace: "zcode-plugins-official",
               mcpServerNames: ["ios-simulator"],
               name: "ios-simulator",
               rootPath: "/plugins/ios",
@@ -3194,16 +3194,16 @@ test("command center toggles plugins and refreshes the picker", async () => {
     },
   });
 
-  const result = await submitPrompt("/plugins enable ios-simulator@quin-plugins-official", {
+  const result = await submitPrompt("/plugins enable ios-simulator@zcode-plugins-official", {
     abortSignal: new AbortController().signal,
   });
 
   assert.equal(enabled, true);
-  assert.match(result.response, /Enabled plugin ios-simulator@quin-plugins-official/);
+  assert.match(result.response, /Enabled plugin ios-simulator@zcode-plugins-official/);
   assert.equal(result.selection?.items[0]?.primary, "✓ Ios Simulator");
   assert.equal(
     result.selection?.items[0]?.command,
-    "/plugins disable ios-simulator@quin-plugins-official",
+    "/plugins disable ios-simulator@zcode-plugins-official",
   );
 });
 
@@ -4573,11 +4573,11 @@ test("quin plugins enable persists the selected plugin", async () => {
         path: "/home/test/.quin/cli/config.json",
         plugin: {
           commandRootCount: 1,
-          dataPath: "/tmp/quin/plugins/data/ios-dev@quin-plugins-official",
+          dataPath: "/tmp/quin/plugins/data/ios-dev@zcode-plugins-official",
           enabled: true,
-          id: "ios-dev@quin-plugins-official",
+          id: "ios-dev@zcode-plugins-official",
           manifestPath: "/plugins/ios/.quin-plugin/plugin.json",
-          marketplace: "quin-plugins-official",
+          marketplace: "zcode-plugins-official",
           mcpServerNames: ["ios-simulator"],
           name: "ios-dev",
           rootPath: "/plugins/ios",
@@ -4592,7 +4592,7 @@ test("quin plugins enable persists the selected plugin", async () => {
   assert.equal(exitCode, 0);
   assert.match(
     ctx.stdout.output(),
-    /Enabled plugin ios-dev@quin-plugins-official in \/home\/test\/.quin\/cli\/config\.json/,
+    /Enabled plugin ios-dev@zcode-plugins-official in \/home\/test\/.quin\/cli\/config\.json/,
   );
 });
 

@@ -25,11 +25,13 @@ import {
   Maximize2,
   MessageCircleCheck,
   MessageCirclePlus,
+  Mic,
   Minimize2,
   Plus,
   Search,
   X,
 } from "lucide-react";
+import { useOptionalMeetingAssistant } from "@/v4/meeting/MeetingAssistantProvider.js";
 import {
   DndContext,
   DragOverlay,
@@ -47,8 +49,12 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import type { Locale, RemoteTarget, UserInfo, QuinTaskMeta } from "@quin/shared";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
+import type {
+  RemoteTarget,
+  UserInfo,
+  QuinTaskMeta,
+} from "@quin/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS, isSupportedLocale } from "@quin/shared";
 import {
   TID_CONVERSATION_NEW_TASK,
   TID_CONVERSATION_SECTION,
@@ -75,10 +81,17 @@ import {
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { NewTaskButtonGroup } from "@/NewTaskButtonGroup.js";
-import { selectWorkspaceQuinState, useQuinSessionStore } from "@/store/quinSessionStore.js";
+import {
+  selectWorkspaceQuinState,
+  useQuinSessionStore,
+} from "@/store/quinSessionStore.js";
 import { useQuinStore } from "@/store/StoreProvider.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
-import { isWorkspaceReadOnly, isWorkspaceTab, type WorkspaceTabState } from "@/store/tabStore.js";
+import {
+  isWorkspaceReadOnly,
+  isWorkspaceTab,
+  type WorkspaceTabState,
+} from "@/store/tabStore.js";
 import { useWorkspaceTaskLists } from "@/hooks/useWorkspaceTaskLists.js";
 import { useWebRemoteControlStatus } from "@/hooks/useWebRemoteControlStatus.js";
 import {
@@ -192,8 +205,16 @@ const EMPTY_RECONNECTING_REMOTE_WORKSPACE_LOGS_BY_WORKSPACE_KEY: Record<
   RemoteConnectionLogEntry[]
 > = {};
 
-function WorkspaceDragOverlay({ tab, width }: { tab: WorkspaceTabState; width: number | null }) {
-  const isRemote = Boolean(tab.remoteSessionId || tab.remoteTarget || tab.workspaceIdentity);
+function WorkspaceDragOverlay({
+  tab,
+  width,
+}: {
+  tab: WorkspaceTabState;
+  width: number | null;
+}) {
+  const isRemote = Boolean(
+    tab.remoteSessionId || tab.remoteTarget || tab.workspaceIdentity,
+  );
   return (
     <div
       data-testid="workspace-drag-overlay"
@@ -276,9 +297,11 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   onOpenAutomations,
   onOpenPluginStore,
   onOpenLibrary,
+  onOpenMeeting,
   automationsActive = false,
   pluginStoreActive = false,
   libraryActive = false,
+  meetingActive = false,
   onFileTreeOpenChange,
   onWebRemoteTaskOpen,
   onWebRemoteTaskSwitchingChange,
@@ -295,7 +318,10 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     targetRemoteSessionId?: string,
     expectedUnreadAt?: number,
   ) => void;
-  onStartDraftInWorkspace: (targetWorkspacePath: string, targetWorkspaceIdentity?: string) => void;
+  onStartDraftInWorkspace: (
+    targetWorkspacePath: string,
+    targetWorkspaceIdentity?: string,
+  ) => void;
   onOpenCodeViewer?: (source: CodeViewerSource) => void;
   onOpenBrowserUrl?: (url: string) => void;
   /**
@@ -310,7 +336,10 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   onOpenRemoteWorkspace?: () => void;
   webRemoteControlWorkspaceSwitcher?: import("@/root/types.js").WebRemoteControlWorkspaceSwitcherApi;
   theme: Theme;
-  onConnectRemote: (options: RemoteTarget, requestId?: string) => Promise<string>;
+  onConnectRemote: (
+    options: RemoteTarget,
+    requestId?: string,
+  ) => Promise<string>;
   onSelectRemoteProject: (
     sessionId: string,
     path: string,
@@ -323,7 +352,10 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   user?: UserInfo | null;
   reconnectingRemoteWorkspaceKeys: string[];
   remoteWorkspaceErrorByWorkspaceKey: Record<string, string>;
-  reconnectingRemoteWorkspaceLogsByWorkspaceKey?: Record<string, RemoteConnectionLogEntry[]>;
+  reconnectingRemoteWorkspaceLogsByWorkspaceKey?: Record<
+    string,
+    RemoteConnectionLogEntry[]
+  >;
   isDesktop?: boolean;
   isWebRemoteControl?: boolean;
   isMacDesktop?: boolean;
@@ -341,9 +373,11 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   onOpenAutomations?: () => void;
   onOpenPluginStore?: () => void;
   onOpenLibrary?: () => void;
+  onOpenMeeting?: () => void;
   automationsActive?: boolean;
   pluginStoreActive?: boolean;
   libraryActive?: boolean;
+  meetingActive?: boolean;
   onFileTreeOpenChange?: (open: boolean) => void;
   onWebRemoteTaskOpen?: (options: { crossWorkspace: boolean }) => void;
   onWebRemoteTaskSwitchingChange?: (switching: boolean) => void;
@@ -380,14 +414,20 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     [onSelectTask],
   );
   const webRemoteControlFeatureEnabled = useWebRemoteControlFeatureEnabled();
-  const bumpTaskListVersion = useQuinSessionStore((state) => state.bumpTaskListVersion);
+  const bumpTaskListVersion = useQuinSessionStore(
+    (state) => state.bumpTaskListVersion,
+  );
   const workspaceIdentity = useTabStore((state) => {
     if (!state.activeTabId) {
       return undefined;
     }
 
     const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
-    if (!activeTab || !isWorkspaceTab(activeTab) || activeTab.workspacePath !== workspacePath) {
+    if (
+      !activeTab ||
+      !isWorkspaceTab(activeTab) ||
+      activeTab.workspacePath !== workspacePath
+    ) {
       return undefined;
     }
 
@@ -402,16 +442,27 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
       })
     : undefined;
   const setTheme = useQuinStore((state) => state.setTheme);
-  const commandCenterShortcutLabel = useShortcutCommandLabel("openCommandCenter");
+  const commandCenterShortcutLabel =
+    useShortcutCommandLabel("openCommandCenter");
   const tabs = useTabStore((state) => state.tabs);
   const activateTab = useTabStore((state) => state.activateTab);
   const closeTab = useTabStore((state) => state.closeTab);
   const openSettingsTab = useTabStore((state) => state.openSettingsTab);
-  const expandedWorkspacePaths = useTabStore((state) => state.expandedWorkspacePaths);
-  const toggleWorkspaceExpanded = useTabStore((state) => state.toggleWorkspaceExpanded);
-  const reorderWorkspaceTabs = useTabStore((state) => state.reorderWorkspaceTabs);
-  const expandAllWorkspaceTabs = useTabStore((state) => state.expandAllWorkspaceTabs);
-  const collapseAllWorkspaceTabs = useTabStore((state) => state.collapseAllWorkspaceTabs);
+  const expandedWorkspacePaths = useTabStore(
+    (state) => state.expandedWorkspacePaths,
+  );
+  const toggleWorkspaceExpanded = useTabStore(
+    (state) => state.toggleWorkspaceExpanded,
+  );
+  const reorderWorkspaceTabs = useTabStore(
+    (state) => state.reorderWorkspaceTabs,
+  );
+  const expandAllWorkspaceTabs = useTabStore(
+    (state) => state.expandAllWorkspaceTabs,
+  );
+  const collapseAllWorkspaceTabs = useTabStore(
+    (state) => state.collapseAllWorkspaceTabs,
+  );
 
   const workspaceTabs = useMemo(() => tabs.filter(isWorkspaceTab), [tabs]);
   const { conversationWorkspaceTabs, projectWorkspaceTabs } = useMemo(
@@ -424,22 +475,28 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   );
   const areAllWorkspaceGroupsExpanded = useMemo(
     () =>
-      workspacePaths.length > 0 && workspacePaths.every((path) => expandedWorkspacePaths.has(path)),
+      workspacePaths.length > 0 &&
+      workspacePaths.every((path) => expandedWorkspacePaths.has(path)),
     [expandedWorkspacePaths, workspacePaths],
   );
   const [showArchivedTasks, setShowArchivedTasks] = useState(false);
-  const [archivedActionsContainer, setArchivedActionsContainer] = useState<HTMLDivElement | null>(
-    null,
-  );
+  const [archivedActionsContainer, setArchivedActionsContainer] =
+    useState<HTMLDivElement | null>(null);
   // 文件面板显隐按 workspace 持久化：同一目录在别的 Tab / 重启后恢复上次的展开状态。
   // 偏好缺席时默认展开；但面板只在有 target 时才算打开，避免空面板盖住侧栏。
   const fileManagerNavigationOpenByWorkspace = useQuinStore(
     (state) => state.fileManagerNavigationOpenByWorkspace,
   );
-  const setFileManagerNavigationOpen = useQuinStore((state) => state.setFileManagerNavigationOpen);
-  const [fileTreeTarget, setFileTreeTarget] = useState<SidebarFileTreeTarget | null>(null);
+  const setFileManagerNavigationOpen = useQuinStore(
+    (state) => state.setFileManagerNavigationOpen,
+  );
+  const [fileTreeTarget, setFileTreeTarget] =
+    useState<SidebarFileTreeTarget | null>(null);
   const fileTreeWorkspaceKey = fileTreeTarget
-    ? buildTaskWorkspaceKey(fileTreeTarget.workspacePath, fileTreeTarget.workspaceIdentity)
+    ? buildTaskWorkspaceKey(
+        fileTreeTarget.workspacePath,
+        fileTreeTarget.workspaceIdentity,
+      )
     : null;
   const isFileTreeOpen =
     fileTreeWorkspaceKey !== null &&
@@ -466,7 +523,8 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     },
     [onOpenFileTreeInSidePane, setFileTreeOpen],
   );
-  const [groupedStickyHeader, setGroupedStickyHeader] = useState<ReactNode | null>(null);
+  const [groupedStickyHeader, setGroupedStickyHeader] =
+    useState<ReactNode | null>(null);
   const [taskOrganizeBy, setTaskOrganizeBy] = useState<TaskOrganizeBy>(
     () => readSidebarTaskPreferences().organizeBy,
   );
@@ -484,49 +542,65 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   });
   const [workspaceTaskVisibleLimitByKey, setWorkspaceTaskVisibleLimitByKey] =
     useState<WorkspaceTaskVisibleLimitByKey>({});
-  const [activeWorkspaceDragId, setActiveWorkspaceDragId] = useState<string | null>(null);
-  const [activeWorkspaceDragWidth, setActiveWorkspaceDragWidth] = useState<number | null>(null);
-  const [webRemoteCollapsedWorkspaceKeys, setWebRemoteCollapsedWorkspaceKeys] = useState<
-    Set<string>
-  >(() => new Set());
-  const [webRemoteWorkspaceGroupKeys, setWebRemoteWorkspaceGroupKeys] = useState<string[]>([]);
-  const [webRemoteWorkspaceGroupKeysHydrated, setWebRemoteWorkspaceGroupKeysHydrated] =
-    useState(false);
-  const [lastNonEmptyWebRemoteWorkspaceGroupKeys, setLastNonEmptyWebRemoteWorkspaceGroupKeys] =
+  const [activeWorkspaceDragId, setActiveWorkspaceDragId] = useState<
+    string | null
+  >(null);
+  const [activeWorkspaceDragWidth, setActiveWorkspaceDragWidth] = useState<
+    number | null
+  >(null);
+  const [webRemoteCollapsedWorkspaceKeys, setWebRemoteCollapsedWorkspaceKeys] =
+    useState<Set<string>>(() => new Set());
+  const [webRemoteWorkspaceGroupKeys, setWebRemoteWorkspaceGroupKeys] =
     useState<string[]>([]);
-  const [webRemoteWorkspaceGroupSnapshotHasGroups, setWebRemoteWorkspaceGroupSnapshotHasGroups] =
-    useState<boolean | null>(null);
+  const [
+    webRemoteWorkspaceGroupKeysHydrated,
+    setWebRemoteWorkspaceGroupKeysHydrated,
+  ] = useState(false);
+  const [
+    lastNonEmptyWebRemoteWorkspaceGroupKeys,
+    setLastNonEmptyWebRemoteWorkspaceGroupKeys,
+  ] = useState<string[]>([]);
+  const [
+    webRemoteWorkspaceGroupSnapshotHasGroups,
+    setWebRemoteWorkspaceGroupSnapshotHasGroups,
+  ] = useState<boolean | null>(null);
   const [groupedTaskGroupIds, setGroupedTaskGroupIds] = useState<string[]>([]);
-  const [groupedTaskGroupIdsHydrated, setGroupedTaskGroupIdsHydrated] = useState(false);
-  const [lastNonEmptyGroupedTaskGroupIds, setLastNonEmptyGroupedTaskGroupIds] = useState<string[]>(
+  const [groupedTaskGroupIdsHydrated, setGroupedTaskGroupIdsHydrated] =
+    useState(false);
+  const [lastNonEmptyGroupedTaskGroupIds, setLastNonEmptyGroupedTaskGroupIds] =
+    useState<string[]>([]);
+  const [
+    groupedTaskGroupSnapshotHasGroups,
+    setGroupedTaskGroupSnapshotHasGroups,
+  ] = useState<boolean | null>(null);
+  const [collapsedGroupedTaskGroupIds, setCollapsedGroupedTaskGroupIds] =
+    useState<Set<string>>(() => readGroupedTaskCollapsedGroupIds());
+  const handleProjectSectionOpenChange = useCallback(
+    (projectsExpanded: boolean) => {
+      setPurposeSectionPreferences((current) => {
+        if (current.projectsExpanded === projectsExpanded) {
+          return current;
+        }
+        const next = { ...current, projectsExpanded };
+        persistSidebarPurposeSectionPreferences(next);
+        return next;
+      });
+    },
     [],
   );
-  const [groupedTaskGroupSnapshotHasGroups, setGroupedTaskGroupSnapshotHasGroups] = useState<
-    boolean | null
-  >(null);
-  const [collapsedGroupedTaskGroupIds, setCollapsedGroupedTaskGroupIds] = useState<Set<string>>(
-    () => readGroupedTaskCollapsedGroupIds(),
+  const handleConversationSectionOpenChange = useCallback(
+    (conversationsExpanded: boolean) => {
+      setPurposeSectionPreferences((current) => {
+        if (current.conversationsExpanded === conversationsExpanded) {
+          return current;
+        }
+        const next = { ...current, conversationsExpanded };
+        persistSidebarPurposeSectionPreferences(next);
+        return next;
+      });
+    },
+    [],
   );
-  const handleProjectSectionOpenChange = useCallback((projectsExpanded: boolean) => {
-    setPurposeSectionPreferences((current) => {
-      if (current.projectsExpanded === projectsExpanded) {
-        return current;
-      }
-      const next = { ...current, projectsExpanded };
-      persistSidebarPurposeSectionPreferences(next);
-      return next;
-    });
-  }, []);
-  const handleConversationSectionOpenChange = useCallback((conversationsExpanded: boolean) => {
-    setPurposeSectionPreferences((current) => {
-      if (current.conversationsExpanded === conversationsExpanded) {
-        return current;
-      }
-      const next = { ...current, conversationsExpanded };
-      persistSidebarPurposeSectionPreferences(next);
-      return next;
-    });
-  }, []);
   const handlePurposeSectionDragEnd = useCallback((event: DragEndEvent) => {
     if (!event.over) {
       return;
@@ -538,7 +612,11 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
         String(event.active.id),
         String(event.over?.id),
       );
-      if (sectionOrder.every((sectionId, index) => sectionId === current.sectionOrder[index])) {
+      if (
+        sectionOrder.every(
+          (sectionId, index) => sectionId === current.sectionOrder[index],
+        )
+      ) {
         return current;
       }
 
@@ -548,21 +626,25 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     });
   }, []);
   const primaryTaskTabsListRef = useRef<HTMLDivElement | null>(null);
-  const primaryTaskTabTriggerRefs = useRef<Record<PrimaryTaskMode, HTMLButtonElement | null>>({
+  const primaryTaskTabTriggerRefs = useRef<
+    Record<PrimaryTaskMode, HTMLButtonElement | null>
+  >({
     workspace: null,
     grouped: null,
   });
-  const [primaryTaskIndicatorStyle, setPrimaryTaskIndicatorStyle] = useState<CSSProperties>({
-    opacity: 0,
-    transform: "translateX(0px)",
-    width: 0,
-  });
+  const [primaryTaskIndicatorStyle, setPrimaryTaskIndicatorStyle] =
+    useState<CSSProperties>({
+      opacity: 0,
+      transform: "translateX(0px)",
+      width: 0,
+    });
   const lastStableTaskGroupTogglePresentationRef =
     useRef<SidebarTaskGroupTogglePresentation | null>(null);
   const handleCollapsedGroupedTaskGroupIdsChange = useCallback(
     (updater: SetStateAction<Set<string>>) => {
       setCollapsedGroupedTaskGroupIds((currentGroupIds) => {
-        const nextGroupIds = typeof updater === "function" ? updater(currentGroupIds) : updater;
+        const nextGroupIds =
+          typeof updater === "function" ? updater(currentGroupIds) : updater;
         if (nextGroupIds === currentGroupIds) {
           return currentGroupIds;
         }
@@ -580,7 +662,8 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
         nextGroupIds.length === 0 &&
         !groupedTaskGroupIdsHydrated &&
         groupedTaskGroupSnapshotHasGroups !== false &&
-        (lastNonEmptyGroupedTaskGroupIds.length > 0 || collapsedGroupedTaskGroupIds.size > 0)
+        (lastNonEmptyGroupedTaskGroupIds.length > 0 ||
+          collapsedGroupedTaskGroupIds.size > 0)
       ) {
         // 从 Project 切回 Group 或重启后首进 Group 时，
         // 子列表首帧还没加载 sqlite view，会先回传空 groupIds。
@@ -596,7 +679,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
       }
       setGroupedTaskGroupIds((currentGroupIds) =>
         currentGroupIds.length === nextGroupIds.length &&
-        currentGroupIds.every((groupId, index) => groupId === nextGroupIds[index])
+        currentGroupIds.every(
+          (groupId, index) => groupId === nextGroupIds[index],
+        )
           ? currentGroupIds
           : nextGroupIds,
       );
@@ -607,7 +692,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
         );
         if (
           nextCollapsedGroupIds.size === currentGroupIds.size &&
-          [...nextCollapsedGroupIds].every((groupId) => currentGroupIds.has(groupId))
+          [...nextCollapsedGroupIds].every((groupId) =>
+            currentGroupIds.has(groupId),
+          )
         ) {
           return currentGroupIds;
         }
@@ -624,32 +711,41 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
       lastNonEmptyGroupedTaskGroupIds.length,
     ],
   );
-  const handleWebRemoteWorkspaceGroupKeysChange = useCallback((nextGroupKeys: string[]) => {
-    setWebRemoteWorkspaceGroupKeysHydrated(true);
-    setWebRemoteWorkspaceGroupSnapshotHasGroups(nextGroupKeys.length > 0);
-    if (nextGroupKeys.length > 0) {
-      setLastNonEmptyWebRemoteWorkspaceGroupKeys(nextGroupKeys);
-    }
-    setWebRemoteWorkspaceGroupKeys((currentGroupKeys) =>
-      currentGroupKeys.length === nextGroupKeys.length &&
-      currentGroupKeys.every((groupKey, index) => groupKey === nextGroupKeys[index])
-        ? currentGroupKeys
-        : nextGroupKeys,
-    );
-    setWebRemoteCollapsedWorkspaceKeys((currentGroupKeys) => {
-      const nextGroupKeySet = new Set(nextGroupKeys);
-      const nextCollapsedGroupKeys = new Set(
-        [...currentGroupKeys].filter((groupKey) => nextGroupKeySet.has(groupKey)),
-      );
-      if (
-        nextCollapsedGroupKeys.size === currentGroupKeys.size &&
-        [...nextCollapsedGroupKeys].every((groupKey) => currentGroupKeys.has(groupKey))
-      ) {
-        return currentGroupKeys;
+  const handleWebRemoteWorkspaceGroupKeysChange = useCallback(
+    (nextGroupKeys: string[]) => {
+      setWebRemoteWorkspaceGroupKeysHydrated(true);
+      setWebRemoteWorkspaceGroupSnapshotHasGroups(nextGroupKeys.length > 0);
+      if (nextGroupKeys.length > 0) {
+        setLastNonEmptyWebRemoteWorkspaceGroupKeys(nextGroupKeys);
       }
-      return nextCollapsedGroupKeys;
-    });
-  }, []);
+      setWebRemoteWorkspaceGroupKeys((currentGroupKeys) =>
+        currentGroupKeys.length === nextGroupKeys.length &&
+        currentGroupKeys.every(
+          (groupKey, index) => groupKey === nextGroupKeys[index],
+        )
+          ? currentGroupKeys
+          : nextGroupKeys,
+      );
+      setWebRemoteCollapsedWorkspaceKeys((currentGroupKeys) => {
+        const nextGroupKeySet = new Set(nextGroupKeys);
+        const nextCollapsedGroupKeys = new Set(
+          [...currentGroupKeys].filter((groupKey) =>
+            nextGroupKeySet.has(groupKey),
+          ),
+        );
+        if (
+          nextCollapsedGroupKeys.size === currentGroupKeys.size &&
+          [...nextCollapsedGroupKeys].every((groupKey) =>
+            currentGroupKeys.has(groupKey),
+          )
+        ) {
+          return currentGroupKeys;
+        }
+        return nextCollapsedGroupKeys;
+      });
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!fileTreeOpenRequest) {
@@ -675,6 +771,12 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
       setWorkspaceTaskOrganizeBy(taskOrganizeBy);
     }
   }, [taskOrganizeBy]);
+  // 会议助手：能力由 preload 决定；录制中在入口上显示红点，切走页面也不中断采集。
+  const meetingAssistant = useOptionalMeetingAssistant();
+  const meetingAvailable = meetingAssistant?.available === true && onOpenMeeting !== undefined;
+  const meetingLive =
+    meetingAssistant?.meeting?.status === "recording" ||
+    meetingAssistant?.meeting?.status === "paused";
   const isWebRemoteControlSidebar = Boolean(
     webRemoteControlWorkspaceSwitcher || isWebRemoteControl,
   );
@@ -683,7 +785,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     taskOrganizeBy,
   });
   const effectiveTaskViewMode =
-    isWebRemoteControlSidebar && taskViewMode === "grouped" ? "workspace" : taskViewMode;
+    isWebRemoteControlSidebar && taskViewMode === "grouped"
+      ? "workspace"
+      : taskViewMode;
   const visibleWorkspaceTaskKeys = useMemo(
     () =>
       resolveVisibleWorkspaceTaskKeys({
@@ -721,18 +825,22 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     }
     setWebRemoteWorkspaceGroupKeysHydrated(false);
   }, [effectiveTaskViewMode, isWebRemoteControlSidebar]);
-  const [createGroupedTaskGroupAction, setCreateGroupedTaskGroupAction] = useState<
-    (() => void) | null
-  >(null);
-  const [createGroupedTaskDraftAction, setCreateGroupedTaskDraftAction] = useState<
-    (() => void) | null
-  >(null);
-  const handleCreateGroupActionChange = useCallback((action: (() => void) | null) => {
-    setCreateGroupedTaskGroupAction(() => action);
-  }, []);
-  const handleCreateDraftTaskActionChange = useCallback((action: (() => void) | null) => {
-    setCreateGroupedTaskDraftAction(() => action);
-  }, []);
+  const [createGroupedTaskGroupAction, setCreateGroupedTaskGroupAction] =
+    useState<(() => void) | null>(null);
+  const [createGroupedTaskDraftAction, setCreateGroupedTaskDraftAction] =
+    useState<(() => void) | null>(null);
+  const handleCreateGroupActionChange = useCallback(
+    (action: (() => void) | null) => {
+      setCreateGroupedTaskGroupAction(() => action);
+    },
+    [],
+  );
+  const handleCreateDraftTaskActionChange = useCallback(
+    (action: (() => void) | null) => {
+      setCreateGroupedTaskDraftAction(() => action);
+    },
+    [],
+  );
   const shouldShowPinnedTasks =
     !isWebRemoteControlSidebar &&
     (taskViewMode === "workspace" ||
@@ -753,7 +861,8 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
-  const localeMenuValue = localePreference === "system" ? "system" : localePreference;
+  const localeMenuValue =
+    localePreference === "system" ? "system" : localePreference;
   const workspaceTaskLists = useWorkspaceTaskLists({
     workspaceTabs: projectWorkspaceTabs,
     activeWorkspacePath: workspacePath,
@@ -778,7 +887,10 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     // Bugfix: main 进程已经保存手机端当前 task，但桌面 task 列表没有订阅该状态。
     // 这里用 workspaceIdentity 语义的 workspaceKey 组合 taskId，保证远程 workspace 不会按路径误匹配。
     return `${mobileViewState.activeWorkspaceKey}:${mobileViewState.activeTaskId}`;
-  }, [webRemoteControlStatus.mobileConnected, webRemoteControlStatus.mobileViewState]);
+  }, [
+    webRemoteControlStatus.mobileConnected,
+    webRemoteControlStatus.mobileViewState,
+  ]);
   const workspaceTaskGroupByKey = useMemo(
     () =>
       new Map(
@@ -803,15 +915,21 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   const mobileMissingTaskRefreshRef = useRef<string | null>(null);
   useEffect(() => {
     const mobileViewState = webRemoteControlStatus.mobileViewState;
-    const mobileWorkspaceKey = mobileViewState?.activeWorkspaceKey?.trim() ?? "";
+    const mobileWorkspaceKey =
+      mobileViewState?.activeWorkspaceKey?.trim() ?? "";
     const mobileTaskId = mobileViewState?.activeTaskId?.trim() ?? "";
-    if (!webRemoteControlStatus.mobileConnected || !mobileWorkspaceKey || !mobileTaskId) {
+    if (
+      !webRemoteControlStatus.mobileConnected ||
+      !mobileWorkspaceKey ||
+      !mobileTaskId
+    ) {
       mobileMissingTaskRefreshRef.current = null;
       return;
     }
 
     const taskGroup = workspaceTaskGroupByKey.get(mobileWorkspaceKey);
-    const hasTask = taskGroup?.items.some((task) => task.taskId === mobileTaskId) ?? false;
+    const hasTask =
+      taskGroup?.items.some((task) => task.taskId === mobileTaskId) ?? false;
     if (hasTask) {
       mobileMissingTaskRefreshRef.current = null;
       return;
@@ -838,7 +956,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     if (!showWorkspaceTopMask && !showWorkspaceBottomMask) {
       return baseStyle;
     }
-    const topStop = showWorkspaceTopMask ? "transparent 0px, black 32px" : "black 0px, black 32px";
+    const topStop = showWorkspaceTopMask
+      ? "transparent 0px, black 32px"
+      : "black 0px, black 32px";
     const bottomStop = showWorkspaceBottomMask
       ? "black calc(100% - 32px), transparent 100%"
       : "black calc(100% - 32px), black 100%";
@@ -862,7 +982,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   }, []);
   const handleWorkspaceDragStart = useCallback((event: DragStartEvent) => {
     setActiveWorkspaceDragId(String(event.active.id));
-    setActiveWorkspaceDragWidth(event.active.rect.current.initial?.width ?? null);
+    setActiveWorkspaceDragWidth(
+      event.active.rect.current.initial?.width ?? null,
+    );
   }, []);
   const handleWorkspaceDragCancel = useCallback(
     (_event: DragCancelEvent) => {
@@ -890,12 +1012,19 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
         reorderWorkspaceTabs(indices.fromIndex, indices.toIndex);
       }
     },
-    [projectWorkspaceTabs, reorderWorkspaceTabs, resetWorkspaceDrag, workspaceTabs],
+    [
+      projectWorkspaceTabs,
+      reorderWorkspaceTabs,
+      resetWorkspaceDrag,
+      workspaceTabs,
+    ],
   );
   const activeWorkspaceDragTab = useMemo(
     () =>
       activeWorkspaceDragId
-        ? (projectWorkspaceTabs.find((tab) => tab.id === activeWorkspaceDragId) ?? null)
+        ? (projectWorkspaceTabs.find(
+            (tab) => tab.id === activeWorkspaceDragId,
+          ) ?? null)
         : null,
     [activeWorkspaceDragId, projectWorkspaceTabs],
   );
@@ -921,8 +1050,8 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
         setLocalePreference("system");
         return;
       }
-      if (value === "zh-CN" || value === "en-US") {
-        setLocalePreference(value as Locale);
+      if (isSupportedLocale(value)) {
+        setLocalePreference(value);
       }
     },
     [setLocalePreference],
@@ -939,7 +1068,8 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
       // Web 远程控制从全局 task 入口进入远端 workspace 时，会先按
       // workspaceIdentity 写入 activeTaskId；如果侧栏仍然只读 path-only 桶，
       // 当前任务高亮会丢失，也会把后续选择误判成未激活。
-      selectWorkspaceQuinState(state, workspacePath, workspaceIdentity).activeTaskId,
+      selectWorkspaceQuinState(state, workspacePath, workspaceIdentity)
+        .activeTaskId,
   );
 
   useEffect(() => {
@@ -967,7 +1097,12 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
           taskId: activeTaskId,
         });
       });
-  }, [activeTaskId, webRemoteControlWorkspaceSwitcher, workspaceIdentity, workspacePath]);
+  }, [
+    activeTaskId,
+    webRemoteControlWorkspaceSwitcher,
+    workspaceIdentity,
+    workspacePath,
+  ]);
 
   useEffect(() => {
     const scrollNode = workspaceScrollRef.current;
@@ -981,7 +1116,8 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
       const hasOverflow = scrollNode.scrollHeight > scrollNode.clientHeight + 1;
       const isAtTop = scrollNode.scrollTop <= 1;
       const isAtBottom =
-        scrollNode.scrollTop + scrollNode.clientHeight >= scrollNode.scrollHeight - 1;
+        scrollNode.scrollTop + scrollNode.clientHeight >=
+        scrollNode.scrollHeight - 1;
 
       setShowWorkspaceTopMask(hasOverflow && !isAtTop);
       setShowWorkspaceBottomMask(hasOverflow && !isAtBottom);
@@ -1026,7 +1162,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   }, [expandedWorkspacePaths, workspaceTabs.length]);
 
   const isWebRemoteWorkspaceTaskGroupView =
-    isWebRemoteControlSidebar && !showArchivedTasks && effectiveTaskViewMode === "workspace";
+    isWebRemoteControlSidebar &&
+    !showArchivedTasks &&
+    effectiveTaskViewMode === "workspace";
   const toggleableWebRemoteWorkspaceGroupKeys =
     webRemoteWorkspaceGroupKeys.length > 0
       ? webRemoteWorkspaceGroupKeys
@@ -1039,16 +1177,20 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     webRemoteWorkspaceGroupSnapshotHasGroups !== false;
   const showToggleAllWebRemoteTaskGroups =
     isWebRemoteWorkspaceTaskGroupView &&
-    (webRemoteWorkspaceGroupKeys.length > 0 || showOptimisticWebRemoteTaskGroupToggle);
+    (webRemoteWorkspaceGroupKeys.length > 0 ||
+      showOptimisticWebRemoteTaskGroupToggle);
   const canToggleAllWebRemoteTaskGroups =
-    isWebRemoteWorkspaceTaskGroupView && toggleableWebRemoteWorkspaceGroupKeys.length > 0;
+    isWebRemoteWorkspaceTaskGroupView &&
+    toggleableWebRemoteWorkspaceGroupKeys.length > 0;
   const areAllWebRemoteTaskGroupsExpanded =
     toggleableWebRemoteWorkspaceGroupKeys.length > 0 &&
     toggleableWebRemoteWorkspaceGroupKeys.every(
       (groupKey) => !webRemoteCollapsedWorkspaceKeys.has(groupKey),
     );
   const isGroupedTaskGroupView =
-    !isWebRemoteControlSidebar && !showArchivedTasks && taskOrganizeBy === "grouped";
+    !isWebRemoteControlSidebar &&
+    !showArchivedTasks &&
+    taskOrganizeBy === "grouped";
   const toggleableGroupedTaskGroupIds =
     groupedTaskGroupIds.length > 0
       ? groupedTaskGroupIds
@@ -1085,24 +1227,33 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     ? areAllWebRemoteTaskGroupsExpanded
     : taskOrganizeBy === "grouped"
       ? areAllToggleableGroupedTaskGroupsOpen
-      : purposeSectionPreferences.projectsExpanded && areAllWorkspaceGroupsExpanded;
+      : purposeSectionPreferences.projectsExpanded &&
+        areAllWorkspaceGroupsExpanded;
   const toggleAllTaskGroupsTransitionPending =
-    showOptimisticWebRemoteTaskGroupToggle || showOptimisticGroupedTaskGroupToggle;
-  const toggleAllTaskGroupsPresentation = resolveSidebarTaskGroupTogglePresentation({
-    current: {
-      visible: showToggleAllTaskGroups,
-      canToggle: canToggleAllTaskGroups,
-      areAllExpanded: areAllTaskGroupsExpanded,
-      transitionPending: toggleAllTaskGroupsTransitionPending,
-    },
-    previous: lastStableTaskGroupTogglePresentationRef.current,
-  });
+    showOptimisticWebRemoteTaskGroupToggle ||
+    showOptimisticGroupedTaskGroupToggle;
+  const toggleAllTaskGroupsPresentation =
+    resolveSidebarTaskGroupTogglePresentation({
+      current: {
+        visible: showToggleAllTaskGroups,
+        canToggle: canToggleAllTaskGroups,
+        areAllExpanded: areAllTaskGroupsExpanded,
+        transitionPending: toggleAllTaskGroupsTransitionPending,
+      },
+      previous: lastStableTaskGroupTogglePresentationRef.current,
+    });
   const activePrimaryTaskMode: PrimaryTaskMode =
-    !isWebRemoteControlSidebar && taskOrganizeBy === "grouped" ? "grouped" : "workspace";
-  const workspaceTaskViewValue = taskOrganizeBy === "chronological" ? "chronological" : "project";
-  const showTaskViewFilter = activePrimaryTaskMode === "workspace" || showArchivedTasks;
-  const showWorkspaceViewOptions = activePrimaryTaskMode === "workspace" && !showArchivedTasks;
-  const showTaskSortOptions = activePrimaryTaskMode === "workspace" || showArchivedTasks;
+    !isWebRemoteControlSidebar && taskOrganizeBy === "grouped"
+      ? "grouped"
+      : "workspace";
+  const workspaceTaskViewValue =
+    taskOrganizeBy === "chronological" ? "chronological" : "project";
+  const showTaskViewFilter =
+    activePrimaryTaskMode === "workspace" || showArchivedTasks;
+  const showWorkspaceViewOptions =
+    activePrimaryTaskMode === "workspace" && !showArchivedTasks;
+  const showTaskSortOptions =
+    activePrimaryTaskMode === "workspace" || showArchivedTasks;
   const handlePrimaryTaskModeChange = useCallback(
     (value: string) => {
       logger.debug("[WorkspaceSidebar] 切换任务一级视图", {
@@ -1153,11 +1304,16 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
         return;
       }
       handleCollapsedGroupedTaskGroupIdsChange(
-        areAllToggleableGroupedTaskGroupsOpen ? new Set(toggleableGroupedTaskGroupIds) : new Set(),
+        areAllToggleableGroupedTaskGroupsOpen
+          ? new Set(toggleableGroupedTaskGroupIds)
+          : new Set(),
       );
       return;
     }
-    if (purposeSectionPreferences.projectsExpanded && areAllWorkspaceGroupsExpanded) {
+    if (
+      purposeSectionPreferences.projectsExpanded &&
+      areAllWorkspaceGroupsExpanded
+    ) {
       handleProjectSectionOpenChange(false);
       collapseAllWorkspaceTabs(workspacePaths);
       return;
@@ -1186,7 +1342,8 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     // 如果切换帧直接使用未 hydrate 的模型，按钮会短暂变成 disabled/expand 图标，造成闪动。
     // 因此在待 hydrate 期间复用上一帧展示模型；真实点击能力仍由 handleToggleAllTaskGroups 的当前状态 guard。
     if (!toggleAllTaskGroupsTransitionPending) {
-      lastStableTaskGroupTogglePresentationRef.current = toggleAllTaskGroupsPresentation;
+      lastStableTaskGroupTogglePresentationRef.current =
+        toggleAllTaskGroupsPresentation;
     }
   }, [toggleAllTaskGroupsPresentation, toggleAllTaskGroupsTransitionPending]);
 
@@ -1201,7 +1358,8 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     }
 
     const updateIndicator = () => {
-      const activeTrigger = primaryTaskTabTriggerRefs.current[activePrimaryTaskMode];
+      const activeTrigger =
+        primaryTaskTabTriggerRefs.current[activePrimaryTaskMode];
       if (!activeTrigger) {
         return;
       }
@@ -1209,7 +1367,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
       const nextTransform = `translateX(${activeTrigger.offsetLeft}px)`;
       const nextWidth = activeTrigger.offsetWidth;
       setPrimaryTaskIndicatorStyle((current) =>
-        current.opacity === 1 && current.transform === nextTransform && current.width === nextWidth
+        current.opacity === 1 &&
+        current.transform === nextTransform &&
+        current.width === nextWidth
           ? current
           : {
               opacity: 1,
@@ -1233,9 +1393,13 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     updateIndicator();
 
     const resizeObserver =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleUpdate);
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(scheduleUpdate);
     resizeObserver?.observe(listNode);
-    for (const triggerNode of Object.values(primaryTaskTabTriggerRefs.current)) {
+    for (const triggerNode of Object.values(
+      primaryTaskTabTriggerRefs.current,
+    )) {
       if (triggerNode) {
         resizeObserver?.observe(triggerNode);
       }
@@ -1254,7 +1418,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   const archivedTasksActionLabel = intl.formatMessage({
     // 归档视图打开后按钮图标会切换为 X，之前 tooltip 仍固定显示“归档”，
     // 图标语义与文案不一致。打开态统一改成 Close，同时同步 aria-label。
-    id: showArchivedTasks ? "common.close" : "workspaceSidebar.toggleArchivedTasks",
+    id: showArchivedTasks
+      ? "common.close"
+      : "workspaceSidebar.toggleArchivedTasks",
   });
   // 性能修复：workspaceTaskToolbar 会随 chat streaming 被重复创建并传给远控任务索引。
   // 这里把 render prop 稳定在真正影响工具栏展示的状态上，避免消息流更新污染侧栏任务区。
@@ -1348,7 +1514,10 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
           <div className="flex shrink-0 items-center gap-1">
             {!isWebRemoteControlSidebar && taskViewMode === "grouped" ? (
               <ControlHintTooltip
-                title={workspaceReadOnlyReason ?? intl.formatMessage({ id: "taskGroup.newGroup" })}
+                title={
+                  workspaceReadOnlyReason ??
+                  intl.formatMessage({ id: "taskGroup.newGroup" })
+                }
               >
                 <Button
                   type="button"
@@ -1472,7 +1641,11 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
                   setShowArchivedTasks((current) => !current);
                 }}
               >
-                {showArchivedTasks ? <X className="size-3.5" /> : <Archive className="size-3.5" />}
+                {showArchivedTasks ? (
+                  <X className="size-3.5" />
+                ) : (
+                  <Archive className="size-3.5" />
+                )}
               </Button>
             </ControlHintTooltip>
           </div>
@@ -1511,7 +1684,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     >
       <div className="relative flex-1 min-h-0 overflow-hidden">
         <div
-          data-web-remote-navigation-scroll={isWebRemoteControlSidebar ? "true" : undefined}
+          data-web-remote-navigation-scroll={
+            isWebRemoteControlSidebar ? "true" : undefined
+          }
           className={cn(
             "absolute inset-0 flex min-h-0 flex-col transition-transform duration-200 ease-out",
             isFileTreeOpen && "-translate-x-full pointer-events-none",
@@ -1621,9 +1796,36 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
               <NavPrimarySlot
                 workspacePath={workspacePath}
                 {...(workspaceIdentity ? { workspaceIdentity } : {})}
-                {...(workspaceRemoteSessionId ? { workspaceRemoteSessionId } : {})}
+                {...(workspaceRemoteSessionId
+                  ? { workspaceRemoteSessionId }
+                  : {})}
                 {...navPrimarySlot}
               />
+            ) : null}
+            {!isWebRemoteControlSidebar && meetingAvailable ? (
+              <Button
+                variant="ghost"
+                onClick={onOpenMeeting}
+                data-icon="inline-start"
+                data-testid="meeting-sidebar-open"
+                size="lg"
+                aria-pressed={meetingActive}
+                className={cn(
+                  "w-full justify-start gap-2 text-foreground hover:bg-surface-hover hover:text-foreground",
+                  meetingActive && "bg-selected text-foreground",
+                )}
+              >
+                <Mic className="size-4" />
+                <span className="min-w-0 flex-1 truncate text-start">
+                  {intl.formatMessage({ id: "meeting.title" })}
+                </span>
+                {meetingLive ? (
+                  <span
+                    className="size-1.5 shrink-0 rounded-full bg-danger"
+                    aria-label={intl.formatMessage({ id: "meeting.status.recording" })}
+                  />
+                ) : null}
+              </Button>
             ) : null}
             <Button
               variant="ghost"
@@ -1657,104 +1859,29 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
                 onSelectTask={onSelectTask}
                 onCreateTask={onCreateTask}
                 onOpenCommandCenter={onOpenCommandCenter}
+                onOpenCodeViewer={onOpenCodeViewer}
                 host={projectSidebarHost}
+                isWebRemoteControl={isWebRemoteControlSidebar}
               />
             </div>
           ) : (
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            <StickyGroupHeaderSlot header={groupedStickyHeader} />
-            <div
-              ref={workspaceScrollRef}
-              className={cn(
-                // Bugfix: grouped task 拖拽预览会改变列表高度，禁用 scroll anchoring 避免浏览器自动锚定把 dnd-kit 测量放大成抖动。
-                "flex flex-1 min-h-0 flex-col gap-3 overflow-y-auto",
-                isWebRemoteControlSidebar && "max-md:flex-none max-md:overflow-visible",
-              )}
-              style={workspaceScrollMaskStyle}
-            >
-              {!isWebRemoteControlSidebar ? workspaceTaskToolbar() : null}
-              {shouldShowPinnedTasks ? (
-                // 归档切换主任务区时不应隐藏 pinned。
-                // pinned 是全局置顶区，归档态保持置顶区可见。
-                <WorkspacePinnedTasksSection
-                  workspaceTabs={workspaceTabs}
-                  activeWorkspacePath={workspacePath}
-                  activeWorkspaceIdentity={workspaceIdentity}
-                  activeTaskId={activeTaskId}
-                  taskSortBy={taskSortBy}
-                  mobileActiveTaskKey={mobileActiveTaskKey}
-                  onSelectTask={handleTaskRowSelect}
-                  onOpenFileTree={(target) => {
-                    openFileTree(target);
-                  }}
-                />
-              ) : null}
-              <div className="flex min-h-0 flex-col gap-3 px-2">
-                {webRemoteControlWorkspaceSwitcher &&
-                (effectiveTaskViewMode === "workspace" ||
-                  effectiveTaskViewMode === "timeline" ||
-                  effectiveTaskViewMode === "archived") ? (
-                  // Bugfix: 远控模式之前把"全局任务索引"放在顶部独立块，又在主区渲染 workspace 任务区，
-                  // 后续时间线/归档又落回桌面 workspaceTabs 数据源。这里把宽屏远控三种视图都收敛到 listWorkspaces()。
-                  <WebRemoteControlTaskIndex
-                    switcher={webRemoteControlWorkspaceSwitcher}
-                    activeWorkspacePath={workspacePath}
-                    activeWorkspaceIdentity={workspaceIdentity}
-                    activeTaskId={activeTaskId}
-                    taskSortBy={taskSortBy}
-                    taskViewMode={effectiveTaskViewMode}
-                    collapsedWorkspaceKeys={webRemoteCollapsedWorkspaceKeys}
-                    renderBeforePinnedTasks={workspaceTaskToolbar}
-                    archivedActionsContainer={archivedActionsContainer}
-                    onToggleWorkspaceCollapsed={(workspaceKey) => {
-                      setWebRemoteCollapsedWorkspaceKeys((current) => {
-                        const next = new Set(current);
-                        if (next.has(workspaceKey)) {
-                          next.delete(workspaceKey);
-                        } else {
-                          next.add(workspaceKey);
-                        }
-                        return next;
-                      });
-                    }}
-                    onWorkspaceGroupKeysChange={handleWebRemoteWorkspaceGroupKeysChange}
-                    onSelectTask={onSelectTask}
-                    onTaskOpen={onWebRemoteTaskOpen}
-                    onCrossWorkspaceSwitchingChange={onWebRemoteTaskSwitchingChange}
-                  />
-                ) : taskViewMode === "archived" ? (
-                  <WorkspaceArchivedTasksFlatSection
-                    actionsContainer={archivedActionsContainer}
-                    workspaceTabs={workspaceTabs}
-                    activeWorkspacePath={workspacePath}
-                    activeWorkspaceIdentity={workspaceIdentity}
-                    activeTaskId={activeTaskId}
-                    sortBy={taskSortBy}
-                    mobileActiveTaskKey={mobileActiveTaskKey}
-                    onSelectTask={onSelectTask}
-                  />
-                ) : taskViewMode === "grouped" ? (
-                  <WorkspaceGroupedTasksSection
-                    workspaceTabs={workspaceTabs}
-                    activeWorkspacePath={workspacePath}
-                    activeWorkspaceIdentity={workspaceIdentity}
-                    activeTaskId={activeTaskId}
-                    mobileActiveTaskKey={mobileActiveTaskKey}
-                    onSelectTask={onSelectTask}
-                    onCreateTask={onCreateTask}
-                    onOpenFileTree={(target) => {
-                      openFileTree(target);
-                    }}
-                    onCreateGroupActionChange={handleCreateGroupActionChange}
-                    onCreateDraftTaskActionChange={handleCreateDraftTaskActionChange}
-                    collapsedGroupIds={collapsedGroupedTaskGroupIds}
-                    onGroupedTaskGroupIdsChange={handleGroupedTaskGroupIdsChange}
-                    onCollapsedGroupIdsChange={handleCollapsedGroupedTaskGroupIdsChange}
-                    onStickyGroupHeaderChange={setGroupedStickyHeader}
-                    onOpenAutomations={handleOpenAutomationsMain}
-                  />
-                ) : taskViewMode === "timeline" ? (
-                  <WorkspaceTimelineTasksSection
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              <StickyGroupHeaderSlot header={groupedStickyHeader} />
+              <div
+                ref={workspaceScrollRef}
+                className={cn(
+                  // Bugfix: grouped task 拖拽预览会改变列表高度，禁用 scroll anchoring 避免浏览器自动锚定把 dnd-kit 测量放大成抖动。
+                  "flex flex-1 min-h-0 flex-col gap-3 overflow-y-auto",
+                  isWebRemoteControlSidebar &&
+                    "max-md:flex-none max-md:overflow-visible",
+                )}
+                style={workspaceScrollMaskStyle}
+              >
+                {!isWebRemoteControlSidebar ? workspaceTaskToolbar() : null}
+                {shouldShowPinnedTasks ? (
+                  // 归档切换主任务区时不应隐藏 pinned。
+                  // pinned 是全局置顶区，归档态保持置顶区可见。
+                  <WorkspacePinnedTasksSection
                     workspaceTabs={workspaceTabs}
                     activeWorkspacePath={workspacePath}
                     activeWorkspaceIdentity={workspaceIdentity}
@@ -1762,236 +1889,384 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
                     taskSortBy={taskSortBy}
                     mobileActiveTaskKey={mobileActiveTaskKey}
                     onSelectTask={handleTaskRowSelect}
+                    onOpenFileTree={(target) => {
+                      openFileTree(target);
+                    }}
                   />
-                ) : (
-                  <DndContext
-                    sensors={purposeSectionSensors}
-                    collisionDetection={closestCenter}
-                    modifiers={[restrictVerticalDragWithinContainer]}
-                    onDragEnd={handlePurposeSectionDragEnd}
-                  >
-                    <SortableContext
-                      items={purposeSectionPreferences.sectionOrder}
-                      strategy={verticalListSortingStrategy}
+                ) : null}
+                <div className="flex min-h-0 flex-col gap-3 px-2">
+                  {webRemoteControlWorkspaceSwitcher &&
+                  (effectiveTaskViewMode === "workspace" ||
+                    effectiveTaskViewMode === "timeline" ||
+                    effectiveTaskViewMode === "archived") ? (
+                    // Bugfix: 远控模式之前把"全局任务索引"放在顶部独立块，又在主区渲染 workspace 任务区，
+                    // 后续时间线/归档又落回桌面 workspaceTabs 数据源。这里把宽屏远控三种视图都收敛到 listWorkspaces()。
+                    <WebRemoteControlTaskIndex
+                      switcher={webRemoteControlWorkspaceSwitcher}
+                      activeWorkspacePath={workspacePath}
+                      activeWorkspaceIdentity={workspaceIdentity}
+                      activeTaskId={activeTaskId}
+                      taskSortBy={taskSortBy}
+                      taskViewMode={effectiveTaskViewMode}
+                      collapsedWorkspaceKeys={webRemoteCollapsedWorkspaceKeys}
+                      renderBeforePinnedTasks={workspaceTaskToolbar}
+                      archivedActionsContainer={archivedActionsContainer}
+                      onToggleWorkspaceCollapsed={(workspaceKey) => {
+                        setWebRemoteCollapsedWorkspaceKeys((current) => {
+                          const next = new Set(current);
+                          if (next.has(workspaceKey)) {
+                            next.delete(workspaceKey);
+                          } else {
+                            next.add(workspaceKey);
+                          }
+                          return next;
+                        });
+                      }}
+                      onWorkspaceGroupKeysChange={
+                        handleWebRemoteWorkspaceGroupKeysChange
+                      }
+                      onSelectTask={onSelectTask}
+                      onTaskOpen={onWebRemoteTaskOpen}
+                      onCrossWorkspaceSwitchingChange={
+                        onWebRemoteTaskSwitchingChange
+                      }
+                    />
+                  ) : taskViewMode === "archived" ? (
+                    <WorkspaceArchivedTasksFlatSection
+                      actionsContainer={archivedActionsContainer}
+                      workspaceTabs={workspaceTabs}
+                      activeWorkspacePath={workspacePath}
+                      activeWorkspaceIdentity={workspaceIdentity}
+                      activeTaskId={activeTaskId}
+                      sortBy={taskSortBy}
+                      mobileActiveTaskKey={mobileActiveTaskKey}
+                      onSelectTask={onSelectTask}
+                    />
+                  ) : taskViewMode === "grouped" ? (
+                    <WorkspaceGroupedTasksSection
+                      workspaceTabs={workspaceTabs}
+                      activeWorkspacePath={workspacePath}
+                      activeWorkspaceIdentity={workspaceIdentity}
+                      activeTaskId={activeTaskId}
+                      mobileActiveTaskKey={mobileActiveTaskKey}
+                      onSelectTask={onSelectTask}
+                      onCreateTask={onCreateTask}
+                      onOpenFileTree={(target) => {
+                        openFileTree(target);
+                      }}
+                      onCreateGroupActionChange={handleCreateGroupActionChange}
+                      onCreateDraftTaskActionChange={
+                        handleCreateDraftTaskActionChange
+                      }
+                      collapsedGroupIds={collapsedGroupedTaskGroupIds}
+                      onGroupedTaskGroupIdsChange={
+                        handleGroupedTaskGroupIdsChange
+                      }
+                      onCollapsedGroupIdsChange={
+                        handleCollapsedGroupedTaskGroupIdsChange
+                      }
+                      onStickyGroupHeaderChange={setGroupedStickyHeader}
+                      onOpenAutomations={handleOpenAutomationsMain}
+                    />
+                  ) : taskViewMode === "timeline" ? (
+                    <WorkspaceTimelineTasksSection
+                      workspaceTabs={workspaceTabs}
+                      activeWorkspacePath={workspacePath}
+                      activeWorkspaceIdentity={workspaceIdentity}
+                      activeTaskId={activeTaskId}
+                      taskSortBy={taskSortBy}
+                      mobileActiveTaskKey={mobileActiveTaskKey}
+                      onSelectTask={handleTaskRowSelect}
+                    />
+                  ) : (
+                    <DndContext
+                      sensors={purposeSectionSensors}
+                      collisionDetection={closestCenter}
+                      modifiers={[restrictVerticalDragWithinContainer]}
+                      onDragEnd={handlePurposeSectionDragEnd}
                     >
-                      <div data-purpose-section-list="true">
-                        {purposeSectionPreferences.sectionOrder.map((sectionId) =>
-                          sectionId === "projects" ? (
-                            <WorkspacePurposeSection
-                              key={sectionId}
-                              sortableId={sectionId}
-                              dragHandleLabel={intl.formatMessage(
-                                { id: "workspaceSidebar.reorderSection" },
-                                {
-                                  section: intl.formatMessage({
+                      <SortableContext
+                        items={purposeSectionPreferences.sectionOrder}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        <div data-purpose-section-list="true">
+                          {purposeSectionPreferences.sectionOrder.map(
+                            (sectionId) =>
+                              sectionId === "projects" ? (
+                                <WorkspacePurposeSection
+                                  key={sectionId}
+                                  sortableId={sectionId}
+                                  dragHandleLabel={intl.formatMessage(
+                                    { id: "workspaceSidebar.reorderSection" },
+                                    {
+                                      section: intl.formatMessage({
+                                        id: "workspaceSidebar.projectsSection",
+                                      }),
+                                    },
+                                  )}
+                                  title={intl.formatMessage({
                                     id: "workspaceSidebar.projectsSection",
-                                  }),
-                                },
-                              )}
-                              title={intl.formatMessage({
-                                id: "workspaceSidebar.projectsSection",
-                              })}
-                              open={purposeSectionPreferences.projectsExpanded}
-                              onOpenChange={handleProjectSectionOpenChange}
-                              testId={TID_PROJECT_SECTION}
-                              action={
-                                <DropdownMenu>
-                                  <ControlHintTooltip
-                                    title={intl.formatMessage({
-                                      id: "workspaceSidebar.addProject",
-                                    })}
-                                  >
-                                    <DropdownMenuTrigger asChild>
+                                  })}
+                                  open={
+                                    purposeSectionPreferences.projectsExpanded
+                                  }
+                                  onOpenChange={handleProjectSectionOpenChange}
+                                  testId={TID_PROJECT_SECTION}
+                                  action={
+                                    <DropdownMenu>
+                                      <ControlHintTooltip
+                                        title={intl.formatMessage({
+                                          id: "workspaceSidebar.addProject",
+                                        })}
+                                      >
+                                        <DropdownMenuTrigger asChild>
+                                          <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            className="text-foreground-subtle hover:text-foreground data-[state=open]:text-foreground"
+                                            aria-label={intl.formatMessage({
+                                              id: "workspaceSidebar.addProject",
+                                            })}
+                                            data-testid={TID_PROJECT_ADD}
+                                          >
+                                            <Plus className="size-3.5" />
+                                          </Button>
+                                        </DropdownMenuTrigger>
+                                      </ControlHintTooltip>
+                                      <DropdownMenuContent
+                                        align="end"
+                                        className="min-w-44"
+                                      >
+                                        <DropdownMenuItem
+                                          onSelect={
+                                            onOpenFolderFromWorkspaceMenu
+                                          }
+                                        >
+                                          <FolderOpen className="size-4" />
+                                          {intl.formatMessage({
+                                            id: "workspace.openFolder",
+                                          })}
+                                        </DropdownMenuItem>
+                                        {onOpenRemoteWorkspace ? (
+                                          <DropdownMenuItem
+                                            onSelect={onOpenRemoteWorkspace}
+                                          >
+                                            <Cloud className="size-4" />
+                                            {intl.formatMessage({
+                                              id: "remote.trigger",
+                                            })}
+                                          </DropdownMenuItem>
+                                        ) : null}
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
+                                  }
+                                >
+                                  {projectWorkspaceTabs.length === 0 ? (
+                                    <div className="px-3 py-2 text-ui-base text-foreground-subtle">
+                                      {intl.formatMessage({
+                                        id: "workspaceSidebar.noProjects",
+                                      })}
+                                    </div>
+                                  ) : (
+                                    <DndContext
+                                      sensors={workspaceSensors}
+                                      collisionDetection={closestCenter}
+                                      modifiers={[
+                                        restrictVerticalDragWithinContainer,
+                                      ]}
+                                      onDragStart={handleWorkspaceDragStart}
+                                      onDragEnd={handleWorkspaceDragEnd}
+                                      onDragCancel={handleWorkspaceDragCancel}
+                                    >
+                                      <SortableContext
+                                        items={projectWorkspaceTabs.map(
+                                          (tab) => tab.id,
+                                        )}
+                                        strategy={
+                                          workspaceVerticalListSortingStrategy
+                                        }
+                                      >
+                                        <ul
+                                          data-testid={TID_WORKSPACE_LIST}
+                                          className="space-y-2 pb-4"
+                                        >
+                                          {projectWorkspaceTabs.map((tab) => {
+                                            const workspaceKey =
+                                              buildTaskWorkspaceKey(
+                                                tab.workspacePath,
+                                                tab.workspaceIdentity,
+                                              );
+                                            const taskGroup =
+                                              workspaceTaskGroupByKey.get(
+                                                workspaceKey,
+                                              );
+                                            const taskLoading =
+                                              workspaceTaskLists
+                                                .loadingByWorkspaceKey[
+                                                workspaceKey
+                                              ] ?? false;
+
+                                            return (
+                                              <SortableWorkspaceSidebarItem
+                                                key={tab.id}
+                                                tab={tab}
+                                                isActiveWorkspace={
+                                                  tab.workspacePath ===
+                                                  workspacePath
+                                                }
+                                                isExpanded={resolveWorkspaceDragExpanded(
+                                                  {
+                                                    activeDragId:
+                                                      activeWorkspaceDragId,
+                                                    expanded:
+                                                      expandedWorkspacePaths.has(
+                                                        tab.workspacePath,
+                                                      ),
+                                                    tabId: tab.id,
+                                                  },
+                                                )}
+                                                activateTab={activateTab}
+                                                closeTab={closeTab}
+                                                toggleWorkspaceExpanded={
+                                                  toggleWorkspaceExpanded
+                                                }
+                                                onSelectTask={onSelectTask}
+                                                onStartDraftInWorkspace={
+                                                  onStartDraftInWorkspace
+                                                }
+                                                taskItems={
+                                                  taskGroup?.items ??
+                                                  EMPTY_WORKSPACE_TASK_ITEMS
+                                                }
+                                                taskListLoading={taskLoading}
+                                                taskListHasMore={
+                                                  taskGroup?.hasMore ?? false
+                                                }
+                                                taskListHasUnread={
+                                                  taskGroup?.hasUnread ?? false
+                                                }
+                                                taskListLiveWorkflowCount={
+                                                  taskGroup?.liveWorkflowCount ??
+                                                  0
+                                                }
+                                                mobileActiveTaskKey={
+                                                  mobileActiveTaskKey
+                                                }
+                                                isWebRemoteControl={
+                                                  isWebRemoteControlSidebar
+                                                }
+                                                workspaceKey={workspaceKey}
+                                                onShowMoreWorkspaceTasks={
+                                                  handleShowMoreWorkspaceTasks
+                                                }
+                                                reconnectingRemoteWorkspaceKeys={
+                                                  reconnectingRemoteWorkspaceKeys
+                                                }
+                                                remoteWorkspaceErrorByWorkspaceKey={
+                                                  remoteWorkspaceErrorByWorkspaceKey
+                                                }
+                                                reconnectingRemoteWorkspaceLogsByWorkspaceKey={
+                                                  reconnectingRemoteWorkspaceLogsByWorkspaceKey
+                                                }
+                                                onReconnectRemoteWorkspace={
+                                                  onReconnectRemoteWorkspace
+                                                }
+                                                onOpenFileTree={
+                                                  handleOpenWorkspaceFileTree
+                                                }
+                                              />
+                                            );
+                                          })}
+                                        </ul>
+                                      </SortableContext>
+                                      {typeof document === "undefined"
+                                        ? null
+                                        : createPortal(
+                                            <DragOverlay>
+                                              {activeWorkspaceDragTab ? (
+                                                <WorkspaceDragOverlay
+                                                  tab={activeWorkspaceDragTab}
+                                                  width={
+                                                    activeWorkspaceDragWidth
+                                                  }
+                                                />
+                                              ) : null}
+                                            </DragOverlay>,
+                                            document.body,
+                                          )}
+                                    </DndContext>
+                                  )}
+                                </WorkspacePurposeSection>
+                              ) : (
+                                <WorkspacePurposeSection
+                                  key={sectionId}
+                                  sortableId={sectionId}
+                                  dragHandleLabel={intl.formatMessage(
+                                    { id: "workspaceSidebar.reorderSection" },
+                                    {
+                                      section: intl.formatMessage({
+                                        id: "workspaceSidebar.conversationsSection",
+                                      }),
+                                    },
+                                  )}
+                                  title={intl.formatMessage({
+                                    id: "workspaceSidebar.conversationsSection",
+                                  })}
+                                  open={
+                                    purposeSectionPreferences.conversationsExpanded
+                                  }
+                                  onOpenChange={
+                                    handleConversationSectionOpenChange
+                                  }
+                                  testId={TID_CONVERSATION_SECTION}
+                                  action={
+                                    <ControlHintTooltip
+                                      title={intl.formatMessage({
+                                        id: "workspaceSidebar.newConversation",
+                                      })}
+                                    >
                                       <Button
                                         type="button"
                                         variant="ghost"
                                         size="icon-sm"
-                                        className="text-foreground-subtle hover:text-foreground data-[state=open]:text-foreground"
+                                        className="text-foreground-subtle hover:text-foreground"
                                         aria-label={intl.formatMessage({
-                                          id: "workspaceSidebar.addProject",
+                                          id: "workspaceSidebar.newConversation",
                                         })}
-                                        data-testid={TID_PROJECT_ADD}
+                                        data-testid={TID_CONVERSATION_NEW_TASK}
+                                        onClick={onCreateConversationTask}
                                       >
-                                        <Plus className="size-3.5" />
+                                        <MessageCirclePlus className="size-3.5" />
                                       </Button>
-                                    </DropdownMenuTrigger>
-                                  </ControlHintTooltip>
-                                  <DropdownMenuContent align="end" className="min-w-44">
-                                    <DropdownMenuItem onSelect={onOpenFolderFromWorkspaceMenu}>
-                                      <FolderOpen className="size-4" />
-                                      {intl.formatMessage({
-                                        id: "workspace.openFolder",
-                                      })}
-                                    </DropdownMenuItem>
-                                    {onOpenRemoteWorkspace ? (
-                                      <DropdownMenuItem onSelect={onOpenRemoteWorkspace}>
-                                        <Cloud className="size-4" />
-                                        {intl.formatMessage({
-                                          id: "remote.trigger",
-                                        })}
-                                      </DropdownMenuItem>
-                                    ) : null}
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              }
-                            >
-                              {projectWorkspaceTabs.length === 0 ? (
-                                <div className="px-3 py-2 text-ui-base text-foreground-subtle">
-                                  {intl.formatMessage({
-                                    id: "workspaceSidebar.noProjects",
-                                  })}
-                                </div>
-                              ) : (
-                                <DndContext
-                                  sensors={workspaceSensors}
-                                  collisionDetection={closestCenter}
-                                  modifiers={[restrictVerticalDragWithinContainer]}
-                                  onDragStart={handleWorkspaceDragStart}
-                                  onDragEnd={handleWorkspaceDragEnd}
-                                  onDragCancel={handleWorkspaceDragCancel}
+                                    </ControlHintTooltip>
+                                  }
                                 >
-                                  <SortableContext
-                                    items={projectWorkspaceTabs.map((tab) => tab.id)}
-                                    strategy={workspaceVerticalListSortingStrategy}
-                                  >
-                                    <ul data-testid={TID_WORKSPACE_LIST} className="space-y-2 pb-4">
-                                      {projectWorkspaceTabs.map((tab) => {
-                                        const workspaceKey = buildTaskWorkspaceKey(
-                                          tab.workspacePath,
-                                          tab.workspaceIdentity,
-                                        );
-                                        const taskGroup = workspaceTaskGroupByKey.get(workspaceKey);
-                                        const taskLoading =
-                                          workspaceTaskLists.loadingByWorkspaceKey[workspaceKey] ??
-                                          false;
-
-                                        return (
-                                          <SortableWorkspaceSidebarItem
-                                            key={tab.id}
-                                            tab={tab}
-                                            isActiveWorkspace={tab.workspacePath === workspacePath}
-                                            isExpanded={resolveWorkspaceDragExpanded({
-                                              activeDragId: activeWorkspaceDragId,
-                                              expanded: expandedWorkspacePaths.has(
-                                                tab.workspacePath,
-                                              ),
-                                              tabId: tab.id,
-                                            })}
-                                            activateTab={activateTab}
-                                            closeTab={closeTab}
-                                            toggleWorkspaceExpanded={toggleWorkspaceExpanded}
-                                            onSelectTask={onSelectTask}
-                                            onStartDraftInWorkspace={onStartDraftInWorkspace}
-                                            taskItems={
-                                              taskGroup?.items ?? EMPTY_WORKSPACE_TASK_ITEMS
-                                            }
-                                            taskListLoading={taskLoading}
-                                            taskListHasMore={taskGroup?.hasMore ?? false}
-                                            taskListHasUnread={taskGroup?.hasUnread ?? false}
-                                            taskListLiveWorkflowCount={
-                                              taskGroup?.liveWorkflowCount ?? 0
-                                            }
-                                            mobileActiveTaskKey={mobileActiveTaskKey}
-                                            isWebRemoteControl={isWebRemoteControlSidebar}
-                                            workspaceKey={workspaceKey}
-                                            onShowMoreWorkspaceTasks={handleShowMoreWorkspaceTasks}
-                                            reconnectingRemoteWorkspaceKeys={
-                                              reconnectingRemoteWorkspaceKeys
-                                            }
-                                            remoteWorkspaceErrorByWorkspaceKey={
-                                              remoteWorkspaceErrorByWorkspaceKey
-                                            }
-                                            reconnectingRemoteWorkspaceLogsByWorkspaceKey={
-                                              reconnectingRemoteWorkspaceLogsByWorkspaceKey
-                                            }
-                                            onReconnectRemoteWorkspace={onReconnectRemoteWorkspace}
-                                            onOpenFileTree={handleOpenWorkspaceFileTree}
-                                          />
-                                        );
-                                      })}
-                                    </ul>
-                                  </SortableContext>
-                                  {typeof document === "undefined"
-                                    ? null
-                                    : createPortal(
-                                        <DragOverlay>
-                                          {activeWorkspaceDragTab ? (
-                                            <WorkspaceDragOverlay
-                                              tab={activeWorkspaceDragTab}
-                                              width={activeWorkspaceDragWidth}
-                                            />
-                                          ) : null}
-                                        </DragOverlay>,
-                                        document.body,
-                                      )}
-                                </DndContext>
-                              )}
-                            </WorkspacePurposeSection>
-                          ) : (
-                            <WorkspacePurposeSection
-                              key={sectionId}
-                              sortableId={sectionId}
-                              dragHandleLabel={intl.formatMessage(
-                                { id: "workspaceSidebar.reorderSection" },
-                                {
-                                  section: intl.formatMessage({
-                                    id: "workspaceSidebar.conversationsSection",
-                                  }),
-                                },
-                              )}
-                              title={intl.formatMessage({
-                                id: "workspaceSidebar.conversationsSection",
-                              })}
-                              open={purposeSectionPreferences.conversationsExpanded}
-                              onOpenChange={handleConversationSectionOpenChange}
-                              testId={TID_CONVERSATION_SECTION}
-                              action={
-                                <ControlHintTooltip
-                                  title={intl.formatMessage({
-                                    id: "workspaceSidebar.newConversation",
-                                  })}
-                                >
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    className="text-foreground-subtle hover:text-foreground"
-                                    aria-label={intl.formatMessage({
-                                      id: "workspaceSidebar.newConversation",
+                                  <WorkspaceTimelineTasksSection
+                                    workspaceTabs={conversationWorkspaceTabs}
+                                    activeWorkspacePath={workspacePath}
+                                    activeWorkspaceIdentity={workspaceIdentity}
+                                    activeTaskId={activeTaskId}
+                                    taskSortBy={taskSortBy}
+                                    groupByDate={false}
+                                    // conversation backing workspace 只是内部执行路径；用户文案改成“任务”不改变 purpose 语义。
+                                    taskRowVariant="default"
+                                    emptyMessage={intl.formatMessage({
+                                      id: "workspaceSidebar.noConversations",
                                     })}
-                                    data-testid={TID_CONVERSATION_NEW_TASK}
-                                    onClick={onCreateConversationTask}
-                                  >
-                                    <MessageCirclePlus className="size-3.5" />
-                                  </Button>
-                                </ControlHintTooltip>
-                              }
-                            >
-                              <WorkspaceTimelineTasksSection
-                                workspaceTabs={conversationWorkspaceTabs}
-                                activeWorkspacePath={workspacePath}
-                                activeWorkspaceIdentity={workspaceIdentity}
-                                activeTaskId={activeTaskId}
-                                taskSortBy={taskSortBy}
-                                groupByDate={false}
-                                // conversation backing workspace 只是内部执行路径；用户文案改成“任务”不改变 purpose 语义。
-                                taskRowVariant="default"
-                                emptyMessage={intl.formatMessage({
-                                  id: "workspaceSidebar.noConversations",
-                                })}
-                                mobileActiveTaskKey={mobileActiveTaskKey}
-                                onSelectTask={handleTaskRowSelect}
-                              />
-                            </WorkspacePurposeSection>
-                          ),
-                        )}
-                      </div>
-                    </SortableContext>
-                  </DndContext>
-                )}
+                                    mobileActiveTaskKey={mobileActiveTaskKey}
+                                    onSelectTask={handleTaskRowSelect}
+                                  />
+                                </WorkspacePurposeSection>
+                              ),
+                          )}
+                        </div>
+                      </SortableContext>
+                    </DndContext>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
           )}
 
           <WorkspaceSidebarFooter
@@ -2016,7 +2291,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
         <div
           className={cn(
             "absolute inset-0 transition-transform duration-200 ease-out",
-            isFileTreeOpen ? "translate-x-0" : "translate-x-full pointer-events-none",
+            isFileTreeOpen
+              ? "translate-x-0"
+              : "translate-x-full pointer-events-none",
           )}
           aria-hidden={!isFileTreeOpen}
         >
@@ -2027,7 +2304,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
               workspaceIdentity={fileTreeTarget.workspaceIdentity}
               workspaceRemoteSessionId={fileTreeTarget.workspaceRemoteSessionId}
               revealPath={fileTreeTarget.revealPath}
-              temporaryExternalDirectory={fileTreeTarget.temporaryExternalDirectory}
+              temporaryExternalDirectory={
+                fileTreeTarget.temporaryExternalDirectory
+              }
               canOpenLocalFileManager={isDesktop}
               activePreviewPath={activePreviewPath}
               onClose={() => {
@@ -2042,7 +2321,8 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
                   ...source,
                   workspacePath: fileTreeTarget.workspacePath,
                   workspaceIdentity: fileTreeTarget.workspaceIdentity,
-                  workspaceRemoteSessionId: fileTreeTarget.workspaceRemoteSessionId,
+                  workspaceRemoteSessionId:
+                    fileTreeTarget.workspaceRemoteSessionId,
                 });
               }}
             />

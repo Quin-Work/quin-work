@@ -1,5 +1,17 @@
-import { useMemo, type ReactNode } from "react";
-import type { ProjectTree, RemoteProjectDirectory } from "@/project-sidebar/contract.js";
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import type {
+  ProjectTaskRef,
+  ProjectTree,
+  RemoteProjectDirectory,
+  TaskRevealRequest,
+} from "@/project-sidebar/contract.js";
 import { isProjectSidebarEnabled } from "@/project-sidebar/flag.js";
 import { useOptionalProjectSidebarSettings } from "@/project-sidebar/ProjectSidebarMount.js";
 import { useProjectTreeFromServices } from "@/project-sidebar/useProjectTree.js";
@@ -8,6 +20,10 @@ import { useProjectSidebarPreferences } from "@/project-sidebar/useProjectSideba
 import { useTaskGroups } from "@/project-sidebar/useTaskGroups.js";
 import { useProjectDisplayOrderSync } from "@/project-sidebar/useProjectDisplayOrderSync.js";
 import { useSourceServerDisplayNames } from "@/hooks/useSourceServerDisplayNames.js";
+import { matchesRevealTask } from "@/project-sidebar/task-reveal.js";
+import { useTabStoreApi } from "@/store/TabStoreProvider.js";
+import { isWorkspaceTab } from "@/store/tabStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import {
   ProjectDirectoryActionsContext,
   ProjectDirectoryContext,
@@ -72,6 +88,63 @@ function DirectoryOwner({
   const effectiveService = service ?? result.service;
   const preferences = useProjectSidebarPreferences(result.tree.projects, result.loading);
   const deviceNames = useSourceServerDisplayNames(isDesktop && enabled);
+  const [revealRequest, setRevealRequest] = useState<TaskRevealRequest | null>(null);
+  const tabs = useTabStoreApi();
+  const viewRef = useRef(preferences.view);
+  useLayoutEffect(() => {
+    viewRef.current = preferences.view;
+  }, [preferences.view]);
+  const isActiveRevealTarget = useCallback(
+    (target: ProjectTaskRef) => {
+      const { activeTabId, tabs: openTabs } = tabs.getState();
+      const tab = openTabs.find((item) => item.id === activeTabId);
+      if (!tab || !isWorkspaceTab(tab)) return false;
+      const activeTaskId = useQuinSessionStore
+        .getState()
+        .getWorkspaceState(tab.workspacePath, tab.workspaceIdentity).activeTaskId;
+      return Boolean(
+        activeTaskId &&
+        matchesRevealTask(
+          {
+            taskId: activeTaskId,
+            workspacePath: tab.workspacePath,
+            workspaceIdentity: tab.workspaceIdentity,
+          },
+          target,
+        ),
+      );
+    },
+    [tabs],
+  );
+  const finishReveal = useCallback((request: TaskRevealRequest) => {
+    setRevealRequest((current) => (current === request ? null : current));
+  }, []);
+  const revealTask = useCallback(
+    (target: ProjectTaskRef, expectedGroupId?: string | null) => {
+      // 分屏后台首发或被拒绝的导航不能覆盖当前会话的定位意图。
+      if (!isActiveRevealTarget(target) || viewRef.current === "unread") return;
+      const request = { target, view: viewRef.current, expectedGroupId };
+      setRevealRequest(request);
+      // 仅等待分组归属的定位需要组织失败取消；不干扰其他视图已可用的定位。
+      if (request.view === "grouped" && expectedGroupId) return () => finishReveal(request);
+    },
+    [isActiveRevealTarget, finishReveal],
+  );
+  useLayoutEffect(() => {
+    if (!revealRequest) return;
+    // 设置页或手机详情可能卸载侧栏；取消资格仍由常驻目录 owner 判断。
+    const check = () => {
+      if (!isActiveRevealTarget(revealRequest.target) || viewRef.current !== revealRequest.view)
+        finishReveal(revealRequest);
+    };
+    const unsubscribeTabs = tabs.subscribe(check);
+    const unsubscribeSessions = useQuinSessionStore.subscribe(check);
+    check();
+    return () => {
+      unsubscribeTabs();
+      unsubscribeSessions();
+    };
+  }, [revealRequest, preferences.view, tabs, isActiveRevealTarget, finishReveal]);
   const projects = useMemo(() => {
     const sorted = preferences.sort(result.tree.projects);
     return [...sorted.filter((p) => p.pinned), ...sorted.filter((p) => !p.pinned)];
@@ -102,12 +175,26 @@ function DirectoryOwner({
       projects,
       groups,
       deviceNames,
+      revealRequest,
+      revealTask,
+      finishReveal,
     }),
-    [result, effectiveService, commitCreatedTask, preferences, projects, groups, deviceNames],
+    [
+      result,
+      effectiveService,
+      commitCreatedTask,
+      preferences,
+      projects,
+      groups,
+      deviceNames,
+      revealRequest,
+      revealTask,
+      finishReveal,
+    ],
   );
   const actions = useMemo<DirectoryActions>(
-    () => ({ commitCreatedTask, refreshTaskGroups: groups.refresh }),
-    [commitCreatedTask, groups.refresh],
+    () => ({ commitCreatedTask, refreshTaskGroups: groups.refresh, revealTask }),
+    [commitCreatedTask, groups.refresh, revealTask],
   );
   const projectSelection = useMemo<ProjectSelection>(
     () => ({

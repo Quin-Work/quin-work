@@ -361,7 +361,7 @@ async function emitProgressEvent(
 
 function createBashSessionEnv(context: ToolExecutionContext): Record<string, string> {
   // 工作区根目录是会话创建时的工作目录，不随 `cd` 变化。
-  // 变量名沿用上游（CLAUDE_/ZCODE_ 前缀）：第三方 skill 与 hook 脚本按这些名字取值，
+  // 变量名沿用上游（含上游同名前缀）：第三方 skill 与 hook 脚本按这些名字取值，
   // 改名会让它们静默失配（用户已拍板保留上游名）。
   return {
     CLAUDE_CODE_SESSION_ID: context.sessionId,

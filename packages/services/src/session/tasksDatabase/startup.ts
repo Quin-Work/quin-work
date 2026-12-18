@@ -2,6 +2,7 @@ import type { AppSettings, DatabaseMigrationFacts } from "@quin/shared";
 import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 // 与既有 Repo 一致：避免构建器把 node:sqlite 改写成不存在的 npm sqlite 包。
 const { DatabaseSync } = createRequire(import.meta.url)(
   "node:sqlite",
@@ -11,6 +12,11 @@ import { AutomationRepo } from "#src/session/automationRepo.js";
 import { OffPeakTaskRepo } from "#src/session/offPeakTaskRepo.js";
 import { projectStorage } from "#src/project-storage/index.js";
 import { getQuinDataRootDir } from "#src/paths.js";
+import { createServiceLogger } from "#src/logger/serviceLogger.js";
+import {
+  checkTasksIndexIntegrity,
+  isNativeTasksStorageCorruption,
+} from "#src/project-storage/startup-integrity.js";
 import {
   runTasksDatabaseMigrations,
   inspectTasksMigrationKind,
@@ -28,6 +34,10 @@ export type TasksStoragePhase =
   | "committing"
   | "ready";
 const LOCK_WAIT_MS = 60 * 60_000;
+const log = createServiceLogger("tasks-storage-startup");
+
+/** 启动前已拿到的完整性证据：unchecked=没有证据；wal=侧车里有帧；checked=Worker 已核验过。 */
+export type TasksStorageIntegrityEvidence = "unchecked" | "wal" | "checked";
 
 /** 项目组织态迁移的注入点；缺省值只在真正启动时展开，测试可整体替换。 */
 export interface TasksStorageStartupOptions {
@@ -73,15 +83,116 @@ async function migrateProjectOrganization(
   }
 }
 
+function waitForTasksStorageLock(db: InstanceType<typeof DatabaseSync>, onWaiting: () => void) {
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  return async (operation: string | (() => void)) => {
+    let waiting = false;
+    for (;;) {
+      try {
+        if (typeof operation === "string") db.exec(operation);
+        else operation();
+        return;
+      } catch (error) {
+        const code = (error as { errcode?: number }).errcode;
+        if (typeof code !== "number" || (code & 0xff) !== 5) throw error;
+        if (Date.now() >= deadline)
+          throw Object.assign(new Error("Task storage lock wait expired", { cause: error }), {
+            kind: "lock_timeout",
+          });
+        if (!waiting) {
+          waiting = true;
+          onWaiting();
+        }
+        await new Promise<void>((resolve) => setTimeout(resolve, 100));
+      }
+    }
+  };
+}
+
+/**
+ * 启动前核验任务库：只允许「缺失的二级索引条目」这一种可重建损坏，重建后立即复查。
+ * 主表或文件级损坏一律上抛（kind=corrupt），由上层决定是否走数据目录恢复。
+ */
+export async function verifyTasksIndexStorageIntegrity(
+  path: string,
+  report: (phase: TasksStoragePhase, migration?: DatabaseMigrationFacts) => void,
+  { waitForLock = true }: { waitForLock?: boolean } = {},
+): Promise<boolean> {
+  report("checking");
+  // 证据只授权核验已有主库。即使主库此时消失，也不允许 SQLite 隐式新建空库。
+  const uri = pathToFileURL(path);
+  uri.searchParams.set("mode", "rw");
+  const db = new DatabaseSync(uri.href);
+  let repaired: string[];
+  let closeFailure: unknown;
+  try {
+    db.exec("PRAGMA busy_timeout = 25; PRAGMA trusted_schema = OFF");
+    if (waitForLock) {
+      const acquire = waitForTasksStorageLock(db, () => report("waiting_for_lock"));
+      await acquire("BEGIN IMMEDIATE");
+      report("checking");
+    } else {
+      // 选中迁移凭据校验持有设置锁，不在锁内排队等待其他数据库写者。
+      db.exec("BEGIN IMMEDIATE");
+    }
+    // SQLite 获取写事务时先处理 WAL；不自行删 sidecar，也不备份或替换主库。
+    repaired = checkTasksIndexIntegrity(db);
+    db.exec("COMMIT");
+  } finally {
+    // 关闭未提交事务会回滚 REINDEX；close 失败不覆盖首次校验错误。
+    try {
+      db.close();
+    } catch (error) {
+      closeFailure = error;
+    }
+  }
+  if (closeFailure) throw closeFailure;
+  if (repaired.length)
+    log.info(undefined, "Rebuilt verified task storage secondary indexes", {
+      indexes: repaired,
+    });
+  return repaired.length > 0;
+}
+
 /** 由 Host Worker 调用，SQL 和迁移后修复与旧 Repo 共用，只有获取写锁异步等待。 */
 export async function prepareTasksIndexStorage(
   path: string,
   onProgress: (phase: TasksStoragePhase, migration?: DatabaseMigrationFacts) => void,
   options: TasksStorageStartupOptions = {},
+  integrity: TasksStorageIntegrityEvidence = "unchecked",
 ): Promise<void> {
+  // 侧车里已有帧：先核验再迁移，避免把「SQLite 恢复出来的半个库」当健康库继续写。
+  if (integrity === "wal") await verifyTasksIndexStorageIntegrity(path, onProgress);
+  let migration: DatabaseMigrationFacts | undefined;
+  let maintenanceStarted = false;
   // 回调拿到的是当时事实，不共享后续执行会继续递增的内部对象。
-  const report = (phase: TasksStoragePhase, migration?: DatabaseMigrationFacts) =>
-    onProgress(phase, migration ? { ...migration } : undefined);
+  const report = (phase: TasksStoragePhase, facts?: DatabaseMigrationFacts) => {
+    if (phase === "maintaining") maintenanceStarted = true;
+    if (facts) migration = { ...facts };
+    onProgress(phase, facts ? { ...facts } : undefined);
+  };
+  try {
+    await prepareTasksIndex(path, report, options);
+  } catch (error) {
+    // 原生损坏错误也是证据。进入维护后可能已有写入，不能只看迁移账本便重放启动。
+    if (
+      integrity !== "unchecked" ||
+      maintenanceStarted ||
+      migration?.executedCount ||
+      !isNativeTasksStorageCorruption(error)
+    )
+      throw error;
+    if (!(await verifyTasksIndexStorageIntegrity(path, (phase) => report(phase, migration))))
+      throw error;
+    await prepareTasksIndex(path, report, options);
+  }
+}
+
+async function prepareTasksIndex(
+  path: string,
+  report: (phase: TasksStoragePhase, migration?: DatabaseMigrationFacts) => void,
+  options: TasksStorageStartupOptions,
+): Promise<void> {
   report("checking");
   await mkdir(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
@@ -91,30 +202,10 @@ export async function prepareTasksIndexStorage(
   try {
     db.exec("PRAGMA busy_timeout = 25");
     db.exec("PRAGMA foreign_keys = ON");
-    const deadline = Date.now() + LOCK_WAIT_MS;
-    const acquire = async (operation: string | (() => void)) => {
-      // 预检前后可分别遇锁；确认迁移后的等待需要重新发布可见状态。
-      let waiting = false;
-      for (;;) {
-        try {
-          if (typeof operation === "string") db.exec(operation);
-          else operation();
-          return;
-        } catch (error) {
-          const code = (error as { errcode?: number }).errcode;
-          if (typeof code !== "number" || (code & 0xff) !== 5) throw error;
-          if (Date.now() >= deadline)
-            throw Object.assign(new Error("Task storage lock wait expired", { cause: error }), {
-              kind: "lock_timeout",
-            });
-          if (!waiting) {
-            waiting = true;
-            report("waiting_for_lock", migration);
-          }
-          await new Promise<void>((resolve) => setTimeout(resolve, 100));
-        }
-      }
-    };
+    // 预检前后可分别遇锁；确认迁移后的等待需要重新发布可见状态。
+    const acquire = waitForTasksStorageLock(db, () =>
+      report("waiting_for_lock", migration),
+    );
     await acquire("PRAGMA journal_mode = WAL");
     db.exec("PRAGMA synchronous = NORMAL");
     await acquire(() => {

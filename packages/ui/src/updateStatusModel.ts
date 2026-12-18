@@ -19,6 +19,11 @@ export type UpdateActionInFlight =
 export type UpdateStatusViewModel = {
   dialogPhase: UpdateStatusDialogPhase;
   displayVersion: string | null;
+  /** 退出前验签的结论；只有已下载态才有值。 */
+  installVerification: Extract<
+    UpdateStatePayload,
+    { kind: "update-downloaded" }
+  >["installVerification"];
   progressLabel: string | null;
   progressValue: number;
   releaseNotesPayload: PostUpdateReleaseNotesPayload | undefined;
@@ -53,6 +58,8 @@ export function deriveUpdateStatusViewModel({
         ? "downloading"
         : "before-download",
     displayVersion,
+    installVerification:
+      updateState?.kind === "update-downloaded" ? updateState.installVerification : undefined,
     progressLabel: getUpdateDownloadProgressLabel(updateState),
     progressValue: getUpdateDownloadProgressValue(updateState),
     releaseNotesPayload: getUpdateReleaseNotesPayload(updateState),

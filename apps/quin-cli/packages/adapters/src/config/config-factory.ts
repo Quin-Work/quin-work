@@ -26,6 +26,8 @@ import {
   type WorkspaceHookSourceInput,
 } from "@quin/shared/workspace-hook-discovery";
 import {
+  parseManagedWorktreePath,
+  resolveManagedWorktreeRoot,
   resolveWorkspaceHookTrustIdentity,
   type WorkspaceHookTrustIdentityFs,
 } from "@quin/shared/managed-worktree";
@@ -512,6 +514,67 @@ export function resolveQuinDataBaseDir(
   env: Record<string, string | undefined> = process.env,
 ): string {
   return env[QUIN_DATA_BASE_DIR_ENV_KEY]?.trim() || homedir();
+}
+
+/**
+ * 受管 worktree 根目录的两种写法（原路径与 realpath）：会话 cwd 落盘时是 realpath，受管根目录本身
+ * 可能经过软链（例如 macOS 的 /var → /private/var）。只给"是否位于受管布局内"的路径判断使用，
+ * 归属仍由 classifyLocalSessionDirectory 的严格校验决定（docs/git/worktree.md §9.3）。
+ */
+export async function resolveManagedWorktreeRoots(
+  env?: Record<string, string | undefined>,
+): Promise<string[]> {
+  const root = resolveManagedWorktreeRoot(resolveQuinDataBaseDir(env));
+  const real = (await realpathOrNull(root)) ?? root;
+  return real === root ? [root] : [root, real];
+}
+
+async function realpathOrNull(path: string): Promise<string | null> {
+  try {
+    return await realpath(path);
+  } catch {
+    return null;
+  }
+}
+
+export type LocalSessionDirectoryRelation = "same" | "worktree" | "removed-worktree" | "other";
+
+/**
+ * 判定「会话 cwd」与「请求的项目 workspace」的关系（docs/git/worktree.md §9.3）。
+ *
+ * 删除等归属校验不能只比较字符串：受管 worktree 会话的 cwd 是 worktree，请求方传的是
+ * 源仓库；软链、realpath 与已删除的 worktree 目录也都要能识别。
+ */
+export async function classifyLocalSessionDirectory(input: {
+  directory: string;
+  workspacePath: string;
+  env?: Record<string, string | undefined>;
+}): Promise<LocalSessionDirectoryRelation> {
+  const directory = resolve(input.directory);
+  const workspacePath = resolve(input.workspacePath);
+  if (directory === workspacePath) return "same";
+  const [realDirectory, realWorkspace] = await Promise.all([
+    realpathOrNull(directory),
+    realpathOrNull(workspacePath),
+  ]);
+  if (realDirectory !== null && realDirectory === realWorkspace) return "same";
+  const dataBaseDir = resolveQuinDataBaseDir(input.env);
+  if (realDirectory === null) {
+    // 会话 cwd 落盘时就是 realpath；受管根目录本身可能经过软链，两种形态都认。
+    const managedRoot = resolveManagedWorktreeRoot(dataBaseDir);
+    const realManagedRoot = (await realpathOrNull(managedRoot)) ?? managedRoot;
+    return parseManagedWorktreePath(realManagedRoot, directory) ||
+      parseManagedWorktreePath(managedRoot, directory)
+      ? "removed-worktree"
+      : "other";
+  }
+  if (realWorkspace === null) return "other";
+  const mapped = await resolveWorkspaceHookTrustIdentity(
+    { workspacePath: directory, dataBaseDir },
+    nodeTrustIdentityFs,
+  );
+  if (mapped === directory) return "other";
+  return (await realpathOrNull(mapped)) === realWorkspace ? "worktree" : "other";
 }
 
 const nodeTrustIdentityFs: WorkspaceHookTrustIdentityFs = {

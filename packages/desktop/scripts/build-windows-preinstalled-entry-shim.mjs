@@ -7,7 +7,7 @@
  * 配置、设置环境、启动目标、透传退出码。预装工具安装时把它复制成每个入口的 `.exe`
  * （见 `src/preinstalled-tools/entries.ts`），因此这里只需要产出一份。
  *
- * 上游 ZCode 用 CMake + MSVC 编译 shim.c；Quin 沿用仓库已有的 C# 构建链（csc.exe），
+ * 上游用 CMake + MSVC 编译 shim.c；Quin 沿用仓库已有的 C# 构建链（csc.exe），
  * 与 `build-windows-browser-import-helper.mjs` 同一套约定，不引入 CMake 依赖。
  */
 import { execFileSync } from "node:child_process";

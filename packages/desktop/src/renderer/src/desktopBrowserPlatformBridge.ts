@@ -18,6 +18,7 @@ type DesktopBrowserPlatformBridge = Pick<
   | "browserViewEnsureResident"
   | "browserViewRestoreTabs"
   | "browserViewUpdateViewport"
+  | "resolveBrowserPreviewSource"
   | "importChromeBrowserData"
   | "clearEmbeddedBrowserData"
   | "getPathForFile"
@@ -67,6 +68,10 @@ export const desktopBrowserPlatformBridge = {
     window.quin.browserViewRestoreTabs?.(payload) ?? Promise.resolve([]),
   browserViewUpdateViewport: (payload) =>
     window.quin.browserViewUpdateViewport?.(payload) ?? Promise.resolve(),
+  // 条件定义：旧 preload 没有该方法时保持 undefined，UI 靠能力检测决定能否走验签还原。
+  resolveBrowserPreviewSource: window.quin.resolveBrowserPreviewSource
+    ? (url) => window.quin.resolveBrowserPreviewSource!(url)
+    : undefined,
   importChromeBrowserData: (options) =>
     window.quin.importChromeBrowserData?.(options) ??
     Promise.resolve({

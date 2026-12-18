@@ -55,4 +55,6 @@ export type UpdateStatePayload =
       version: string;
       channel?: ElectronReleaseChannel;
       releaseNotes?: PostUpdateReleaseNotesPayload;
+      /** 退出前验签的结论；缺省表示这次安装还没验过。 */
+      installVerification?: { kind: "verifying" | "invalid" | "unavailable" };
     };

@@ -1008,3 +1008,70 @@ describe("SSHBackend", () => {
     }
   });
 });
+
+describe("SSHBackend.diagnoseExecFailure", () => {
+  function createBackendWithShellProbe(
+    respond: (channel: FakeExecChannel) => void,
+  ): { backend: SSHBackend; commands: string[] } {
+    const backend = new SSHBackend({
+      host: "example.com",
+      username: "root",
+      password: "secret",
+    });
+    const commands: string[] = [];
+    const fakeClient = {
+      off: vi.fn(),
+      end: vi.fn(),
+      exec: (
+        command: string,
+        callback: (error: Error | null, channel: FakeExecChannel) => void,
+      ) => {
+        commands.push(command);
+        const channel = new FakeExecChannel();
+        callback(null, channel);
+        respond(channel);
+      },
+    };
+    const mutableBackend = backend as unknown as {
+      client: typeof fakeClient;
+      connected: boolean;
+    };
+    mutableBackend.client = fakeClient;
+    mutableBackend.connected = true;
+    return { backend, commands };
+  }
+
+  it("远端默认 shell 自报 Windows_NT 时按不支持平台报错，且探测不经过 /bin/sh", async () => {
+    const { backend, commands } = createBackendWithShellProbe((channel) =>
+      emitExecResult(channel, { stdout: "Windows_NT\r\n", exitCode: 0 }),
+    );
+
+    await expect(backend.diagnoseExecFailure()).rejects.toMatchObject({
+      code: "remote-platform-unsupported",
+    });
+    // cmd 只展开 %OS%，PowerShell 只展开 $env:OS；两者都不进 POSIX 包装才不会被 /bin/sh 抢先失败。
+    expect(commands).toEqual(["echo %OS% $env:OS"]);
+    backend.dispose();
+  });
+
+  it("POSIX 默认 shell 展开不出 Windows_NT 时不误判", async () => {
+    const { backend } = createBackendWithShellProbe((channel) =>
+      emitExecResult(channel, { stdout: "$env:OS\n", exitCode: 0 }),
+    );
+
+    await expect(backend.diagnoseExecFailure()).resolves.toBeUndefined();
+    backend.dispose();
+  });
+
+  it("探测命令自身失败时保留原错误，不误报平台不支持", async () => {
+    const { backend } = createBackendWithShellProbe((channel) =>
+      emitExecResult(channel, {
+        stderr: "系统找不到指定的路径。",
+        exitCode: 1,
+      }),
+    );
+
+    await expect(backend.diagnoseExecFailure()).resolves.toBeUndefined();
+    backend.dispose();
+  });
+});

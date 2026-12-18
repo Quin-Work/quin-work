@@ -3,6 +3,7 @@ import type { MessageId } from "../deps.js";
 import type { RuntimeCommandId } from "../command-queue.js";
 import type { AgentRuntimeInternal } from "../internal.js";
 import {
+  isBackgroundSubagentNotice,
   persistBackgroundTaskNotificationCommand,
   shouldSuppressTaskNotificationRuntimeCommand,
 } from "./background-notifications.js";
@@ -56,9 +57,11 @@ export async function drainPendingRuntimeCommandsForActiveLoop(
 
     consumedCommandIds.push(removed.id);
     // active-loop 不会创建新的 TurnStarted；这里把已消费事实带到当前 turn 的终态，且只认结构化 subagent 来源，避免 Bash 混入。
+    // 无进展提醒与 parked 中间通知不是这次运行的结果，不计入消费。
     if (
       removed.mode === "task-notification" &&
-      removed.originMeta?.backgroundSource === "subagent"
+      removed.originMeta?.backgroundSource === "subagent" &&
+      !isBackgroundSubagentNotice(removed.originMeta)
     ) {
       backgroundSubagentResultConsumed = true;
     }

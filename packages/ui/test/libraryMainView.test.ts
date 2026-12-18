@@ -100,6 +100,7 @@ const {
       readItemAsset: vi.fn(),
       exportItemBundle: vi.fn(),
       searchLibrary: vi.fn(),
+      syncWorkspaceArtifacts: vi.fn(),
     },
     libraryState: { value: null as unknown },
     platformMock: {
@@ -237,6 +238,51 @@ function openNavRowMenuFor(fileName: string): void {
   });
 }
 
+/**
+ * 模拟真实浏览器里的菜单退场动画：jsdom 不加载项目 CSS，Radix Presence 会立刻判定
+ * 「无动画」并同步卸载；这里让 role=menu 的节点在 data-state=closed 时报告 fade-out
+ * 动画名，从而保留真实环境中「菜单关闭后仍挂载 ~100ms」的窗口（FocusScope 仍处于
+ * trapped 状态）。返回的 cleanup 恢复原始 getComputedStyle。
+ */
+function stubMenuExitAnimation(): () => void {
+  const original = window.getComputedStyle.bind(window);
+  window.getComputedStyle = ((
+    element: Element,
+    pseudo?: string | null,
+  ): CSSStyleDeclaration => {
+    const style = original(element, pseudo);
+    if (element instanceof HTMLElement && element.getAttribute("role") === "menu") {
+      return new Proxy(style, {
+        get(target, property) {
+          if (property === "animationName") {
+            return element.getAttribute("data-state") === "closed" ? "fade-out" : "none";
+          }
+          const value = Reflect.get(target, property, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    }
+    return style;
+  }) as typeof window.getComputedStyle;
+  return () => {
+    window.getComputedStyle = original;
+  };
+}
+
+/** 触发 Presence 的 animationend，走完菜单退场卸载流程。 */
+function finishMenuExitAnimation(): void {
+  const menu = document.querySelector<HTMLElement>('[role="menu"]');
+  if (!menu) return;
+  if (typeof CSS === "undefined" || typeof CSS.escape !== "function") {
+    (globalThis as { CSS?: { escape(value: string): string } }).CSS = {
+      escape: (value: string) => value,
+    };
+  }
+  const event = new Event("animationend");
+  Object.defineProperty(event, "animationName", { value: "fade-out" });
+  menu.dispatchEvent(event);
+}
+
 /** 切换到「本地产物」：工具栏、搜索和多选只在列表视图提供。 */
 function selectLocalArtifacts(): void {
   fireEvent.click(within(screen.getByRole("navigation", { name: "资料库" })).getByRole("button", { name: "本地产物" }));
@@ -285,6 +331,11 @@ beforeEach(() => {
   libraryState.value = libraryMock;
   libraryMock.getTree.mockResolvedValue(tree);
   libraryMock.searchLibrary.mockResolvedValue([]);
+  libraryMock.syncWorkspaceArtifacts.mockResolvedValue({
+    imported: [],
+    updated: [],
+    failures: [],
+  });
   libraryMock.importFromPaths.mockResolvedValue({ items: [], failures: [] });
   libraryMock.createFolder.mockResolvedValue({
     id: "fld_new",
@@ -318,6 +369,28 @@ describe("LibraryMainView", () => {
 
     expect(await screen.findByText("preview:报告.md|本地产物/报告.md")).toBeTruthy();
     expect(libraryMock.recordOpened).toHaveBeenCalledWith({ itemId: "itm_report" });
+  });
+
+  it("auto-imports workspace artifacts on open and refreshes the tree when new items arrive", async () => {
+    libraryMock.syncWorkspaceArtifacts.mockResolvedValueOnce({
+      imported: [{ ...reportItem, id: "itm_auto", name: "自动生成.md" }],
+      updated: [],
+      failures: [],
+    });
+
+    renderMain({ workspacePath: "/tmp/quin-workspace", workspaceIdentity: "ws-identity" });
+
+    await waitFor(() =>
+      expect(libraryMock.syncWorkspaceArtifacts).toHaveBeenCalledWith(
+        expect.objectContaining({
+          workspacePath: "/tmp/quin-workspace",
+          workspaceIdentity: "ws-identity",
+          sinceMs: expect.any(Number),
+        }),
+      ),
+    );
+    // 首次渲染读取一次目录树；自动收录到新条目后再刷新一次。
+    await waitFor(() => expect(libraryMock.getTree.mock.calls.length).toBeGreaterThanOrEqual(2));
   });
 
   it("passes the folder chain as the preview breadcrumb", async () => {
@@ -587,6 +660,64 @@ describe("LibraryMainView", () => {
 
     const input = (await nav.findByRole("textbox", { name: "重命名" })) as HTMLInputElement;
     expect(input.value).toBe("文档");
+  });
+
+  it("keeps the inline rename input mounted and focused after the menu closes", async () => {
+    const restoreComputedStyle = stubMenuExitAnimation();
+    try {
+      renderMain();
+      await findContentText("报告.md");
+
+      const nav = within(screen.getByRole("navigation", { name: "资料库" }));
+      const row = nav.getByText("文档").closest(".group") as HTMLElement;
+      const menuButton = within(row).getByRole("button", { name: "条目操作" });
+      // 真实浏览器里点击按钮会先聚焦触发按钮，菜单关闭后 Radix 才把焦点“还”给它。
+      menuButton.focus();
+      openNavRowMenuFor("文档");
+      fireEvent.click(await screen.findByRole("menuitem", { name: "重命名" }));
+      // 退场动画期间先让旧实现把输入框挂出来（新实现此时仍在等菜单真正关闭）。
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      });
+      finishMenuExitAnimation();
+      await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 60));
+      });
+      const input = nav.queryByRole("textbox", { name: "重命名" }) as HTMLInputElement | null;
+      expect(input).not.toBeNull();
+      expect(document.activeElement).toBe(input);
+      expect(libraryMock.updateEntry).not.toHaveBeenCalled();
+    } finally {
+      restoreComputedStyle();
+    }
+  });
+
+  it("keeps the context-menu inline rename input focused after the menu closes", async () => {
+    const restoreComputedStyle = stubMenuExitAnimation();
+    try {
+      renderMain();
+      selectLocalArtifacts();
+      const folderRow = await findFolderRowButton("文档");
+
+      folderRow.focus();
+      fireEvent.contextMenu(folderRow);
+      fireEvent.click(await screen.findByRole("menuitem", { name: "重命名" }));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      });
+      finishMenuExitAnimation();
+      await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 60));
+      });
+      const input = screen.queryByRole("textbox", { name: "重命名" }) as HTMLInputElement | null;
+      expect(input).not.toBeNull();
+      expect(document.activeElement).toBe(input);
+      expect(libraryMock.updateEntry).not.toHaveBeenCalled();
+    } finally {
+      restoreComputedStyle();
+    }
   });
 
   it("creates a subfolder from the nav folder row menu", async () => {

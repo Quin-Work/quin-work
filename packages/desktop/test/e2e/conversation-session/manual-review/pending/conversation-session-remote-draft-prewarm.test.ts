@@ -169,7 +169,7 @@ describe(`${CASE}: 远端草稿先确定项目归属再预热`, () => {
       await disconnectRemoteSource(sourceId, CASE, { workspaceIdentities: [task.identity] });
       if (removeScope) {
         const removed = await browser.execute((identity) => {
-          // 上游键名 `zcode-composer-workspace-scope:v1:` 按品牌归一；Quin 侧该键尚不存在（见文件头）。
+          // 上游存储键按品牌归一；Quin 侧对应键尚不存在（见文件头）。
           const keys = Object.keys(localStorage).filter(
             (k) => k.startsWith("quin-composer-workspace-scope:v1:") && k.includes(identity),
           );

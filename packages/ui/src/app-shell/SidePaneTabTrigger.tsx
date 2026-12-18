@@ -8,6 +8,7 @@ import {
   BugIcon,
   FileCode2Icon,
   FileDiffIcon,
+  FileIcon,
   FolderIcon,
   LayoutGridIcon,
   MapIcon,
@@ -285,6 +286,8 @@ export function SidePaneTabIcon({ tab }: { tab: WorkspaceSidePaneTab }) {
     return <Icon className="size-3.5" />;
   }
   if (tab.type === "extension-logs") return <ScrollTextIcon className="size-3.5" />;
+  // 起始页用通用页面图标：它的内容是搜索与入口列表，不指向任何具体文件类型。
+  if (tab.type === "new-tab") return <FileIcon className="size-3.5" />;
   // 同一条约定：来源卡片（CreateWorkflow）用 lucide Workflow，tab 必须与它一致。
   if (tab.type === "workflow-run") {
     return <WorkflowIcon className="size-3.5" />;
@@ -306,6 +309,11 @@ export function SidePaneTabIcon({ tab }: { tab: WorkspaceSidePaneTab }) {
   // 元数据还没读回来）。所以用一枚固定的「交付物」图标，kind 的区分留给 tab 内部的头部与卡片。
   if (tab.type === "workflow-artifact") {
     return <PackageIcon className="size-3.5" />;
+  }
+  // 附件 tab 与文件 tab 一样按扩展名取图标（docs/ui/chat-file-attachments.md「附件预览落点」）。
+  if (tab.type === "attachment-preview") {
+    const descriptor = resolveFileDisplayDescriptor(tab.localPath || tab.filename);
+    return <FileDisplayIcon src={descriptor.fileIconSrc} size={14} className="shrink-0" />;
   }
   if (tab.type === "selection-side-chat") {
     return <MessageSquareTextIcon className="size-3.5" />;
@@ -513,6 +521,9 @@ export function getSidePaneTabTitle(
   if (tab.type === "plan-detail") {
     return formatMessage({ id: "planTool.panel.planTab" });
   }
+  if (tab.type === "new-tab") {
+    return formatMessage({ id: "sidePane.newTab" });
+  }
   // 展示名是卡片打开时冻结的兜底；run 身份始终是 runId（tab id 里那一段）。
   if (tab.type === "workflow-run") {
     return tab.workflowName?.trim() || formatMessage({ id: "sidePane.workflowRun" });
@@ -535,6 +546,9 @@ export function getSidePaneTabTitle(
     return (
       tab.title?.trim() || tab.artifactId || formatMessage({ id: "sidePane.workflowArtifact" })
     );
+  }
+  if (tab.type === "attachment-preview") {
+    return tab.filename.trim() || formatMessage({ id: "sidePane.attachmentPreview" });
   }
   if (tab.type === "selection-side-chat") {
     return `${formatMessage({ id: "sidePane.selectionChat" })} ${tab.ordinal}`;

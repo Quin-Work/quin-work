@@ -6,32 +6,23 @@ function readSource(path: string) {
   return readFileSync(resolve(process.cwd(), path), "utf8");
 }
 
-describe("workspace main view drag region", () => {
-  it("keeps a desktop-only drag strip when automations or plugins hide WorkspaceHeader", () => {
+describe("workspace main view header contract", () => {
+  it("主视图（定时任务/插件市场/资料库/会议助手）不渲染聊天任务头", () => {
     const layoutSource = readSource(
       "packages/ui/src/app-shell/WorkspaceShellLayout.tsx",
-    );
-    const frameSource = readSource(
-      "packages/ui/src/settings/AutomationsMainBreadcrumbFrame.tsx",
     );
 
     // 断言语义不绑定排版：条件可被格式化换行。
     expect(layoutSource).toMatch(
-      /workspaceMainView !== "automations"\s*&&\s*workspaceMainView !== "plugin-store"/,
+      /workspaceMainView !== "automations"\s*&&\s*workspaceMainView !== "plugin-store"\s*&&\s*workspaceMainView !== "library"\s*&&\s*workspaceMainView !== "meeting"/,
     );
-    expect(frameSource).toContain('data-testid="automations-main-drag-region"');
-    expect(frameSource).toContain("h-12 shrink-0 [app-region:drag]");
-    expect(frameSource).toContain("isDesktop ? (");
-    expect(layoutSource).toContain(
-      "min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]",
-    );
+  });
 
-    expect(
-      layoutSource.match(/<AutomationsMainBreadcrumbFrame/gu)?.length,
-    ).toBe(4);
-    expect(
-      frameSource.match(/data-testid="automations-main-drag-region"/gu)?.length,
-    ).toBe(1);
+  it("主视图不再叠加二级顶部条（页面内容直接从窗口菜单栏下方开始）", () => {
+    const layoutSource = readSource(
+      "packages/ui/src/app-shell/WorkspaceShellLayout.tsx",
+    );
+    expect(layoutSource).not.toContain("<AutomationsMainBreadcrumbFrame");
   });
 
   it("reserves scrollbar space in automations and plugins shell layouts", () => {

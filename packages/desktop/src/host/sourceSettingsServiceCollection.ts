@@ -3,6 +3,7 @@ import {
   ICredentialService,
   IOAuthService,
   ICodingPlanSubscriptionService,
+  IManagedWorktreeInventoryService,
   ISettingService,
   ISystemService,
   ISourceServerWorkspaceService,
@@ -21,7 +22,11 @@ import {
   type IServiceAccessor,
   type ServiceDescriptor,
 } from "@quin/services";
-import type { SourceServerConnectionState } from "@quin/shared";
+import { Event } from "@quin/rpc";
+import {
+  MANAGED_WORKTREE_UNSUPPORTED_DEVICE_ERROR,
+  type SourceServerConnectionState,
+} from "@quin/shared";
 
 /** 只有 online generation 可继续服务设置；updating 也可能已经 dispose 旧连接。 */
 export function shouldDetachSourceSettingsAttachment(
@@ -30,16 +35,34 @@ export function shouldDetachSourceSettingsAttachment(
   return state !== "online";
 }
 
+const rejectUnsupportedDevice = async (): Promise<never> => {
+  throw new Error(MANAGED_WORKTREE_UNSUPPORTED_DEVICE_ERROR);
+};
+
+/** 远端没有声明 managedWorktrees 能力（旧版本 Core）时的 inventory：读写一律报"设备不支持"。 */
+const UNSUPPORTED_DEVICE_INVENTORY: IManagedWorktreeInventoryService = {
+  listWorktrees: rejectUnsupportedDevice,
+  measureWorktree: rejectUnsupportedDevice,
+  removeWorktree: rejectUnsupportedDevice,
+  pruneWorktrees: rejectUnsupportedDevice,
+  onDidChangeWorktrees: Event.None,
+};
+
 /**
  * Source settings attachment 只暴露 skills/MCP/plugins/hooks/settings-sync 等远端配置面。
  *
  * 模型 Provider 设置永远绑定本地 Environment，远端 Provider 事实只经 Provisioning 单向下发，
  * 因此这里不注册 provider-settings / model-selection。
  *
+ * managedWorktreeInventory 是该设备物理连接上的 inventory 代理，只在握手声明 managedWorktrees 时存在。
+ * 设置页 Worktrees 总是经这个频道读取（docs/git/worktree.md §6.1）：renderer 从端口得不到设备能力，
+ * 向未注册的频道发请求要等超时才失败，所以没有能力时注册"设备不支持"的实现。
+ *
  * 注：`IUserConfigSyncService`（子代理/命令/钩子的数据同步通道）尚未迁移，等数据同步服务层落地后补注册。
  */
 export function createSourceSettingsServiceCollection(
   services: IServiceAccessor | ServiceCollection,
+  managedWorktreeInventory?: IManagedWorktreeInventoryService,
 ): ServiceCollection {
   const read = <T>(descriptor: ServiceDescriptor<T>, get: (accessor: IServiceAccessor) => T) =>
     services instanceof ServiceCollection ? services.get(descriptor) : get(services);
@@ -130,6 +153,10 @@ export function createSourceSettingsServiceCollection(
   if (workspaceIdentity) collection.register(ISourceServerWorkspaceService, workspaceIdentity);
   const settingsSync = optional(ISettingsSyncService, (accessor) => accessor.settingsSyncService);
   if (settingsSync) collection.register(ISettingsSyncService, settingsSync);
+  collection.register(
+    IManagedWorktreeInventoryService,
+    managedWorktreeInventory ?? UNSUPPORTED_DEVICE_INVENTORY,
+  );
 
   return collection;
 }

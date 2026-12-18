@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildModelDiscoveryCandidates,
   parseDiscoveredModels,
   parseOllamaModelDetails,
   resolveModelDiscoveryTarget,
@@ -37,6 +38,54 @@ test("尾部斜杠不产生双斜杠（多一个 / 会让不少端点直接 404�
   assert.equal(
     resolveModelDiscoveryTarget({ baseUrl: "http://127.0.0.1:11434///" }).url,
     "http://127.0.0.1:11434/api/tags",
+  );
+});
+
+test("候选端点：DeepSeek 的 /anthropic 地址剥离后缀，试源站 /v1/models 与 /models，不试 /api/tags", () => {
+  const candidates = buildModelDiscoveryCandidates({
+    baseUrl: "https://api.deepseek.com/anthropic",
+  }).map((candidate) => candidate.url);
+  assert.ok(candidates.includes("https://api.deepseek.com/v1/models"));
+  assert.ok(candidates.includes("https://api.deepseek.com/models"));
+  assert.ok(candidates.every((url) => !url.includes("/api/tags")));
+  assert.equal(candidates[0], "https://api.deepseek.com/anthropic/v1/models");
+});
+
+test("候选端点：版本段用 {base}/models，非 /v1 版本再兜底 /v1/models", () => {
+  assert.deepEqual(
+    buildModelDiscoveryCandidates({ baseUrl: "https://open.bigmodel.cn/api/coding/paas/v4" }).map(
+      (candidate) => candidate.url,
+    ),
+    [
+      "https://open.bigmodel.cn/api/coding/paas/v4/models",
+      "https://open.bigmodel.cn/api/coding/paas/v4/v1/models",
+    ],
+  );
+  assert.deepEqual(
+    buildModelDiscoveryCandidates({ baseUrl: "https://api.siliconflow.cn/v1" }).map(
+      (candidate) => candidate.url,
+    ),
+    ["https://api.siliconflow.cn/v1/models"],
+  );
+});
+
+test("候选端点：本地源站先试 Ollama /api/tags 再试 /v1/models；远程源站只试 OpenAI 路径", () => {
+  assert.deepEqual(buildModelDiscoveryCandidates({ baseUrl: "http://127.0.0.1:11434" }), [
+    { protocol: "ollama-tags", url: "http://127.0.0.1:11434/api/tags" },
+    { protocol: "openai-models", url: "http://127.0.0.1:11434/v1/models" },
+  ]);
+  assert.deepEqual(buildModelDiscoveryCandidates({ baseUrl: "https://api.openai.com" }), [
+    { protocol: "openai-models", url: "https://api.openai.com/v1/models" },
+  ]);
+});
+
+test("OpenAI 形状：也认 models[].slug / id / name（智谱等模型目录）", () => {
+  assert.deepEqual(
+    parseDiscoveredModels({
+      payload: { models: [{ slug: "glm-5" }, { id: "glm-4" }, { name: "models/gemini-x" }] },
+      protocol: "openai-models",
+    }),
+    ["gemini-x", "glm-4", "glm-5"],
   );
 });
 
@@ -89,10 +138,10 @@ test("形状不认识时返回空数组而不是抛错（端点还没装模型�
   assert.deepEqual(parseDiscoveredModels({ payload: [], protocol: "openai-models" }), []);
 });
 
-test("两种协议不互相串：OpenAI 响应里没有 data 就是空，Ollama 响应里没有 models 也是空", () => {
+test("两种协议不互相串：OpenAI 也认 models 目录，但 Ollama 响应里没有 models 仍是空", () => {
   assert.deepEqual(
     parseDiscoveredModels({ payload: { models: [{ name: "x" }] }, protocol: "openai-models" }),
-    [],
+    ["x"],
   );
   assert.deepEqual(
     parseDiscoveredModels({ payload: { data: [{ id: "x" }] }, protocol: "ollama-tags" }),

@@ -18,6 +18,11 @@ import {
 } from "./desktopContextPromptRollout.js";
 import { buildBrowserViewCloseTabNotification } from "./browserView/browserCloseTabNotification.js";
 import { BrowserGuestManager } from "./browserView/browserGuestManager.js";
+import {
+  createChromeExtensionBrowserBridge,
+  registerChromeExtensionIpcHandlers,
+  syncChromeExtensionDirectory,
+} from "./browserView/chromeExtension/index.js";
 import { createElectronBrowserWebmRecorder } from "./browserView/electronBrowserWebmRecorder.js";
 import { installBrowserRestoreBootstrapProtocol } from "./browserView/browserRestoreBootstrapProtocol.js";
 import {
@@ -65,6 +70,8 @@ import {
 } from "@quin/services/node";
 import {
   desktopMenuMessageIds,
+  dataBaseDirRecoveryRequestSchema,
+  type HostDataBaseDirUpdateResult,
   type Locale,
   type AppSettings,
   type AppSettingsPatch,
@@ -111,6 +118,7 @@ import {
   type AppShutdownKind,
 } from "./appShutdownPolicy.js";
 import { createPrimaryWindowCoordinator } from "./primaryWindowCoordinator.js";
+import { isAuxiliaryWindow } from "./auxiliaryWindows.js";
 import {
   getDesktopPetMenuWindow,
   getDesktopPetRuntime,
@@ -198,6 +206,7 @@ import { resolvePreinstalledToolsRelease } from "@quin/shared/preinstalled-tools
 import {
   clearOAuthRoutesForWindow,
   handleDeepLink,
+  handleOpenAttachmentPaths,
   handleOpenWorkspacePath,
   registerDeepLinkProtocol,
   resolveExternalWorkspaceOpenDialogCopy,
@@ -209,6 +218,8 @@ import {
   createDeepLinkSingleInstanceData,
   extractWorkspaceOpenPath,
   extractDeepLinkUrlFromArgs,
+  extractOpenAttachmentPathsFromArgs,
+  extractOpenAttachmentPathsFromSingleInstanceData,
   extractOpenWorkspacePathFromArgs,
   isWorkspaceOpenUrl,
 } from "./desktopDeepLinkUrl.js";
@@ -221,7 +232,28 @@ import {
 import { createWebRemoteControlSharedHostAttachments } from "./webRemoteControlSharedHostAttachments.js";
 import { createDesktopHelpConfigReader } from "./desktopHelpConfig.js";
 import { registerPlatformIpcHandlers } from "./desktopMainIpcPlatform.js";
-import { registerAppControlNavigationIpc } from "#src/app-control-navigation/main.js";
+import {
+  registerAppControlNavigationIpc,
+  requestAppNavigation,
+} from "#src/app-control-navigation/main.js";
+import {
+  createDesktopLauncherService,
+  type DesktopLauncherService,
+} from "./desktopLauncherService.js";
+import { createDesktopHotkeyBackend } from "./desktopHotkeyBackend.js";
+import {
+  createForegroundSelection,
+  createNativeScreenCapture,
+} from "./desktopNativeCapture.js";
+import {
+  createDesktopScreenshotService,
+  type DesktopScreenshotService,
+} from "./desktopScreenshotService.js";
+import { GlobalHotkeyArbitrator } from "./launcherHotkeyArbitrator.js";
+import { createLauncherHostBridge } from "./desktopLauncherHostBridge.js";
+import { createLocalOcrRunner } from "./desktopLocalOcr.js";
+import { registerVoiceEngineIpc } from "./voiceEngineIpc.js";
+import { registerMeetingIpc } from "./meetingIpc.js";
 import {
   loadCliMcpFromUserDirectory,
   migrateLegacyCommonMcp,
@@ -385,6 +417,21 @@ const browserScreenshotSurfaceCoordinator = createDesktopBrowserScreenshotSurfac
   log: (message) => logger.debug(message),
   warn: (message) => logger.warn(message),
 });
+/** 主进程统一的高质量降采样：内置浏览器截图与 Chrome 扩展截图归一到 CSS 像素共用。 */
+function resizeBrowserScreenshotToCssPixels(
+  base64Png: string,
+  target: { height: number; width: number },
+): string | undefined {
+  const source = nativeImage.createFromBuffer(Buffer.from(base64Png, "base64"));
+  if (source.isEmpty()) return undefined;
+  const resized = source.resize({
+    width: target.width,
+    height: target.height,
+    quality: "best",
+  });
+  if (resized.isEmpty()) return undefined;
+  return resized.toPNG().toString("base64");
+}
 const browserGuestManager = new BrowserGuestManager(
   (msg) => logger.debug(msg),
   undefined,
@@ -438,17 +485,7 @@ const browserGuestManager = new BrowserGuestManager(
       });
     }
   },
-  (base64Png, target) => {
-    const source = nativeImage.createFromBuffer(Buffer.from(base64Png, "base64"));
-    if (source.isEmpty()) return undefined;
-    const resized = source.resize({
-      width: target.width,
-      height: target.height,
-      quality: "best",
-    });
-    if (resized.isEmpty()) return undefined;
-    return resized.toPNG().toString("base64");
-  },
+  resizeBrowserScreenshotToCssPixels,
   browserScreenshotSurfaceCoordinator,
   {
     // Browser shell/pageState 不跨进程恢复，以保持“完整退出即清空”的语义，
@@ -514,6 +551,26 @@ async function runBrowserCommandOnView(params: {
   sessionContext?: "live" | "cached";
   command: unknown;
 }): Promise<{ ok: boolean; [k: string]: unknown }> {
+  if (chromeExtensionBrowserBridge.ownsBrowserId(params.browserId)) {
+    // Chrome 扩展 tab 不属于任何 Quin 窗口：不点亮内置浏览器操作图标，也不接管内置浏览器弹窗。
+    // command 已由 hostBrowserExecuteRequestResponseSchema 在 IPC 边界校验。
+    return await chromeExtensionBrowserBridge.execute(
+      {
+        requestId: params.requestId,
+        browserId: params.browserId ?? "",
+        browserGeneration: params.browserGeneration ?? 0,
+        sessionId: params.sessionId,
+        ...(params.turnId ? { turnId: params.turnId } : {}),
+        workspaceKey:
+          params.workspaceIdentity?.trim() ||
+          params.workspaceKey ||
+          params.workspacePath ||
+          params.sessionId,
+        ...(params.remoteSessionId ? { remoteSessionId: params.remoteSessionId } : {}),
+      },
+      params.command as import("@quin/shared").BrowserCommand,
+    );
+  }
   const endDialogAutomation = embeddedBrowserDialogController.beginAutomation(params.win.id);
   const command = params.command as { method?: string; tabId?: unknown } | null;
   const method = command?.method ?? "?";
@@ -656,6 +713,145 @@ const windowWorkspaceMap = new Map<number, Set<string>>();
 const windowTaskRealtimeHostIdMap = new Map<number, string>();
 const windowUnreadCountMap = new Map<number, number>();
 const windowHostProcessMap = new Map<number, ElectronUtilityProcess>();
+// 桌面启动器 / 截图 / 录屏 主进程服务；在 whenReady 内装配，退出时清理。
+const desktopHotkeyArbitrator = new GlobalHotkeyArbitrator(
+  createDesktopHotkeyBackend({ logger }),
+);
+let desktopLauncherService: DesktopLauncherService | null = null;
+let desktopScreenshotService: DesktopScreenshotService | null = null;
+
+// Chrome 扩展 backend：用户 Chrome / Edge 里的「Quin 浏览器连接器」经 127.0.0.1 WebSocket 连进来，
+// 与内置浏览器并列出现在 browser discovery 中。会话与 tab 归属只在 bridge 内维护（唯一事实源）。
+const chromeExtensionBrowserBridge = createChromeExtensionBrowserBridge({
+  appName: app.getName(),
+  logger: {
+    info: (message) => logger.info(message),
+    warn: (message) => logger.warn(message),
+    debug: (message) => logger.debug(message),
+  },
+  resizeScreenshotToCssPixels: resizeBrowserScreenshotToCssPixels,
+});
+chromeExtensionBrowserBridge.onDescriptorsChanged(() => {
+  const browsers = chromeExtensionBrowserBridge.descriptors();
+  for (const child of windowHostProcessMap.values()) {
+    child.postMessage({ type: HostMessageTypes.BrowserExtensionBackendsChanged, browsers });
+  }
+});
+/**
+ * 正在执行的数据目录迁移：迁移跨越文件复制与指针替换，必须绑定发起窗口的 Host，
+ * 只接受同一 Host 的对应结果或真实退出，不因 renderer 重载/隐藏/超时释放。
+ */
+let activeDataBaseDirMigration: {
+  host: ElectronUtilityProcess;
+  requestId: string;
+  settle: (error?: Error) => void;
+} | null = null;
+
+function updateDataBaseDirForWindow(win: BrowserWindow, dataBaseDir: string | undefined) {
+  if (forceQuitRef.current || activeDataBaseDirMigration) {
+    throw new Error("Data directory migration or shutdown is already in progress");
+  }
+  const host = windowHostProcessMap.get(win.webContents.id);
+  if (!host?.pid || win.isDestroyed() || listDisposingHostProcesses().includes(host)) {
+    throw new Error("Data directory migration requires a live window Host");
+  }
+
+  return new Promise<void>((resolve, reject) => {
+    const requestId = randomUUID();
+    const windowId = win.webContents.id;
+    const { port1, port2 } = new MessageChannelMain();
+    const promptAbort = new AbortController();
+    const closeConfirmation = () => {
+      promptAbort.abort();
+      port1.close();
+    };
+    const canConfirm = () =>
+      activeDataBaseDirMigration?.requestId === requestId &&
+      activeDataBaseDirMigration.host === host &&
+      windowHostProcessMap.get(windowId) === host &&
+      !win.isDestroyed() &&
+      !promptAbort.signal.aborted &&
+      !forceQuitRef.current;
+    const onExit = () => settle(new Error("Window Host exited during data directory migration"));
+    const settle = (error?: Error) => {
+      if (activeDataBaseDirMigration?.requestId !== requestId) return;
+      activeDataBaseDirMigration = null;
+      host.off("exit", onExit);
+      win.off("closed", closeConfirmation);
+      closeConfirmation();
+      logger.info(`[data-directory-migration] ${error ? "failed" : "completed"} (${requestId})`);
+      if (error) reject(error);
+      else resolve();
+    };
+    // 先在 Main 同步登记，再向唯一 Host 发令；Renderer 的保存状态不随窗口生命周期延续。
+    activeDataBaseDirMigration = { host, requestId, settle };
+    host.once("exit", onExit);
+    win.once("closed", closeConfirmation);
+    port1.once("message", ({ data }) => {
+      const request = dataBaseDirRecoveryRequestSchema.safeParse(data);
+      if (
+        !canConfirm() ||
+        !request.success ||
+        request.data.requestId !== requestId ||
+        request.data.dataBaseDir !== dataBaseDir
+      ) {
+        closeConfirmation();
+        return;
+      }
+      const isZh = currentApplicationLocale === "zh-CN";
+      void dialog
+        .showMessageBox(win, {
+          type: "warning",
+          title: isZh ? "恢复数据存储路径" : "Recover data directory",
+          message: isZh
+            ? "目标任务库已损坏。要移开它并继续吗？"
+            : "The target task database is corrupt. Move it aside and continue?",
+          detail: isZh
+            ? "原有任务库及其配套文件将保留在同一磁盘的恢复目录。迁移不会合并坏库中的数据。"
+            : "The original database and its companion files will stay in a recovery folder on the same drive. Migration does not merge data from the corrupt database.",
+          buttons: isZh
+            ? ["移开坏库并继续", "取消"]
+            : ["Move corrupt database and continue", "Cancel"],
+          defaultId: 1,
+          cancelId: 1,
+          noLink: true,
+          signal: promptAbort.signal,
+        })
+        .then(({ response }) => {
+          // 弹窗等待不改变迁移归属。旧窗口/Host 退出后，即便原生弹窗晚返回也不能授权。
+          if (canConfirm())
+            port1.postMessage({ requestId, dataBaseDir, confirmed: response === 0 });
+          else closeConfirmation();
+        })
+        .catch((error: unknown) => {
+          logger.warn(`[data-directory-migration] confirmation unavailable (${requestId})`, error);
+          closeConfirmation();
+        });
+    });
+    port1.start();
+    logger.info(`[data-directory-migration] admitted (${requestId}), webContents=${windowId}`);
+    try {
+      host.postMessage({ type: HostMessageTypes.UpdateDataBaseDir, requestId, dataBaseDir }, [
+        port2,
+      ]);
+    } catch {
+      port2.close();
+      settle(new Error("Could not request data directory migration from window Host"));
+    }
+  });
+}
+
+function onDataBaseDirUpdateResult(
+  host: ElectronUtilityProcess,
+  result: HostDataBaseDirUpdateResult,
+) {
+  const migration = activeDataBaseDirMigration;
+  if (!migration || migration.host !== host || migration.requestId !== result.requestId) return;
+  migration.settle(
+    result.ok ? undefined : new Error(result.errorCode ?? "Data directory migration failed"),
+  );
+}
+
 const cuaPipFocusRouter = createCuaPipFocusRouter({
   send: (windowId, event) => {
     windowHostProcessMap.get(windowId)?.postMessage({
@@ -1114,6 +1310,15 @@ function takeStartHiddenWindow(): boolean {
   });
 }
 
+/** 按最新设置刷新启动器/录屏全局热键（统一走同一个热键仲裁器）。 */
+async function refreshDesktopToolHotkeys(): Promise<void> {
+  try {
+    await desktopLauncherService?.refreshHotkey();
+  } catch (error) {
+    logger.warn("[launcher] 刷新全局热键失败", error);
+  }
+}
+
 // 参数是 IPC 校验后的 wire 类型（appSettingsPatchSchema），不是任意 Partial<AppSettings>：
 // patch schema 的 providerFamilyDomain 额外允许 "" 表示「清空」，AppSettings 里没有该取值。
 function syncImmediateAppSettings(patch: AppSettingsPatch) {
@@ -1164,6 +1369,10 @@ function syncImmediateAppSettings(patch: AppSettingsPatch) {
         win.webContents.send(PlatformChannels.SettingsChanged);
       }
     }
+  }
+
+  if (patch.launcherEnabled !== undefined || patch.launcherShortcut !== undefined) {
+    void refreshDesktopToolHotkeys();
   }
 }
 
@@ -1511,22 +1720,29 @@ async function prepareWindowsProcessesForUpdateInstall() {
   logWindowsPackagedResourceWritableProbe("after-taskkill");
 }
 
-/** 正在创建 worktree 的任务数：退出会中断且无法恢复，必须并入退出确认。 */
-function getWorktreeCreatingCount() {
-  let total = 0;
-  for (const blockers of hostQuitBlockersMap.values()) {
-    for (const blocker of blockers) {
-      if (blocker.kind === "worktree-creating") total += blocker.count;
-    }
-  }
-  return total;
+type WorktreeQuitBlockerCounts = Record<HostQuitBlocker["kind"], number>;
+
+/** 正在新 worktree 中启动的任务数与正在删除的 worktree 数；hosts 缺省为全部 Host。 */
+function getWorktreeQuitBlockerCounts(
+  hosts: Iterable<ElectronUtilityProcess> = hostQuitBlockersMap.keys(),
+): WorktreeQuitBlockerCounts {
+  const counts: WorktreeQuitBlockerCounts = { "worktree-creating": 0, "worktree-removing": 0 };
+  for (const host of hosts)
+    for (const blocker of hostQuitBlockersMap.get(host) ?? []) counts[blocker.kind] += blocker.count;
+  return counts;
+}
+
+function hasWorktreeQuitBlockers(counts: WorktreeQuitBlockerCounts): boolean {
+  return counts["worktree-creating"] > 0 || counts["worktree-removing"] > 0;
 }
 
 function shouldConfirmAppQuit() {
-  // 开发环境里的普通会话经常需要重启 Electron，只在 production 下拦截，避免打断调试。
+  // 开发环境里的普通会话经常需要重启 Electron，只在 production 下拦截，避免打断调试；
+  // 进行中的数据目录迁移、正在创建或删除的 worktree 都没有可恢复的中途状态，任何环境都要确认。
   return (
-    QUIN_ENV === "production" &&
-    (getRunningAgentSessionCount() > 0 || getWorktreeCreatingCount() > 0)
+    activeDataBaseDirMigration !== null ||
+    (QUIN_ENV === "production" && getRunningAgentSessionCount() > 0) ||
+    hasWorktreeQuitBlockers(getWorktreeQuitBlockerCounts())
   );
 }
 
@@ -1538,8 +1754,15 @@ function confirmAppQuit(originWindow?: BrowserWindow | null) {
 
   const isZh = currentApplicationLocale === "zh-CN";
   const runningAgentSessionCount = getRunningAgentSessionCount();
-  const worktreeCreatingCount = getWorktreeCreatingCount();
+  const worktreeBlockerCounts = getWorktreeQuitBlockerCounts();
+  const worktreeCreatingCount = worktreeBlockerCounts["worktree-creating"];
+  const worktreeRemovingCount = worktreeBlockerCounts["worktree-removing"];
   const detailLines = [
+    activeDataBaseDirMigration !== null
+      ? isZh
+        ? "正在迁移数据目录。继续退出会中断迁移。"
+        : "Data directory migration is in progress. Quitting will interrupt it."
+      : null,
     runningAgentSessionCount > 0
       ? isZh
         ? `正在进行的会话：${runningAgentSessionCount} 个，退出后会被中断。`
@@ -1549,6 +1772,11 @@ function confirmAppQuit(originWindow?: BrowserWindow | null) {
       ? isZh
         ? `正在创建的 worktree：${worktreeCreatingCount} 个，退出后会中断且无法恢复。`
         : `Worktrees being created: ${worktreeCreatingCount}. They will be interrupted and cannot be resumed after quitting.`
+      : null,
+    worktreeRemovingCount > 0
+      ? isZh
+        ? `正在删除的 worktree：${worktreeRemovingCount} 个，退出后删除会中断。`
+        : `Worktrees being deleted: ${worktreeRemovingCount}. Deletion will be interrupted after quitting.`
       : null,
   ].filter((line): line is string => line !== null);
   const targetWindow =
@@ -1695,6 +1923,7 @@ function getApplicationWindowsExcludingCuaIndicator(): BrowserWindow[] {
     (win) =>
       !win.isDestroyed() &&
       !windowsCuaOperationIndicator.ownsWindow(win) &&
+      !isAuxiliaryWindow(win) &&
       win !== petWindow &&
       win !== petTaskPopupWindow &&
       win !== petMenuWindow,
@@ -1733,7 +1962,10 @@ function resolveUpdateStatusWindowHeight(state: UpdateStatePayload) {
     return UPDATE_STATUS_WINDOW_PROGRESS_HEIGHT;
   }
   if (state.kind === "update-downloaded") {
-    return UPDATE_STATUS_WINDOW_READY_HEIGHT;
+    // 验签结论/进度要占用一行正文高度，与下载进度窗口同高。
+    return state.installVerification
+      ? UPDATE_STATUS_WINDOW_PROGRESS_HEIGHT
+      : UPDATE_STATUS_WINDOW_READY_HEIGHT;
   }
   return UPDATE_STATUS_WINDOW_COMPACT_HEIGHT;
 }
@@ -1965,6 +2197,7 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
         {
           ...initMessage,
           quinBuiltinProviderConfigFilePath: resolveQuinBuiltinProviderConfigFilePath(),
+          browserExtensionBackends: chromeExtensionBrowserBridge.descriptors(),
         },
         {
           hostProcessLocalEnv,
@@ -1975,6 +2208,7 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
           windowHostProcessMap,
           hostRunningTaskCountMap,
           hostQuitBlockersMap,
+          onDataBaseDirUpdateResult,
           onCuaOperationStateChanged: (source, event) =>
             windowsCuaOperationIndicator.handleState(source, event),
           onCuaOperationStateSourceExited: (source) =>
@@ -2144,6 +2378,49 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
 }
 
 registerDeepLinkProtocol(logger, { iconPath: linuxDesktopIntegrationIconPath });
+
+// 系统「用 Quin 打开」文件（docs/desktop/open-file-with-quin.md）：文件放进当前会话输入框作为附件。
+// 从微信等外部应用打开时 Quin 不在前台，getFocusedWindow() 为空；记下最近一次聚焦的主窗口，
+// 多窗口时附件进用户最后在用的那个窗口，而不是窗口列表里的第一个。
+let lastFocusedMainWindow: BrowserWindow | null = null;
+app.on("browser-window-focus", (_event, win) => {
+  if (getApplicationWindowsExcludingCuaIndicator().includes(win)) lastFocusedMainWindow = win;
+});
+function resolveOpenAttachmentTargetWindow(): BrowserWindow | null {
+  const windows = getApplicationWindowsExcludingCuaIndicator();
+  const focused = BrowserWindow.getFocusedWindow();
+  if (focused && windows.includes(focused)) return focused;
+  if (lastFocusedMainWindow && windows.includes(lastFocusedMainWindow)) {
+    return lastFocusedMainWindow;
+  }
+  return windows[0] ?? null;
+}
+function routeOpenAttachmentPaths(paths: readonly string[], source: string): void {
+  if (paths.length === 0) return;
+  if (forceUpdateMainWindowCreationBlocked) {
+    logger.warn("[force-update] 已忽略强制升级期间的打开文件请求", { source });
+    focusForceUpdateGateWindow();
+    return;
+  }
+  if (app.isReady() && getApplicationWindowsExcludingCuaIndicator().length === 0) {
+    // macOS 关掉所有窗口后应用仍在运行，要先建窗口，附件等它的 renderer ready 后投递。
+    void primaryWindowCoordinator.ensurePrimaryWindow("open-file");
+  }
+  void handleOpenAttachmentPaths(paths, logger, {
+    resolveApplicationWindow: resolveOpenAttachmentTargetWindow,
+    authorizePreviewPath: localMediaPreviewPathRegistry.authorize.bind(
+      localMediaPreviewPathRegistry,
+    ),
+  });
+}
+// macOS 冷启动时 open-file 早于 ready，必须在这里（模块顶层）就注册，否则文件会丢。
+app.on("open-file", (event, path) => {
+  event.preventDefault();
+  routeOpenAttachmentPaths(extractOpenAttachmentPathsFromArgs(["", path]), "open-file");
+});
+// Windows / Linux 冷启动：文件关联把路径作为启动参数传进来。
+routeOpenAttachmentPaths(extractOpenAttachmentPathsFromArgs(process.argv), "startup-argv");
+
 app.on("open-url", (event, url) => {
   event.preventDefault();
   const workspacePath = extractOpenWorkspacePathFromDeepLinkUrl(url);
@@ -2171,8 +2448,12 @@ if (!gotTheLock) {
   app.quit();
 }
 app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
-  if (
-    handleSecondInstanceWorkspaceRequest({
+  const openAttachmentPaths =
+    extractOpenAttachmentPathsFromSingleInstanceData(additionalData) ??
+    extractOpenAttachmentPathsFromArgs(argv);
+  // 附件和 deep link / 打开目录可能在同一次启动里一起来（第二实例数据两样都带），
+  // 早退会把 deep link 丢掉（OAuth、支付回调不处理），所以两样都处理：先路由 deep link / 目录，再投递附件。
+  const handledWorkspaceRequest = handleSecondInstanceWorkspaceRequest({
       additionalData,
       argv,
       focusForceUpdateGateWindow,
@@ -2189,8 +2470,13 @@ app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
       resolveApplicationWindow: () => getApplicationWindowsExcludingCuaIndicator()[0] ?? null,
       logger,
       workspaceConfirmationCopy: resolveExternalWorkspaceConfirmationCopy(),
-    })
-  ) {
+    });
+  if (openAttachmentPaths.length > 0) {
+    // 附件路由自己负责把目标窗口切到前台。
+    routeOpenAttachmentPaths(openAttachmentPaths, "second-instance");
+    return;
+  }
+  if (handledWorkspaceRequest) {
     return;
   }
 
@@ -2205,6 +2491,19 @@ app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
     win.focus();
   }
 });
+
+registerChromeExtensionIpcHandlers({ bridge: chromeExtensionBrowserBridge, logger });
+// E2E 运行不监听扩展端口：开发者本机浏览器若装了扩展，会连进测试实例并改变 browser discovery 结果。
+if (!process.env.QUIN_E2E_RUN_ID?.trim()) {
+  void app.whenReady().then(async () => {
+    await chromeExtensionBrowserBridge.start();
+    // 用户已加载过扩展时，把稳定目录同步到当前 App 版本；Chrome 下次重启扩展即生效。
+    await syncChromeExtensionDirectory({ onlyIfInstalled: true }).catch((error: unknown) =>
+      logger.warn("[chrome-extension] sync extension directory failed", error),
+    );
+  });
+}
+app.on("will-quit", () => void chromeExtensionBrowserBridge.close());
 
 app.whenReady().then(async () => {
   // Bug 原因：系统凭据库可能不可用——Linux 没有 Secret Service 或 keyring 未解锁、Windows
@@ -2438,7 +2737,13 @@ app.whenReady().then(async () => {
   // （见 docs/desktop/build-time-optional-capabilities.md）。
   void initAutoUpdater({
     enabled: QUIN_PRODUCT_FLAVOR === "production" && QUIN_AUTO_UPDATE_ENABLED,
+    onInstallVerificationFailed: () => openUpdateStatusWindow(),
     onBeforeQuitAndInstall: async () => {
+      // 更新安装不弹第二个退出框。若数据目录迁移仍在进行，保留已下载更新，等用户稍后重试。
+      if (activeDataBaseDirMigration) {
+        logger.info("[auto-update] install deferred during data directory migration");
+        return false;
+      }
       await prepareAppQuit("auto-update quitAndInstall", "update-install");
       if (process.platform === "win32") {
         await prepareWindowsProcessesForUpdateInstall();
@@ -2504,6 +2809,64 @@ app.whenReady().then(async () => {
   }
 
   registerAppControlNavigationIpc(ipcMain, (contents) => BrowserWindow.fromWebContents(contents));
+  // 本地语音引擎（语音输入与会议助手共用）：运行库与模型按需下载，不随安装包。
+  const voiceEngineIpc = registerVoiceEngineIpc({
+    resolveDataBaseDir: () =>
+      bootstrapSettings?.dataBaseDir?.trim() || join(homedir(), ".quin"),
+    // 高级用户的引擎目录覆盖项：每次调用读一次设置，改完不需要重启。
+    resolveEnginePath: async () =>
+      (await mainSettingService.get()).voice?.localTranscription?.enginePath,
+  });
+  // 主进程 → 主窗 Host 的请求桥：会议助手的远程语音识别（ASR provider）与
+  // 启动器 / 截图共用同一条通路（请求经主窗 Host 转发到 provider 设置）。
+  const desktopLauncherBridge = createLauncherHostBridge({
+    logger,
+    resolveHost: async () => {
+      const findHost = () => {
+        const primary = getMainApplicationWindows()[0];
+        if (!primary || primary.isDestroyed()) return null;
+        return windowHostProcessMap.get(primary.webContents.id) ?? null;
+      };
+      const existing = findHost();
+      if (existing) return existing;
+      await primaryWindowCoordinator.ensurePrimaryWindow("launcher-request");
+      const deadline = Date.now() + 15_000;
+      while (Date.now() < deadline) {
+        const host = findHost();
+        if (host) return host;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return null;
+    },
+  });
+  // 会议助手：VAD 与本地识别在 main，转写文本落 meetings.sqlite；音频不落盘。
+  const meetingAssistant = registerMeetingIpc({
+    resolveDataBaseDir: () =>
+      bootstrapSettings?.dataBaseDir?.trim() || join(homedir(), ".quin"),
+    resolveEnginePath: async () =>
+      (await mainSettingService.get()).voice?.localTranscription?.enginePath,
+    loadSettings: () => mainSettingService.get(),
+    patchSettings: (patch) => mainSettingService.update(patch),
+    // 本地转写关闭时，会议段落经 Host 转给声明了「语音识别（ASR）」能力的 provider。
+    transcribeRemote: async (input) => {
+      const result = await desktopLauncherBridge.transcribeVoice({
+        requestId: "",
+        audioBase64: input.audioBase64,
+        byteLength: input.byteLength,
+        extension: input.extension,
+        ...(input.language ? { language: input.language } : {}),
+      });
+      return {
+        ok: result.ok,
+        ...(result.text === undefined ? {} : { text: result.text }),
+        ...(result.error === undefined ? {} : { error: result.error }),
+      };
+    },
+    checkRemoteTranscriptionReady: () => desktopLauncherBridge.transcriptionReady(),
+  });
+  app.once("will-quit", () => {
+    void meetingAssistant.shutdown();
+  });
   registerPlatformIpcHandlers({
     authorizeSkinMediaPath: localMediaPreviewPathRegistry.authorize.bind(
       localMediaPreviewPathRegistry,
@@ -2556,6 +2919,7 @@ app.whenReady().then(async () => {
         browserGuestManager.ensureResidentFromRenderer(payload),
       restoreBrowserTabs: (payload) => browserGuestManager.restoreTabs(payload),
     },
+    updateDataBaseDir: updateDataBaseDirForWindow,
     applyApplicationLocale: async (locale) => {
       currentApplicationLocale = locale;
       windowsCuaOperationIndicator.refreshContent();
@@ -2643,6 +3007,7 @@ app.whenReady().then(async () => {
       };
     },
     setShortcutRecordingActive,
+    hotkeyArbitrator: desktopHotkeyArbitrator,
   });
 
   registerRemoteIpcHandlers({
@@ -2681,6 +3046,172 @@ app.whenReady().then(async () => {
     listAvailableWSLDistros,
     listAvailableDockerContainers,
     listSSHConfigAliases,
+  });
+
+  // ---- 桌面启动器 / 截图 / 录屏：主进程服务装配 ----
+  const launcherPreloadPath = join(import.meta.dirname, "../preload/launcher.cjs");
+  const capturePreloadPath = join(import.meta.dirname, "../preload/captureSurface.cjs");
+  const pinPreloadPath = join(import.meta.dirname, "../preload/pin.cjs");
+  const pinManagerPreloadPath = join(import.meta.dirname, "../preload/pinManager.cjs");
+  desktopScreenshotService = createDesktopScreenshotService({
+    logger,
+    preloadPath: capturePreloadPath,
+    pinPreloadPath,
+    pinManagerPreloadPath,
+    captureScreenNative: createNativeScreenCapture(logger) ?? undefined,
+    foregroundSelection: createForegroundSelection(logger) ?? undefined,
+    getSettings: () => mainSettingService.get(),
+    requestOcrRemote: (request) => desktopLauncherBridge.requestOcrRemote(request),
+    localOcr: createLocalOcrRunner(logger),
+    openLauncherWithScreenshot: async (png) => {
+      if (!desktopLauncherService) return { ok: false, error: "启动器尚未就绪" };
+      await desktopLauncherService.presentWithAttachment({
+        kind: "image",
+        dataUrl: `data:image/png;base64,${Buffer.from(png).toString("base64")}`,
+        name: `screenshot-${Date.now()}.png`,
+        mimeType: "image/png",
+      });
+      return { ok: true };
+    },
+    markOnboardingSeen: async () => {
+      await mainSettingService.update({ screenshotOnboardingSeen: true });
+    },
+    getOverlayWindows: () => {
+      const list: BrowserWindow[] = [];
+      const launcherWindow = desktopLauncherService?.getWindow();
+      if (launcherWindow) list.push(launcherWindow);
+      return list;
+    },
+    getMainWindow: () => getMainApplicationWindows()[0] ?? null,
+    getLauncherWindows: () => {
+      const launcherWindow = desktopLauncherService?.getWindow();
+      return launcherWindow ? [launcherWindow] : [];
+    },
+  });
+  desktopLauncherService = createDesktopLauncherService({
+    logger,
+    preloadPath: launcherPreloadPath,
+    getSettings: () => mainSettingService.get(),
+    getMainWindow: () => getMainApplicationWindows()[0] ?? null,
+    getHotkeyArbitrator: () => desktopHotkeyArbitrator,
+    submitTask: (payload) => desktopLauncherBridge.submitTask(payload),
+    onPrewarmCapture: () => desktopScreenshotService?.prewarmFreeze(),
+    listSlashCommands: (payload) => desktopLauncherBridge.listSlashCommands(payload),
+    transcribeVoice: async (payload) => {
+      try {
+        const settings = await mainSettingService.get();
+        const local = settings.voice?.localTranscription;
+        // 本地语音引擎在 main 进程运行：设置显式开启本地引擎且渲染层带了 16k PCM 采样时直接本地转写。
+        if (local?.enabled === true && payload.samplesBase64) {
+          try {
+            const buffer = Buffer.from(payload.samplesBase64, "base64");
+            const aligned = buffer.buffer.slice(
+              buffer.byteOffset,
+              buffer.byteOffset + buffer.byteLength,
+            );
+            const samples = new Float32Array(aligned as ArrayBuffer);
+            const text = await voiceEngineIpc.transcribeSamples(
+              samples,
+              payload.sampleRate ?? 16_000,
+              local.model ?? "sensevoice",
+            );
+            return {
+              requestId: payload.requestId,
+              ok: true,
+              text,
+              providerId: "local",
+              modelId: local.model ?? "sensevoice",
+            };
+          } catch (error) {
+            // 本地引擎失败回退到模型 provider 的语音识别（ASR）能力（与主 UI 语音输入一致，不静默）。
+            logger.warn("[launcher] local voice engine failed, fallback to remote", error);
+          }
+        }
+        const startedAt = Date.now();
+        // 听写诊断：录音采样峰值（判断启动器是否录到静音）——只记录数值，不含音频与 Key。
+        const samplesPeak = (() => {
+          if (!payload.samplesBase64) return null;
+          try {
+            const buffer = Buffer.from(payload.samplesBase64, "base64");
+            const aligned = buffer.buffer.slice(
+              buffer.byteOffset,
+              buffer.byteOffset + buffer.byteLength,
+            );
+            const samples = new Float32Array(aligned as ArrayBuffer);
+            let peak = 0;
+            for (let index = 0; index < samples.length; index += 1) {
+              const value = Math.abs(samples[index] ?? 0);
+              if (value > peak) peak = value;
+            }
+            return Number(peak.toFixed(4));
+          } catch {
+            return null;
+          }
+        })();
+        const result = await desktopLauncherBridge.transcribeVoice(payload);
+        // 听写诊断（不记录音频与 Key）：确认载荷格式、麦克风、音量峰值、耗时与识别文本长度。
+        logger.info("[launcher] transcribeVoice result", {
+          ok: result.ok,
+          extension: payload.extension,
+          byteLength: payload.byteLength,
+          hasSamples: Boolean(payload.samplesBase64),
+          samplesPeak,
+          micDeviceId: payload.micDeviceId,
+          micLabel: payload.micLabel,
+          textLength: result.text?.length ?? 0,
+          providerId: result.providerId,
+          error: result.error?.slice(0, 200),
+          durationMs: Date.now() - startedAt,
+        });
+        return result;
+      } catch (error) {
+        return {
+          requestId: payload.requestId,
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    },
+    requestOcrRemote: (request) => desktopLauncherBridge.requestOcrRemote(request),
+    onHotkeyForwardToWork: (type) => {
+      const main = getMainApplicationWindows()[0];
+      if (main && !main.isDestroyed()) {
+        main.webContents.send(PlatformChannels.LauncherHotkeyForwarded, { type });
+      }
+    },
+    openTask: async (target) => {
+      try {
+        await primaryWindowCoordinator.ensurePrimaryWindow("launcher-open-task");
+        const win = getMainApplicationWindows()[0];
+        if (!win || win.isDestroyed()) return { ok: false, error: "主窗口不可用" };
+        if (win.isMinimized()) win.restore();
+        if (!win.isVisible()) win.show();
+        win.focus();
+        const result = await requestAppNavigation(win, {
+          workspacePath: target.workspacePath,
+          ...(target.workspaceIdentity ? { workspaceIdentity: target.workspaceIdentity } : {}),
+          taskId: target.taskId,
+        });
+        return result.status === "opened"
+          ? { ok: true }
+          : { ok: false, error: result.reason ?? "导航失败" };
+      } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : String(error) };
+      }
+    },
+    markOnboardingSeen: async () => {
+      await mainSettingService.update({ launcherOnboardingSeen: true });
+    },
+  });
+  await desktopLauncherService.start().catch((error) => {
+    logger.warn("[launcher] start failed", error);
+  });
+  await refreshDesktopToolHotkeys();
+  app.once("will-quit", () => {
+    desktopLauncherService?.dispose();
+    desktopScreenshotService?.dispose();
+    desktopLauncherService = null;
+    desktopScreenshotService = null;
   });
 
   // FR-3.10：数据目录权限收紧到 0700（Windows 上 chmod 对目录不生效，那里只保证存在）。

@@ -70,7 +70,11 @@ interface GitActionMenuProps {
   onRefreshGit: () => void;
   className?: string;
   triggerIconOnly?: boolean;
-  triggerLayout?: "header" | "status-row";
+  /** 只渲染对话框：由外部（目录操作行等）直接打开指定动作，不渲染触发器。 */
+  dialogOnly?: boolean;
+  /** 触发器点击时改由调用方打开对话框（workspace-context 布局用）。 */
+  onOpenRequest?: () => void;
+  triggerLayout?: "header" | "status-row" | "workspace-context";
 }
 
 type GitCommitPreviewFile = ReturnType<typeof buildGitBranchCommitPreviewFiles>[number];
@@ -827,6 +831,8 @@ export function GitActionMenu({
   onRefreshGit,
   className,
   triggerIconOnly = false,
+  dialogOnly = false,
+  onOpenRequest,
   triggerLayout = "header",
 }: GitActionMenuProps) {
   const { gitService } = useServices();
@@ -866,7 +872,8 @@ export function GitActionMenu({
     [actionAvailable, commitEnabled, pushEnabled],
   );
   const primaryActionDisabled = !actionAvailable || triggerPending || primaryActionId === null;
-  const isStatusRowTrigger = triggerLayout === "status-row";
+  const isStatusRowTrigger =
+    triggerLayout === "status-row" || triggerLayout === "workspace-context";
 
   useEffect(() => {
     // 顶部 commit 入口改成“始终展示、异常时置灰”后，
@@ -1283,12 +1290,32 @@ export function GitActionMenu({
       return;
     }
 
+    // 外部（目录操作行）要求时由调用方打开对话框，菜单本身不再自己开。
+    if (onOpenRequest) {
+      onOpenRequest();
+      return;
+    }
+
     if (primaryActionId === "push") {
       openPushDialog();
       return;
     }
     void openCommitDialog();
-  }, [openCommitDialog, openPushDialog, primaryActionId, primaryActionDisabled]);
+  }, [
+    onOpenRequest,
+    openCommitDialog,
+    openPushDialog,
+    primaryActionId,
+    primaryActionDisabled,
+  ]);
+
+  const initialOpenConsumed = useRef(false);
+  useEffect(() => {
+    // 对话框宿主在浮层外，每次挂载只接纳一次打开意图；刷新或取消不能再次打开。
+    if (!dialogOnly || initialOpenConsumed.current || primaryActionDisabled) return;
+    initialOpenConsumed.current = true;
+    handlePrimaryAction();
+  }, [dialogOnly, handlePrimaryAction, primaryActionDisabled]);
 
   const handleStatusRowContainerClick = useCallback(() => {
     handlePrimaryAction();
@@ -1296,50 +1323,65 @@ export function GitActionMenu({
 
   return (
     <>
-      <div
-        onClick={isStatusRowTrigger && !triggerIconOnly ? handleStatusRowContainerClick : undefined}
-        className={cn(
-          // macOS/Windows 小窗口下，顶部 Git 主按钮的中文文案会和分支入口、窗口控制区挤在同一行。
-          // 在 header 容器变窄时只隐藏主按钮文字，保留图标入口，避免丢失核心 Git 操作。
-          // transition-all 会把 scrollbar-color 等非合成属性也启动动画，
-          // 进而触发整页 UpdateLayoutTree；Git 入口只需要颜色反馈，不动画尺寸和滚动条属性。
-          "flex h-7 items-center overflow-hidden rounded-lg border border-border bg-input transition-colors hover:border-border-hover @max-[560px]/workspace-header:w-7 @max-[560px]/workspace-header:justify-center",
-          triggerIconOnly && "w-7 justify-center",
-          isStatusRowTrigger &&
-            "h-8 w-full justify-start rounded-lg border-0 bg-transparent hover:border-transparent hover:bg-hover @max-[560px]/workspace-header:w-full @max-[560px]/workspace-header:justify-start",
-          className,
-        )}
-      >
-        <Button
-          data-testid={TID_GIT_ACTION_TRIGGER}
-          type="button"
-          variant="ghost"
-          size="default"
-          disabled={primaryActionDisabled}
-          aria-label={intl.formatMessage({
-            id: "git.actionMenu.trigger.ariaLabel",
-          })}
+      {!dialogOnly ? (
+        <div
+          onClick={
+            isStatusRowTrigger && !triggerIconOnly ? handleStatusRowContainerClick : undefined
+          }
           className={cn(
-            "h-7 rounded-lg border-0 gap-1 px-1.5 @max-[560px]/workspace-header:w-7 @max-[560px]/workspace-header:px-0 @max-[560px]/workspace-header:[&>span]:hidden",
-            triggerIconOnly && "w-7 px-0 [&>span]:hidden",
+            // macOS/Windows 小窗口下，顶部 Git 主按钮的中文文案会和分支入口、窗口控制区挤在同一行。
+            // 在 header 容器变窄时只隐藏主按钮文字，保留图标入口，避免丢失核心 Git 操作。
+            // transition-all 会把 scrollbar-color 等非合成属性也启动动画，
+            // 进而触发整页 UpdateLayoutTree；Git 入口只需要颜色反馈，不动画尺寸和滚动条属性。
+            "flex h-7 items-center overflow-hidden rounded-lg border border-border bg-input transition-colors hover:border-border-hover @max-[560px]/workspace-header:w-7 @max-[560px]/workspace-header:justify-center",
+            triggerIconOnly && "w-7 justify-center",
             isStatusRowTrigger &&
-              "h-8 min-w-0 w-full justify-start gap-2 px-2 text-start text-ui-base hover:bg-transparent hover:text-foreground @max-[560px]/workspace-header:w-auto @max-[560px]/workspace-header:[&>span]:inline",
+              "h-8 w-full justify-start rounded-lg border-0 bg-transparent hover:border-transparent hover:bg-hover @max-[560px]/workspace-header:w-full @max-[560px]/workspace-header:justify-start",
+            // 目录操作行不继承工具栏外壳的圆角与 hover：背景统一由按钮绘制。
+            triggerLayout === "workspace-context" && "h-auto w-auto border-0 bg-transparent p-0",
+            className,
           )}
-          onClick={isStatusRowTrigger && !triggerIconOnly ? undefined : handlePrimaryAction}
         >
-          {/* 主按钮进入 pending 时直接替换左侧动作图标，避免在紧凑头部里额外追加 loading 图标把按钮挤宽。*/}
-          {triggerPending ? (
-            <LoaderIcon className="size-4 animate-spin text-foreground-subtle" />
-          ) : primaryActionId === "push" ? (
-            <ArrowUpFromLine className="size-4 text-foreground" />
-          ) : (
-            <GitCommitIcon className="size-4 text-foreground" />
-          )}
-          <span className={cn(isStatusRowTrigger && "min-w-0 truncate")}>
-            {intl.formatMessage({ id: "git.actionMenu.trigger" })}
-          </span>
-        </Button>
-      </div>
+          <Button
+            data-testid={TID_GIT_ACTION_TRIGGER}
+            type="button"
+            variant="ghost"
+            size="default"
+            disabled={primaryActionDisabled}
+            aria-label={intl.formatMessage({
+              id: "git.actionMenu.trigger.ariaLabel",
+            })}
+            className={cn(
+              "h-7 rounded-lg border-0 gap-1 px-1.5 @max-[560px]/workspace-header:w-7 @max-[560px]/workspace-header:px-0 @max-[560px]/workspace-header:[&>span]:hidden",
+              triggerIconOnly && "w-7 px-0 [&>span]:hidden",
+              isStatusRowTrigger &&
+                "h-8 min-w-0 w-full justify-start gap-2 px-2 text-start text-ui-base hover:bg-transparent hover:text-foreground @max-[560px]/workspace-header:w-auto @max-[560px]/workspace-header:[&>span]:inline",
+              triggerLayout === "workspace-context" && "rounded-md hover:bg-hover",
+            )}
+            onClick={isStatusRowTrigger && !triggerIconOnly ? undefined : handlePrimaryAction}
+          >
+            {/* 主按钮进入 pending 时直接替换左侧动作图标，避免在紧凑头部里额外追加 loading 图标把按钮挤宽。*/}
+            {triggerPending ? (
+              <LoaderIcon className="size-4 animate-spin text-foreground-subtle" />
+            ) : triggerLayout === "workspace-context" ? (
+              // 目录操作行与提交/推送共用同一图形，只降低对比度；避免同一入口两种图标。
+              <ArrowUpFromLine className="size-4 text-foreground-subtle" />
+            ) : primaryActionId === "push" || primaryActionId === "commit" ? (
+              <ArrowUpFromLine className="size-4 text-foreground" />
+            ) : (
+              <GitCommitIcon className="size-4 text-foreground" />
+            )}
+            <span className={cn(isStatusRowTrigger && "min-w-0 truncate")}>
+              {intl.formatMessage({
+                id:
+                  triggerLayout === "workspace-context"
+                    ? "workspace.context.commitPush"
+                    : "git.actionMenu.trigger",
+              })}
+            </span>
+          </Button>
+        </div>
+      ) : null}
 
       <GitCommitDialog
         open={commitDialogOpen}

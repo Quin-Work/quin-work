@@ -149,7 +149,7 @@ test("没有可用的 STT provider：给的是可执行引导，不是崩溃", a
   }).transcribe(baseRequest);
 
   assert.equal(outcome.ok, false);
-  assert.match(outcome.ok === false ? outcome.message : "", /语音转写/u);
+  assert.match(outcome.ok === false ? outcome.message : "", /语音识别/u);
   assert.equal(files.reads.length, 0, "没有 provider 就不该读文件");
 });
 
@@ -296,6 +296,56 @@ test("出网失败：带上 code", async () => {
 
   assert.equal(outcome.ok, false);
   assert.match(outcome.ok === false ? outcome.message : "", /egress_blocked/u);
+});
+
+test("远程 ASR DeepSeek：不需要配置 provider，请求官方 /v1/tools/asr 且只发 file", async () => {
+  const files = fileSystemOf();
+  const { http, requests } = transcriptHttp({
+    body: { request_id: "req_1", text: "DeepSeek 识别结果", duration_ms: 1200 },
+  });
+  const outcome = await portOf({
+    fileSystem: files.port,
+    http,
+    providers: [],
+  }).transcribe({
+    ...baseRequest,
+    path: "meeting.wav",
+    remote: {
+      protocol: "deepseek",
+      baseUrl: "https://api.deepseek.com",
+      apiKey: "sk-deepseek-key",
+      model: "ignored-by-deepseek",
+      language: "zh",
+    },
+  });
+
+  assert.equal(outcome.ok, true);
+  assert.equal(requests[0]?.url, "https://api.deepseek.com/v1/tools/asr");
+  assert.equal(requests[0]?.headers?.["authorization"], "Bearer sk-deepseek-key");
+  const body = new TextDecoder().decode(requests[0]?.body ?? new Uint8Array());
+  assert.match(body, /name="file"; filename="meeting\.wav"/);
+  assert.doesNotMatch(body, /name="(?:model|language|response_format)"/);
+  assert.equal(outcome.ok ? outcome.transcription.text : "", "DeepSeek 识别结果");
+  assert.equal(outcome.ok ? outcome.transcription.providerId : "", "remote-asr");
+});
+
+test("远程 ASR DeepSeek：非 WAV / Ogg Opus 文件在本地直接拒绝，不读盘不出网", async () => {
+  const files = fileSystemOf();
+  const { http, requests } = transcriptHttp({});
+  const outcome = await portOf({
+    fileSystem: files.port,
+    http,
+    providers: [],
+  }).transcribe({
+    ...baseRequest,
+    path: "meeting.mp3",
+    remote: { protocol: "deepseek", baseUrl: "https://api.deepseek.com", apiKey: "sk-test" },
+  });
+
+  assert.equal(outcome.ok, false);
+  assert.match(outcome.ok === false ? outcome.message : "", /DeepSeek ASR 仅支持/u);
+  assert.equal(files.reads.length, 0);
+  assert.equal(requests.length, 0);
 });
 
 test("链首失败：自动降级到备用 STT provider，且音频只读一次（FR-10.8）", async () => {

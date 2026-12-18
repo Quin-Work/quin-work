@@ -1,30 +1,52 @@
 /* oxlint-disable eslint(max-lines) */
 /**
- * WelcomeScreen —— OAuth / API Key 登录入口
+ * WelcomeScreen —— 个人使用 / 企业使用统一登录入口
  *
- * 通过 useOAuth hook 驱动 OAuth 流程。
+ * 个人使用保留既有 OAuth / API Key 能力；企业使用通过企业地址、账号和密码登录，
+ * 同时保留自托管实例的浏览器 OIDC 授权入口。
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Loader2Icon, LoaderIcon, ServerIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import {
+  Building2,
+  Eye,
+  EyeOff,
+  Laptop,
+  Loader2Icon,
+  LoaderIcon,
+  Lock,
+  ServerIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import {
   type OAuthProviderMeta,
   BIGMODEL_PROVIDER_ID,
-  TID_LOGIN_SELF_HOSTED_CONNECT_BUTTON,
   TID_LOGIN_USE_API_KEY_BUTTON,
   TID_OAUTH_CANCEL,
   TID_OAUTH_ERROR,
-  TID_OAUTH_LOGIN_BUTTON,
   ZAI_PROVIDER_ID,
-  testId,
 } from "@quin/shared";
 import { Alert, AlertDescription } from "./components/ui/alert.js";
 import { Button } from "./components/ui/button.js";
+import { Input } from "./components/ui/input.js";
+import { cn } from "./components/lib/utils.js";
 import { QuinAboutLogo } from "@/components/ui/QuinAboutLogo.js";
 import { useOAuth } from "./hooks/useOAuth.js";
-import { useSelfHostedAccountLogin } from "./hooks/useSelfHostedAccountLogin.js";
+import { useSettings } from "./hooks/useSettingService.js";
 import { useQuinIntl } from "./i18n/IntlProvider.js";
 import { LoginApiKeyForm } from "./login/LoginApiKeyForm.js";
-import { renderOAuthProviderIcon } from "./lib/oauthProviderIcon.js";
+import {
+  normalizeEnterpriseBaseUrl,
+  submitEnterprisePasswordLogin,
+  type EnterprisePasswordLoginResult,
+} from "./onboarding/onboardingEnterpriseLogin.js";
 import { ThemeHeroVisual } from "./openWorkspacePageThemeHero.js";
 import { useQuinStore } from "./store/StoreProvider.js";
 import { DesktopOverlayWindowControls } from "@/DesktopOverlayWindowControls.js";
@@ -33,17 +55,46 @@ interface WelcomeScreenProps {
   onComplete: (reason: LoginCompleteReason) => void | Promise<void>;
 }
 
-export type LoginCompleteReason = "oauth" | "apiKey" | "skip";
+export type LoginCompleteReason = "oauth" | "apiKey" | "enterprise" | "skip";
+
+export type WelcomeEntryMode = "personal" | "enterprise";
+
+function enterpriseErrorMessageId(
+  kind: Exclude<EnterprisePasswordLoginResult, { ok: true }>["kind"],
+): string {
+  switch (kind) {
+    case "invalid_url":
+      return "onboarding.entry.invalidUrl";
+    case "invalid_credentials":
+      return "onboarding.entry.invalidCredentials";
+    case "rate_limited":
+      return "onboarding.entry.rateLimited";
+    case "unreachable":
+      return "onboarding.entry.unreachable";
+  }
+}
 
 export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
+  const [entryMode, setEntryMode] = useState<WelcomeEntryMode>("personal");
+
   return (
     <main className="relative flex h-full min-h-dvh items-center justify-center overflow-hidden bg-background px-4 py-6 text-foreground sm:px-6">
       <ThemeHeroVisual className="absolute inset-0" />
       {/* 原生拖拽命中不受 pointer-events/z-index 约束；拖拽层必须避开窗控，且先于 no-drag 区声明。 */}
       <div className="pointer-events-none absolute left-0 top-0 right-0 z-10 flex h-12 items-center [app-region:drag] platform-windows-desktop:right-[134px] platform-linux-desktop:right-[134px]" />
       <DesktopOverlayWindowControls />
-      <section className="relative z-10 w-full flex flex-col gap-10 max-w-sm rounded-2xl border border-popover-border bg-background p-8 text-ui-base/relaxed shadow-md sm:p-10">
-        <LoginPanel active onComplete={onComplete} />
+      <section
+        className={cn(
+          "relative z-10 flex max-h-[calc(100dvh-3rem)] w-full flex-col gap-7 overflow-y-auto rounded-2xl border border-popover-border bg-background p-7 text-ui-base/relaxed shadow-md sm:p-9",
+          entryMode === "enterprise" ? "max-w-md" : "max-w-sm",
+        )}
+      >
+        <LoginPanel
+          active
+          entryMode={entryMode}
+          onEntryModeChange={setEntryMode}
+          onComplete={onComplete}
+        />
       </section>
     </main>
   );
@@ -51,6 +102,8 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
 
 interface LoginPanelProps {
   active: boolean;
+  entryMode?: WelcomeEntryMode | undefined;
+  onEntryModeChange?: ((mode: WelcomeEntryMode) => void) | undefined;
   onComplete: (reason: LoginCompleteReason) => void | Promise<void>;
 }
 
@@ -73,19 +126,10 @@ export function shouldCompleteLoginFromExistingUser(params: {
   return params.hasUser && !params.attempt;
 }
 
-export function LoginPanel({ active, onComplete }: LoginPanelProps) {
+export function LoginPanel({ active, entryMode, onEntryModeChange, onComplete }: LoginPanelProps) {
   const { intl } = useQuinIntl();
-  const {
-    startLogin,
-    cancel,
-    reset,
-    status,
-    error,
-    providers,
-    loadingProviders,
-    pendingProvider,
-    refreshProviders,
-  } = useOAuth();
+  const { startLogin, cancel, reset, status, error, providers, pendingProvider, refreshProviders } =
+    useOAuth();
   const user = useQuinStore((s) => s.user);
   const oauthError = useQuinStore((s) => s.oauthError);
   const setOAuthError = useQuinStore((s) => s.setOAuthError);
@@ -94,17 +138,33 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
   const loginEntryRequest = useQuinStore((s) => s.loginEntryRequest);
   const clearLoginEntryRequest = useQuinStore((s) => s.clearLoginEntryRequest);
   const markLoginEntryAttemptStatus = useQuinStore((s) => s.markLoginEntryAttemptStatus);
+  const { settings, update } = useSettings();
+  const [localEntryMode, setLocalEntryMode] = useState<WelcomeEntryMode>("personal");
   const [loginMode, setLoginMode] = useState<"providers" | "apiKey">("providers");
-  const {
-    beginLogin: beginSelfHostedLogin,
-    error: selfHostedConnectError,
-    status: selfHostedConnectStatus,
-  } = useSelfHostedAccountLogin();
+  const [enterpriseBaseUrl, setEnterpriseBaseUrl] = useState(
+    settings?.selfHostedEntitlement?.baseUrl?.trim() ?? "",
+  );
+  const [enterpriseUsername, setEnterpriseUsername] = useState("");
+  const [enterprisePassword, setEnterprisePassword] = useState("");
+  const [showEnterprisePassword, setShowEnterprisePassword] = useState(false);
+  const [enterpriseErrorId, setEnterpriseErrorId] = useState<string | null>(null);
+  const [enterpriseSubmitting, setEnterpriseSubmitting] = useState(false);
   const wasActiveRef = useRef(active);
   const consumedLoginRequestRef = useRef<number | null>(null);
   const observedOAuthSuccessSeqRef = useRef(oauthSuccessSeq);
   const lastAttemptProviderRef = useRef<OAuthProviderMeta["id"] | null>(null);
   const activeLoginEntryAttemptRef = useRef<ActiveLoginEntryAttempt | null>(null);
+  const resolvedEntryMode = entryMode ?? localEntryMode;
+  const updateEntryMode = useCallback(
+    (mode: WelcomeEntryMode) => {
+      if (onEntryModeChange) {
+        onEntryModeChange(mode);
+      } else {
+        setLocalEntryMode(mode);
+      }
+    },
+    [onEntryModeChange],
+  );
 
   const finishActiveLoginEntryAttempt = useCallback(
     (status: "succeeded" | "cancelled" | "failed") => {
@@ -153,8 +213,6 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
   const pendingProviderName = pendingProvider
     ? (providerNameMap.get(pendingProvider) ?? pendingProvider)
     : null;
-  const visibleProviders = useMemo(() => resolveVisibleLoginProviders(providers), [providers]);
-
   useEffect(() => {
     if (active) {
       void refreshProviders();
@@ -171,6 +229,8 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
     }
 
     consumedLoginRequestRef.current = loginEntryRequest.id;
+    updateEntryMode("personal");
+    setLoginMode("providers");
     clearLoginEntryRequest(loginEntryRequest.id);
     // Model Provider 的登录/连接入口以前绕过统一登录入口直接发起 OAuth，
     // 导致用户看不到统一的等待、取消和错误状态。这里在 WelcomeScreen 打开后自动启动指定 provider，
@@ -182,7 +242,7 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
       },
       loginEntryRequest.id,
     );
-  }, [active, clearLoginEntryRequest, loginEntryRequest, startTrackedLogin]);
+  }, [active, clearLoginEntryRequest, loginEntryRequest, startTrackedLogin, updateEntryMode]);
 
   // Root 层 OAuth 回调失败时写入 Zustand oauthError，统一登录入口负责显示错误。
   useEffect(() => {
@@ -253,9 +313,41 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
     status,
   ]);
 
-  const resetApiKeyForm = useCallback(() => {
+  useEffect(() => {
+    const savedBaseUrl = settings?.selfHostedEntitlement?.baseUrl?.trim() ?? "";
+    if (!savedBaseUrl) {
+      return;
+    }
+    setEnterpriseBaseUrl((current) => (current.trim() ? current : savedBaseUrl));
+  }, [settings?.selfHostedEntitlement?.baseUrl]);
+
+  useEffect(() => {
+    if (resolvedEntryMode === "enterprise") {
+      return;
+    }
+    setEnterprisePassword("");
+    setShowEnterprisePassword(false);
+    setEnterpriseErrorId(null);
+  }, [resolvedEntryMode]);
+
+  const handleEntryModeChange = useCallback(
+    (mode: WelcomeEntryMode) => {
+      if (mode === "enterprise") {
+        setLoginMode("providers");
+      }
+      setEnterpriseErrorId(null);
+      updateEntryMode(mode);
+    },
+    [updateEntryMode],
+  );
+
+  const resetLoginFlow = useCallback(() => {
     setLoginMode("providers");
-  }, []);
+    setEnterprisePassword("");
+    setShowEnterprisePassword(false);
+    setEnterpriseErrorId(null);
+    updateEntryMode("personal");
+  }, [updateEntryMode]);
 
   useEffect(() => {
     if (active) {
@@ -275,7 +367,7 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
     reset();
     setOAuthError(null);
     clearLoginEntryRequest();
-    resetApiKeyForm();
+    resetLoginFlow();
   }, [
     active,
     cancel,
@@ -283,109 +375,121 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
     finishActiveLoginEntryAttempt,
     pendingProvider,
     reset,
-    resetApiKeyForm,
+    resetLoginFlow,
     setOAuthError,
     status,
   ]);
+
+  const submitEnterpriseLogin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (enterpriseSubmitting) {
+      return;
+    }
+    if (!enterpriseBaseUrl.trim() || !enterpriseUsername.trim() || !enterprisePassword) {
+      setEnterpriseErrorId("onboarding.entry.required");
+      return;
+    }
+    const normalized = normalizeEnterpriseBaseUrl(enterpriseBaseUrl);
+    if (!normalized.ok) {
+      setEnterpriseErrorId("onboarding.entry.invalidUrl");
+      return;
+    }
+
+    setEnterpriseSubmitting(true);
+    setEnterpriseErrorId(null);
+    try {
+      const result = await submitEnterprisePasswordLogin({
+        baseUrl: normalized.baseUrl,
+        fetch: globalThis.fetch.bind(globalThis),
+        password: enterprisePassword,
+        usernameOrEmail: enterpriseUsername,
+      });
+      if (!result.ok) {
+        setEnterpriseErrorId(enterpriseErrorMessageId(result.kind));
+        return;
+      }
+      await update({
+        selfHostedEntitlement: {
+          baseUrl: result.baseUrl,
+          token: result.token,
+        },
+      });
+      setEnterprisePassword("");
+      await onComplete("enterprise");
+    } catch {
+      setEnterpriseErrorId("onboarding.entry.unreachable");
+    } finally {
+      setEnterpriseSubmitting(false);
+    }
+  };
+
+  const isIdle = status === "idle" && !oauthError;
+  const headerDescriptionId =
+    isIdle && resolvedEntryMode === "enterprise"
+      ? "onboarding.entry.enterpriseDescription"
+      : "login.description";
 
   return (
     <>
       <LoginPanelHeader
         title={intl.formatMessage({ id: "login.title" })}
-        description={intl.formatMessage({ id: "login.description" })}
+        description={intl.formatMessage({ id: headerDescriptionId })}
       >
         {null}
       </LoginPanelHeader>
 
-      <div className="space-y-6">
-        {/* Bugfix: Root 层写入 oauthError（轮询/回调失败）后 effect 会把 useOAuth reset 回 idle，
-            若只判断 status==="idle" 会让失败块和渠道按钮列表同屏、状态纠缠。
-            失败期间统一由下方失败块接管（重新登录/取消），渠道列表等错误清掉后再回来。 */}
-        {status === "idle" && !oauthError && loginMode === "providers" && (
+      <div className="flex flex-col gap-5">
+        {isIdle ? (
+          <WelcomeEntryModeSwitch value={resolvedEntryMode} onChange={handleEntryModeChange} />
+        ) : null}
+
+        {isIdle && resolvedEntryMode === "personal" && loginMode === "providers" ? (
           <div className="space-y-4">
-            {loadingProviders ? (
-              <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-6 text-ui-base text-foreground-subtle">
-                <Loader2Icon className="size-4 animate-spin" />
-                {intl.formatMessage({ id: "login.oauth.loadingProviders" })}
-              </div>
-            ) : null}
-
-            {!loadingProviders ? (
-              <div className="space-y-2">
-                {visibleProviders.map((provider) => (
-                  <Button
-                    key={provider.id}
-                    variant="default"
-                    className="h-10 w-full text-ui-base"
-                    size="lg"
-                    data-testid={
-                      provider.id === BIGMODEL_PROVIDER_ID
-                        ? TID_OAUTH_LOGIN_BUTTON
-                        : testId(TID_OAUTH_LOGIN_BUTTON, provider.id)
-                    }
-                    onClick={() => void startTrackedLogin(provider.id)}
-                  >
-                    {renderOAuthProviderIcon(provider.id, "size-4")}
-                    <span className="min-w-0 truncate">
-                      {intl.formatMessage(
-                        { id: getLoginOAuthButtonMessageId(provider.id) },
-                        { provider: provider.displayName },
-                      )}
-                    </span>
-                    <LoginOAuthRegionTag providerId={provider.id} />
-                  </Button>
-                ))}
-                {/*
-                  自托管入口（FR-4.15）：官方 provider 的按钮与它同屏存在，
-                  两者不是"二选一"——接了自己实例的用户点这里，用官方账号的用户点上面。
-                  地址还没填时按钮照常可点，点了在下面如实说"先填地址"，而不是灰掉让人猜原因。
-                */}
-                <Button
-                  variant="outline"
-                  className="h-10 w-full text-ui-base"
-                  size="lg"
-                  data-testid={TID_LOGIN_SELF_HOSTED_CONNECT_BUTTON}
-                  disabled={selfHostedConnectStatus === "waiting"}
-                  onClick={() => void beginSelfHostedLogin()}
-                >
-                  <ServerIcon aria-hidden="true" className="size-4" />
-                  {intl.formatMessage({ id: "login.selfHosted.connect" })}
-                </Button>
-                {selfHostedConnectStatus === "waiting" ? (
-                  <p className="text-ui-xs leading-5 text-foreground-subtle">
-                    {intl.formatMessage({ id: "login.selfHosted.waiting" })}
-                  </p>
-                ) : null}
-                {selfHostedConnectStatus === "error" && selfHostedConnectError ? (
-                  <p className="text-ui-xs leading-5 text-destructive">{selfHostedConnectError}</p>
-                ) : null}
-                <Button
-                  variant="outline"
-                  className="h-10 w-full text-ui-base"
-                  size="lg"
-                  data-testid={TID_LOGIN_USE_API_KEY_BUTTON}
-                  onClick={() => {
-                    setLoginMode("apiKey");
-                  }}
-                >
-                  {intl.formatMessage({ id: "login.useApiKey" })}
-                </Button>
-              </div>
-            ) : null}
+            <Button
+              variant="default"
+              className="h-10 w-full text-ui-base"
+              size="lg"
+              data-testid={TID_LOGIN_USE_API_KEY_BUTTON}
+              onClick={() => {
+                setLoginMode("apiKey");
+              }}
+            >
+              {intl.formatMessage({ id: "login.useApiKey" })}
+            </Button>
+            <div className="flex items-start gap-2 text-ui-xs leading-relaxed text-foreground-subtle">
+              <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.7} />
+              <span>{intl.formatMessage({ id: "onboarding.entry.privacyHint" })}</span>
+            </div>
           </div>
-        )}
+        ) : null}
 
-        {status === "idle" && loginMode === "apiKey" ? (
+        {isIdle && resolvedEntryMode === "personal" && loginMode === "apiKey" ? (
           <LoginApiKeyForm
             onCancel={() => setLoginMode("providers")}
             onSaved={() => {
-              resetApiKeyForm();
+              resetLoginFlow();
               return onComplete("apiKey");
             }}
             onSkipped={() => {
-              resetApiKeyForm();
+              resetLoginFlow();
               return onComplete("skip");
             }}
+          />
+        ) : null}
+
+        {isIdle && resolvedEntryMode === "enterprise" ? (
+          <EnterpriseLoginForm
+            baseUrl={enterpriseBaseUrl}
+            errorId={enterpriseErrorId}
+            onBaseUrlChange={setEnterpriseBaseUrl}
+            onPasswordChange={setEnterprisePassword}
+            onSubmit={(event) => void submitEnterpriseLogin(event)}
+            onTogglePassword={() => setShowEnterprisePassword((current) => !current)}
+            onUsernameChange={setEnterpriseUsername}
+            password={enterprisePassword}
+            showPassword={showEnterprisePassword}
+            submitting={enterpriseSubmitting}
+            usernameOrEmail={enterpriseUsername}
           />
         ) : null}
 
@@ -472,6 +576,183 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
   );
 }
 
+interface WelcomeEntryModeSwitchProps {
+  readonly onChange: (mode: WelcomeEntryMode) => void;
+  readonly value: WelcomeEntryMode;
+}
+
+function WelcomeEntryModeSwitch({ onChange, value }: WelcomeEntryModeSwitchProps) {
+  const { intl } = useQuinIntl();
+  const options = [
+    { icon: Laptop, labelId: "onboarding.entry.personal", mode: "personal" as const },
+    { icon: Building2, labelId: "onboarding.entry.enterprise", mode: "enterprise" as const },
+  ];
+
+  return (
+    <div
+      role="tablist"
+      aria-label={intl.formatMessage({ id: "onboarding.entry.title" })}
+      className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface p-1"
+    >
+      {options.map(({ icon: Icon, labelId, mode }) => {
+        const active = value === mode;
+        return (
+          <button
+            key={mode}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            className={cn(
+              "flex h-10 items-center justify-center gap-2 rounded-lg border px-3 text-ui-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused",
+              active
+                ? "border-card-border bg-card text-foreground shadow-sm"
+                : "border-transparent text-foreground-subtle hover:bg-hover hover:text-foreground",
+            )}
+            onClick={() => onChange(mode)}
+          >
+            <Icon aria-hidden="true" className="size-4" strokeWidth={1.8} />
+            {intl.formatMessage({ id: labelId })}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+interface EnterpriseLoginFormProps {
+  readonly baseUrl: string;
+  readonly errorId: string | null;
+  readonly onBaseUrlChange: (value: string) => void;
+  readonly onPasswordChange: (value: string) => void;
+  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  readonly onTogglePassword: () => void;
+  readonly onUsernameChange: (value: string) => void;
+  readonly password: string;
+  readonly showPassword: boolean;
+  readonly submitting: boolean;
+  readonly usernameOrEmail: string;
+}
+
+function EnterpriseLoginForm({
+  baseUrl,
+  errorId,
+  onBaseUrlChange,
+  onPasswordChange,
+  onSubmit,
+  onTogglePassword,
+  onUsernameChange,
+  password,
+  showPassword,
+  submitting,
+  usernameOrEmail,
+}: EnterpriseLoginFormProps) {
+  const { intl } = useQuinIntl();
+
+  return (
+    <div className="space-y-3.5">
+      <form className="space-y-3.5" onSubmit={onSubmit}>
+        <label
+          className="block text-ui-sm font-medium text-foreground"
+          htmlFor="welcome-enterprise-url"
+        >
+          {intl.formatMessage({ id: "onboarding.entry.baseUrl" })}
+          <span className="relative mt-1.5 block">
+            <ServerIcon
+              aria-hidden="true"
+              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-foreground-subtle"
+            />
+            <Input
+              autoComplete="url"
+              className="h-10 rounded-xl ps-9"
+              disabled={submitting}
+              id="welcome-enterprise-url"
+              onChange={(event) => onBaseUrlChange(event.target.value)}
+              placeholder={intl.formatMessage({ id: "onboarding.entry.baseUrlPlaceholder" })}
+              value={baseUrl}
+            />
+          </span>
+        </label>
+
+        <label
+          className="block text-ui-sm font-medium text-foreground"
+          htmlFor="welcome-enterprise-username"
+        >
+          {intl.formatMessage({ id: "onboarding.entry.username" })}
+          <Input
+            autoComplete="username"
+            className="mt-1.5 h-10 rounded-xl"
+            disabled={submitting}
+            id="welcome-enterprise-username"
+            onChange={(event) => onUsernameChange(event.target.value)}
+            placeholder={intl.formatMessage({ id: "onboarding.entry.usernamePlaceholder" })}
+            value={usernameOrEmail}
+          />
+        </label>
+
+        <label
+          className="block text-ui-sm font-medium text-foreground"
+          htmlFor="welcome-enterprise-password"
+        >
+          {intl.formatMessage({ id: "onboarding.entry.password" })}
+          <span className="relative mt-1.5 block">
+            <Input
+              autoComplete="current-password"
+              className="h-10 rounded-xl pe-10"
+              disabled={submitting}
+              id="welcome-enterprise-password"
+              onChange={(event) => onPasswordChange(event.target.value)}
+              placeholder={intl.formatMessage({ id: "onboarding.entry.passwordPlaceholder" })}
+              type={showPassword ? "text" : "password"}
+              value={password}
+            />
+            <button
+              type="button"
+              aria-label={intl.formatMessage({
+                id: showPassword
+                  ? "onboarding.entry.hidePassword"
+                  : "onboarding.entry.showPassword",
+              })}
+              className="absolute end-1 top-1 flex size-8 items-center justify-center rounded-lg text-foreground-subtle hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+              disabled={submitting}
+              onClick={onTogglePassword}
+            >
+              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          </span>
+        </label>
+
+        {errorId ? (
+          <Alert variant="warning" className="text-ui-sm">
+            <TriangleAlertIcon className="size-4" />
+            <AlertDescription>{intl.formatMessage({ id: errorId })}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        <Button
+          className="h-10 w-full rounded-xl text-ui-base"
+          disabled={submitting}
+          size="lg"
+          type="submit"
+        >
+          {submitting ? (
+            <>
+              <Loader2Icon className="size-4 animate-spin" />
+              {intl.formatMessage({ id: "onboarding.entry.loggingIn" })}
+            </>
+          ) : (
+            intl.formatMessage({ id: "onboarding.entry.login" })
+          )}
+        </Button>
+      </form>
+
+      <div className="flex items-start gap-2 text-ui-xs leading-relaxed text-foreground-subtle">
+        <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.7} />
+        <span>{intl.formatMessage({ id: "onboarding.entry.credentialHint" })}</span>
+      </div>
+    </div>
+  );
+}
+
 function LoginPanelHeader({
   title,
   description,
@@ -486,7 +767,7 @@ function LoginPanelHeader({
       <LoginPanelLogo />
       <div className="flex flex-col items-center gap-1 text-center">
         <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-        <p className="text-ui-base/relaxed text-foreground-subtle">{description}</p>
+        <p className="text-ui-base/relaxed text-balance text-foreground-subtle">{description}</p>
       </div>
       {children}
     </header>
@@ -503,43 +784,6 @@ function LoginPanelLogo() {
     >
       <QuinAboutLogo className="size-16" />
     </div>
-  );
-}
-
-function getLoginOAuthButtonMessageId(providerId: string): string {
-  switch (providerId) {
-    case ZAI_PROVIDER_ID:
-      return "login.oauth.button.zai";
-    case BIGMODEL_PROVIDER_ID:
-      return "login.oauth.button.bigmodel";
-    default:
-      return "login.oauth.button";
-  }
-}
-
-function getLoginOAuthRegionTagMessageId(providerId: string): string | null {
-  switch (providerId) {
-    case ZAI_PROVIDER_ID:
-      return "login.oauth.regionTag.zai";
-    case BIGMODEL_PROVIDER_ID:
-      return "login.oauth.regionTag.bigmodel";
-    default:
-      return null;
-  }
-}
-
-function LoginOAuthRegionTag({ providerId }: { providerId: string }) {
-  const { intl } = useQuinIntl();
-  const messageId = getLoginOAuthRegionTagMessageId(providerId);
-
-  if (!messageId) {
-    return null;
-  }
-
-  return (
-    <span className="ms-1 inline-flex h-5 shrink-0 items-center rounded-full border border-primary-foreground/30 px-2 text-ui-xs font-medium leading-none text-primary-foreground/60">
-      {intl.formatMessage({ id: messageId })}
-    </span>
   );
 }
 

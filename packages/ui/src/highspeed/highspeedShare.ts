@@ -1,6 +1,8 @@
+import { DEFAULT_LOCALE, type Locale } from "@quin/shared";
 import type { GlobalNoticeEnvelope } from "@/global-notice/globalNoticeStore.js";
 import type { HighspeedShareMetrics } from "@/highspeed/highspeedTurnStore.js";
 import { calculateHighspeedSavedDurationMs } from "@/highspeed/highspeedSavedTime.js";
+import { createLocaleFormatters } from "@/i18n/formatters.js";
 
 export const HIGHSPEED_NOTICE_DISMISS_COOLDOWN_MS = 24 * 60 * 60_000;
 export const HIGHSPEED_NOTICE_AUTO_CLOSE_MS = 24 * 60 * 60_000;
@@ -126,16 +128,19 @@ export async function copyHighspeedCardImage(
     await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
   },
   labels?: HighspeedShareImageLabels,
+  /** 未传 labels 时的兜底文案语言；数字分组跟随它，不跟随系统区域。 */
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<void> {
   const savedSeconds = Math.max(0, Math.round(resolveHighspeedSavedDurationMs(metrics) / 1_000));
   const speedup = highspeedSpeedup(metrics);
   const savedPercent = highspeedSavedPercent(metrics);
+  const tokenText = createLocaleFormatters(locale).number(Math.floor(metrics.outputTokens));
   const imageLabels: HighspeedShareImageLabels = labels ?? {
     benefit: "Quin Work & Coding Plan Exclusive Benefits",
     standardSpeed: "standard generation speed",
     speedSummary: `HighSpeed · ${formatHighspeedDurationShort(metrics.durationMs)}`,
     lessWaiting: `${savedPercent}% less waiting`,
-    imageSummary: `${Math.floor(metrics.outputTokens).toLocaleString()} tokens · ${savedSeconds}s saved`,
+    imageSummary: `${tokenText} tokens · ${savedSeconds}s saved`,
   };
   const { width, height } = HIGHSPEED_CARD_IMAGE_SIZE;
   const fontStack = "Geist,-apple-system,'Segoe UI',Arial,sans-serif";

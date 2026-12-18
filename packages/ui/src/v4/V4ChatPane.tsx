@@ -13,6 +13,7 @@ import type {
   OpenScopedPlanDetailSideTabRequest,
   OpenScopedWorkflowActorSessionSideTabRequest,
   OpenScopedWorkflowArtifactSideTabRequest,
+  OpenScopedAttachmentPreviewSideTabRequest,
   OpenScopedWorkflowRunSideTabRequest,
   OpenScopedWorkflowRunDirectorySideTabRequest,
   OpenScopedWorkflowWorkspaceSideTabRequest,
@@ -67,6 +68,7 @@ export interface V4ChatPaneProps {
   onOpenPlanDetail?: (request: OpenScopedPlanDetailSideTabRequest) => void;
   onOpenWorkflowRun?: (request: OpenScopedWorkflowRunSideTabRequest) => void;
   onOpenWorkflowArtifact?: (request: OpenScopedWorkflowArtifactSideTabRequest) => void;
+  onOpenAttachmentPreview?: (request: OpenScopedAttachmentPreviewSideTabRequest) => void;
   onOpenWorkflowRunDirectory?: (request: OpenScopedWorkflowRunDirectorySideTabRequest) => void;
   onOpenWorkflowActorSession?: (request: OpenScopedWorkflowActorSessionSideTabRequest) => void;
   onOpenWorkflowWorkspace?: (request: OpenScopedWorkflowWorkspaceSideTabRequest) => void;
@@ -111,6 +113,7 @@ export function V4ChatPane({
   onOpenPlanDetail,
   onOpenWorkflowRun,
   onOpenWorkflowArtifact,
+  onOpenAttachmentPreview,
   onOpenWorkflowRunDirectory,
   onOpenWorkflowActorSession,
   onOpenWorkflowWorkspace,
@@ -175,6 +178,7 @@ export function V4ChatPane({
         onOpenPlanDetail={onOpenPlanDetail}
         onOpenWorkflowRun={onOpenWorkflowRun}
         onOpenWorkflowArtifact={onOpenWorkflowArtifact}
+        onOpenAttachmentPreview={onOpenAttachmentPreview}
         onOpenWorkflowRunDirectory={onOpenWorkflowRunDirectory}
         onOpenWorkflowActorSession={onOpenWorkflowActorSession}
         onOpenWorkflowWorkspace={onOpenWorkflowWorkspace}

@@ -44,7 +44,7 @@ import {
   type SubagentWaitOptions,
   type TraceContext,
 } from "@quin/contracts";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
@@ -55,6 +55,7 @@ import {
 import { EXPLORE_AGENT_ALLOWED_TOOLS } from "./explore-tools.js";
 import { formatLocalAgentTaskNotification } from "./completion-notification.js";
 import { filterSubagentChildToolNames } from "./tool-policy.js";
+import { runtimeTaskTypeOf } from "../runtime-task/notification-policy.js";
 import {
   ErrorPayloadRole,
   selectExecutionErrorMessage,
@@ -63,8 +64,8 @@ import {
 import {
   InMemoryRuntimeTaskRegistry,
   isTerminalRuntimeTask,
+  type RuntimeTaskMessage,
   type RuntimeTaskMessageSink,
-  type RuntimeTaskPendingMessage,
   type RuntimeTaskRegistry,
   type RuntimeTaskSnapshot,
 } from "../runtime-task/registry.js";
@@ -81,10 +82,23 @@ export interface ExploreSubagentRuntimeRequest {
   maxTurns?: number;
   /** child session 已持久化且可被 projection/query 读取后、首次模型执行前调用。 */
   onSessionReady?: () => Promise<void>;
+  /**
+   * 后台启动的子代理一轮结束、还有自己的后台工作时调用（07-subagent.md「子代理自己的后台工作」），带这次运行
+   * 到此为止的结果与还在运行的后台任务。前台启动的子代理不调用。
+   */
+  onParked?: (state: SubagentParkedState) => void;
+  /** parked 之后 child runtime 开始新的一轮时调用。 */
+  onUnparked?: () => void;
   permissionMode?: AgentProfile["permissionMode"];
   prompt: string;
   profile: AgentProfile;
   registerMessageSink?: (sink: RuntimeTaskMessageSink) => void;
+  /**
+   * child runtime 开始关闭时调用，在返回执行结果之前同步调用，交出关闭的 promise（不会 reject）。runner 把它记在
+   * agentId 名下：执行结果和终态不等它，SendMessage 恢复和 port 关闭要等（07-subagent.md「子代理自己的后台工作」）。
+   * 由 runner 的 runExploreAgent 包装设置，调用方不用传。
+   */
+  registerCleanup?: (cleanup: Promise<void>) => void;
   reportActivity?: () => void;
   resumeFromStore?: boolean;
   systemPrompt?: string;
@@ -97,6 +111,13 @@ export interface ExploreSubagentRuntimeResult {
   response: string;
   traceId: TraceContext["traceId"];
   events: SessionEvent[];
+}
+
+export interface SubagentParkedState {
+  /** 这次运行到此为止的回复与 child 事件，中间通知的报告与用量从这里取。 */
+  result: Pick<ExploreSubagentRuntimeResult, "events" | "response">;
+  /** child registry 里还在运行的后台任务。 */
+  runningBackgroundTasks: readonly RuntimeTaskSnapshot[];
 }
 
 export interface ParentTaskNotificationCommand {
@@ -125,6 +146,8 @@ export interface ExploreSubagentPortOptions {
   builtInModelSelectionOverrides?: Partial<
     Record<"general-purpose" | "Explore", import("@quin/shared").ModelSelection>
   >;
+  /** 选了「跟随主模型」的内置 agent；透传给内置 profile 构造，避免默认规则覆盖用户显式选择。 */
+  builtInModelInheritParent?: readonly ("general-purpose" | "Explore")[];
   runtimeTaskRegistry?: RuntimeTaskRegistry;
   createAgentId?: () => string;
   getAllowedTools?: (profile: AgentProfile) => readonly string[];
@@ -139,9 +162,38 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
   const borrowedForegroundAgentIds = new Set<string>();
   const initialProfiles = normalizeAgentProfiles(options.profiles ?? [], {
     builtInModelSelectionOverrides: options.builtInModelSelectionOverrides,
+    builtInModelInheritParent: options.builtInModelInheritParent,
   });
   const getProfiles = () => options.getAgentDefinitions?.().activeAgents ?? initialProfiles;
   const autoBackgroundMs = normalizeAutoBackgroundMs(options.autoBackgroundMs);
+  // agentId → 这个 agent 当前执行还没结束的工作（07-subagent.md「SendMessage 当前范围」）：child 执行、child runtime
+  // 的关闭、恢复的准备。task 是终态不代表这些工作已结束；这里有记录时 SendMessage 不恢复。
+  const agentWork = new Map<string, Set<Promise<unknown>>>();
+  const track = <T>(work: Promise<T>, agentId?: string): Promise<T> => {
+    if (agentId === undefined) return work;
+    const works = agentWork.get(agentId) ?? new Set<Promise<unknown>>();
+    works.add(work);
+    agentWork.set(agentId, works);
+    const release = (): void => {
+      const current = agentWork.get(agentId);
+      current?.delete(work);
+      if (current?.size === 0) agentWork.delete(agentId);
+    };
+    void work.then(release, release);
+    return work;
+  };
+  const runExploreAgent = options.runExploreAgent;
+  options = {
+    ...options,
+    runExploreAgent: (request, runOptions) => {
+      // child runtime 的关闭也记在 agentId 名下。直接设在这次调用新建的 request 上，不复制：
+      // request.background 是 getter，复制会固定成启动时的值。
+      request.registerCleanup = (cleanup) => void track(cleanup, request.agentId);
+      // task 记为终态时 child 可能还在收尾（看门狗超时、停止后），abort 后也可能一直不 settle：
+      // 按 agentId 记下，settle 才算这次执行的 child 结束，不用 registry 状态或超时推断。
+      return track(runExploreAgent(request, runOptions), request.agentId);
+    },
+  };
 
   const port: SubagentPort & { start: NonNullable<SubagentPort["start"]> } = {
     async launch(
@@ -155,7 +207,7 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
           signal: launchOptions?.signal,
           ...(launchOptions?.model ? { model: launchOptions.model } : {}),
         });
-      // Agent 总在后台运行（开关打开）：本次执行禁止后台时改为前台运行，不报错（07-subagent.md「ZCode 当前实现」）。
+      // Agent 总在后台运行（开关打开）：本次执行禁止后台时改为前台运行，不报错（07-subagent.md「上游当前实现」）。
       // 不能沿用下面的报错分支：总在后台时每个 Agent 调用都“请求后台”，禁止后台的执行里会全部失败。
       if (rawRequest.alwaysBackground === true) {
         return launchOptions?.modelOverride?.background === "deny"
@@ -397,7 +449,7 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
 
         await writeCompletedAgentArtifacts(lifecycle, request, completed.output);
         registry.update(lifecycle.agentId, (task) => ({
-          ...withoutRuntimeMessageState(task),
+          ...withoutRunningState(task),
           status: "completed",
           completedAt: new Date(),
           output: completed.output,
@@ -446,7 +498,7 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
         const errorMessage = error instanceof Error ? error.message : String(error);
         await writeFailedAgentArtifacts(lifecycle, request, errorMessage);
         registry.update(lifecycle.agentId, (task) => ({
-          ...withoutRuntimeMessageState(task),
+          ...withoutRunningState(task),
           status: "failed",
           completedAt: new Date(),
           error: errorMessage,
@@ -635,6 +687,8 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
         abortControllers,
         request,
         sendOptions,
+        track,
+        (task) => agentWork.has(task.agentId),
       );
     },
   };
@@ -995,7 +1049,9 @@ async function sendMessageToLocalAgent(
   registry: RuntimeTaskRegistry,
   abortControllers: Map<string, AbortController>,
   request: SubagentSendMessageRequest,
-  sendOptions?: SubagentSendMessageOptions,
+  sendOptions: SubagentSendMessageOptions | undefined,
+  track: <T>(work: Promise<T>, agentId?: string) => Promise<T>,
+  hasUnfinishedPreviousRun: (task: RuntimeTaskSnapshot) => boolean,
 ): Promise<SubagentSendMessageResult> {
   if (sendOptions?.signal?.aborted) {
     return createSendMessageFailure(request, `SendMessage was aborted for ${request.to}.`);
@@ -1009,39 +1065,78 @@ async function sendMessageToLocalAgent(
     );
   }
 
-  const message = createRuntimeTaskPendingMessage(request);
+  const message = createRuntimeTaskMessage(request);
   if (!isTerminalRuntimeTask(task)) {
-    return deliverMessageToRunningAgent(registry, task, message);
+    return deliverMessageToRunningAgent(options, request, task, message);
   }
 
-  return resumeTerminalAgentInBackground(
-    options,
-    getProfiles(),
-    registry,
-    abortControllers,
-    task,
-    request,
-    message,
+  // 修复原因（2026-11-21）：上一次执行在 child runtime 关闭、恢复准备等收尾工作结束前一律拒绝恢复
+  // （07-subagent.md「SendMessage 当前范围」）。否则新旧 runtime 会交错写同一个 child session，
+  // 上一次执行的完成事件也会把新执行的后台行标成已结束。
+  if (hasUnfinishedPreviousRun(task)) {
+    options.logger?.info("Refused to resume a local agent whose previous run is still stopping", {
+      ...traceContextToLogContext(request.trace),
+      agentId: task.agentId,
+      event: "subagent.send_message.previous_run_unfinished",
+      module: "core.subagent",
+      parentToolCallId: request.parentToolCallId,
+    });
+    return createSendMessageFailure(
+      request,
+      `Local agent ${task.agentId} is still stopping its previous run. The message was not delivered; send it again in a moment.`,
+    );
+  }
+
+  // 恢复的准备也记在 agentId 名下：resumeTerminalAgentInBackground 在第一次 await 之前同步登记新的执行，
+  // 这里随即在同一段同步代码里记下准备，准备有结果之前另一次 SendMessage 不恢复。
+  return track(
+    resumeTerminalAgentInBackground(
+      options,
+      getProfiles(),
+      registry,
+      abortControllers,
+      task,
+      request,
+      message,
+      track,
+    ),
+    task.agentId,
   );
 }
 
+/**
+ * 投递给运行中的 agent：sink 按 07-subagent.md「SendMessage 当前范围」依次尝试（parked 时新的一轮、steer 进当前这一轮）。
+ * sink 抛错（steer 进不去）或这次运行还没注册 sink（正在启动）时返回失败，不排队。
+ * 修复原因：原来这两种情况把消息放进任务的待投递列表，回执说 queued，但列表只在注册 sink 时读一次，之后进入
+ * 列表的消息没有人读，运行结束时丢弃。
+ */
 async function deliverMessageToRunningAgent(
-  registry: RuntimeTaskRegistry,
+  options: ExploreSubagentPortOptions,
+  request: SubagentSendMessageRequest,
   task: RuntimeTaskSnapshot,
-  message: RuntimeTaskPendingMessage,
+  message: RuntimeTaskMessage,
 ): Promise<SubagentSendMessageResult> {
+  let reason = "no_message_sink";
   if (task.messageSink) {
     try {
       const delivery = await task.messageSink.send(message);
       return createSendMessageSuccess(task, message, delivery);
-    } catch {
-      registry.queueMessage(task.taskId, message);
-      return createSendMessageSuccess(task, message, "queued");
+    } catch (error) {
+      reason = error instanceof Error ? error.message : String(error);
     }
   }
-
-  registry.queueMessage(task.taskId, message);
-  return createSendMessageSuccess(task, message, "queued");
+  options.logger?.info("Running local agent could not take a SendMessage", {
+    ...traceContextToLogContext(request.trace),
+    agentId: task.agentId,
+    event: "subagent.send_message.not_taken",
+    module: "core.subagent",
+    parentToolCallId: request.parentToolCallId,
+    reason,
+  });
+  return createSendMessageFailure(
+    request,
+    `${task.agentId} could not take the message right now. Nothing was queued; send it again in a moment. If it has finished by then, SendMessage resumes it with the message.`,
+  );
 }
 
 async function resumeTerminalAgentInBackground(
@@ -1051,7 +1146,8 @@ async function resumeTerminalAgentInBackground(
   abortControllers: Map<string, AbortController>,
   task: RuntimeTaskSnapshot,
   request: SubagentSendMessageRequest,
-  message: RuntimeTaskPendingMessage,
+  message: RuntimeTaskMessage,
+  track: <T>(work: Promise<T>, agentId?: string) => Promise<T>,
 ): Promise<SubagentSendMessageResult> {
   const profile = profiles.find((candidate) => candidate.name === task.agentType);
   if (!profile) {
@@ -1153,38 +1249,30 @@ async function resumeTerminalAgentInBackground(
   );
 }
 
-function createRuntimeTaskPendingMessage(
-  request: SubagentSendMessageRequest,
-): RuntimeTaskPendingMessage {
+function createRuntimeTaskMessage(request: SubagentSendMessageRequest): RuntimeTaskMessage {
   return {
     id: `msg_${crypto.randomUUID()}`,
-    isMeta: true,
     message: request.message,
-    origin: {
-      kind: "coordinator",
-      toolCallId: String(request.parentToolCallId),
-    },
-    queuedAt: new Date(),
-    summary: request.summary,
     traceContext: request.trace,
   };
 }
 
 function createSendMessageSuccess(
   task: Pick<RuntimeTaskSnapshot, "agentId" | "outputFile" | "status" | "taskId">,
-  message: RuntimeTaskPendingMessage,
-  delivery: NonNullable<SubagentSendMessageResult["delivery"]>,
+  message: RuntimeTaskMessage,
+  delivery: "steered" | "new_turn" | "resumed_background",
 ): SubagentSendMessageResult {
   const providerMessage =
-    delivery === "queued"
-      ? `Message queued for delivery to ${task.agentId} at its next tool round.`
+    delivery === "new_turn"
+      ? // agent parked，消息开始新的一轮：这一轮结束后它一定会再通知一次（再次 parked 的中间通知或终态通知）。
+        `Message queued for delivery to ${task.agentId} at its next tool round. If it finishes first, it is resumed with the message and notifies again, so wait for that notification before resending.`
       : delivery === "resumed_background"
         ? `Agent "${task.agentId}" was stopped (${task.status}); resumed it in the background with your message. You'll be notified when it finishes. Output: ${task.outputFile}`
         : `Message ${message.id} was sent to its active turn for local agent ${task.agentId}.`;
   return {
     status: "success",
     messageId: message.id,
-    delivery,
+    delivery: delivery === "new_turn" ? "queued" : delivery,
     agentId: task.agentId,
     taskId: task.taskId,
     outputFile: task.outputFile,
@@ -1236,11 +1324,13 @@ async function runAgentToCompletion(
       sessionId: lifecycle.childSessionId,
       description: request.description,
       maxTurns: lifecycle.profile.maxTurns,
+      onParked: (state) => noteParked(options, request, lifecycle, registry, state),
+      onUnparked: () => noteUnparked(options, request, lifecycle, registry),
       onSessionReady: notifySessionReady,
       permissionMode: lifecycle.profile.permissionMode,
       prompt: request.prompt,
       profile: lifecycle.profile,
-      registerMessageSink: createMessageSinkRegistration(options, lifecycle, registry),
+      registerMessageSink: createMessageSinkRegistration(lifecycle, registry),
       reportActivity: monitorOptions.reportActivity,
       resumeFromStore: executionOptions.resumeFromStore,
       systemPrompt: lifecycle.profile.systemPrompt,
@@ -1278,6 +1368,152 @@ async function runAgentToCompletion(
   };
 
   return { events: childResult.events, output };
+}
+
+/**
+ * 后台启动的子代理一轮结束、还有自己的后台工作（07-subagent.md「子代理自己的后台工作」）：任务仍是 running，
+ * 标 parked，metadata.json 写 parked，给 main 发 BackgroundTaskUpdated；后台工作里没有后台 Agent 时给 main 发
+ * 中间通知。有后台 Agent 时不发，它的终态通知会让 child runtime 开始新的一轮。
+ */
+function noteParked(
+  options: ExploreSubagentPortOptions,
+  request: SubagentRunRequest,
+  lifecycle: SubagentLifecycle,
+  registry: RuntimeTaskRegistry,
+  state: SubagentParkedState,
+): void {
+  let parked = false;
+  registry.update(lifecycle.agentId, (task) => {
+    if (isTerminalRuntimeTask(task)) return task;
+    parked = true;
+    return { ...task, parked: true };
+  });
+  if (!parked) return;
+  const waitsOnAgents = state.runningBackgroundTasks.some(
+    (task) => runtimeTaskTypeOf(task) === "local_agent",
+  );
+  options.logger?.info("Subagent parked", {
+    ...traceContextToLogContext(lifecycle.runTraceContext),
+    agentId: lifecycle.agentId,
+    backgroundTaskCount: state.runningBackgroundTasks.length,
+    event: "subagent.parked",
+    module: "core.subagent",
+    waitsOnAgents,
+  });
+  void rewriteAgentMetadataStatus(lifecycle, "parked").catch((error: unknown) =>
+    warnMetadataStatusFailed(options, lifecycle, "parked", error),
+  );
+  emitParkedChangedEvent(options, request, lifecycle, true);
+  if (waitsOnAgents) return;
+  const usage = aggregateModelUsage(state.result.events);
+  enqueueBackgroundNotification(
+    options,
+    registry,
+    lifecycle.agentId,
+    formatLocalAgentTaskNotification({
+      agentId: lifecycle.agentId,
+      agentType: request.agentType,
+      description: request.description,
+      outputFile: lifecycle.outputFile,
+      parentToolCallId: String(request.parentToolCallId),
+      result: state.result.response,
+      status: "parked",
+      totalDurationMs: Date.now() - lifecycle.startedAt,
+      totalTokens: usage?.totalTokens,
+      totalToolUseCount: resolveSubagentToolUseCount(state.result.events),
+      usage,
+    }),
+    lifecycle.runTraceContext,
+    true,
+  );
+}
+
+/**
+ * parked 之后 child runtime 开始新的一轮：去掉 parked，metadata.json 写回 running，给 main 发
+ * BackgroundTaskUpdated。
+ */
+function noteUnparked(
+  options: ExploreSubagentPortOptions,
+  request: SubagentRunRequest,
+  lifecycle: SubagentLifecycle,
+  registry: RuntimeTaskRegistry,
+): void {
+  let unparked = false;
+  registry.update(lifecycle.agentId, (task) => {
+    if (task.parked !== true) return task;
+    unparked = true;
+    const { parked: _parked, ...rest } = task;
+    // parked 期间没有进展，lastProgressAt 停在 parked 之前；从开始新的一轮时重新计时，否则无进展提醒马上触发。
+    return rest.activity
+      ? { ...rest, activity: { ...rest.activity, lastProgressAt: Date.now() } }
+      : rest;
+  });
+  if (!unparked) return;
+  options.logger?.info("Subagent unparked", {
+    ...traceContextToLogContext(lifecycle.runTraceContext),
+    agentId: lifecycle.agentId,
+    event: "subagent.unparked",
+    module: "core.subagent",
+  });
+  void rewriteAgentMetadataStatus(lifecycle, "running").catch((error: unknown) =>
+    warnMetadataStatusFailed(options, lifecycle, "running", error),
+  );
+  emitParkedChangedEvent(options, request, lifecycle, false);
+}
+
+/**
+ * 运行中的 parked 变化只由这里发给 main 的后台任务投影（App 的后台工作面读它）；终态事件带
+ * parked: false。事件按调用顺序写入 event store：noteParked / noteUnparked 都在 waitForChildRunEnd
+ * 结束之前调用，终态事件在它结束之后发，所以终态之后不会再出现 parked。只带任务身份、描述、status 和
+ * parked，没带的字段在合并时保持原值。
+ */
+function emitParkedChangedEvent(
+  options: ExploreSubagentPortOptions,
+  request: SubagentRunRequest,
+  lifecycle: SubagentLifecycle,
+  parked: boolean,
+): void {
+  void emitSubagentEvent(
+    options,
+    SessionEventType.BackgroundTaskUpdated,
+    request,
+    lifecycle.runTraceContext,
+    {
+      taskId: lifecycle.agentId,
+      toolName: "Agent",
+      taskKind: "subagent",
+      childSessionId: lifecycle.childSessionId,
+      description: request.description,
+      status: "running",
+      parked,
+    },
+  ).catch((error: unknown) =>
+    options.logger?.warn("Failed to emit subagent parked change", {
+      ...traceContextToLogContext(lifecycle.runTraceContext),
+      agentId: lifecycle.agentId,
+      errorMessage: error instanceof Error ? error.message : String(error),
+      event: "subagent.parked.event_failed",
+      module: "core.subagent",
+      parked,
+    }),
+  );
+}
+
+function warnMetadataStatusFailed(
+  options: ExploreSubagentPortOptions,
+  lifecycle: SubagentLifecycle,
+  status: "running" | "parked",
+  error: unknown,
+): void {
+  options.logger?.warn("Failed to update subagent metadata status", {
+    ...traceContextToLogContext(lifecycle.runTraceContext),
+    agentId: lifecycle.agentId,
+    errorMessage: error instanceof Error ? error.message : String(error),
+    event: "subagent.metadata.status_update_failed",
+    metadataStatus: status,
+    module: "core.subagent",
+    status: "failed",
+  });
 }
 
 function createSubagentActivityWatchdog(options: {
@@ -1491,7 +1727,6 @@ function createSubagentSessionReadyGate(): {
 }
 
 function createMessageSinkRegistration(
-  options: ExploreSubagentPortOptions,
   lifecycle: SubagentLifecycle,
   registry: RuntimeTaskRegistry,
 ): (sink: RuntimeTaskMessageSink) => void {
@@ -1500,37 +1735,7 @@ function createMessageSinkRegistration(
       ...task,
       messageSink: sink,
     }));
-    void flushPendingMessages(options, lifecycle, registry, sink);
   };
-}
-
-async function flushPendingMessages(
-  options: ExploreSubagentPortOptions,
-  lifecycle: SubagentLifecycle,
-  registry: RuntimeTaskRegistry,
-  sink: RuntimeTaskMessageSink,
-): Promise<void> {
-  const pending = registry.drainMessages(lifecycle.agentId);
-  for (let index = 0; index < pending.length; index++) {
-    const message = pending[index];
-    if (!message) continue;
-    try {
-      await sink.send(message);
-    } catch (error) {
-      for (const undelivered of pending.slice(index)) {
-        registry.queueMessage(lifecycle.agentId, undelivered);
-      }
-      options.logger?.warn("Failed to flush pending subagent message", {
-        ...traceContextToLogContext(lifecycle.runTraceContext),
-        agentId: lifecycle.agentId,
-        errorMessage: error instanceof Error ? error.message : String(error),
-        event: "subagent.message.flush.failed",
-        module: "core.subagent",
-        status: "failed",
-      });
-      return;
-    }
-  }
 }
 
 function createRuntimeTaskSnapshot(input: {
@@ -1560,8 +1765,9 @@ function createRuntimeTaskSnapshot(input: {
   };
 }
 
-function withoutRuntimeMessageState(task: RuntimeTaskSnapshot): RuntimeTaskSnapshot {
-  const { messageSink: _messageSink, pendingMessages: _pendingMessages, ...snapshot } = task;
+/** 终态快照不带只属于运行中的状态：消息投递（sink）与 parked。 */
+function withoutRunningState(task: RuntimeTaskSnapshot): RuntimeTaskSnapshot {
+  const { messageSink: _messageSink, parked: _parked, ...snapshot } = task;
   return snapshot;
 }
 
@@ -1609,7 +1815,7 @@ async function finalizeBackgroundCompletion(
   });
   const completedAt = new Date();
   const task = registry.update(lifecycle.agentId, (current) => ({
-    ...withoutRuntimeMessageState(current),
+    ...withoutRunningState(current),
     status: "completed",
     completedAt,
     output: completed.output,
@@ -1690,7 +1896,7 @@ async function finalizeBackgroundFailure(
     totalDurationMs,
   });
   const task = registry.update(lifecycle.agentId, (current) => ({
-    ...withoutRuntimeMessageState(current),
+    ...withoutRunningState(current),
     status: "failed",
     completedAt,
     error: errorMessage,
@@ -1762,7 +1968,7 @@ function createBackgroundStoppedTask(
   const completedAt = new Date();
   const totalDurationMs = Math.max(0, completedAt.getTime() - current.startedAt.getTime());
   const stopped: RuntimeTaskSnapshot = {
-    ...withoutRuntimeMessageState(current),
+    ...withoutRunningState(current),
     status: BACKGROUND_AGENT_STOPPED_STATE.registryStatus,
     completedAt,
     error: BACKGROUND_AGENT_STOPPED_STATE.message,
@@ -1849,6 +2055,8 @@ async function emitBackgroundTaskCompletedEvent(
       taskKind: "subagent",
       childSessionId: task.childSessionId,
       cancellable: false,
+      // 事件合并时忽略缺席的字段：从 parked 进入终态时不显式带 false，投影里会留下 parked: true。
+      parked: false,
       description: task.description,
       status: task.status,
       startedAt: task.startedAt,
@@ -1875,6 +2083,8 @@ async function emitRuntimeTaskBackgroundCompletedEvent(
       taskKind: "subagent",
       childSessionId: task.childSessionId,
       cancellable: false,
+      // 与 emitBackgroundTaskCompletedEvent 相同：显式带 false，不留下运行中的 parked。
+      parked: false,
       description: task.description,
       status: BACKGROUND_AGENT_STOPPED_STATE.backgroundEventStatus,
       startedAt: task.startedAt,
@@ -1925,6 +2135,7 @@ function enqueueBackgroundNotification(
   taskId: string,
   message: string,
   traceContext: TraceContext,
+  interim = false,
 ): boolean {
   if (!options.enqueueParentTaskNotification) {
     options.logger?.warn("Skipped subagent background notification without parent queue", {
@@ -1937,7 +2148,8 @@ function enqueueBackgroundNotification(
   }
 
   const task = registry.get(taskId);
-  if (!task || task.notified) {
+  // 中间通知不占用终态通知：运行结束时同一个 task-id 还要再通知一次。
+  if (!task || (task.notified && !interim)) {
     options.logger?.debug("Skipped duplicate subagent background notification", {
       ...traceContextToLogContext(traceContext),
       event: "subagent.background.notification.duplicate",
@@ -1954,6 +2166,8 @@ function enqueueBackgroundNotification(
         backgroundSource: "subagent",
         title: task.description.trim() || taskId,
         workId: taskId,
+        // 中间通知（parked）不是终态：App 不把它计入「消费了后台 Agent 结果」。
+        ...(interim ? { subagentInterim: true as const } : {}),
       },
       taskId,
       text: message,
@@ -1970,19 +2184,22 @@ function enqueueBackgroundNotification(
     return false;
   }
 
-  registry.update(taskId, (current) =>
-    current.notified
-      ? current
-      : {
-          ...current,
-          notified: true,
-        },
-  );
+  if (!interim) {
+    registry.update(taskId, (current) =>
+      current.notified
+        ? current
+        : {
+            ...current,
+            notified: true,
+          },
+    );
+  }
   options.logger?.info?.("Subagent background notification enqueued", {
     ...traceContextToLogContext(traceContext),
     event: "subagent.background.notification.enqueued",
     module: "core.subagent",
     taskId,
+    ...(interim ? { interim: true } : {}),
   });
   return true;
 }
@@ -2047,26 +2264,29 @@ async function writeStoppedAgentArtifacts(task: RuntimeTaskSnapshot): Promise<vo
   const content = `${BACKGROUND_AGENT_STOPPED_STATE.message}\n`;
   await writeTextFile(task.outputFile, content);
   await writeTextFile(join(outputDir, "task.output"), content);
-  await writeTextFile(
-    join(outputDir, "metadata.json"),
-    `${JSON.stringify(
-      {
-        agentId: task.agentId,
-        childSessionId: task.childSessionId,
-        completedAt: new Date().toISOString(),
-        description: task.description,
-        outputFile: task.outputFile,
-        parentSessionId: task.parentSessionId,
-        parentToolUseId: task.parentToolCallId,
-        profileId: task.agentType,
-        prompt: task.prompt,
-        status: BACKGROUND_AGENT_STOPPED_STATE.subagentEventStatus,
-        taskOutputFile: join(outputDir, "task.output"),
-        updatedAt: new Date().toISOString(),
-      },
-      null,
-      2,
-    )}\n`,
+  const metadataFile = join(outputDir, "metadata.json");
+  await writeMetadataInOrder(metadataFile, () =>
+    writeTextFile(
+      metadataFile,
+      `${JSON.stringify(
+        {
+          agentId: task.agentId,
+          childSessionId: task.childSessionId,
+          completedAt: new Date().toISOString(),
+          description: task.description,
+          outputFile: task.outputFile,
+          parentSessionId: task.parentSessionId,
+          parentToolUseId: task.parentToolCallId,
+          profileId: task.agentType,
+          prompt: task.prompt,
+          status: BACKGROUND_AGENT_STOPPED_STATE.subagentEventStatus,
+          taskOutputFile: join(outputDir, "task.output"),
+          updatedAt: new Date().toISOString(),
+        },
+        null,
+        2,
+      )}\n`,
+    ),
   );
 }
 
@@ -2084,32 +2304,65 @@ async function writeAgentMetadataFile(
   status: "running" | "completed" | "failed" | "stopped",
   extra: Record<string, unknown> = {},
 ): Promise<void> {
-  await writeTextFile(
-    lifecycle.metadataFile,
-    `${JSON.stringify(
-      {
-        agentId: lifecycle.agentId,
-        childSessionId: lifecycle.childSessionId,
-        createdAt: new Date(lifecycle.startedAt).toISOString(),
-        cwd: request.workingDirectory,
-        description: request.description,
-        metadataFile: lifecycle.metadataFile,
-        outputFile: lifecycle.outputFile,
-        parentSessionId: request.sessionId,
-        parentToolUseId: request.parentToolCallId,
-        profileId: request.agentType,
-        profileSnapshot: lifecycle.profile,
-        prompt: request.prompt,
-        status,
-        taskOutputFile: lifecycle.taskOutputFile,
-        updatedAt: new Date().toISOString(),
-        workspaceRoot: request.workspaceRoot,
-        ...extra,
-      },
-      null,
-      2,
-    )}\n`,
+  await writeMetadataInOrder(lifecycle.metadataFile, () =>
+    writeTextFile(
+      lifecycle.metadataFile,
+      `${JSON.stringify(
+        {
+          agentId: lifecycle.agentId,
+          childSessionId: lifecycle.childSessionId,
+          createdAt: new Date(lifecycle.startedAt).toISOString(),
+          cwd: request.workingDirectory,
+          description: request.description,
+          metadataFile: lifecycle.metadataFile,
+          outputFile: lifecycle.outputFile,
+          parentSessionId: request.sessionId,
+          parentToolUseId: request.parentToolCallId,
+          profileId: request.agentType,
+          profileSnapshot: lifecycle.profile,
+          prompt: request.prompt,
+          status,
+          taskOutputFile: lifecycle.taskOutputFile,
+          updatedAt: new Date().toISOString(),
+          workspaceRoot: request.workspaceRoot,
+          ...extra,
+        },
+        null,
+        2,
+      )}\n`,
+    ),
   );
+}
+
+/**
+ * 只改 metadata.json 的 status（parked / running），其余字段（含 SendMessage 恢复时记下的 resumedAt）保持不变。
+ * 已写下终态时不改。
+ */
+function rewriteAgentMetadataStatus(
+  lifecycle: SubagentLifecycle,
+  status: "running" | "parked",
+): Promise<void> {
+  return writeMetadataInOrder(lifecycle.metadataFile, async () => {
+    const current: unknown = JSON.parse(await readFile(lifecycle.metadataFile, "utf8"));
+    if (!isRecord(current) || (current.status !== "running" && current.status !== "parked")) return;
+    await writeTextFile(
+      lifecycle.metadataFile,
+      `${JSON.stringify({ ...current, status, updatedAt: new Date().toISOString() }, null, 2)}\n`,
+    );
+  });
+}
+
+// metadata.json 的写入按调用顺序执行。parked / running 的改写由回调发起、不被等待，不能晚于之后的终态写入落盘。
+const metadataWrites = new Map<string, Promise<void>>();
+
+function writeMetadataInOrder(path: string, write: () => Promise<void>): Promise<void> {
+  const next = (metadataWrites.get(path) ?? Promise.resolve()).then(write, write);
+  metadataWrites.set(path, next);
+  const forget = (): void => {
+    if (metadataWrites.get(path) === next) metadataWrites.delete(path);
+  };
+  next.then(forget, forget);
+  return next;
 }
 
 function aggregateModelUsage(events: SessionEvent[]): ModelUsage | undefined {

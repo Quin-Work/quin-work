@@ -9,7 +9,7 @@ import {
 
 const VALID_REQUEST = {
   mcpKey: "image-search",
-  pluginId: "quin-tools@quin-plugins-official",
+  pluginId: "quin-tools@zcode-plugins-official",
   requestId: "mcp-auth-1",
   targetOrigin: "https://mcp.quin.example",
   workspace: { workspaceKey: "local:/repo", workspacePath: "/repo" },

@@ -6,10 +6,12 @@ import {
   AlibabaCloudColorIcon,
   AnthropicMonoIcon,
   DeepSeekColorIcon,
+  GoogleColorIcon,
   KimiMonoIcon,
   MinimaxColorIcon,
   OpenAIMonoIcon,
   OpenCodeMonoIcon,
+  TencentColorIcon,
   XAIMonoIcon,
   ZAIMonoIcon,
   type LobeBrandIcon,
@@ -79,6 +81,8 @@ const BUILTIN_PROVIDER_LOGO_ASSETS: Readonly<Record<string, BuiltinProviderLogoA
     dark: createImageLogo(openrouterDark),
   },
   opencode: { light: OpenCodeMonoIcon },
+  google: { light: GoogleColorIcon },
+  "tencent-cloud": { light: TencentColorIcon },
 };
 
 /** 名字沿用历史导出，返回的是「图标组件」而不是资源地址：LobeHub 图标没有可回退的 URL。 */

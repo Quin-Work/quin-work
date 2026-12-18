@@ -206,6 +206,12 @@ export type ResolveUnregisteredTool = (
 ) => Promise<import("../types.js").ToolEntry | undefined>;
 
 export interface ToolExecuteOptions {
+  /** 文件落盘后先交回 runtime，再发送可能失败的工具事件。 */
+  onFileMutation?: (
+    toolCallId: string,
+    toolName: string,
+    mutation: import("../types.js").FileMutationRecord,
+  ) => void;
   /** 本次请求的 ToolSearch 决策快照；缺省即不启用延迟工具。 */
   toolSearch?: ToolSearchExecutionContext;
   /**

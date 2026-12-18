@@ -36,6 +36,13 @@ import {
   transcriptionMimeTypeFor,
   TRANSCRIPTION_MAX_BYTES,
 } from "@quin/shared/transcription";
+import {
+  isDeepSeekAsrBaseUrl,
+  isDeepSeekAsrSupportedExtension,
+  resolveVoiceRemoteAsrEndpoint,
+  resolveVoiceRemoteAsrProtocol,
+  VOICE_REMOTE_ASR_PROVIDER_ID,
+} from "@quin/shared";
 import type { ProviderRegistryModelSource } from "./provider-registry-model-runtime.js";
 import { routingForPort } from "./capability-routing-for-port.js";
 
@@ -66,11 +73,22 @@ interface TranscriptionPortDeps {
   routingStrategy?: (() => CapabilityRoutingStrategy) | undefined;
 }
 
-/** 转写用哪个模型：与图像/视频/语音合成同一条规则。 */
+/** 像语音识别模型的 modelId（whisper / transcribe / asr / sensevoice …）。 */
+const ASR_MODEL_HINT = /whisper|transcri|asr|sensevoice|funasr|paraformer|speech|audio/i;
+
+/**
+ * 转写用哪个模型：优先该 provider 里 name 属于语音识别的模型（用户勾了 ASR 能力
+ * 的 provider 往往同时挂着对话模型，直接拿会话当前对话模型去转写会 400），
+ * 其次会话当前选择，再退回第一个启用模型。
+ */
 function resolveModel(
   provider: Provider,
   selection: ModelSelection | undefined,
 ): ProviderModel | undefined {
+  const hinted = provider.models.find(
+    (model) => model.config.enabled !== false && ASR_MODEL_HINT.test(model.modelId),
+  );
+  if (hinted) return hinted;
   if (selection && selection.providerId === provider.providerId) {
     const selected = provider.models.find((model) => model.modelId === selection.modelId);
     if (selected) return selected;
@@ -111,6 +129,21 @@ function resolveInsideWorkspace(input: {
   return { ok: true, path: target };
 }
 
+/**
+ * 转写请求的鉴权头：provider 显式配置的 Authorization 优先；
+ * 否则把 api-key 连接转换成 OpenAI 兼容端点要求的 `Authorization: Bearer`。
+ * 之前只透传 `api.headers`，导致音频请求裸奔（上游回 401 missing key）。
+ */
+function transcriptionRequestHeaders(provider: Provider): Record<string, string> | undefined {
+  const headers = provider.config.api?.headers ?? undefined;
+  const hasAuthorization =
+    headers !== undefined &&
+    Object.keys(headers).some((key) => key.toLowerCase() === "authorization");
+  const access = provider.config.access;
+  if (hasAuthorization || access?.type !== "api-key" || !access.apiKey) return headers;
+  return { ...(headers ?? {}), Authorization: `Bearer ${access.apiKey}` };
+}
+
 export function createTranscriptionPort(deps: TranscriptionPortDeps): TranscriptionPort {
   const client: TranscriptionClient = createTranscriptionClient({
     httpClient: deps.httpClient,
@@ -128,11 +161,17 @@ export function createTranscriptionPort(deps: TranscriptionPortDeps): Transcript
       });
 
       // 能力 id（`stt`）是内部词汇，对模型与用户说的是"语音转写"。
-      if (!request.providerId && routing.chain("stt").length === 0) {
+      // 远程 ASR 直连不需要 provider 路由，因此不检查 provider 链。
+      if (
+        request.remote === undefined &&
+        !request.providerId &&
+        routing.chain("stt").length === 0
+      ) {
         return {
           message:
-            "没有可用于「语音转写」的 provider。请在设置里添加一个 STT provider，" +
-            "并在它的能力里勾选「语音转写」。",
+            "没有可用于「语音识别（ASR）」的 provider。请在设置 › 模型 为某个模型启用" +
+            "「语音识别（ASR）」能力并填写接口地址与 API Key，" +
+            "或在设置 › 语音 开启本地转写。",
           ok: false,
         };
       }
@@ -147,6 +186,18 @@ export function createTranscriptionPort(deps: TranscriptionPortDeps): Transcript
           message:
             `不支持的音频扩展名：${extension === "" ? "（无扩展名）" : `.${extension}`}。` +
             `可用：${TRANSCRIPTION_ALLOWED_EXTENSIONS.map((item) => `.${item}`).join(" / ")}`,
+          ok: false,
+        };
+      }
+      const remoteProtocol =
+        request.remote === undefined
+          ? undefined
+          : resolveVoiceRemoteAsrProtocol(request.remote.protocol);
+      if (remoteProtocol === "deepseek" && !isDeepSeekAsrSupportedExtension(extension)) {
+        return {
+          message:
+            `DeepSeek ASR 仅支持 16 位 PCM WAV 或 Ogg Opus 音频（当前文件：.${extension}）。` +
+            "请转换成 WAV / Ogg Opus 后重试。",
           ok: false,
         };
       }
@@ -174,6 +225,55 @@ export function createTranscriptionPort(deps: TranscriptionPortDeps): Transcript
         mimeType,
       };
 
+      // 远程 ASR 直连（语音设置 › 远程 ASR）：用户填了协议/地址/模型/Key 就直接请求，
+      // 不走 provider 路由——否则「为了语音转写先配置一个完整 provider」是多余的一步。
+      if (request.remote !== undefined) {
+        const endpoint = resolveVoiceRemoteAsrEndpoint(
+          request.remote.baseUrl,
+          remoteProtocol,
+        );
+        if (endpoint.length === 0) {
+          return { message: "远程 ASR 接口地址为空，请到语音设置里填写。", ok: false };
+        }
+        const language = request.remote.language ?? request.language;
+        const outcome = await client.transcribe({
+          baseUrl: endpoint,
+          // DeepSeek 官方 /v1/tools/asr 只接受 multipart 的 file 字段（语种自动识别），
+          // 不能带 OpenAI 的 model / language / response_format。
+          fields:
+            remoteProtocol === "deepseek"
+              ? {}
+              : {
+                  ...(request.remote.model ? { model: request.remote.model } : {}),
+                  ...(language === undefined ? {} : { language }),
+                  response_format: "json",
+                },
+          file: audio,
+          headers: request.remote.apiKey
+            ? { authorization: `Bearer ${request.remote.apiKey}` }
+            : undefined,
+          timeoutMs: (request.remote.timeoutSeconds ?? 15) * 1000,
+          ...(request.signal === undefined ? {} : { signal: request.signal }),
+        });
+        if (!outcome.ok) {
+          return { message: outcome.message, ok: false };
+        }
+        return {
+          cost: { unknown: true },
+          ok: true,
+          routing: {
+            attempted: [VOICE_REMOTE_ASR_PROVIDER_ID],
+            downgraded: false,
+            providerId: VOICE_REMOTE_ASR_PROVIDER_ID,
+          },
+          transcription: {
+            text: outcome.text,
+            sourceBytes: sizeBytes,
+            providerId: VOICE_REMOTE_ASR_PROVIDER_ID,
+          },
+        };
+      }
+
       /**
        * 试一个 provider（FR-10.8）：不存在 / 没声明能力 / 没端点 / 上游拒绝都算"换一个也许能成"。
        */
@@ -184,9 +284,14 @@ export function createTranscriptionPort(deps: TranscriptionPortDeps): Transcript
         if (!provider) {
           return { message: `provider 不存在：${providerId}`, ok: false, retryable: true };
         }
-        if (!providerSupportsCapability(provider.config, "stt")) {
+        // 用户在语音设置里显式选了「使用当前模式 / 某个 provider」时，不再强制它声明 stt 能力：
+        // 转写实际请求的是 OpenAI 兼容的 `/audio/transcriptions`，只要配了端点就尝试，
+        // 真实失败（模型不支持等）由上游错误原样透出，而不是压成「没有 provider」。
+        const explicitlyRequested =
+          request.providerId !== undefined && providerId === request.providerId;
+        if (!explicitlyRequested && !providerSupportsCapability(provider.config, "stt")) {
           return {
-            message: `provider「${providerId}」没有声明语音转写能力（设置里勾选「语音转写」后才会被转写任务使用）。`,
+            message: `provider「${providerId}」没有声明语音识别能力（设置里勾选「语音识别（ASR）」后才会被转写任务使用）。`,
             ok: false,
             retryable: true,
           };
@@ -201,16 +306,31 @@ export function createTranscriptionPort(deps: TranscriptionPortDeps): Transcript
         }
 
         const model = resolveModel(provider, deps.currentSelection());
+        // 按厂商自动拼接端点：DeepSeek 官方 `/v1/tools/asr` 只接受 multipart 的 file 字段
+        // （语种自动识别），不能带 OpenAI 的 model / language / response_format；其它厂商走
+        // OpenAI 兼容的 `/audio/transcriptions`，由客户端从 baseUrl 自动补全。
+        const deepseekVendor = isDeepSeekAsrBaseUrl(baseUrl);
+        if (deepseekVendor && !isDeepSeekAsrSupportedExtension(extension)) {
+          return {
+            message:
+              `DeepSeek ASR 仅支持 16 位 PCM WAV 或 Ogg Opus 音频（当前文件：.${extension}）。` +
+              "请转换成 WAV / Ogg Opus 后重试。",
+            ok: false,
+            retryable: true,
+          };
+        }
         const outcome = await client.transcribe({
           baseUrl,
-          fields: {
-            ...(model ? { model: model.modelId } : {}),
-            ...(request.language === undefined ? {} : { language: request.language }),
-            ...(request.prompt === undefined ? {} : { prompt: request.prompt }),
-            response_format: "json",
-          },
+          fields: deepseekVendor
+            ? {}
+            : {
+                ...(model ? { model: model.modelId } : {}),
+                ...(request.language === undefined ? {} : { language: request.language }),
+                ...(request.prompt === undefined ? {} : { prompt: request.prompt }),
+                response_format: "json",
+              },
           file: audio,
-          headers: provider.config.api?.headers ?? undefined,
+          headers: transcriptionRequestHeaders(provider),
           signal: request.signal,
         });
         if (!outcome.ok) return { message: outcome.message, ok: false, retryable: true };

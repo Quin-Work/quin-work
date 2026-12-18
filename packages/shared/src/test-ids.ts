@@ -197,6 +197,14 @@ export const TID_BROWSER_LOAD_ERROR = "browser-load-error";
 export const TID_BROWSER_LOAD_ERROR_CERT_HINT = "browser-load-error-cert-hint";
 /** 预览面板容器 */
 export const TID_PREVIEW_PANE = "preview-pane";
+/** 右侧面板附件预览 tab 容器 */
+export const TID_ATTACHMENT_PREVIEW_PANE = "attachment-preview-pane";
+/** 预览面板顶栏「只显示前 512 KB」部分显示提示 */
+export const TID_PREVIEW_PANE_PARTIAL_HINT = "preview-pane-partial-hint";
+/** 预览面板部分显示时内容底部的警告横条 */
+export const TID_PREVIEW_PANE_PARTIAL_BANNER = "preview-pane-partial-banner";
+/** 预览面板部分显示警告横条里的「打开」按钮 */
+export const TID_PREVIEW_PANE_PARTIAL_BANNER_OPEN = "preview-pane-partial-banner-open";
 /** 预览面板关闭按钮 */
 export const TID_PREVIEW_CLOSE_BUTTON = "preview-close-button";
 /** 预览面板上一段按钮 */
@@ -542,6 +550,17 @@ export const TID_SETTINGS_ASK_USER_QUESTION_AUTO_RESOLUTION_SWITCH =
 export const TID_SETTINGS_MODEL_IO_PERSIST_SWITCH = "settings-model-io-persist-switch";
 /** 常规设置中的用量数据保留天数下拉触发器 */
 export const TID_SETTINGS_USAGE_RETENTION_SELECT = "settings-usage-retention-select";
+/** 浏览器设置「默认浏览器」下拉触发器 */
+export const TID_SETTINGS_BROWSER_DEFAULT_BROWSER_TRIGGER =
+  "settings-browser-default-browser-trigger";
+/** 浏览器设置「默认浏览器」下拉项（动态后缀为 iab / chrome / edge） */
+export const TID_SETTINGS_BROWSER_DEFAULT_BROWSER_ITEM = "settings-browser-default-browser-item";
+/** 浏览器设置「控制我的 Chrome / Edge」行（动态后缀为 chrome / edge） */
+export const TID_SETTINGS_BROWSER_EXTENSION_ROW = "settings-browser-extension-row";
+/** 「控制我的 Chrome / Edge」行的连接状态文字 */
+export const TID_SETTINGS_BROWSER_EXTENSION_STATUS = "settings-browser-extension-status";
+/** 浏览器设置扩展连接行：安装步骤里可点击的扩展页地址 */
+export const TID_SETTINGS_BROWSER_EXTENSIONS_PAGE_LINK = "settings-browser-extensions-page-link";
 /** 设置页通用分区的界面语言下拉触发器 */
 export const TID_SETTINGS_LOCALE_SELECT_TRIGGER = "settings-locale-select-trigger";
 /** 设置页通用分区的界面语言下拉项（动态后缀为 locale preference） */

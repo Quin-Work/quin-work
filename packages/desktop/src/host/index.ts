@@ -47,6 +47,7 @@ import {
   IRemoteProjectService,
   ISourceServerManagementService,
   IDeviceSyncStateService,
+  IProviderSettingsService,
   IProviderProvisioningStatusService,
   IOnboardingRecordService,
   IWindowControllerService,
@@ -58,10 +59,12 @@ import {
   IExtensionsService,
   IExtensionViewsService,
   IExtensionGrantsService,
+  IManagedWorktreeService,
   IPluginManagementService,
   IProjectService,
   createQuinAgentConnectionScope,
   createWebRemoteProjectTreeActivityBridge,
+  type IServiceAccessor,
   type QuinAgentV4ClientMode,
   type RemoteProjectHost,
 } from "@quin/services";
@@ -93,7 +96,9 @@ import {
   createHostProviderProvisioningStatus,
   createWindowHostExtensions,
   getPluginUserOptionsReader,
+  createManagedWorktreeRouter,
   type AppControlServiceHandle,
+  type ManagedWorktreeRouter,
   type WindowHostExtensions,
 } from "@quin/services/node";
 import { createHostResourceUsageResponder } from "./hostResourceUsage.js";
@@ -105,9 +110,13 @@ import {
   HostMessageTypes,
   HostResponseTypes,
   QUIN_VERSION,
+  DATA_BASE_DIR_FORBIDDEN_WINDOWS_INSTALL_DIR_ERROR_CODE,
+  dataBaseDirRecoveryReplySchema,
   formatLogPrefix,
   formatQuinHostProcessName,
   formatZodError,
+  getDataBaseDirMigrationErrorCode,
+  isDataBaseDirForbiddenWindowsInstallDirError,
   buildRemoteWorkspaceIdentity,
   buildRemoteHostWorkspaceIdentity,
   buildServerRemoteWorkspaceIdentity,
@@ -133,8 +142,17 @@ import {
   type QuinAutomationRun,
   type QuinAutomationRunOutcome,
   type ModelSelection,
+  type BrowserBackendDescriptor,
 } from "@quin/shared";
 import { createCredentialCipherBridge } from "@quin/shared/credential-security";
+import {
+  handleLauncherSubmitTask,
+  handleLauncherTranscribeVoice,
+  handleLauncherTranscriptionReady,
+  handleScreenshotOcrRemote,
+  type LauncherMediaCapability,
+  type LauncherResolvedProvider,
+} from "./launcherHostHandlers.js";
 import {
   parseHostIncomingMessageEvent,
   rejectUnavailableAttachedServicePort,
@@ -353,7 +371,12 @@ const appControlNavigation = createAppControlNavigationBridge({
 
 // browser-use host↔main 桥：把 agent 的 browser 命令经 parentPort 转给 main（WebContentsView+CDP）。
 // parentPort 为空（不应发生于 host 进程）时 postToMain 抛错，bridge 自身返回 backend_unavailable。
+// Chrome 扩展 backend 的最新快照；Main 是唯一事实源，这里只缓存 init 与变更消息带来的值。
+let browserExtensionBackends: BrowserBackendDescriptor[] = [];
 const browserControlMainBridge = createBrowserControlMainBridge({
+  getExtensionBackends: () => browserExtensionBackends,
+  getDefaultBrowser: async () =>
+    (await activeServices?.get(ISettingService).get())?.browserUseDefaultBrowser,
   postToMain: (message) => {
     if (!parentPort) {
       throw new Error("parentPort unavailable");
@@ -1225,12 +1248,15 @@ const cuaOperationStateReporter = {
   },
 } satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["cuaOperationStateReporter"];
 
-// 受管 worktree 创建中属于"关闭会中断且不可恢复"的事项；main 汇总后决定是否拦退出。
-const quitBlockerReporter = {
-  onQuitBlockersChanged(blockers) {
+// 受管 worktree 的创建与删除都属于"关闭会中断且不可恢复"的事项；按类型计数，main 汇总后决定是否拦退出。
+const worktreeActivityReporter = {
+  onDidChangeWorktreeActivities(activities) {
+    const blockers = (["worktree-creating", "worktree-removing"] as const)
+      .map((kind) => ({ kind, count: activities.filter((item) => item.kind === kind).length }))
+      .filter((blocker) => blocker.count > 0);
     parentPort?.postMessage({ type: HostResponseTypes.QuitBlockersChanged, blockers });
   },
-} satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["quitBlockerReporter"];
+} satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["worktreeActivityReporter"];
 
 let untrackedPromptRpcCount = 0;
 function reportHostRunningTaskCount(): void {
@@ -1700,6 +1726,10 @@ console.error = (...args: unknown[]) => {
 let databaseStartup: ReturnType<typeof createHostDatabaseStartup> | undefined;
 const pendingStartupAttachments = new Map<string, () => void>();
 let activeServices: ServiceCollection | null = null;
+// 只供 Main 的私有 parentPort 调用，不注册到 renderer/远控可访问的服务集合。
+let desktopDataBaseDirMigration:
+  | ReturnType<typeof createSettingServiceWithMigrations>["migrateDesktopDataBaseDir"]
+  | undefined;
 // 扩展门面（docs/plugins/extension-host.md）：InitLocal 建立服务后创建，Host 退出时断开扩展进程端口。
 let windowHostExtensions: WindowHostExtensions | null = null;
 /**
@@ -1714,6 +1744,38 @@ let sourceServerManagementService: SourceServerManagementService | null = null;
 let sourceServerArtifactPolicy: SourceServerArtifactPolicy = "release-versioned";
 const sourceServerDisplayNameById = new Map<string, string>();
 let sourceSettingsStateSubscription: IDisposable | null = null;
+/** base attachment 上的 worktree router（docs/git/worktree.md §6.1）：本机服务 + 各在线远端设备。 */
+let managedWorktreeRouter: ManagedWorktreeRouter | null = null;
+
+/**
+ * 在线、且握手声明 managedWorktrees 能力的远端设备的 worktree 服务（docs/git/worktree.md §8.4）。
+ * SSH/WSL/Docker 的连接由 Manager 持有，Server 直连由窗口连接表持有；两者都是同一个 Core 的连接。
+ */
+function listManagedWorktreeSources(): Map<string, IManagedWorktreeService> {
+  const sources = new Map<string, IManagedWorktreeService>();
+  const add = (sourceServerId: string | undefined, owner: object | undefined) => {
+    const service = (owner as IServiceAccessor | undefined)?.managedWorktreeService;
+    if (sourceServerId && service && !sources.has(sourceServerId))
+      sources.set(sourceServerId, service);
+  };
+  for (const state of getSourceServerConnectionManager()?.listStates() ?? []) {
+    if (state.state !== "online" || !state.sourceServerId) continue;
+    add(
+      state.sourceServerId,
+      getSourceServerConnectionManager()?.getOnlineConnection(state.sourceServerId)?.services,
+    );
+  }
+  for (const connection of windowRemoteConnectionRegistry.listConnections()) {
+    if (connection.state !== "online" || !connection.sourceServerId) continue;
+    add(
+      connection.sourceServerId,
+      windowRemoteConnectionRegistry
+        .getOnlineSource(connection.sourceServerId)
+        ?.capabilities?.physicalOwner?.(),
+    );
+  }
+  return sources;
+}
 
 /** Source Server 管理器由 initializeServices 延迟建立；经函数读取避免 TS 把模块级 let 收窄成 null。 */
 function getSourceServerConnectionManager(): SourceServerConnectionManager | null {
@@ -2117,6 +2179,10 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
 >({
   connect: (request) => createWindowRemoteConnectionHandle(request),
   createId: randomUUID,
+  onConnectionChanged: () => {
+    // Server 直连的上线、换代与断开只经这里通知；worktree router 按当前连接重新订阅（§8.4）。
+    managedWorktreeRouter?.syncSources();
+  },
   prepareWorkspaceIdentity: async (handle, input) => {
     // 连接向导据此显示“打开项目目录”这一步；失败（含超时）时同一步标红。只在连接请求的上下文内上报。
     remoteConnectionProgressContext.report("info", [
@@ -2769,7 +2835,14 @@ const windowHostAttachmentRegistry = createWindowHostAttachmentRegistry<
         throw new Error(`Source Server is offline: ${scope.sourceServerId}`);
       }
       return {
-        services: createSourceSettingsServiceCollection(configServices),
+        // inventory 代理在物理连接上，只在握手声明 managedWorktrees 时存在（serverRemoteConnection.ts）。
+        services: createSourceSettingsServiceCollection(
+          configServices,
+          (
+            (registered?.capabilities?.physicalOwner?.() ??
+              connection?.services) as IServiceAccessor | undefined
+          )?.managedWorktreeInventoryService,
+        ),
         generation:
           manager
             ?.listStates()
@@ -2845,6 +2918,11 @@ async function disposeHostResources(reason: string): Promise<HostShutdownResult>
 
     const servicesToDispose = activeServices;
     activeServices = null;
+    // worktree router 先于远端连接释放：之后的连接变化不再订阅设备。
+    managedWorktreeRouter?.dispose();
+    managedWorktreeRouter = null;
+    // 迁移入口随服务集合一起失效：之后的请求只回 ok=false，不再动文件。
+    desktopDataBaseDirMigration = undefined;
     // Registry 是全部远端 connection 的唯一 owner；释放失败不能阻塞本地服务继续收口。
     const shutdownResult = await runHostShutdownPhases(
       [
@@ -2933,6 +3011,7 @@ function disposeHostResourcesBestEffort(reason: string): void {
       logger.error("failed to dispose local services:", error);
     } finally {
       activeServices = null;
+      desktopDataBaseDirMigration = undefined;
       activeHostApiNetworkTransport = null;
     }
   }
@@ -2996,6 +3075,51 @@ process.on(
   }),
 );
 
+/**
+ * 按模型能力（stt / tts / ocr）挑选一个可用的 provider：
+ * 需已启用、声明了该能力、有 Base URL；API Key provider 必须填了 Key。
+ * 语音识别 / OCR 不再使用旧的「远程 ASR」独立配置，统一从这里解析。
+ */
+async function resolveLauncherProviderByCapability(
+  capability: LauncherMediaCapability,
+): Promise<LauncherResolvedProvider | null> {
+  const providerSettings = activeServices?.getOptional(IProviderSettingsService);
+  if (!providerSettings) return null;
+  const view = await providerSettings.getView();
+  for (const provider of view.providers) {
+    if (!provider.enabled || provider.executable === false) continue;
+    const config = provider.effectiveConfig as {
+      capabilities?: readonly string[];
+      api?: { type?: string; baseUrl?: string | null } | null;
+      access?: { type?: string; apiKey?: string | null; entitled?: boolean } | null;
+    };
+    const declared =
+      config.capabilities && config.capabilities.length > 0 ? config.capabilities : ["text"];
+    if (!declared.includes(capability)) continue;
+    const baseUrl = config.api?.baseUrl?.trim();
+    if (!baseUrl) continue;
+    if (
+      config.access?.type === "api-key" &&
+      !(typeof config.access.apiKey === "string" && config.access.apiKey.trim().length > 0)
+    ) {
+      continue;
+    }
+    if (config.access?.type === "zhipu-account" && config.access.entitled === false) continue;
+    const preferredModel =
+      provider.models.find((model) => model.enabled && model.executable) ??
+      provider.models.find((model) => model.enabled) ??
+      provider.models[0];
+    return {
+      providerId: provider.providerId,
+      baseUrl,
+      apiKey: typeof config.access?.apiKey === "string" ? config.access.apiKey : undefined,
+      model: preferredModel?.modelId,
+      apiType: config.api?.type,
+    };
+  }
+  return null;
+}
+
 parentPort.on("message", async (e: Electron.MessageEvent) => {
   // 凭据应答必须先交给桥：非法回复进入通用校验会被整体丢弃，
   // 遗留的等待项会把凭据文件锁一起卡住（超时才是兜底，不该是常态）。
@@ -3034,6 +3158,71 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
   const msg = result.data;
   if (msg.type === HostMessageTypes.NetworkCapture) {
     hostNetworkCapture.setCaptureId(msg.control.captureId);
+    return;
+  }
+  if (msg.type === HostMessageTypes.UpdateDataBaseDir) {
+    const response = {
+      type: HostResponseTypes.DataBaseDirUpdateResult,
+      requestId: msg.requestId,
+    } as const;
+    const confirmationPort = e.ports[0];
+    const services = activeServices;
+    if (!services || !desktopDataBaseDirMigration || disposeHostResourcesInFlight) {
+      confirmationPort?.close();
+      parentPort?.postMessage({ ...response, ok: false });
+      return;
+    }
+    let confirmationClosed = false;
+    confirmationPort?.once("close", () => {
+      confirmationClosed = true;
+    });
+    try {
+      await desktopDataBaseDirMigration(
+        msg.dataBaseDir,
+        confirmationPort &&
+          (() => {
+            // 目标库损坏属于必须用户确认的破坏性操作；确认只在本窗口 Host 与服务集合都仍有效时有效。
+            const isCurrent = () =>
+              !confirmationClosed && activeServices === services && !disposeHostResourcesInFlight;
+            if (!isCurrent()) return Promise.resolve(false);
+            return new Promise<boolean>((resolve) => {
+              confirmationPort.once("close", () => resolve(false));
+              confirmationPort.once("message", ({ data }) => {
+                const reply = dataBaseDirRecoveryReplySchema.safeParse(data);
+                resolve(
+                  isCurrent() &&
+                    reply.success &&
+                    reply.data.confirmed &&
+                    reply.data.requestId === msg.requestId &&
+                    reply.data.dataBaseDir === msg.dataBaseDir,
+                );
+              });
+              confirmationPort.start();
+              try {
+                confirmationPort.postMessage({
+                  requestId: msg.requestId,
+                  dataBaseDir: msg.dataBaseDir,
+                });
+              } catch {
+                resolve(false);
+              }
+            });
+          }),
+      );
+    } catch (error) {
+      logger.warn(`[data-directory-migration] failed (${msg.requestId})`, error);
+      parentPort?.postMessage({
+        ...response,
+        ok: false,
+        errorCode: isDataBaseDirForbiddenWindowsInstallDirError(error)
+          ? DATA_BASE_DIR_FORBIDDEN_WINDOWS_INSTALL_DIR_ERROR_CODE
+          : getDataBaseDirMigrationErrorCode(error),
+      });
+      return;
+    } finally {
+      confirmationPort?.close();
+    }
+    parentPort?.postMessage({ ...response, ok: true });
     return;
   }
   const port = e.ports[0];
@@ -3181,6 +3370,11 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
       requestId: msg.requestId,
       result: msg.result,
     });
+    return;
+  }
+
+  if (msg.type === HostMessageTypes.BrowserExtensionBackendsChanged) {
+    browserExtensionBackends = msg.browsers;
     return;
   }
 
@@ -3749,6 +3943,221 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
     return;
   }
 
+  if (msg.type === HostMessageTypes.LauncherListSlashCommands) {
+    const requestId = msg.requestId;
+    void (async () => {
+      try {
+        const taskService = activeServices?.getOptional(IQuinTaskService);
+        if (!taskService) {
+          parentPort.postMessage({
+            type: HostResponseTypes.LauncherListSlashCommandsResult,
+            requestId,
+            ok: false,
+            error: "Quin 任务服务尚未初始化",
+          });
+          return;
+        }
+        type CommandList = Array<{ name: string; description: string; inputHint?: string }>;
+        const commands = await new Promise<CommandList>((resolve) => {
+          let settled = false;
+          let timer: NodeJS.Timeout | undefined;
+          let dispose: (() => void) | undefined;
+          const finish = (list: CommandList) => {
+            if (settled) return;
+            settled = true;
+            if (timer) clearTimeout(timer);
+            try {
+              dispose?.();
+            } catch {
+              // 订阅退订失败不影响结果。
+            }
+            resolve(list);
+          };
+          timer = setTimeout(() => finish([]), 2_500);
+          try {
+            const subscription = taskService.onDynamicWorkspaceEvent({
+              workspacePath: msg.workspacePath,
+              ...(msg.workspaceIdentity ? { workspaceIdentity: msg.workspaceIdentity } : {}),
+            });
+            const disposable = subscription((event) => {
+              if (event.type !== "workspace_slash_commands_update") return;
+              if (event.workspacePath !== msg.workspacePath) return;
+              finish(
+                event.commands.map((command) => ({
+                  name: command.name,
+                  description: command.description ?? "",
+                  ...(command.inputHint ? { inputHint: command.inputHint } : {}),
+                })),
+              );
+            });
+            dispose = () => disposable.dispose();
+          } catch {
+            finish([]);
+          }
+        });
+        parentPort.postMessage({
+          type: HostResponseTypes.LauncherListSlashCommandsResult,
+          requestId,
+          ok: true,
+          commands,
+        });
+      } catch (error) {
+        parentPort.postMessage({
+          type: HostResponseTypes.LauncherListSlashCommandsResult,
+          requestId,
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    })();
+    return;
+  }
+
+  if (msg.type === HostMessageTypes.LauncherSubmitTask) {
+    const requestId = msg.requestId;
+    void (async () => {
+      try {
+        if (databaseStartup?.coordinator.snapshot.phase !== "ready") {
+          parentPort.postMessage({
+            type: HostResponseTypes.LauncherSubmitTaskResult,
+            requestId,
+            ok: false,
+            error: "本地数据库尚未就绪，请稍后重试",
+            errorCode: "db-not-ready",
+          });
+          return;
+        }
+        const targetServices = resolveAutomationTargetServices({
+          workspacePath: msg.workspacePath,
+          ...(msg.workspaceIdentity ? { workspaceIdentity: msg.workspaceIdentity } : {}),
+        });
+        const result = await handleLauncherSubmitTask(msg, {
+          taskService: targetServices.getOptional(IQuinTaskService),
+        });
+        parentPort.postMessage({
+          type: HostResponseTypes.LauncherSubmitTaskResult,
+          requestId,
+          ...result,
+        });
+      } catch (error) {
+        parentPort.postMessage({
+          type: HostResponseTypes.LauncherSubmitTaskResult,
+          requestId,
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+          errorCode: "submit-failed",
+        });
+      }
+    })();
+    return;
+  }
+
+  if (msg.type === HostMessageTypes.LauncherTranscribeVoice) {
+    const requestId = msg.requestId;
+    void (async () => {
+      try {
+        const result = await handleLauncherTranscribeVoice(msg, {
+          getSettings: async () =>
+            (await activeServices?.getOptional(ISettingService)?.get()) ?? undefined,
+          loadCredential: async (key) =>
+            (await activeServices?.getOptional(ICredentialService)?.load(key)) ?? null,
+          resolveProviderByCapability: resolveLauncherProviderByCapability,
+        });
+        parentPort.postMessage({
+          type: HostResponseTypes.LauncherTranscribeVoiceResult,
+          requestId,
+          ...result,
+        });
+      } catch (error) {
+        parentPort.postMessage({
+          type: HostResponseTypes.LauncherTranscribeVoiceResult,
+          requestId,
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    })();
+    return;
+  }
+
+  if (msg.type === HostMessageTypes.LauncherTranscriptionReady) {
+    const requestId = msg.requestId;
+    void (async () => {
+      try {
+        const result = await handleLauncherTranscriptionReady({
+          getSettings: async () =>
+            (await activeServices?.getOptional(ISettingService)?.get()) ?? undefined,
+          loadCredential: async (key) =>
+            (await activeServices?.getOptional(ICredentialService)?.load(key)) ?? null,
+          resolveProviderByCapability: resolveLauncherProviderByCapability,
+        });
+        parentPort.postMessage({
+          type: HostResponseTypes.LauncherTranscriptionReadyResult,
+          requestId,
+          ...result,
+        });
+      } catch (error) {
+        parentPort.postMessage({
+          type: HostResponseTypes.LauncherTranscriptionReadyResult,
+          requestId,
+          ready: false,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    })();
+    return;
+  }
+
+  if (msg.type === HostMessageTypes.ScreenshotOcrRemote) {
+    const requestId = msg.requestId;
+    void (async () => {
+      try {
+        const result = await handleScreenshotOcrRemote(msg, {
+          getSettings: async () =>
+            (await activeServices?.getOptional(ISettingService)?.get()) ?? undefined,
+          loadCredential: async (key) =>
+            (await activeServices?.getOptional(ICredentialService)?.load(key)) ?? null,
+          resolveProviderByCapability: resolveLauncherProviderByCapability,
+          resolveProvider: async (providerId) => {
+            const providerSettings = activeServices?.getOptional(IProviderSettingsService);
+            if (!providerSettings) return null;
+            const view = await providerSettings.getView();
+            const provider = view.providers.find((item) => item.providerId === providerId);
+            if (!provider) return null;
+            const config = provider.effectiveConfig as {
+              api?: { type?: string; baseUrl?: string | null } | null;
+              access?: { apiKey?: string | null } | null;
+            };
+            const preferredModel =
+              provider.models.find((model) => model.enabled && model.executable) ??
+              provider.models.find((model) => model.enabled) ??
+              provider.models[0];
+            return {
+              baseUrl: config.api?.baseUrl ?? undefined,
+              apiKey: typeof config.access?.apiKey === "string" ? config.access.apiKey : undefined,
+              model: preferredModel?.modelId,
+              apiType: config.api?.type,
+            };
+          },
+        });
+        parentPort.postMessage({
+          type: HostResponseTypes.ScreenshotOcrRemoteResult,
+          requestId,
+          ...result,
+        });
+      } catch (error) {
+        parentPort.postMessage({
+          type: HostResponseTypes.ScreenshotOcrRemoteResult,
+          requestId,
+          ok: false,
+          mode: "remote",
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    })();
+    return;
+  }
+
   if (!port) {
     return;
   }
@@ -3758,6 +4167,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
       logger.error("init-local message missing MessagePort");
       return;
     }
+    browserExtensionBackends = msg.browserExtensionBackends ?? [];
     if (databaseStartup) {
       port.close();
       databaseStartup.coordinator.publish();
@@ -3797,8 +4207,11 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         activeSessionRealtimePort = createTaskRealtimeBridgeForHostInit(msg, parentPort);
         // 旧 Team 补组织必须与网络代理读取共用同一个 Setting 实例及写队列。
         // 只注入 service 会跳过默认装配分支，导致缺组织的升级用户永远无法恢复连接。
-        const { service: settingService, prepareLegacyAccountConnections } =
-          createSettingServiceWithMigrations();
+        const {
+          service: settingService,
+          prepareLegacyAccountConnections,
+          migrateDesktopDataBaseDir,
+        } = createSettingServiceWithMigrations({ desktopDataDirectoryManaged: true });
         const hostApiNetworkTransport = createHostApiNetworkTransport(async () => {
           const settings = await settingService.get();
           return {
@@ -3880,7 +4293,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               taskRuntimeReporter: runtimeTaskReporter,
               // fs.watch 的建立放到独立线程：一次慢 open() 不能停住 Host 的全部 RPC。
               fileWatchStarter: createFileWatchWorkerStarter({ logger }),
-              quitBlockerReporter,
+              worktreeActivityReporter,
               feedback: {
                 getDeviceMid: () => msg.deviceMid,
                 apiBaseUrl: msg.feedbackApiBase,
@@ -3919,6 +4332,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                 process.platform === "win32" ? cuaOperationStateReporter : undefined,
             });
             activeServices = initializedServices;
+            desktopDataBaseDirMigration = migrateDesktopDataBaseDir;
             activeHostApiNetworkTransport = hostApiNetworkTransport;
             // 手机远控：把 Host 服务以 loopback WS 暴露给 `@quin/server` 代理。失败不阻断启动，
             // 由 main 把「relay 不可用」体现在配对状态里。
@@ -3990,6 +4404,9 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             if (state.sourceServerId && shouldDetachSourceSettingsAttachment(state.state)) {
               windowHostAttachmentRegistry.detachSourceSettingsAttachments(state.sourceServerId);
             }
+            // 设备上线、换代、离线都会经过这里（Manager 先更新在线表再发布状态）：worktree router
+            // 按当前连接重新订阅或冻结记录（docs/git/worktree.md §8.4）。
+            managedWorktreeRouter?.syncSources();
           },
         );
         services.register(ISourceServerManagementService, sourceServerManagementService);
@@ -4042,6 +4459,17 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             reportRunningPromptCount: false,
           });
           services.register(IQuinTaskService, reportingQuinTaskService);
+        }
+        // base attachment 的 managed-worktrees 换成 router（docs/git/worktree.md §6.1）：本地与远程项目
+        // 走同一个频道，router 按 workspaceIdentity 选设备。必须在 base attachment 暴露服务之前注册。
+        const localManagedWorktrees = services.getOptional(IManagedWorktreeService);
+        if (localManagedWorktrees) {
+          managedWorktreeRouter?.dispose();
+          managedWorktreeRouter = createManagedWorktreeRouter({
+            local: localManagedWorktrees,
+            sources: listManagedWorktreeSources,
+          });
+          services.register(IManagedWorktreeService, managedWorktreeRouter);
         }
         hasDisposedHostResources = false;
         disposeHostResourcesInFlight = null;

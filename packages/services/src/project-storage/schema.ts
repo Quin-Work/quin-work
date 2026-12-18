@@ -138,6 +138,14 @@ export const TASK_PERMANENT_DELETION_SQL = `${TASK_PURGE_TABLE_SQL}
 ${TASK_PURGE_GUARD_TRIGGERS_SQL}`;
 
 /**
+ * 手动取消归档的时间戳（0013）。
+ * 自动归档判据只看 CLI 最后活动时间，而取消归档不改它；没有这一列，超期任务被手动
+ * 取消归档后，下一轮扫描（5 分钟 / 设置补扫 / 重启）立刻又会写回 archived=1。
+ * 记一次真实的 1→0 用户活动，自动归档同时要求它早于保留期。
+ */
+export const TASK_UNARCHIVED_AT_SQL = `ALTER TABLE tasks ADD COLUMN unarchived_at INTEGER;`;
+
+/**
  * 补建守护触发器（幂等）：空库首次安装时 tasks 还不存在，0012 只能建表；
  * 每次迁移收尾调一次，tasks 已就绪就把两条守卫挂上。
  */

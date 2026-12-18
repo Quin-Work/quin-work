@@ -1,3 +1,8 @@
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 const POWERSHELL_COMMON_ARGS = ["-NoLogo", "-NoProfile", "-NonInteractive"];
 
 const WINDOWS_POWERSHELL_SECURITY_BOOTSTRAP = [
@@ -42,4 +47,37 @@ export function createWindowsPowerShellSecurityArgs(script, values = []) {
   // Windows PowerShell 5.1 时可能错误发现不兼容的 Security 模块。直接从当前
   // powershell.exe 的 PSHOME 加载系统模块，避免把外部环境变量当作模块信任根。
   return createEncodedPowerShellArgs(`${WINDOWS_POWERSHELL_SECURITY_BOOTSTRAP}${script}`, values);
+}
+
+export async function readWindowsAuthenticodeSignature(filePath) {
+  const outputDir = await mkdtemp(join(tmpdir(), "quin-signature-"));
+  try {
+    const outputPath = join(outputDir, "signature.json");
+    // 受限语言模式会禁止路径解码和 Console 编码的 .NET 调用；专用查询只用 cmdlet，
+    // 结果写入独立 UTF-8 文件，既保留中文签名者，也不改变其他 PowerShell 消费者。
+    const script = [
+      // 模块首次加载会往 stderr 写进度流；调用方把任何 stderr 都当失败，所以统一静默。
+      "$ProgressPreference='SilentlyContinue';",
+      "$quinSignatureOutput=$quinArg1;",
+      "$signature=Microsoft.PowerShell.Security\\Get-AuthenticodeSignature -LiteralPath $quinArg0;",
+      "@{status=[int]$signature.Status;subject=$signature.SignerCertificate.Subject}|ConvertTo-Json -Compress|Out-File -LiteralPath $quinSignatureOutput -Encoding utf8 -NoNewline;",
+    ].join("");
+
+    await new Promise((resolve, reject) => {
+      execFile(
+        "powershell.exe",
+        createWindowsPowerShellSecurityArgs(script, [filePath, outputPath]),
+        { encoding: "utf8", timeout: 30_000, windowsHide: true },
+        (error, _stdout, stderr) => {
+          if (error) reject(error);
+          else if (stderr) reject(new Error(stderr));
+          else resolve();
+        },
+      );
+    });
+    const output = await readFile(outputPath, "utf8");
+    return JSON.parse(output.replace(/^﻿/u, "").trim());
+  } finally {
+    await rm(outputDir, { recursive: true, force: true });
+  }
 }

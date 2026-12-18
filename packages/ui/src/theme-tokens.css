@@ -150,7 +150,7 @@
   --color-foreground-inverse: var(--color-white);
   --color-success: var(--color-green-600);
   --color-success-foreground: var(--color-foreground-inverse);
-  /* 速度档位色：与 ZCode 插件一致，跨主题固定（不随深浅色变化）。 */
+  /* 速度档位色：与上游插件一致，跨主题固定（不随深浅色变化）。 */
   --color-speed-0: #ff6b57;
   --color-speed-1: #eeb444;
   --color-speed-2: #3ecf8e;
@@ -743,5 +743,13 @@
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
     "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR",
+    "Microsoft YaHei UI", "PingFang SC", monospace;
+}
+
+/* 印地语用天城文；系统 UI 字体通常排在 CJK 之后，这里显式把天城文字体提到前面。 */
+:root:lang(hi) {
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    "Nirmala UI", "Noto Sans Devanagari", "Kohinoor Devanagari", "Mangal",
     "Microsoft YaHei UI", "PingFang SC", monospace;
 }

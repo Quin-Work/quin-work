@@ -17,7 +17,7 @@ function runtime() {
 
 describe("incoming message trusted producers", () => {
   it.each([undefined, " summary "])(
-    "marks coordinator messages independently of summary=%s",
+    "只交付 message：summary=%s 只用于 UI 预览，不拼进子 agent 输入",
     async (summary) => {
       const steerTurn = vi.fn(async () => ({
         kind: "queued" as const,
@@ -30,7 +30,7 @@ describe("incoming message trusted producers", () => {
       expect(steerTurn).toHaveBeenCalledWith(
         expect.objectContaining({
           inputPresentation: "coordinator_steer",
-          input: summary ? "summary\n\nraw body" : "raw body",
+          input: "raw body",
         }),
       );
     },

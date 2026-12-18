@@ -40,6 +40,7 @@ import {
   shouldShowDesktopContextMenu,
 } from "./desktopContextMenu.js";
 import { resolveDesktopWindowChromeState } from "./desktopWindowChromeState.js";
+import { attachLinuxWindowTransformState, isWindowTransforming } from "./desktopWindowTransform.js";
 import {
   MIN_DESKTOP_WINDOW_HEIGHT,
   MIN_DESKTOP_WINDOW_WIDTH,
@@ -209,7 +210,12 @@ function syncDesktopWindowChromeState(targetWindow: BrowserWindow) {
 
   targetWindow.webContents.send(
     PlatformChannels.DesktopWindowChromeStateChanged,
-    resolveDesktopWindowChromeState(targetWindow.isMaximized()),
+    resolveDesktopWindowChromeState(
+      targetWindow.isMaximized(),
+      process.platform,
+      undefined,
+      isWindowTransforming(targetWindow),
+    ),
   );
 }
 
@@ -709,6 +715,8 @@ export function createBrowserWindow(options: {
   });
   win.on("maximize", () => syncDesktopWindowChromeState(win));
   win.on("unmaximize", () => syncDesktopWindowChromeState(win));
+  // 拖拽/缩放期间才让 renderer 给外壳加 clip-path：静止时保持无层叠上下文，菜单才能盖住工具栏。
+  attachLinuxWindowTransformState(win, () => syncDesktopWindowChromeState(win));
   attachWindowsWindowRepaint(win);
   // will-attach 与 did-attach 按顺序配对；队列元素记录 guest 种类，did-attach 据此分派策略。
   const pendingWebviewGuestKinds: Array<

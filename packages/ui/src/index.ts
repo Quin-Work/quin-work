@@ -2,6 +2,7 @@ export { App } from "./App.js";
 export { AppErrorBoundary, ScopedErrorBoundary } from "./ErrorBoundary.js";
 export type { ScopedErrorBoundaryVariant } from "./ErrorBoundary.js";
 export { Button, buttonVariants } from "./components/ui/button.js";
+export { Checkbox } from "./components/ui/checkbox.js";
 export { DesktopWindowFrame } from "./DesktopWindowFrame.js";
 export { WebRemoteControlDialog } from "./WebRemoteControlDialog.js";
 export {
@@ -138,3 +139,14 @@ export {
   registerSourceSettingsServices,
   useSourceSettingsServices,
 } from "./store/sourceSettingsServiceStore.js";
+
+// 桌面启动器 / 截图 / 录屏独立窗口复用的标准件与工具。
+export { toast, dismissToast, updateToast } from "./components/ui/toast.js";
+export type { ToastOptions } from "./components/ui/toast.js";
+export { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./components/ui/popover.js";
+export { Textarea } from "./components/ui/textarea.js";
+export { Kbd, KbdGroup } from "./components/ui/kbd.js";
+export { createStandaloneTranslator } from "./i18n/standalone.js";
+export type { StandaloneTranslate } from "./i18n/standalone.js";
+export { playLauncherSound } from "./lib/launcherSounds.js";
+export type { LauncherSound } from "./lib/launcherSounds.js";

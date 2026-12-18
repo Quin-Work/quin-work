@@ -1,7 +1,7 @@
 # Quin Work 发版操作手册
 
 > 流水线：`.github/workflows/release.yml`（三平台矩阵 / 5 个文件含 SHA256SUMS；Windows arm64 已停用）。
-> 产物集与上游 ZCode 对齐：**不产** Linux、CLI SEA、`latest*.yml`、COS 镜像。
+> 产物集与上游产品对齐：**不产** Linux、CLI SEA、`latest*.yml`、COS 镜像。
 > 版本号唯一来源：根 `package.json` 的 `version`。
 
 ---

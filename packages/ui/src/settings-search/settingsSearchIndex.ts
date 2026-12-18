@@ -22,13 +22,32 @@ export interface SettingsSearchAvailability {
  * 设置项索引。翻译 key 同时作为稳定定位 id：索引只描述「入口在哪、说明是什么、什么平台可见」，
  * 不持有任何配置值，也不负责渲染。新增固定设置行时在这里登记，并把同一个 id 传给 SettingsRow。
  *
- * 与上游（ZCode）索引的差异均为 Quin 分区结构不同所致，逐条标注：
+ * 与上游索引的差异均为 Quin 分区结构不同所致，逐条标注：
  *   - 上游把自动归档放在独立的 archives 分区，Quin 的归档开关在「通用」；
  *   - 上游 settings.zcodeInteractionBehavior 在 Quin 对应 settings.quinInteractionBehavior（品牌归一）；
  *   - 上游 settings.mobilePush 在 Quin 没有对应设置行，剔除；settings.pluginAutoRecommendation 已随
  *     插件安装卡片链路补齐（插件发现工具面的开关）。
  */
 export const SETTINGS_SEARCH_ITEMS = [
+  // ---- 会议助手 ----
+  {
+    id: "settings.meeting.detectEnabled",
+    section: "meeting",
+    description: "settings.meeting.detectEnabledHint",
+    visibility: "all",
+  },
+  {
+    id: "settings.meeting.systemAudio",
+    section: "meeting",
+    description: "settings.meeting.systemAudioHint",
+    visibility: "all",
+  },
+  {
+    id: "settings.meeting.retention",
+    section: "meeting",
+    description: "settings.meeting.retentionHint",
+    visibility: "all",
+  },
   // ---- 通用 ----
   {
     id: "settings.locale",
@@ -322,6 +341,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "settings.browser.htmlClickOpensBrowser",
     section: "browser",
     description: "settings.browser.htmlClickOpensBrowserDescription",
+    visibility: "desktop",
+  },
+  {
+    id: "settings.browser.otherBrowser.defaultBrowser",
+    section: "browser",
+    description: "settings.browser.otherBrowser.defaultBrowserDescription",
     visibility: "desktop",
   },
   {

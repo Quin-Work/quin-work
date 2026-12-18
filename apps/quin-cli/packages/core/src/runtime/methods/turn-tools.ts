@@ -1,5 +1,5 @@
 import { createPartId, TurnMachineImpl } from "../deps.js";
-import { sortByCompleteIndex } from "@quin/contracts";
+import { providerReplayPartMetadata, sortByCompleteIndex } from "@quin/contracts";
 import type {
   MessageId,
   ModelToolCall,
@@ -30,7 +30,14 @@ import {
   isOffPeakCreateRestrictedTurn,
   recordCompletedToolBatch,
 } from "./turn-loop-state.js";
-import { settleToolResults, type ToolResultPart } from "./tool-result-settlement.js";
+import {
+  markPendingFileCheckpointsMissing,
+  registerToolFileChanges,
+  registerToolFileMutation,
+  settleToolResults,
+  type PendingFileCheckpoints,
+  type ToolResultPart,
+} from "./tool-result-settlement.js";
 import { withUserStoppedToolResultContent } from "./interrupt-marker.js";
 import type { ToolSearchExecutionContext } from "@quin/contracts";
 
@@ -140,6 +147,7 @@ export async function executeToolCallsForModelStep(
     (toolCall) => !streamedResultsById.has(toolCall.id as ToolCallId),
   );
   let pendingExecutionResults: ToolExecutionResult[] = [];
+  const registeredCheckpoints: PendingFileCheckpoints = new Map();
   state.turnMachine = new TurnMachineImpl(state.turnMachine.startToolExecution());
   if (pendingToolCalls.length > 0) {
     const pendingSchedule =
@@ -168,6 +176,19 @@ export async function executeToolCallsForModelStep(
       tools: pendingToolCalls.map((tc) => tc.name),
     });
     const execution = await this.executeTools(pendingToolCalls, pendingSchedule, {
+      onFileMutation: (toolCallId, toolName, mutation) => {
+        registerToolFileMutation(
+          this,
+          String(state.userMessageId),
+          toolCallId,
+          toolName,
+          mutation,
+          registeredCheckpoints,
+        );
+      },
+      onBatchResults: (results) => {
+        registerToolFileChanges(this, String(state.userMessageId), results, registeredCheckpoints);
+      },
       pluginDiscoveryUi: state.pluginDiscoveryUi,
       automationTurn: isAutomationMutationRestrictedTurn(state),
       offPeakTurn: isOffPeakCreateRestrictedTurn(state),
@@ -197,7 +218,11 @@ export async function executeToolCallsForModelStep(
               // savePart 冲突时整体替换 data，每次写入 tool part 都要带 blockIndex。
               ...(toolCall.blockIndex !== undefined ? { blockIndex: toolCall.blockIndex } : {}),
               tool: projectedToolName.toolName,
-              metadata: projectedToolName.metadata,
+              // Gemini 签名必须随调用保存；这里整体替换 metadata，必须一起写入。
+              metadata: {
+                ...projectedToolName.metadata,
+                ...providerReplayPartMetadata(toolCall.providerReplay),
+              },
               state: {
                 status: "running",
                 input: persisted.input,
@@ -221,6 +246,9 @@ export async function executeToolCallsForModelStep(
           });
         }
       },
+    }).catch((error: unknown) => {
+      markPendingFileCheckpointsMissing(this, String(state.userMessageId), registeredCheckpoints);
+      throw error;
     });
     pendingExecutionResults = execution.results;
     state.events.push(...execution.events);
@@ -241,6 +269,7 @@ export async function executeToolCallsForModelStep(
   );
   try {
     await settleToolResults.call(this, state, {
+      registeredCheckpoints,
       assistantMessageId: options.assistantMessageId,
       modelTraceContext: options.modelTraceContext,
       results,
@@ -306,6 +335,7 @@ export async function executeToolCallsForModelStep(
   await handleToolCallAnomalyWarnings(this, state, {
     modelTraceContext: options.modelTraceContext,
     toolCalls: options.toolCalls,
+    results,
   });
   await persistToolModelStepFinish(this, state, options);
   if (coreToolCalls.length > 0 && results.length === coreToolCalls.length) {

@@ -28,7 +28,7 @@ import { normalizeOpenAiCompatibleSystemMessages } from "./system-message-compat
 export interface AiSdkMessageTransformOptions {
   apiFormat?: string;
   providerOptions?: Record<string, unknown>;
-  providerKind?: "openai" | "anthropic" | "openai-compatible" | "gateway" | "custom";
+  providerKind?: "openai" | "anthropic" | "openai-compatible" | "google" | "gateway" | "custom";
   stripMedia?: boolean;
   inputFormat?: ModelInputFormat;
   /** native 工具搜索已启用：允许把 tool_reference 原样交给 provider 展开。 */
@@ -301,6 +301,7 @@ function toAiSdkAssistantContent(
     toolCallId: toolCall.id,
     toolName: projectToolNameForProvider(toolCall.name, options),
     input: toolCall.input,
+    ...googleReplayProviderOptions(toolCall.providerReplay, options),
   });
 
   const ordered =
@@ -366,8 +367,12 @@ function contentBlockToAiSdkAssistantParts(
         "Tool references must appear inside tool results",
       );
 
-    case "text":
-      return block.text.length > 0 ? [{ type: "text", text: block.text }] : [];
+    case "text": {
+      const replay = googleReplayProviderOptions(block.providerReplay, options);
+      // 空文字 part 也可能带签名（Gemini 在工具调用后的空 text 上挂签名）；有签名时保留。
+      if (block.text.length === 0 && !replay.providerOptions) return [];
+      return [{ type: "text", text: block.text, ...replay }];
+    }
 
     case "reasoning": {
       // 没有正文和 provider 元数据的流式 reasoning 空壳会在历史回放时被
@@ -394,6 +399,18 @@ function contentBlockToAiSdkAssistantParts(
       return text.length > 0 ? [{ type: "text", text }] : [];
     }
   }
+}
+
+/**
+ * Gemini 签名只回放给 Google 协议；其他协议即使历史里有 providerReplay 也不写入请求，
+ * 保证已有三种协议的请求体不变。跨模型兼容由 runner 的历史投影先行清理。
+ */
+function googleReplayProviderOptions(
+  providerReplay: Record<string, unknown> | undefined,
+  options: AiSdkMessageTransformOptions,
+): { providerOptions?: AiSdkProviderOptions } {
+  if (options.providerKind !== "google" || !providerReplay) return {};
+  return { providerOptions: providerReplay as AiSdkProviderOptions };
 }
 
 function isOpenAiResponsesStatelessReplayBoundary(options: AiSdkMessageTransformOptions): boolean {

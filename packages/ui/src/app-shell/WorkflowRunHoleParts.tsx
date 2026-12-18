@@ -3,6 +3,7 @@ import { cn } from "@/components/lib/utils.js";
 import type { TimelineFill, TimelineHole } from "@/components/workflow-timeline/timeline-holes.js";
 import { workflowRunQuestionWaitedLabel } from "@/app-shell/workflowRunQuestions.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { useLocaleFormatters } from "@/i18n/formatters.js";
 
 /**
  * 侧板脊线上的留白零件（docs/dynamic-workflow/presentation.md「Holes on the timeline」的「The pane」）。
@@ -88,8 +89,9 @@ export function FillHeadingRow({
   onSelect?: () => void;
 }) {
   const { intl } = useQuinIntl();
-  const time =
-    fill.filledAt === undefined ? undefined : new Date(fill.filledAt).toLocaleTimeString();
+  // 补全时间跟随应用语言，不跟随系统区域。
+  const formatters = useLocaleFormatters();
+  const time = fill.filledAt === undefined ? undefined : formatters.time(fill.filledAt);
   const title = intl.formatMessage(
     {
       id:

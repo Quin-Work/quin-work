@@ -1,4 +1,9 @@
-import type { BrowserWindow, UtilityProcess, IpcMain, WebContents } from "electron";
+import { ipcMain, type BrowserWindow, type UtilityProcess, type IpcMain, type WebContents } from "electron";
+import type { AppNavigationResult, AppNavigationTarget } from "#src/app-control-navigation/contract.js";
+
+interface IpcMainEventLike {
+  sender: WebContents;
+}
 import { createAppControlNavigationWindow } from "#src/app-control-navigation/windowBridge.js";
 import {
   APP_NAVIGATION_IPC,
@@ -97,4 +102,74 @@ export function bindAppControlNavigationHost(
     for (const surface of new Set(pending.values())) surface.detach(source);
     pending.clear();
   };
+}
+
+function waitForRendererGeneration(win: BrowserWindow, timeoutMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      ipcMain.removeListener(APP_NAVIGATION_IPC, onIpc);
+      win.removeListener("closed", done);
+      resolve();
+    };
+    // 主窗首帧阶段还没登记 generation：收到 renderer 的 register 后立刻继续，不干等满超时。
+    // register 经 ipcMain 到达（renderer → main），按 sender 过滤到目标窗口。
+    const onIpc = (event: IpcMainEventLike, payload: unknown) => {
+      if (event.sender !== win.webContents) return;
+      const parsed = appNavigationRendererIpcSchema.safeParse(payload);
+      if (parsed.success && parsed.data.type === "register") done();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    ipcMain.on(APP_NAVIGATION_IPC, onIpc);
+    win.once("closed", done);
+  });
+}
+
+/**
+ * 主进程直接请求某个窗口导航到目标任务（启动器提交成功后的 `openTask`）。
+ * renderer 尚未登记 generation 时等待其首个 register 事件后重试，避免主窗刚创建就失败。
+ */
+export async function requestAppNavigation(
+  win: BrowserWindow,
+  target: AppNavigationTarget,
+  options: { timeoutMs?: number; waitRendererMs?: number; requestId?: string } = {},
+): Promise<AppNavigationResult> {
+  const timeoutMs = Math.max(options.timeoutMs ?? 3000, 100);
+  const waitRendererMs = Math.max(options.waitRendererMs ?? 12000, 0);
+  if (win.isDestroyed()) return { status: "unavailable", reason: "window-closed" };
+  const requestId = options.requestId ?? `main-nav-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const waitRegistration = waitForRendererGeneration(win, waitRendererMs);
+  const tryOpen = (): Promise<AppNavigationResult> =>
+    new Promise((resolve) => {
+      if (win.isDestroyed()) {
+        resolve({ status: "unavailable", reason: "window-closed" });
+        return;
+      }
+      let settled = false;
+      const finish = (result: AppNavigationResult) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(result);
+      };
+      const timer = setTimeout(
+        () => finish({ status: "unavailable", reason: "renderer-timeout" }),
+        timeoutMs,
+      );
+      const surface = windowSurface(win);
+      surface.open(
+        {
+          reply: (message) => finish(message.result),
+        },
+        { type: "app-navigation-open", requestId, target },
+      );
+    });
+  const first = await tryOpen();
+  if (first.status === "opened" || first.reason !== "renderer-unavailable") return first;
+  await waitRegistration;
+  if (win.isDestroyed()) return { status: "unavailable", reason: "window-closed" };
+  return tryOpen();
 }

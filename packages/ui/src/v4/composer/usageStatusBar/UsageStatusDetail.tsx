@@ -23,7 +23,7 @@ export type UsageStatusTone =
   | "violet-600"
   | "violet-700"
   | "fuchsia"
-  // 速度十档专用色（与 ZCode 插件既定色值一致，定义在 styles.css 的 --color-speed-N）。
+  // 速度十档专用色（与上游插件既定色值一致，定义在 styles.css 的 --color-speed-N）。
   | "speed0"
   | "speed1"
   | "speed2"

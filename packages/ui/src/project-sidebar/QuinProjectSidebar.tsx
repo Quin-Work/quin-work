@@ -16,7 +16,10 @@ import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
 import { SortableProjects } from "@/project-sidebar/SortableProjects.js";
 import { TaskGroupedView } from "@/project-sidebar/TaskGroupedView.js";
 import { ProjectSidebarListHeader } from "@/project-sidebar/ProjectSidebarListHeader.js";
-import { ProjectSidebarNode, runProjectAction } from "@/project-sidebar/ProjectSidebarNode.js";
+import {
+  ProjectSidebarNode,
+  runProjectAction,
+} from "@/project-sidebar/ProjectSidebarNode.js";
 import { SidebarTooltipProvider } from "@/project-sidebar/SidebarTooltip.js";
 import { ScrollFadeViewport } from "@/components/ui/scroll-fade-viewport.js";
 import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
@@ -31,6 +34,7 @@ import {
 } from "@/project-sidebar/view.js";
 import { readProjectSidebarView } from "@/project-sidebar/view-preference.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { useProjectSidebarTaskReveal } from "@/project-sidebar/useProjectSidebarTaskReveal.js";
 import { useProjectRemoteSync } from "@/project-sidebar/useProjectRemoteSync.js";
 import { useProjectTaskNavigation } from "@/project-sidebar/useProjectTaskNavigation.js";
 import { useProjectFileTree } from "@/project-sidebar/useProjectFileTree.js";
@@ -66,6 +70,7 @@ export function QuinProjectSidebar({
   onReorderProjects,
   onRefresh,
   onOpenCommandCenter,
+  onOpenCodeViewer,
   view: controlledView,
   onViewChange,
   host,
@@ -87,6 +92,8 @@ export function QuinProjectSidebar({
   onReorderProjects?: (ids: string[]) => void;
   onRefresh?: () => Promise<void>;
   onOpenCommandCenter: () => void;
+  /** 项目菜单的 Git 入口：打开该项目的仓库 Review。 */
+  onOpenCodeViewer?: ProjectSidebarProps["onOpenCodeViewer"];
   view?: ProjectSidebarView;
   onViewChange?: (view: ProjectSidebarView) => void;
   /**
@@ -105,10 +112,14 @@ export function QuinProjectSidebar({
   const directoryState = useOptionalProjectDirectory();
   const localPreferences = useProjectSidebarPreferences(tree.projects, loading);
   const preferences = directoryState?.preferences ?? localPreferences;
-  const [localView, setLocalView] = useState<ProjectSidebarView>(() => readProjectSidebarView());
+  const [localView, setLocalView] = useState<ProjectSidebarView>(() =>
+    readProjectSidebarView(),
+  );
   const view = controlledView ?? directoryState?.preferences.view ?? localView;
   // 分组视图的「展开/收起 + 新建分组」按钮渲染在列表头预留的插槽里（上游同口径）。
-  const [groupedToolbar, setGroupedToolbar] = useState<HTMLElement | null>(null);
+  const [groupedToolbar, setGroupedToolbar] = useState<HTMLElement | null>(
+    null,
+  );
   const projects = useMemo(() => selectSortedProjects(tree), [tree]);
   const availability = useMemo(() => {
     const owner = directoryState?.availability;
@@ -138,11 +149,19 @@ export function QuinProjectSidebar({
     [host, onSelectTask],
   );
   // 远端任务导航：先过连接门（等 Root 的在途重连、按需连设备并绑定目录），再提交选择。
-  const navigateTask = useProjectTaskNavigation(hostProps, pinnedTree, remoteService);
+  const navigateTask = useProjectTaskNavigation(
+    hostProps,
+    pinnedTree,
+    remoteService,
+  );
   // 文件树目标解析：项目行「查看文件」按 root 解析身份/会话，必要时先连设备。
   const fileTree = useProjectFileTree(hostProps, directory, remoteService);
   // 连接诊断：按 Host 合并投影错误与在途重连；设备在线时改用本次项目读取错误。
-  const diagnostics = useProjectConnectionDiagnostics(directory, hostProps, readErrors);
+  const diagnostics = useProjectConnectionDiagnostics(
+    directory,
+    hostProps,
+    readErrors,
+  );
   // 任务行「查看文件」：远端任务没有可信 attachment 时能力层会抛错，统一走行的失败提示。
   const openTaskFiles = useCallback(
     async (task: ProjectTask) => {
@@ -158,6 +177,21 @@ export function QuinProjectSidebar({
     [navigateTask],
   );
 
+  // 目录 owner 在会话真正激活后发出一次性意图；这里只负责把目标行滚进视口，
+  // 虚拟列表通过 rangeExtractor 保证目标行被渲染，滚动结束后回调 finishReveal。
+  const { sidebarRef, scrollRef, reveal } = useProjectSidebarTaskReveal({
+    revealRequest: directoryState?.revealRequest ?? null,
+    finishReveal: directoryState?.finishReveal,
+    view,
+    workspacePath: hostProps.workspacePath,
+    workspaceIdentity: hostProps.workspaceIdentity,
+    tree,
+    factTree: directoryState?.factTree ?? tree,
+    availability,
+    preferences,
+    groups: directoryState?.groups,
+  });
+
   const changeView = useCallback(
     (next: ProjectSidebarView) => {
       setLocalView(next);
@@ -169,9 +203,12 @@ export function QuinProjectSidebar({
 
   // ref 回调必须是稳定引用：内联箭头函数每次 render 都是新身份，React 会先卸载再重挂，
   // 于是 setState 抖动自激成无限重渲染。
-  const captureGroupedToolbar = useCallback((element: HTMLDivElement | null) => {
-    setGroupedToolbar(element);
-  }, []);
+  const captureGroupedToolbar = useCallback(
+    (element: HTMLDivElement | null) => {
+      setGroupedToolbar(element);
+    },
+    [],
+  );
 
   // 置顶项目与普通项目共用一个顺序：两处 SortableProjects 提交的都是整表重排。
   const reorderProjects = useCallback(
@@ -200,7 +237,9 @@ export function QuinProjectSidebar({
         hostId: project.hostId,
       });
       // 远端项目才带设备投影：行尾设备名、连接诊断与详情浮层都只在有 Host 时出现。
-      const remoteHost = directory.hosts.find((item) => item.id === project.hostId);
+      const remoteHost = directory.hosts.find(
+        (item) => item.id === project.hostId,
+      );
       return (
         <ProjectSidebarNode
           key={projectKey(project)}
@@ -208,7 +247,9 @@ export function QuinProjectSidebar({
           remoteHost={remoteHost}
           deviceLabel={remoteHost ? remoteHostLabel(remoteHost) : undefined}
           diagnostics={remoteHost ? diagnostics.get(remoteHost.id) : undefined}
-          reconnectingRemoteWorkspaceKeys={hostProps.reconnectingRemoteWorkspaceKeys}
+          reconnectingRemoteWorkspaceKeys={
+            hostProps.reconnectingRemoteWorkspaceKeys
+          }
           onReconnectRemoteWorkspace={hostProps.onReconnectRemoteWorkspace}
           expanded={preferences.isExpanded(project)}
           tasks={tasks}
@@ -226,6 +267,7 @@ export function QuinProjectSidebar({
           isDesktop
           isWebRemoteControl={isWebRemoteControl}
           onCreateTask={onCreateTask}
+          onOpenCodeViewer={onOpenCodeViewer}
         />
       );
     },
@@ -239,6 +281,7 @@ export function QuinProjectSidebar({
       hostProps.reconnectingRemoteWorkspaceKeys,
       isWebRemoteControl,
       onCreateTask,
+      onOpenCodeViewer,
       openTaskFiles,
       pinnedTree,
       preferences,
@@ -258,13 +301,22 @@ export function QuinProjectSidebar({
   // 列表展示配置只来自侧栏 owner；不承载 Host 行集合或会话运行态（上游同形）。
   const taskPresentation = useMemo(
     () => ({
+      revealTask: reveal,
       isWebRemoteControl,
-      activeWorkspaceKey: hostProps.workspaceIdentity?.trim() || hostProps.workspacePath,
+      activeWorkspaceKey:
+        hostProps.workspaceIdentity?.trim() || hostProps.workspacePath,
       mobileActiveTaskKey: null,
       onPin: pin,
       onOpenTaskFiles: openTaskFiles,
     }),
-    [hostProps.workspaceIdentity, hostProps.workspacePath, isWebRemoteControl, openTaskFiles, pin],
+    [
+      reveal,
+      hostProps.workspaceIdentity,
+      hostProps.workspacePath,
+      isWebRemoteControl,
+      openTaskFiles,
+      pin,
+    ],
   );
 
   if (!available)
@@ -282,7 +334,11 @@ export function QuinProjectSidebar({
   return (
     <ProjectTaskListContext.Provider value={taskPresentation}>
       <SidebarTooltipProvider>
-        <div className="flex h-full min-h-0 flex-col" data-testid="project-sidebar">
+        <aside
+          ref={sidebarRef}
+          className="flex h-full min-h-0 flex-col"
+          data-testid="project-sidebar"
+        >
           <ProjectSidebarListHeader
             onOpenCommandCenter={onOpenCommandCenter}
             view={view}
@@ -291,7 +347,7 @@ export function QuinProjectSidebar({
           />
           <div className="relative flex min-h-0 flex-1 flex-col">
             {/* 原因：项目侧栏迁移后普通滚动容器遗漏边缘渐隐；复用统一 mask，随实际滚动边界更新。 */}
-            <ScrollFadeViewport className="overflow-x-hidden">
+            <ScrollFadeViewport ref={scrollRef} className="overflow-x-hidden">
               <div className="flex flex-col gap-3 pb-3">
                 {view === "timeline" || view === "unread" ? (
                   <ProjectTaskRows
@@ -346,7 +402,10 @@ export function QuinProjectSidebar({
                       hasExpandedProjects={hasExpandedProjects}
                       canToggleProjects={expandableProjects.length > 0}
                       onToggleProjects={() =>
-                        preferences.setAllExpanded(expandableProjects, !hasExpandedProjects)
+                        preferences.setAllExpanded(
+                          expandableProjects,
+                          !hasExpandedProjects,
+                        )
                       }
                       onReorder={reorderProjects}
                       loading={loading}
@@ -368,14 +427,18 @@ export function QuinProjectSidebar({
           </div>
           {/* 数据同步弹窗：没有窗口级 owner 时由这里内联托管，随侧栏卸载一起释放。 */}
           {remoteSync.dialog}
-        </div>
+        </aside>
       </SidebarTooltipProvider>
     </ProjectTaskListContext.Provider>
   );
 }
 
 /** 无目录 owner 时的整表重排：保持上游「同组内移动」语义。 */
-function moveProjectIds(projects: VirtualProject[], active: string, over: string): string[] {
+function moveProjectIds(
+  projects: VirtualProject[],
+  active: string,
+  over: string,
+): string[] {
   const ids = projects.map((project) => projectKey(project));
   const from = ids.indexOf(active);
   const to = ids.indexOf(over);

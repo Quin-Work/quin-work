@@ -436,8 +436,11 @@ describe("gitCliRepo", () => {
             return createCommandResult(options, {
               stdout: "/repo\npackages/app/\n/repo/.git\n.git\n",
             });
-          case "diff --no-ext-diff --no-color --binary -- packages/app/index.vue":
+          case "diff --no-color --binary -- packages/app/index.vue":
             return createCommandResult(options, { stdout: patch });
+          case "ls-files --unmerged -z -- :(top,literal)packages/app/index.vue":
+            // 非冲突路径：没有未合并的 stage 记录。
+            return createCommandResult(options, { stdout: "" });
           case "show :packages/app/index.vue":
             return createCommandResult(options, {
               stdout: "<template>\n</template>\n",

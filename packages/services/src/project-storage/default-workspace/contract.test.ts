@@ -59,8 +59,13 @@ describe("系统 default 项目纠偏", () => {
           .prepare("SELECT * FROM tasks ORDER BY task_id")
           .all()
           .map(
-            ({ project_id: _project, forked_from_task_id: _fork, worktree_root: _worktree, ...task }) =>
-              task,
+            ({
+              project_id: _project,
+              forked_from_task_id: _fork,
+              worktree_root: _worktree,
+              unarchived_at: _unarchived,
+              ...task
+            }) => task,
           );
       const taskFacts = facts();
       expect((await port.migrate(db, context)).applied).toEqual([
@@ -71,6 +76,7 @@ describe("系统 default 项目纠偏", () => {
         "0010_remote_task_ownership",
         "0011_task_worktree_root",
         "0012_task_permanent_deletion",
+        "0013_task_unarchived_at",
       ]);
       expect(
         db.prepare("SELECT project_id FROM tasks WHERE task_id IN ('normal','archived')").all(),

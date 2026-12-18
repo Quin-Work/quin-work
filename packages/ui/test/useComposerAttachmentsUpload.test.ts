@@ -227,7 +227,7 @@ afterEach(async () => {
 });
 
 describe("useComposerAttachments eager upload", () => {
-  it("满 8 个后每次粘贴都提示，且点击添加不再打开文件选择器", async () => {
+  it("满 10 个后每次粘贴都提示，且点击添加不再打开文件选择器", async () => {
     mocks.service = createTransferService().service;
     const { root } = renderProbe({
       attachmentSessionId: null,
@@ -235,7 +235,7 @@ describe("useComposerAttachments eager upload", () => {
       localDesktop: true,
     });
     mocks.platform.selectFiles.mockResolvedValueOnce(
-      Array.from({ length: 8 }, (_, index) => `/workspace/${index}.txt`),
+      Array.from({ length: 10 }, (_, index) => `/workspace/${index}.txt`),
     );
     await act(async () => latestApi?.openAttachmentPicker());
     mocks.platform.selectFiles.mockClear();
@@ -260,13 +260,13 @@ describe("useComposerAttachments eager upload", () => {
       );
     }
     expect(mocks.toast).toHaveBeenCalledTimes(3);
-    expect(latestApi?.attachments).toHaveLength(8);
+    expect(latestApi?.attachments).toHaveLength(10);
     expect(latestApi?.attachments.some((item) => item.filename === "extra.txt")).toBe(false);
 
     act(() => latestApi?.removeAttachment(latestApi.attachments[0]!.id));
     mocks.platform.selectFiles.mockResolvedValueOnce(["/workspace/replacement.txt"]);
     await act(async () => latestApi?.openAttachmentPicker());
-    await vi.waitFor(() => expect(latestApi?.attachments).toHaveLength(8));
+    await vi.waitFor(() => expect(latestApi?.attachments).toHaveLength(10));
     expect(mocks.platform.selectFiles).toHaveBeenCalledTimes(1);
     expect(mocks.toast).toHaveBeenCalledTimes(3);
     act(() => root.unmount());
@@ -280,7 +280,7 @@ describe("useComposerAttachments eager upload", () => {
       localDesktop: true,
     });
     mocks.platform.selectFiles.mockResolvedValueOnce(
-      Array.from({ length: 7 }, (_, index) => `/workspace/${index}.txt`),
+      Array.from({ length: 9 }, (_, index) => `/workspace/${index}.txt`),
     );
     await act(async () => latestApi?.openAttachmentPicker());
     mocks.platform.selectFiles.mockResolvedValueOnce([
@@ -288,7 +288,7 @@ describe("useComposerAttachments eager upload", () => {
       "/workspace/rejected.txt",
     ]);
     await act(async () => latestApi?.openAttachmentPicker());
-    await vi.waitFor(() => expect(latestApi?.attachments).toHaveLength(8));
+    await vi.waitFor(() => expect(latestApi?.attachments).toHaveLength(10));
     expect(latestApi?.attachments.at(-1)?.filename).toBe("accepted.txt");
     expect(mocks.toast).toHaveBeenCalledTimes(1);
     expect(mocks.toast).toHaveBeenCalledWith(

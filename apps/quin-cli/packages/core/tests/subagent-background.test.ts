@@ -32,6 +32,26 @@ import { createTestSessionEventStore } from "./test-event-store.js";
 import { createTestModelFactory } from "./test-runtime-model.js";
 
 describe("subagent background notifications", () => {
+  it("parked 中间通知用「可能只是中间结果」的 note，并带 usage", () => {
+    const notification = formatTaskNotification({
+      outputFile: "/tmp/quin-agents/sess/agent/output.txt",
+      result: "interim result",
+      status: "parked",
+      summary: "Agent Explore task \"explore\" is waiting on its own background work.",
+      taskId: "agent_parked",
+      taskType: "local_agent",
+      toolUseId: "toolu_parked",
+      usage: { durationMs: 42, toolUseCount: 2, totalTokens: 9 },
+    });
+
+    expect(notification).toContain("<status>parked</status>");
+    expect(notification).toContain(
+      "<note>This agent stopped with background work of its own still running.",
+    );
+    expect(notification).toContain("<result>interim result</result>");
+    expect(notification).toContain("<subagent_tokens>9</subagent_tokens>");
+  });
+
   it("formats local_agent task notification as user-role XML", () => {
     const notification = formatTaskNotification({
       outputFile: "/tmp/quin-agents/sess/agent/output.txt",

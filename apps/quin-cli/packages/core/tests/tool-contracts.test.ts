@@ -442,7 +442,7 @@ describe("tool contract declarations", () => {
     expect(byName.get("Agent")?.outputSchema).toBeDefined();
     expect(byName.get("Agent")?.inputSchema).not.toHaveProperty("properties.subagent_type.enum");
     expect(byName.get("Agent")?.inputSchema).not.toHaveProperty("properties.model");
-    // 缺省「总在后台」：模型可见输入没有 run_in_background（07-subagent.md「ZCode 当前实现」）。
+    // 缺省「总在后台」：模型可见输入没有 run_in_background（07-subagent.md「上游当前实现」）。
     expect(byName.get("Agent")?.inputSchema).not.toHaveProperty("properties.run_in_background");
     expect(byName.get("Agent")?.permission?.sideEffectScope).toBe("session");
 

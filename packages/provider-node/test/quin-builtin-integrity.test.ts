@@ -247,7 +247,7 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
       ).toEqual(["kimi-k3", "kimi-k2.7-code", "kimi-k2.6"]);
       expect(
         snapshot.providerTemplates?.get("minimax")?.config.builtinModelIds.slice(0, 3),
-      ).toEqual(["MiniMax-M3", "MiniMax-M2.7", "MiniMax-M2.7-highspeed"]);
+      ).toEqual(["MiniMax-M4", "MiniMax-M3.1-Flash", "MiniMax-M3"]);
       for (const providerId of ["qwen-alibaba-model-studio-cn", "qwen-alibaba-model-studio-intl"]) {
         expect(
           snapshot.providerTemplates?.get(providerId)?.config.builtinModelIds.slice(0, 2),
@@ -613,6 +613,7 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
         "openai",
         "anthropic",
         "xai",
+        "google",
         "openrouter",
         "opencode-go-chat",
         "opencode-go-messages",
@@ -620,6 +621,9 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
         "opencode-zen-responses",
         "opencode-zen-messages",
         "opencode-zen-chat",
+        // TokenHub 聚合站：腾讯云国内/国际两个接入点，模型清单与参数各自独立。
+        "tencent-tokenhub-cn",
+        "tencent-tokenhub-intl",
       ]);
       for (const [templateId, template] of snapshot.providerTemplates?.entries() ?? []) {
         expect(
@@ -750,6 +754,8 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
         "deepseek",
         "qwen",
         "mimo",
+        // 跨厂商协议家族的规则（Google Gemini 4）排在最后一段，不与上面各厂商家族交错。
+        "cross-model",
       ]);
     } finally {
       source.dispose();
@@ -1098,6 +1104,7 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
         "template:openai",
         "template:anthropic",
         "template:xai",
+        "template:google",
         "template:openrouter",
         "template:opencode-go-chat",
         "template:opencode-go-messages",
@@ -1105,6 +1112,8 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
         "template:opencode-zen-responses",
         "template:opencode-zen-messages",
         "template:opencode-zen-chat",
+        "template:tencent-tokenhub-cn",
+        "template:tencent-tokenhub-intl",
       ]);
 
       for (const provider of resolution.registryProviders) {

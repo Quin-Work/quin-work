@@ -1,5 +1,7 @@
 import {
   IGenUiService,
+  IManagedWorktreeInventoryService,
+  IManagedWorktreeService,
   IProjectService,
   IRemoteProjectService,
   ISourceServerWorkspaceService,
@@ -146,6 +148,10 @@ export class RemoteServiceAccess implements IServiceAccessor {
   readonly settingsSyncService: ISettingsSyncService;
   /** 项目 / 远端项目：R3 组织态投影。 */
   readonly projectService: IProjectService;
+  /** 受管 worktree 的创建编排：只在桌面 base 连接上创建代理。 */
+  readonly managedWorktreeService?: IManagedWorktreeService;
+  /** 受管 worktree 的设备级管理（设置页）：本机 base 与声明了能力的远端 source-settings 才创建。 */
+  readonly managedWorktreeInventoryService?: IManagedWorktreeInventoryService;
   readonly remoteProjectService: IRemoteProjectService;
   /** Source 端 workspace 身份解析；本地 Host 也注册一份。 */
   readonly sourceServerWorkspaceService: ISourceServerWorkspaceService;
@@ -156,7 +162,11 @@ export class RemoteServiceAccess implements IServiceAccessor {
 
   constructor(
     channelClient: IChannelClient,
-    options: { sourceServerManagementService?: boolean } = {},
+    options: {
+      sourceServerManagementService?: boolean;
+      managedWorktreeService?: boolean;
+      managedWorktreeInventoryService?: boolean;
+    } = {},
   ) {
     this.fileService = ProxyChannel.toService<IFileService>(
       channelClient.getChannel(IFileService.channelName),
@@ -343,6 +353,18 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.remoteProjectService = ProxyChannel.toService<IRemoteProjectService>(
       channelClient.getChannel(IRemoteProjectService.channelName),
     );
+    // 受管 worktree 的创建编排：只有桌面 base attachment 注册该频道（docs/git/worktree.md §6.1）。
+    this.managedWorktreeService = options.managedWorktreeService
+      ? ProxyChannel.toService<IManagedWorktreeService>(
+          channelClient.getChannel(IManagedWorktreeService.channelName),
+        )
+      : undefined;
+    // 设备级管理（设置页 Worktrees）：本机 base 与声明了能力的远端 source-settings 才创建。
+    this.managedWorktreeInventoryService = options.managedWorktreeInventoryService
+      ? ProxyChannel.toService<IManagedWorktreeInventoryService>(
+          channelClient.getChannel(IManagedWorktreeInventoryService.channelName),
+        )
+      : undefined;
     this.sourceServerWorkspaceService = ProxyChannel.toService<ISourceServerWorkspaceService>(
       channelClient.getChannel(ISourceServerWorkspaceService.channelName),
     );

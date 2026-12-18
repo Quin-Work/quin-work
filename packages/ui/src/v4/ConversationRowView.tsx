@@ -103,6 +103,8 @@ import {
   FileDisplayInline,
   resolveFileDisplayDescriptor,
 } from "@/lib/fileDisplay.js";
+import { isAbsoluteFilePath } from "@/lib/path.js";
+import { resolveAttachmentPreviewKind } from "@/lib/chatAttachmentMetadata.js";
 import {
   projectAssistantCodeComments,
   type AssistantCodeCommentCard,
@@ -288,6 +290,7 @@ const UserInputAttachmentList = memo(function UserInputAttachmentList({
   sessionId,
   readAttachment,
   readAttachmentRange,
+  onOpenAttachmentPreview,
 }: {
   attachments: readonly AttachmentRef[] | undefined;
   /** 编辑态删除附件后仍保留其在持久 FilePart 列表中的原序号。 */
@@ -300,6 +303,10 @@ const UserInputAttachmentList = memo(function UserInputAttachmentList({
   sessionId?: string;
   readAttachment?: NonNullable<ConversationRowRenderContext["readAttachment"]>;
   readAttachmentRange?: NonNullable<ConversationRowRenderContext["readAttachmentRange"]>;
+  /** 宿主注入时才把文本/PDF/视频/Office 附件改为开右侧附件预览 tab。 */
+  onOpenAttachmentPreview?: NonNullable<
+    ConversationRowRenderContext["onOpenAttachmentPreview"]
+  >;
 }) {
   const { intl } = useQuinIntl();
   const [previewIndex, setPreviewIndex] = useState(0);
@@ -726,18 +733,29 @@ const UserInputAttachmentList = memo(function UserInputAttachmentList({
       attachment.sourceKind === "topic-history" || attachment.sourceKind === "clipboard-text";
     const ref = attachment.previewRef ?? attachment.ref;
     const isImage = attachment.mime.startsWith("image/");
-    const isVideo = attachment.mime.startsWith("video/");
+    // 有右侧面板时视频不在这里提前读取/播放：它与 PDF、Office、文本一起走附件预览 tab。
+    const isVideo = !onOpenAttachmentPreview && attachment.mime.startsWith("video/");
     const isPdf = attachment.mime.split(";", 1)[0]?.trim().toLowerCase() === "application/pdf";
-    const isMedia = isImage || isVideo;
+    const isMedia = isImage || attachment.mime.startsWith("video/");
     const isEditingAttachment = attachmentKind === "all";
     const isThumbnail = attachmentKind === "media" || (isEditingAttachment && isMedia);
     const fileDisplayDescriptor = resolveFileDisplayDescriptor(attachment.fileName);
     const isUnavailable = failedRefs.has(ref);
     const thumbnailUrl = thumbnailUrls.get(ref) ?? "";
     const previewItemIndex = previewEntries.findIndex((entry) => entry.index === index);
-    // 图片与视频共用当前消息的媒体 gallery；video 首次成为 active item 时再读取。
+    // Bug 原因：普通文本文件（md/json/py 等）过去没有任何打开入口，点击无反应。
+    // 文本类、PDF、视频在有右侧面板时统一开附件预览 tab；话题历史与长粘贴文本是合成材料，
+    // 继续走文本弹窗（docs/ui/chat-file-attachments.md「附件预览落点」）。
+    const previewKind = isTextMaterial
+      ? null
+      : resolveAttachmentPreviewKind({ filename: attachment.fileName, mimeType: attachment.mime });
+    const opensInSidePane = Boolean(onOpenAttachmentPreview && sessionId && previewKind);
+    const isTextFile = previewKind === "text";
+    const persistedAttachmentIndex = attachmentIndices?.[index] ?? index;
+    // 没有右侧面板时：图片与视频共用当前消息的媒体 gallery；video 首次成为 active item 时再读取。
     const canOpen =
-      (isTextMaterial && Boolean(sessionId && readAttachment)) ||
+      opensInSidePane ||
+      ((isTextMaterial || isTextFile) && Boolean(sessionId && readAttachment)) ||
       (isImage && !isUnavailable && previewItemIndex >= 0) ||
       (isVideo && Boolean(sessionId && readAttachment)) ||
       (isPdf && Boolean(sessionId && (readAttachment || readAttachmentRange)));
@@ -749,7 +767,7 @@ const UserInputAttachmentList = memo(function UserInputAttachmentList({
           isEditingAttachment
             ? isImage
               ? "image"
-              : isVideo
+              : attachment.mime.startsWith("video/")
                 ? "video"
                 : isPdf
                   ? "pdf"
@@ -772,22 +790,43 @@ const UserInputAttachmentList = memo(function UserInputAttachmentList({
         onOpen={
           canOpen
             ? () =>
-                isTextMaterial
-                  ? void openTextPreview(attachment, attachmentIndices?.[index] ?? index)
-                  : isPdf
-                    ? void openPdfPreview(attachment, attachmentIndices?.[index] ?? index)
-                    : selectPreviewItem(previewItemIndex)
+                opensInSidePane && sessionId
+                  ? onOpenAttachmentPreview?.({
+                      filename: attachment.fileName,
+                      mediaType: attachment.mime,
+                      // 本机零拷贝发送的附件 ref 就是本机路径，预览顶部显示它；上传的附件只显示文件名。
+                      ...(isAbsoluteFilePath(attachment.ref) ? { localPath: attachment.ref } : {}),
+                      source: {
+                        kind: "sent",
+                        sessionId,
+                        ref,
+                        // 有 entityId 时按稳定 row target 精确读取；否则退回按 ref 匹配。
+                        ...(entityId
+                          ? {
+                              target: { rowId, entityId },
+                              attachmentIndex: persistedAttachmentIndex,
+                            }
+                          : {}),
+                      },
+                    })
+                  : isTextMaterial || isTextFile
+                    ? void openTextPreview(attachment, persistedAttachmentIndex)
+                    : isPdf
+                      ? void openPdfPreview(attachment, persistedAttachmentIndex)
+                      : selectPreviewItem(previewItemIndex)
             : undefined
         }
         openLabel={
           canOpen
-            ? isTextMaterial
+            ? isTextMaterial || isTextFile
               ? intl.formatMessage({ id: "chat.attachments.preview.openText" })
-              : isVideo
-                ? previewVideoOpenLabel
-                : isPdf
-                  ? previewPdfOpenLabel
-                  : previewOpenLabel
+              : previewKind === "office"
+                ? intl.formatMessage({ id: "chat.attachments.preview.openFile" })
+                : isVideo
+                  ? previewVideoOpenLabel
+                  : isPdf
+                    ? previewPdfOpenLabel
+                    : previewOpenLabel
             : undefined
         }
         title={isUnavailable ? previewUnavailableLabel : undefined}
@@ -1058,6 +1097,7 @@ const SingleUserInputRowView = memo(function SingleUserInputRowView({
                 sessionId={context.sessionId ?? undefined}
                 readAttachment={context.readAttachment}
                 readAttachmentRange={context.readAttachmentRange}
+                onOpenAttachmentPreview={context.onOpenAttachmentPreview}
               />
             </div>
           ) : null}
@@ -1078,6 +1118,7 @@ const SingleUserInputRowView = memo(function SingleUserInputRowView({
                   sessionId={context.sessionId ?? undefined}
                   readAttachment={context.readAttachment}
                   readAttachmentRange={context.readAttachmentRange}
+                  onOpenAttachmentPreview={context.onOpenAttachmentPreview}
                 />
               ) : null}
               <CodeCommentAttachmentChip comments={codeCommentContexts} contentAlign="end" />

@@ -43,12 +43,27 @@ import {
   type WorkflowDriver,
   type WorkflowReportSink,
 } from "@quin/dynamic-workflow";
-import { type ChildMessage, type ChildPayload, type ResponseMessage } from "./protocol.js";
+import {
+  type ChildMessage,
+  type ChildPayload,
+  malformedChildMessage,
+  type ResponseMessage,
+} from "./protocol.js";
 import { renderChildEntry } from "./child-source.js";
 import { writeChildEntryFile, type HarnessWarning } from "./child-entry-file.js";
 
 /** driver 工厂：harness 先建 sink（引擎的向上回报面），交给工厂造 driver，再以该 driver 建引擎。 */
 export type DriverFactory = (sink: WorkflowReportSink) => WorkflowDriver;
+
+/**
+ * 结算后等待沙箱进程真正退出的上限。
+ *
+ * 为什么需要：`child.kill()` 只是发信号，进程退出与它占着的目录句柄释放之间有一个窗口期。
+ * 结算一返回调用方就去清理 run cwd 时，Windows 上会撞 EBUSY（`fs.rm` 的 recursive 删除对
+ * 仍在使用的目录直接失败）。等 close 把「run 结束」和「进程已退出」对齐；真卡死时按这个上限
+ * 放行，结算裁决仍归引擎所有。
+ */
+const CHILD_EXIT_GRACE_MS = 2_000;
 
 /**
  * run 的**活体控制面**：harness 在引擎构造好之后把这一世的引擎交给它，于是持有句柄的那一侧
@@ -107,6 +122,12 @@ export interface RunWorkflowOptions {
    * 缺席即空表：引擎对每个站点都退回动态当前阶段（老编译产物、snippet、直接投喂 lowered 体）。
    */
   sitePhases?: ReadonlyMap<string, string>;
+  /**
+   * 脚本声明的 world.run 命令集（`collectWorldRunCommands().commands`，确认窗展示的那一份）；verbatim 转交
+   * `EngineConfig.worldRunCommands`。**缺席即空集：这次启动一条 world.run 也跑不了**——手喂 lowered 体
+   * 又要跑命令的测试必须把命令集一起递进来（同 askSpecs 的做法）。
+   */
+  worldRunCommands?: ReadonlySet<string>;
   /** 注入的 schema 校验器（引擎不 import schema 实现）。 */
   validate: ValidateFn;
   /** 外部取消信号：中止在飞 ask 并 kill 子进程，run 结算 cancelled。 */
@@ -236,6 +257,9 @@ export async function runWorkflowScript(options: RunWorkflowOptions): Promise<Ru
     askSpecs: options.askSpecs,
     validate: options.validate,
     ...(options.sitePhases === undefined ? {} : { sitePhases: options.sitePhases }),
+    ...(options.worldRunCommands === undefined
+      ? {}
+      : { worldRunCommands: options.worldRunCommands }),
     // 元数据 verbatim 转交，缺省保持缺席（不落成 undefined 键）。cwd 与子进程实际使用的
     // 是同一个值，所以这里也记 process.cwd() 的兜底——落库的 cwd 就是 run 真正跑的目录。
     ...(options.scriptText === undefined ? {} : { scriptText: options.scriptText }),
@@ -358,8 +382,24 @@ function bridge(deps: BridgeDeps): Promise<RunSettlement> {
       if (timer !== undefined) clearTimeout(timer);
       if (signal !== undefined) signal.removeEventListener("abort", onAbort);
       reader?.close();
-      if (child.exitCode === null && child.signalCode === null) child.kill();
-      resolve(settlement);
+      if (child.exitCode !== null || child.signalCode !== null) {
+        resolve(settlement);
+        return;
+      }
+      // run 结算应当等于「沙箱进程也已退出」：kill 之后立刻 resolve，调用方随后清理 run cwd
+      // 会撞上 Windows 的 EBUSY（目录仍被子进程占用）。这里等 close 再结算；进程若卡死不退，
+      // 2s 后仍按已结算返回——结算的裁决归引擎，不能被一个未退出的子进程拖住。
+      let settled = false;
+      const finish = (): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(fallback);
+        resolve(settlement);
+      };
+      const fallback = setTimeout(finish, CHILD_EXIT_GRACE_MS);
+      child.once("close", finish);
+      child.once("error", finish);
+      child.kill();
     };
 
     // 终结失败（脚本抛错 / 子进程崩溃 / 超时 / 协议损坏）都是 run 失败：交给引擎的公有 fail()，
@@ -443,6 +483,16 @@ function bridge(deps: BridgeDeps): Promise<RunSettlement> {
         interruptRun(
           `The workflow sandbox process emitted a line that is not valid NDJSON: ${line}`,
           cause,
+        );
+        return;
+      }
+      // cell 不可信：JSON 合法但形状不对的消息同样算协议损坏（与解析失败同一条路）。不校验的话，一个
+      // 类型用错的字段会在宿主进程里变成同步异常——line 回调外面没有 try/catch（修 bug 2026-12-01：
+      // `args: {}` 的 world-read 曾让宿主抛 `args is not iterable`，run 永远停在 pending）。
+      const malformed = malformedChildMessage(message);
+      if (malformed !== undefined) {
+        interruptRun(
+          `The workflow sandbox process emitted a message with a malformed shape: ${malformed} (line: ${line.slice(0, 200)})`,
         );
         return;
       }

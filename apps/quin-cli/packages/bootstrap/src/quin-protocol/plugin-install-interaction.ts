@@ -1,6 +1,6 @@
 // 插件安装审批的宿主侧交互：发起一次「装/启用这个官方插件」的确认卡片，等客户端应答。
 //
-// 上游 `apps/zcode-cli/packages/bootstrap/src/zcode-protocol/plugin-install-interaction.ts`。
+// 上游同名文件（上游 CLI 的 plugin-install-interaction.ts）。
 //
 // 契约（三处缺一不可，全在下面的实现里）：
 // - 先登记后发布：卡片动作只认 `install` 选项，未知/迟到应答绝不能批准安装；

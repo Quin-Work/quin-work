@@ -17,13 +17,17 @@ import {
 import {
   createVoiceGlobalHotkeyController,
   type VoiceGlobalHotkeyController,
+  type VoiceGlobalHotkeyRegistry,
 } from "./voiceGlobalHotkeyController.js";
+import type { GlobalHotkeyArbitrator } from "./launcherHotkeyArbitrator.js";
 
 export interface DesktopVoiceGlobalHotkeyOptions {
   logger: {
     info: (message: string, meta?: Record<string, unknown>) => void;
     warn: (message: string, meta?: Record<string, unknown>) => void;
   };
+  /** 统一热键仲裁器：与启动器/截图/录屏热键共用同一注册表，冲突时明确返回不可用。 */
+  arbitrator?: GlobalHotkeyArbitrator;
 }
 
 export interface DesktopVoiceGlobalHotkeyHandle {
@@ -39,12 +43,26 @@ export function registerDesktopVoiceGlobalHotkeyIpc(
   /** 已挂过销毁监听的 webContents：重复注册请求不该叠监听。 */
   const watchedOwners = new Set<number>();
 
+  const arbitrator = options.arbitrator;
+  const registry: VoiceGlobalHotkeyRegistry = arbitrator
+    ? {
+        register: (accelerator, onTriggered) =>
+          arbitrator.register("voice", accelerator, { trigger: onTriggered }).ok,
+        unregister: (accelerator) => {
+          arbitrator.unregister("voice", accelerator);
+        },
+        unregisterAll: () => {
+          arbitrator.releaseOwner("voice");
+        },
+      }
+    : {
+        register: (accelerator, onTriggered) => globalShortcut.register(accelerator, onTriggered),
+        unregister: (accelerator) => globalShortcut.unregister(accelerator),
+        unregisterAll: () => globalShortcut.unregisterAll(),
+      };
+
   const controller = createVoiceGlobalHotkeyController({
-    registry: {
-      register: (accelerator, onTriggered) => globalShortcut.register(accelerator, onTriggered),
-      unregister: (accelerator) => globalShortcut.unregister(accelerator),
-      unregisterAll: () => globalShortcut.unregisterAll(),
-    },
+    registry,
     deliverTrigger: (webContentsId, accelerator) => {
       const target = webContents.fromId(webContentsId);
       if (!target || target.isDestroyed()) {

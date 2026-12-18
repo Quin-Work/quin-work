@@ -152,7 +152,25 @@ export interface InputPreemptionSlot extends InputPreemptionControl {
   decide(): InputPreemptionHandling;
 }
 
+export interface FileMutationRecord {
+  /** 正文相同但字节格式变化也属于文件副作用；仅供 runtime 登记使用。 */
+  formatChanged?: boolean;
+  /** IO 报错且无法读回确认结果时，仅作为不可回退的未决记录。 */
+  checkpointMissing?: boolean;
+  beforeEncoding?: import("@quin/contracts").FileSystemTextEncoding;
+  beforeLineEndings?: import("@quin/contracts").FileSystemLineEndings;
+  path: string;
+  beforeContent: string | null;
+  afterContent: string | null;
+  existedBefore: boolean;
+  structuredPatch: import("@quin/contracts").DiffHunk[];
+}
+
 export interface ToolExecutionContext {
+  /** 在 IO 开始前登记在途工作；取消返回前等待它确认结束。 */
+  trackFileMutation?: <T>(operation: () => Promise<T>) => Promise<T>;
+  /** 已完成的文件副作用；即使后续失败，executor 也必须把记录交给 runtime 持久化。 */
+  recordFileMutation?: (mutation: FileMutationRecord) => void;
   /** 当前请求的 ToolSearch 决策快照；off 或缺省时 ToolSearch 不可执行。 */
   toolSearch?: ToolSearchExecutionContext;
   /** 会话控制绑定（仅可信启动注入）；会话类工具的端口与权限都由它决定。 */
@@ -534,6 +552,8 @@ export interface ToolBatchNotice {
 }
 
 export interface ToolExecutionResult {
+  /** 本工具已落盘的文件副作用；即使成功收尾前失败也必须交给 runtime 持久化。 */
+  fileMutations?: FileMutationRecord[];
   toolCallId: string;
   toolName: string;
   success: boolean;

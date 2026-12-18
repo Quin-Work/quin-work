@@ -85,7 +85,7 @@ export function resolveRuntimeDynamicWorkflowToolsIncluded(runtime: {
 }
 
 /**
- * Agent 是否总在后台运行（07-subagent.md「ZCode 当前实现」）。缺席即开启，只有显式 false 回到旧形态。
+ * Agent 是否总在后台运行（07-subagent.md「上游当前实现」）。缺席即开启，只有显式 false 回到旧形态。
  * 与上面的灰度门同理收在这里：两个注册入口必须用同一规则，否则分支刷新会把 Agent 换成另一种形态。
  */
 export function resolveRuntimeAgentAlwaysBackground(config: AgentRuntimeConfig): boolean {

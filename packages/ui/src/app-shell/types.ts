@@ -29,6 +29,7 @@ import type {
   OpenScopedWorkflowRunSideTabRequest,
   OpenScopedWorkflowActorSessionSideTabRequest,
   OpenScopedWorkflowArtifactSideTabRequest,
+  OpenScopedAttachmentPreviewSideTabRequest,
   OpenScopedWorkflowWorkspaceSideTabRequest,
   WorkspaceSidePaneState,
 } from "@/lib/workspaceSidePane.js";
@@ -208,7 +209,7 @@ export interface GitChangeSummary {
   removed: number;
 }
 
-export type WorkspaceMainView = "chat" | "automations" | "plugin-store" | "library";
+export type WorkspaceMainView = "chat" | "automations" | "plugin-store" | "library" | "meeting";
 
 export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackService"> {
   workspaceReadOnlyReason?: string;
@@ -346,8 +347,12 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   handleOpenCanvas: () => void;
   handleOpenAudit: () => void;
   handleOpenLibrary: () => void;
+  /** 打开会议助手主视图（左侧导航入口）。 */
+  handleOpenMeeting: () => void;
   handleOpenWhiteboard: () => void;
   handleOpenDeveloperTools: () => void;
+  /** 新建起始页标签（搜索 + 工具入口 + 最近访问）。 */
+  handleOpenNewSidePaneTab: () => void;
   handleOpenTerminalTab: () => void;
   /** 打开文件浏览 tab（侧栏「查看文件」与消息里的目录链接都落到这里）；每次调用追加新 tab。 */
   handleOpenWorkspaceFileTree: (
@@ -380,6 +385,9 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   ) => void;
   handleOpenWorkflowWorkspace: (request: OpenScopedWorkflowWorkspaceSideTabRequest) => void;
   handleOpenWorkflowArtifact: (request: OpenScopedWorkflowArtifactSideTabRequest) => void;
+  handleOpenAttachmentPreview: (
+    request: OpenScopedAttachmentPreviewSideTabRequest,
+  ) => void;
   handleCloseCodeViewer: () => void;
   handleCloseGit: () => void;
   handleActivateSidePaneTab: (tabId: string) => void;

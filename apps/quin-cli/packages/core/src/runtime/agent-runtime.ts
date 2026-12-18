@@ -230,6 +230,8 @@ export class AgentRuntime {
   private mcpSession?: McpSession;
   private mcpStartupPromise?: Promise<McpConnectionSnapshot>;
   private residencyBlockingWorkCount = 0;
+  /** 常驻工作变化订阅者：后台子代理等每一次都自己重读状态，多通知不改变结果。 */
+  private readonly workChanged = new Set<() => void>();
   /** 所属工作关闭的 flight：并发 close 共享同一次收口，失败只清缓存让下次重试。 */
   private ownedWorkClose?: Promise<void>;
   /** 浏览器等运行时资源的关闭 flight：与自然释放共用，避免重复关闭同一份资源。 */
@@ -446,6 +448,22 @@ export class AgentRuntime {
     }
   }
 
+  /**
+   * 观察本 runtime 的常驻工作变化（turn 队列、背景任务、detached sidecar）；是否空闲仍只由
+   * hasResidencyBlockingWork 判定。后台启动的子代理靠它判断一轮结束后是否还有自己的后台工作
+   * （subagent/child-run-end.ts）。返回取消订阅。
+   */
+  onResidencyWorkChanged(notify: () => void): () => void {
+    this.workChanged.add(notify);
+    const removeTaskListener = this.runtimeTaskRegistry.subscribe?.(notify);
+    const removeEventListener = this.subscribeEvents({ onSessionEvent: notify });
+    return () => {
+      this.workChanged.delete(notify);
+      removeTaskListener?.();
+      removeEventListener();
+    };
+  }
+
   beginShutdown(): void {
     // ExecutionPort.close() 会把后台 Bash 收口为 cancelled；若允许
     // teardown terminal event 再唤醒模型，并与随后关闭的 session store 竞态。
@@ -590,6 +608,8 @@ export interface AgentRuntime {
    * 包含前台/队列、registry background task、detached sidecar 和 memory work。
    */
   hasResidencyBlockingWork(): boolean;
+  /** 观察常驻工作变化（turn 队列、背景任务、detached sidecar 与事件）；返回取消订阅。 */
+  onResidencyWorkChanged(notify: () => void): () => void;
   /**
    * 登记一段会越过当前同步调用栈的 runtime-owned work，计数在**本同步片**增加、在 promise 的
    * finally 释放（实现见 runtime/methods/residency.ts）。

@@ -5,6 +5,7 @@ import { REMOTE_ASSET_INSTALL_MODES } from "../remoteAssetInstallMode.js";
 import { isKnownRemoteResourcePackageId } from "../remoteResourcePackages.js";
 import { wslUserSchema } from "../wslUserValidation.js";
 import { serverRemoteWorkspaceInfoSchema } from "../server-remote.js";
+import { sourceServerWorktreeActivitySchema } from "./worktreeActivity.js";
 
 const nonEmptyStringSchema = z.string().trim().min(1);
 const credentialKeySchema = nonEmptyStringSchema;
@@ -300,13 +301,18 @@ export const sourceServerConnectionStateSchema = z.enum([
 export type SourceServerConnectionState = z.infer<typeof sourceServerConnectionStateSchema>;
 
 /** 远端任务 owner 的活动投影；身份用于隔离，实际路径仅用于展示。 */
-export const sourceServerRunningTaskSchema = z
+const sourceServerRunningSessionSchema = z
   .object({
     sessionId: nonEmptyStringSchema,
     workspacePath: nonEmptyStringSchema,
     workspaceIdentity: nonEmptyStringSchema.optional(),
   })
   .strict();
+
+export const sourceServerRunningTaskSchema = z.union([
+  sourceServerRunningSessionSchema,
+  sourceServerWorktreeActivitySchema,
+]);
 export type SourceServerRunningTask = z.infer<typeof sourceServerRunningTaskSchema>;
 export const sourceServerRunningTasksSchema = z.array(sourceServerRunningTaskSchema);
 

@@ -140,6 +140,8 @@ export const quinRuntimeCapabilitiesSchema = z.object({
    */
   pluginDiscoveryUi: z.boolean().optional(),
   independentPlanState: z.boolean().optional(),
+  /** CLI 接受/转发结构化 `genUiContext`（页面状态）；缺失等价于 false。 */
+  genUiContext: z.boolean().optional(),
   /**
    * CLI 能按持久化父链给出会话的目录归属（`session/list` 的 `directorySessionId`）。
    * 只由协商过本能力的 CLI 回报；旧 CLI 缺席 = Host 不得沿父链回溯目录。

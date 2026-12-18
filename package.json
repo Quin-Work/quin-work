@@ -1,6 +1,6 @@
 {
   "name": "quin-work",
-  "version": "1.0.0",
+  "version": "2.2.0",
   "description": "Quin Work —— 囊藏万卷，求索知章（Seek wisdom, empower team collaboration）",
   "private": true,
   "type": "module",
@@ -77,6 +77,8 @@
     "architecture:baseline:update": "node scripts/architecture/architecture-check.mjs baseline:update",
     "architecture:context": "node scripts/architecture/architecture-check.mjs context",
     "test:architecture": "node --test scripts/test/architecture-governance.test.mjs",
+    "test:git-invocation": "node --import tsx --test scripts/test/git-product-invocation.test.ts",
+    "test:windows-update-signature": "node --test scripts/test/windows-update-signature.test.mjs",
     "brand:check": "node scripts/check-brand-residuals.mjs",
     "build:cua-runtime": "node scripts/build-cua-runtime.mjs --out packages/quin-cua/dist-runtime/windows",
     "collab-roomids:check": "node scripts/check-collab-room-ids.mjs",

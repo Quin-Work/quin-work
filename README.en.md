@@ -8,10 +8,6 @@
   囊藏万卷，求索知章
 </p>
 <p align="center">
-  <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=47ag983c-8fcb-4d6d-814b-5395193a712c&amp;qr_code=true">Feishu community</a> ·
-  <a href="https://discord.gg/z9aBcQXZQ3">Discord</a>
-</p>
-<p align="center">
   <a href="README.md">简体中文</a> | English
 </p>
 
@@ -32,23 +28,23 @@ Quin Work is an AI coding workspace with desktop, browser, and terminal interfac
 | Remote and collaboration | SSH / WSL remote workspaces, remote device management, mobile remote control (LAN QR pairing + Bot Channel), conversation sharing, collaborator presence |
 | Data | Data sync (skills / MCP / plugins / subagents / commands / hooks pushed per device), usage stats, data import, archive management |
 | Teams and self-hosting | Teams and members, self-hosted instance setup, OIDC SSO, SCIM directory sync, MDM managed policy, audit |
+| Enterprise teams (planned) | Enterprise account login and team workspace, team-level resource sharing and a web share-management page, finer roles and permissions, audit export |
 | Personalization | Voice (transcription / speech / global hotkey), skins and glow effects, desktop pet, reply style and persona |
 | Knowledge | Library, whiteboard / board, PDF and presentation plugins |
 
-For a feature-level comparison with upstream ZCode — what Quin added, what is not migrated yet, and
+> "Enterprise teams (planned)" is **not implemented yet**: the onboarding "Enterprise" entry and its login form
+> are in place, while the enterprise server login (`/api/auth/login`, HTTPS and cross-origin setup) is still to
+> come; the web share-management page ships together with the enterprise team work.
+
+For a feature-level comparison with the upstream product — what Quin added, what is not migrated yet, and
 which defaults are stricter — see [docs/quin-vs-zcode.md](docs/quin-vs-zcode.md).
 
 ## Updates
 
-- 2026-11-14: v1.0.0. Completed the main v3.17.2 migration from upstream ZCode (v4 gateway,
-  session lifecycle, data sync); consolidated all remote-sync entry points onto the data-sync dialog;
-  moved mobile remote control to LAN pairing and fixed its startup crash; migrated
-  workspace-config-catalog / settings-scope / project-workflow / conversation-share-interaction
-  modules and replaced the conversation-share interaction with the upstream implementation;
-  fixed the conversation title staying empty while the session runtime is not ready; added the
-  feature overview and the upstream comparison ([docs/quin-vs-zcode.md](docs/quin-vs-zcode.md)).
-- 2026-10-10: Updated to Quin Work v3.15.1.
-- 2026-9-23: Updated to Quin Work v3.14.3.
+- 2026-12-11: Quin Work v2.1.2 · upstream v4.1.2 + v4.2.0
+- 2026-11-14: Quin Work v1.0.0 · upstream v3.17.2
+- 2026-10-10: Quin Work v3.15.1 · upstream v3.15.1 (that release reused the upstream version number)
+- 2026-9-23: Quin Work v3.14.3 · upstream v3.14.3 (that release reused the upstream version number)
 
 ## Setup
 

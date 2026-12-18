@@ -212,6 +212,7 @@ export function OccupationOnboarding({
       <OnboardingEntryScreen
         isMacDesktop={isMacDesktop}
         isWindowsDesktop={isWindowsDesktop}
+        onClose={closeOnboarding}
         onComplete={() => setEntryCompleted(true)}
         showWindowControls={showWindowControls}
       />

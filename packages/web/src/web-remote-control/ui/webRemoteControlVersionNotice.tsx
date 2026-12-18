@@ -1,7 +1,7 @@
 // 上游 a4b44451 packages/web/src/web-remote-control/ui/webRemoteControlVersionNotice.tsx
 //
 // Quin 适配点：
-//   1. `@zcode/ui/button` → `@quin/ui` 的 `Button`。
+//   1. 上游 `ui` 包的 button → `@quin/ui` 的 `Button`。
 //   2. 文案语言解析改走本目录的 failureScreen 再导出（与上游同一条相对路径）。
 //   3. 与 Quin 既有的扁平版 `src/webRemoteControlVersionNotice.tsx` 行为一致：
 //      两者并存，入口切换时由第 3 批决定用哪一个。这里保留原生 `<dialog>`——它承担

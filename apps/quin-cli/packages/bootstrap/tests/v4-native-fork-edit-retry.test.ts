@@ -279,6 +279,128 @@ describe("v4 原生 editUserQuery", () => {
     expect(editLogFields).not.toHaveProperty("text");
   });
 
+  it("模型不可用时在 branch cut 之前拒绝：不 rewind、不发送", async () => {
+    // 回归：破坏性 branch cut 之后才判「模型不可用」会留下已截断的历史；预检必须在 rewind 之前。
+    const app = makeApp({
+      listModels: () => [{ ref: { providerId: "p1", modelId: "alive" } }],
+    });
+    const record = makeRecord({ app });
+    const host = makeHost(record, {
+      getTurnRewindAnchor: (sessionId, rowId) =>
+        sessionId === "s1" && rowId === 7 ? "msg-a" : null,
+      resolveRowActionTarget: () => ({
+        ok: true as const,
+        action: "editUserQuery" as const,
+        row: { rowId: 7, turnId: "turn-7" } as never,
+        editTarget: {
+          entityId: "entity-7",
+          productTurnId: "turn-7",
+          transcriptMessageId: "msg-user",
+          coveredByStableCompact: false,
+          intent: {
+            kind: "sendText" as const,
+            text: "原始问题",
+            modelSelection: { providerId: "p1", modelId: "gone" } as never,
+          },
+        },
+      }),
+    });
+
+    await expect(
+      new V4CommandExecutor(host).execute(
+        envelope("editUserQuery", {
+          target: { rowId: 7, entityId: "entity-7" },
+          newText: "改过的问题",
+        }),
+      ),
+    ).rejects.toMatchObject({ reasonCode: "modelUnavailable" });
+    expect(app.runtime.rewindConversationToMessage).not.toHaveBeenCalled();
+    expect(app.sendInput).not.toHaveBeenCalled();
+  });
+
+  it("编辑成 /compact：rewind 后走手动压缩，ACK 带 replacementKind", async () => {
+    const app = makeApp({
+      runtime: {
+        rewindConversationToMessage: vi.fn().mockResolvedValue({
+          strategy: RewindStrategy.ActiveChain,
+        }),
+        getActiveTurnInfo: () => undefined,
+      },
+    });
+    const record = makeRecord({ app });
+    const host = makeHost(record, {
+      getTurnRewindAnchor: (sessionId, rowId) =>
+        sessionId === "s1" && rowId === 7 ? "msg-a" : null,
+    });
+
+    const result = await new V4CommandExecutor(host).execute(
+      envelope("editUserQuery", {
+        target: { rowId: 7, entityId: "entity-7" },
+        newText: "/compact",
+        replacementKind: "compact",
+      }),
+    );
+    await settle();
+
+    expect(app.runtime.rewindConversationToMessage).toHaveBeenCalled();
+    expect(app.submitPrompt).toHaveBeenCalledWith("/compact", expect.anything());
+    expect(app.sendInput).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ type: "editUserQuery", replacementKind: "compact" });
+  });
+
+  it("编辑成新 goal：rewind 后写目标并返回 ACK", async () => {
+    const app = makeApp({
+      setTarget: vi.fn().mockResolvedValue({
+        targetID: "g2",
+        objective: "new objective",
+        status: "active",
+      }),
+      readTarget: vi.fn().mockResolvedValue(null),
+      runtime: {
+        rewindConversationToMessage: vi.fn().mockResolvedValue({
+          strategy: RewindStrategy.ActiveChain,
+        }),
+        getActiveTurnInfo: () => undefined,
+      },
+    });
+    const record = makeRecord({ app });
+    const host = makeHost(record, {
+      getTurnRewindAnchor: () => "msg-a",
+    });
+
+    await new V4CommandExecutor(host).execute(
+      envelope("editUserQuery", {
+        target: { rowId: 7, entityId: "entity-7" },
+        newText: "/goal new objective",
+        replacementKind: "sendGoalCommand",
+      }),
+    );
+    await settle();
+
+    expect(app.runtime.rewindConversationToMessage).toHaveBeenCalled();
+    expect(app.setTarget).toHaveBeenCalledWith(
+      expect.objectContaining({ objective: "new objective", status: "active" }),
+    );
+    expect(app.sendInput).not.toHaveBeenCalled();
+  });
+
+  it("客户端声明的 replacementKind 与正文解析不一致时在 rewind 前拒绝", async () => {
+    const app = makeApp();
+    const record = makeRecord({ app });
+    const host = makeHost(record, { getTurnRewindAnchor: () => "msg-a" });
+
+    await expect(
+      new V4CommandExecutor(host).execute(
+        envelope("editUserQuery", {
+          target: { rowId: 7, entityId: "entity-7" },
+          newText: "普通文本",
+          replacementKind: "compact",
+        }),
+      ),
+    ).rejects.toMatchObject({ reasonCode: "proto.invalidPayload" });
+    expect(app.runtime.rewindConversationToMessage).not.toHaveBeenCalled();
+  });
+
   it("编辑重发会应用本次新准备的 Highspeed Selection 与执行材料", async () => {
     const app = makeApp();
     const record = makeRecord({ app });
@@ -1031,6 +1153,41 @@ describe("v4 原生 retryTurn", () => {
         }),
       }),
     );
+    expect(app.sendInput).not.toHaveBeenCalled();
+  });
+
+  it("模型不可用时 retry 不截断历史", async () => {
+    const app = makeApp({
+      listModels: () => [{ ref: { providerId: "p1", modelId: "alive" } }],
+    });
+    const record = makeRecord({ app });
+    const host = makeHost(record, {
+      getMessageIdForRow: (_s, rowId) => (rowId === 5 ? "msg-b" : null),
+      resolveRowActionTarget: () => ({
+        ok: true as const,
+        action: "retryTurn" as const,
+        row: { rowId: 5, turnId: "turn-5" } as never,
+        messageId: "msg-b",
+        editTarget: {
+          entityId: "entity-5",
+          productTurnId: "turn-5",
+          transcriptMessageId: "msg-b",
+          coveredByStableCompact: false,
+          intent: {
+            kind: "sendText" as const,
+            text: "原始问题",
+            modelSelection: { providerId: "p1", modelId: "gone" } as never,
+          },
+        },
+      }),
+    });
+
+    await expect(
+      new V4CommandExecutor(host).execute(
+        envelope("retryTurn", { target: { rowId: 5, entityId: "entity-5" } }),
+      ),
+    ).rejects.toMatchObject({ reasonCode: "modelUnavailable" });
+    expect(app.runtime.rewindConversationToMessage).not.toHaveBeenCalled();
     expect(app.sendInput).not.toHaveBeenCalled();
   });
 

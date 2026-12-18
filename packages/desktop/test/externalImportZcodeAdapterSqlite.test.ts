@@ -136,7 +136,7 @@ interface Fixture {
  * 不同，用来区分「采信调用方归属」与「自己拿来源目录」。
  */
 async function buildFixtureHome(): Promise<Fixture> {
-  const home = await mkdtemp(join(tmpdir(), "zcode-adapter-"));
+  const home = await mkdtemp(join(tmpdir(), "quin-adapter-"));
   tempDirs.push(home);
 
   // JSON 会话
@@ -197,7 +197,7 @@ async function buildFixtureHome(): Promise<Fixture> {
  * `buildFixtureHome`**：往公共 fixture 里加会话会打破既有用例对枚举结果条数与顺序的断言。
  */
 async function buildNoVisibleFixtureHome(): Promise<string> {
-  const home = await mkdtemp(join(tmpdir(), "zcode-adapter-"));
+  const home = await mkdtemp(join(tmpdir(), "quin-adapter-"));
   tempDirs.push(home);
 
   await mkdir(join(home, ".zcode", "cli", "db"), { recursive: true });

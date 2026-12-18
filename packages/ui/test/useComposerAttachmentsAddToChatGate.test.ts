@@ -18,6 +18,10 @@ const mocks = vi.hoisted(() => ({
     createTempTextAttachment: vi.fn(),
     getPathForFile: vi.fn(),
     selectFiles: vi.fn(async () => [] as string[]),
+    onOpenAttachmentPaths: undefined as
+      | ((handler: (paths: string[]) => void) => () => void)
+      | undefined,
+    createLocalMediaPreviewUrl: undefined as ((path: string) => string) | undefined,
   },
   service: null as IPromptAttachmentTransferService | null,
 }));
@@ -134,6 +138,8 @@ beforeEach(() => {
   mocks.platform.createTempTextAttachment.mockReset();
   mocks.platform.getPathForFile.mockReset();
   mocks.platform.selectFiles.mockReset();
+  mocks.platform.onOpenAttachmentPaths = undefined;
+  mocks.platform.createLocalMediaPreviewUrl = undefined;
   useComposerAttachmentUploadStore.setState({ scopes: {} });
 });
 
@@ -177,5 +183,46 @@ describe("useComposerAttachments add-to-chat 门控", () => {
 
   it("事件常量与监听名保持稳定", () => {
     expect(WHITEBOARD_ADD_TO_CHAT_EVENT).toBe("quin:add-whiteboard-to-chat");
+  });
+
+  it("系统打开的文件只进聚焦输入框，并给媒体/PDF 补本地预览地址", () => {
+    let openHandler: ((paths: string[]) => void) | null = null;
+    const onOpenAttachmentPaths = vi.fn((handler: (paths: string[]) => void) => {
+      openHandler = handler;
+      return () => {
+        openHandler = null;
+      };
+    });
+    const createLocalMediaPreviewUrl = vi.fn((path: string) => `quin-media://local/${path}`);
+    mocks.platform.onOpenAttachmentPaths = onOpenAttachmentPaths;
+    mocks.platform.createLocalMediaPreviewUrl = createLocalMediaPreviewUrl;
+
+    const root = renderProbe({ listenAddToChatEvents: true });
+    expect(onOpenAttachmentPaths).toHaveBeenCalledTimes(1);
+
+    act(() => openHandler?.(["/tmp/photo.png", "/tmp/report.pdf", "/tmp/notes.txt"]));
+
+    const attachments = latestApi?.attachments ?? [];
+    expect(attachments.map((item) => item.filename)).toEqual([
+      "photo.png",
+      "report.pdf",
+      "notes.txt",
+    ]);
+    // 只有路径没有 objectUrl 时图片/PDF 点开预览会失败，所以用主进程授权的本地预览协议补上。
+    expect(attachments[0]?.objectUrl).toBe("quin-media://local//tmp/photo.png");
+    expect(attachments[1]?.objectUrl).toBe("quin-media://local//tmp/report.pdf");
+    // 文本附件不造预览地址（走文本读取源）。
+    expect(attachments[2]?.objectUrl).toBeUndefined();
+
+    act(() => root.unmount());
+  });
+
+  it("非聚焦输入框不订阅系统打开文件", () => {
+    const onOpenAttachmentPaths = vi.fn(() => () => {});
+    mocks.platform.onOpenAttachmentPaths = onOpenAttachmentPaths;
+
+    const root = renderProbe({ listenAddToChatEvents: false });
+    expect(onOpenAttachmentPaths).not.toHaveBeenCalled();
+    act(() => root.unmount());
   });
 });

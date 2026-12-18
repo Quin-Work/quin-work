@@ -85,6 +85,7 @@ import {
   resolveExecutionFallbackCandidates,
 } from "./turn-execution-fallback.js";
 import { rebuildContextPrefix } from "./context-refresh.js";
+import { settleTurnFileChanges } from "./workspace-checkpoint-persistence.js";
 
 const TARGET_RUN_HEARTBEAT_MS = 15_000;
 
@@ -153,8 +154,12 @@ export async function executeTurnCommand(
       )
     : undefined;
   const admittedOutputStyle = this.config.outputStyle;
-  const compactInstructions = parseCompactCommand(input);
-  const rewindCommand = parseRewindCommand(input);
+  // 只有「已解析的纯文本输入」才抑制旧版 slash 解析：独立 CLI 也会挂一个 sendText 的模型
+  // intent 来冻结模型，但它的正文仍要按旧语法解释。
+  const typedText =
+    options?.intent?.inputSyntax === "resolved" && options.intent.kind === "sendText";
+  const compactInstructions = typedText ? null : parseCompactCommand(input);
+  const rewindCommand = typedText ? null : parseRewindCommand(input);
   const turnId = startReservation?.turnId ?? createTurnId();
   const queryId = options?.queryId ?? (options?.inputId as QueryId | undefined) ?? createQueryId();
   const displayInput = options?.displayInput ?? input;
@@ -585,6 +590,8 @@ export async function executeTurnCommand(
           artifactStore: this.artifactStore,
           fileSystemPort: this.fileSystemPort,
           imageProcessorPort: this.imageProcessorPort,
+          logger: this.logger,
+          pdfDocumentPort: this.pdfDocumentPort,
           sessionId: this.sessionId,
           traceContext: turnTraceContext,
           turnId,
@@ -668,10 +675,14 @@ export async function executeTurnCommand(
               resolvedAttachments,
               {
                 browserAmbientContext: options?.browserAmbientContext,
+                genUiContext: options?.intent?.genUiContext,
               },
             ).map((entry) => {
               const metadata = runtimeInputMetadata(options?.inputPresentation);
-              return entry.kind !== "attachment" && metadata ? { ...entry, metadata } : entry;
+              // 合并而不是替换：输入 entry 上还挂着页面状态（genUiState）。
+              return entry.kind !== "attachment" && metadata
+                ? { ...entry, metadata: { ...entry.metadata, ...metadata } }
+                : entry;
             }),
           );
           // /init 和自定义 slash command 会把模型输入展开成较长的内部
@@ -1023,6 +1034,16 @@ export async function executeTurnCommand(
     });
 
   return execute().finally(async () => {
+    try {
+      await settleTurnFileChanges(this, turnTraceContext);
+    } catch (error) {
+      // 辅助结算异常不能阻断轮次锁、配额和取消监听释放，也不能覆盖原有终态。
+      this.logger?.warn("File change settlement failed during turn cleanup", {
+        event: "file_change_summary.cleanup.failed",
+        turnId: String(turnId),
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
+    }
     disposeProjectMemoryRecallPrefetch(this);
     if (targetRunHeartbeat) {
       clearInterval(targetRunHeartbeat);

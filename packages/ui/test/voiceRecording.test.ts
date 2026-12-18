@@ -11,6 +11,10 @@ import {
   voiceFailureMessageId,
   voiceFailureReasonFromReasonCode,
 } from "../src/v4/composer/voiceRecording.js";
+import {
+  base64ToBytes,
+  encodeMonoPcm16Wav,
+} from "../src/v4/composer/voiceWav.js";
 
 /**
  * 语音输入的浏览器侧纯逻辑（PRD-Quin-Work.md FR-14「语音输入」）。
@@ -118,4 +122,34 @@ test("失败词表：两侧一一对应，认不出的 reasonCode 落到 transcr
     "transcribe_failed",
   );
   assert.equal(voiceFailureReasonFromReasonCode(""), "transcribe_failed");
+});
+
+test("DeepSeek WAV 适配：16 kHz 单声道 16-bit PCM 头与采样值", () => {
+  const samples = new Float32Array([0, 0.5, -0.5, 1, -1]);
+  const wav = encodeMonoPcm16Wav(samples, 16_000);
+  assert.equal(wav.byteLength, 44 + samples.length * 2);
+  const view = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
+  const ascii = (offset: number, length: number) =>
+    String.fromCharCode(...wav.subarray(offset, offset + length));
+  assert.equal(ascii(0, 4), "RIFF");
+  assert.equal(view.getUint32(4, true), 36 + samples.length * 2);
+  assert.equal(ascii(8, 4), "WAVE");
+  assert.equal(ascii(12, 4), "fmt ");
+  assert.equal(view.getUint16(20, true), 1, "PCM 格式");
+  assert.equal(view.getUint16(22, true), 1, "单声道");
+  assert.equal(view.getUint32(24, true), 16_000);
+  assert.equal(view.getUint32(28, true), 32_000);
+  assert.equal(view.getUint16(32, true), 2);
+  assert.equal(view.getUint16(34, true), 16);
+  assert.equal(ascii(36, 4), "data");
+  assert.equal(view.getUint32(40, true), samples.length * 2);
+  assert.equal(view.getInt16(44, true), 0);
+  assert.equal(view.getInt16(46, true), 16384);
+  assert.equal(view.getInt16(48, true), -16384);
+  assert.equal(view.getInt16(50, true), 32767);
+  assert.equal(view.getInt16(52, true), -32768);
+});
+
+test("DeepSeek WAV 适配：base64 还原字节与 encode 结果一致", () => {
+  assert.deepEqual(Array.from(base64ToBytes("AQIDBA==")), [1, 2, 3, 4]);
 });

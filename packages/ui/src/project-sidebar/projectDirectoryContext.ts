@@ -7,6 +7,7 @@ import type {
   ProjectTree,
   RemoteProjectDirectory,
   RemoteProjectHost,
+  TaskRevealRequest,
   VirtualProject,
 } from "@/project-sidebar/contract.js";
 import type { useProjectSidebarPreferences } from "@/project-sidebar/useProjectSidebarPreferences.js";
@@ -45,11 +46,16 @@ export interface ProjectDirectoryState {
    */
   groups: ReturnType<typeof useTaskGroups>;
   deviceNames: ReadonlyMap<string, string>;
+  /** 一次性「定位到某条任务」的展示意图；消费方滚到目标行后调用 finishReveal 释放。 */
+  revealRequest: TaskRevealRequest | null;
+  revealTask(target: ProjectTaskRef, expectedGroupId?: string | null): (() => void) | undefined;
+  finishReveal(request: TaskRevealRequest): void;
 }
 
 export type DirectoryActions = {
   commitCreatedTask: ProjectDirectoryState["commitCreatedTask"];
   refreshTaskGroups: () => Promise<void>;
+  revealTask: ProjectDirectoryState["revealTask"];
 };
 
 export type ProjectSelection = Pick<

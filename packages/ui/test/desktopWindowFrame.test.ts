@@ -23,8 +23,10 @@ describe("DesktopWindowFrame", () => {
     expect(html).not.toContain("bg-background-alt");
     expect(html).toContain('data-desktop-window-frame="true"');
     expect(html).toContain("rounded-[16px]");
-    expect(html).toContain("[clip-path:inset(0_round_16px)]");
-    expect(html).toContain("platform-linux-window-maximized:[clip-path:inset(0)]");
+    // clip-path 只在拖拽/缩放期间生效：静止时常驻会让外壳成为层叠上下文，盖住 Composer 菜单。
+    expect(html).toContain("platform-linux-window-transforming:[clip-path:inset(0_round_16px)]");
+    expect(html).toContain("platform-linux-window-maximized:rounded-none");
+    expect(html).not.toContain("platform-linux-window-maximized:[clip-path:inset(0)]");
   });
 
   it("uses an opaque root surface in the browser shell", () => {

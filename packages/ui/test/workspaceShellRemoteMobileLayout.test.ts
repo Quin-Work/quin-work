@@ -183,11 +183,22 @@ vi.mock("@/store/TabStoreProvider.js", () => ({
 }));
 
 vi.mock("@/WorkspaceHeader.js", () => ({
+  // 深度 mock 只保留组件替身；Shell 现在还会在渲染期调用这个纯函数算顶栏留白，必须一并导出。
+  resolveTopOverlayLeadingPaddingClass: () => "",
   WorkspaceHeader: ({ variant }: { variant?: string }) =>
     createElement("header", {
       "data-testid": "workspace-header",
       "data-workspace-header-variant": variant,
     }),
+}));
+
+// Automations/插件市场顶栏现在自带帮助入口与自绘窗控；它们依赖 Intl/Platform/更新状态等
+// Provider，本文件只验证 Shell 布局，用替身占位即可。
+vi.mock("@/WorkspaceHelpMenuButton.js", () => ({
+  WorkspaceHelpMenuButton: () => createElement("div", { "data-testid": "help-menu-button" }),
+}));
+vi.mock("@/DesktopWindowControls.js", () => ({
+  DesktopWindowControls: () => createElement("div", { "data-testid": "window-controls" }),
 }));
 
 vi.mock("@/WindowsCaptionMenuButton.js", () => ({

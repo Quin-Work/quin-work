@@ -7,21 +7,238 @@ import { requestSecurityMessagesKoKR } from "../../request-security-edition/mess
  * 只是文案仍是英文。补翻译时在这里逐个加键即可，不需要改加载链路。
  */
 const koKR: Record<string, string> = {
+  // 设置页：启动器 / 截图 / OCR / 录屏。
+  "settings.launcher.title": "런처",
+  "settings.launcher.enabled": "런처 전역 단축키 사용",
+  "settings.launcher.enabledHint": "끄면 호출 단축키가 응답하지 않습니다. 캡슐 안의 받아쓰기와 스크린샷 진입점은 계속 사용할 수 있습니다.",
+  "settings.launcher.shortcut": "호출 단축키",
+  "settings.launcher.shortcutHint": "비워 두면 전역 단축키를 등록하지 않습니다. 기본값: {default}.",
+  "settings.launcher.sound": "알림음",
+  "settings.launcher.soundHint": "작업 완료, 복사 성공, 셔터, 받아쓰기, 녹화 시작/종료 시 오리지널 알림음을 재생합니다.",
+  "settings.launcher.captureNote": "드래그 스크린샷",
+  "settings.launcher.captureNoteHint": "런처에서 카메라 버튼을 클릭하거나 드래그하면 범위를 선택해 스크린샷을 찍고 첨부 파일로 추가합니다.",
+  "settings.launcher.captureNoteValue": "내장",
+  "settings.screenshot.title": "스크린샷",
+  "settings.screenshot.enabled": "독립 스크린샷 도구 사용",
+  "settings.screenshot.enabledHint": "끄면 독립 스크린샷 단축키가 해제됩니다. 런처 내 드래그 캡처는 영향을 받지 않습니다.",
+  "settings.screenshot.shortcut": "스크린샷 단축키",
+  "settings.screenshot.shortcutHint": "비워 두면 독립 스크린샷 단축키를 등록하지 않습니다. 기본값 F1.",
+  "settings.screenshot.delay": "지연 스크린샷(초)",
+  "settings.screenshot.delayHint": "독립 스크린샷 호출 시 화면을 고정하기 전 카운트다운. 0은 즉시 촬영.",
+  "settings.screenshot.saveDir": "저장 폴더",
+  "settings.screenshot.saveDirHint": "비워 두면 시스템 사진 폴더에 저장합니다.",
+  "settings.screenshot.saveDirPlaceholder": "시스템 사진 폴더",
+  "settings.screenshot.template": "파일 이름 템플릿",
+  "settings.screenshot.templateHint": "YYYY, MM, DD, HH, mm, ss 자리 표시자를 지원합니다.",
+  "settings.screenshot.format": "이미지 형식",
+  "settings.screenshot.formatHint": "WebP 인코더는 아직 제공되지 않아 현재 PNG와 JPEG만 저장할 수 있습니다.",
+  "settings.screenshot.formatWebpUnavailable": "WebP(인코더 미제공)",
+  "settings.screenshot.format.png": "PNG",
+  "settings.screenshot.format.jpeg": "JPEG",
+  "settings.screenshot.quality": "이미지 품질",
+  "settings.screenshot.qualityValue": "품질 {value}",
+  "settings.screenshot.afterCopy": "복사 후 동작",
+  "settings.screenshot.afterCopyHint": "독립 스크린샷을 복사한 뒤의 기본 동작.",
+  "settings.screenshot.afterCopy.exit": "복사 후 종료",
+  "settings.screenshot.afterCopy.pin": "복사 후 고정",
+  "settings.screenshot.afterCopy.save": "복사 후 저장",
+  "settings.screenshot.afterCopy.silent": "복사 후 조용히 종료",
+  "settings.screenshot.afterCopy.launcher": "복사 후 런처 열기",
+  "settings.screenshot.scrollInterval": "스크롤 캡처 간격(밀리초)",
+  "settings.screenshot.scrollIntervalHint": "자동 스크롤과 캡처 사이의 간격, 20–2000밀리초.",
+  "settings.screenshot.scrollIncludeToolbar": "스크롤 캡처에 도구 모음 포함",
+  "settings.screenshot.scrollIncludeToolbarHint": "기본적으로 스크린샷 도구 모음은 긴 이미지에 포함되지 않습니다.",
+  "settings.screenshot.historyMaxItems": "기록 최대 보관 개수",
+  "settings.screenshot.historyMaxDays": "기록 최대 보관 일수",
+  "settings.screenshot.scrollNote": "스크롤 캡처",
+  "settings.screenshot.scrollNoteHint": "스크롤 캡처는 플랫폼의 휠 입력 주입이 필요하며, 현재 버전은 아직 지원하지 않는다고 명확히 안내합니다.",
+  "settings.screenshot.scrollNoteValue": "아직 미제공",
+  "settings.ocr.title": "OCR",
+  "settings.ocr.mode": "인식 모드",
+  "settings.ocr.modeHint": "기본은 로컬 오프라인 인식입니다. 원격으로 전환하면 선택 영역 PNG만 직접 설정한 비전 모델로 전송합니다.",
+  "settings.ocr.mode.local": "로컬 오프라인",
+  "settings.ocr.mode.remote": "원격 모델",
+  "settings.ocr.localNote": "로컬 오프라인 모드",
+  "settings.ocr.localNoteHint": "Windows는 시스템 OCR, macOS는 Vision을 사용합니다. 해당 기능이 설치되지 않으면 이해하기 쉬운 안내를 표시합니다.",
+  "settings.ocr.localNoteValue": "네트워크 불필요",
+  "settings.ocr.remoteBaseUrl": "원격 API 주소",
+  "settings.ocr.remoteBaseUrlHint": "OpenAI 호환 비전 모델 API의 루트 주소를 입력하세요(예: Doubao / DeepSeek의 /api/v3 또는 /v1).",
+  "settings.ocr.remoteModel": "원격 모델 이름",
+  "settings.ocr.remoteModelHint": "이미지 입력을 지원하는 멀티모달 모델을 선택하세요. 각 제공업체 공식 문서를 참고하세요.",
+  "settings.ocr.remoteModelPlaceholder": "예: doubao-1-5-vision-pro 또는 deepseek-vl",
+  "settings.ocr.apiKey": "API 키",
+  "settings.ocr.apiKeyHint": "키는 시스템 암호화 자격 증명 서비스에 저장되며 setting.json에 기록되지 않습니다.",
+  "settings.ocr.apiKeySavedHint": "키가 저장되었습니다. 덮어쓰려면 새로 입력하세요.",
+  "settings.ocr.apiKeyPlaceholder": "새 키 입력",
+  "settings.ocr.saveApiKey": "키 저장",
+  "settings.ocr.apiKeySaved": "원격 OCR 키를 저장했습니다",
+  "settings.ocr.language": "인식 언어 힌트",
+  "settings.ocr.languageHint": "선택 사항, 예: zh-Hans / en-US. 비워 두면 자동으로 판별합니다.",
+  "settings.ocr.copyResult": "OCR 후 텍스트 복사",
+  "settings.ocr.copyResultHint": "인식 결과를 자동으로 클립보드에 복사합니다.",
+  "settings.recording.title": "화면 녹화",
+  "settings.recording.enabled": "화면 녹화 사용",
+  "settings.recording.enabledHint": "끄면 화면 녹화 단축키와 진입점이 해제됩니다.",
+  "settings.recording.shortcut": "화면 녹화 단축키",
+  "settings.recording.shortcutHint": "비워 두면 전역 화면 녹화 단축키를 등록하지 않습니다.",
+  "settings.recording.regionMode": "기본 녹화 영역",
+  "settings.recording.regionMode.region": "영역",
+  "settings.recording.regionMode.display": "현재 디스플레이",
+  "settings.recording.regionMode.window": "창",
+  "settings.recording.systemAudio": "시스템 오디오",
+  "settings.recording.systemAudioHint": "시스템에서 재생되는 소리를 녹음합니다(Windows 네이티브 loopback, macOS 14.2+는 화면 기록 권한 필요).",
+  "settings.recording.microphone": "마이크",
+  "settings.recording.microphoneHint": "마이크도 함께 녹음해 시스템 오디오와 믹스합니다.",
+  "settings.recording.frameRate": "프레임 레이트",
+  "settings.recording.resolution": "해상도",
+  "settings.recording.resolution.720p": "720p",
+  "settings.recording.resolution.1080p": "1080p",
+  "settings.recording.resolution.native": "원본 해상도",
+  "settings.recording.format": "내보내기 형식",
+  "settings.recording.formatHint": "WebM과 MP4는 바로 녹화됩니다. GIF/APNG/WebP는 녹화 후 프레임별로 변환됩니다(최대 300프레임, 12fps).",
+  "settings.recording.format.webm": "WebM(VP9/VP8 + Opus)",
+  "settings.recording.formatUnavailable": "{format}(인코더 미제공)",
+  "settings.recording.quality": "화질",
+  "settings.recording.qualityValue": "화질 {value}",
+  "settings.recording.countdown": "녹화 카운트다운(초)",
+  "settings.recording.countdownHint": "범위 0–60, 0은 즉시 녹화 시작.",
+  "settings.recording.saveDir": "저장 폴더",
+  "settings.recording.saveDirPlaceholder": "시스템 동영상 폴더",
+  "settings.recording.template": "파일 이름 템플릿",
+  "settings.recording.showCursor": "마우스 커서 녹화",
+  "settings.recording.formatNote": "내보내기 인코더",
+  "settings.recording.formatNoteHint": "모든 형식이 사용 가능합니다. MP4는 Chromium의 H.264 지원에 따라 달라지며, 지원되지 않으면 읽기 쉬운 오류를 표시합니다.",
+  "settings.recording.formatNoteValue": "WebM / MP4 / GIF / APNG / WebP",
+  // 桌面启动器 / 截图 / 录屏（独立窗口）。
+  "launcher.placeholder": "Quin Work에 무엇을 할지 입력하세요…",
+  "launcher.dictating": "듣는 중…",
+  "launcher.send": "보내기",
+  "launcher.attach": "첨부 파일 추가",
+  "launcher.screenshot": "스크린샷",
+  "launcher.dictationStart": "받아쓰기 시작",
+  "launcher.dictationStop": "받아쓰기 중지",
+  "launcher.selectProject": "프로젝트 선택",
+  "launcher.projectPickerTitle": "프로젝트 선택",
+  "launcher.noProject": "사용할 수 있는 프로젝트가 없습니다",
+  "launcher.noProjectHint": "먼저 메인 창에서 프로젝트를 연 뒤 런처로 돌아와 작업을 제출하세요.",
+  "launcher.removeAttachment": "첨부 파일 제거",
+  "launcher.needContent": "내용을 입력하거나 첨부 파일을 추가하세요",
+  "launcher.needPromptText": "작업 설명을 추가하세요",
+  "launcher.needProject": "먼저 프로젝트를 선택하세요",
+  "launcher.pickFileFailed": "파일 선택 실패",
+  "launcher.toast.submitFailed": "제출 실패, 다시 시도하세요",
+  "launcher.dictation.failed": "받아쓰기 실패, 다시 시도하세요",
+  "launcher.dictation.micError": "마이크에 액세스할 수 없습니다. 시스템 권한을 확인하세요",
+  "launcher.mini.title": "Quin이 작업을 시작했습니다",
+  "launcher.mini.viewTask": "작업 보기 →",
+  "launcher.onboarding.badge": "첫 사용",
+  "launcher.onboarding.title": "Quin Work 런처에 오신 것을 환영합니다",
+  "launcher.onboarding.body": "프로젝트를 선택하고 작업을 입력하세요. 단축키를 누르고 말하거나 드래그해 스크린샷을 찍을 수 있습니다.",
+  "launcher.onboarding.tipSubmit": "작업을 입력한 뒤 Enter를 누르면 작업 목록에 추가됩니다",
+  "launcher.onboarding.tipDictation": "단축키를 0.4초 이상 누르고 있으면 음성 받아쓰기가 시작됩니다",
+  "launcher.onboarding.tipCapture": "스크린샷 버튼을 클릭하거나 이 창에서 드래그해 범위를 선택하세요",
+  "launcher.onboarding.shortcutHint": "언제든 {shortcut}을 눌러 호출",
+  "launcher.onboarding.start": "시작하기",
+  "launcher.capture.freezeFailed": "화면을 캡처할 수 없습니다",
+  "launcher.capture.countdownHint": "곧 스크린샷을 시작합니다",
+  "launcher.capture.dragHint": "드래그로 스크린샷 영역을 선택 · Esc로 종료",
+  "launcher.capture.magnifierHint": "Shift로 RGB/HEX 전환 · Ctrl+C로 색상 값 복사",
+  "launcher.capture.colorCopied": "색상 값 복사됨 {color}",
+  "launcher.capture.tool.select": "선택/이동",
+  "launcher.capture.tool.rect": "사각형",
+  "launcher.capture.tool.ellipse": "타원",
+  "launcher.capture.tool.arrow": "화살표",
+  "launcher.capture.tool.line": "직선",
+  "launcher.capture.tool.pen": "펜",
+  "launcher.capture.tool.highlight": "하이라이트",
+  "launcher.capture.tool.mosaic": "모자이크",
+  "launcher.capture.tool.text": "텍스트",
+  "launcher.capture.tool.number": "번호",
+  "launcher.capture.tool.eraser": "지우개",
+  "launcher.capture.strokeWidth": "선 두께 {width}",
+  "launcher.capture.undo": "실행 취소",
+  "launcher.capture.redo": "다시 실행",
+  "launcher.capture.copy": "복사",
+  "launcher.capture.saveAs": "다른 이름으로 저장",
+  "launcher.capture.download": "다운로드",
+  "launcher.capture.pin": "고정",
+  "launcher.capture.ocr": "텍스트 추출",
+  "launcher.capture.scroll": "스크롤 캡처",
+  "launcher.capture.scrollUnsupported": "현재 플랫폼에서는 스크롤 캡처를 아직 지원하지 않습니다",
+  "launcher.capture.textPlaceholder": "텍스트를 입력하고 Enter로 확인",
+  "launcher.capture.ocrResult": "인식 결과",
+  "launcher.capture.ocrLoading": "텍스트 인식 중…",
+  "launcher.capture.ocrRetry": "다시 시도",
+  "launcher.capture.ocrEmpty": "(인식된 텍스트 없음)",
+  "launcher.capture.ocrFailed": "텍스트 인식 실패",
+  "launcher.capture.ocrCopied": "인식된 텍스트를 복사했습니다",
+  "launcher.capture.copyFailed": "복사 실패",
+  "launcher.capture.copiedToLauncher": "복사하여 첨부 파일로 추가했습니다",
+  "launcher.capture.copied": "클립보드에 복사했습니다",
+  "launcher.capture.pinFailed": "고정 실패",
+  "launcher.capture.saved": "저장됨",
+  "launcher.capture.saveFailed": "저장 실패",
+  "launcher.capture.pinned": "화면에 고정했습니다",
+  "launcher.ocr.modeLocal": "로컬",
+  "launcher.ocr.modeRemote": "원격",
+  "recording.countdown": "카운트다운",
+  "recording.pause": "일시정지",
+  "recording.resume": "계속",
+  "recording.stop": "중지",
+  "recording.cancel": "취소",
+  "recording.exporting": "동영상 내보내는 중…",
+  "recording.saved": "화면 녹화를 저장했습니다",
+  "recording.savedTo": "{path}에 저장했습니다",
+  "recording.idle": "녹화 준비 완료",
+  "recording.startFailed": "녹화를 시작할 수 없습니다: {error}",
+  "recording.micError": "마이크에 액세스할 수 없습니다",
+  "recording.emptyRecording": "녹화된 화면이 없습니다",
+  "recording.saveFailed": "녹화 저장 실패",
+  "chat.capsule.activity.cancelled": "취소됨",
+  "chat.capsule.activity.completed": "완료",
+  "chat.capsule.activity.failed": "실패",
+  "chat.capsule.activity.finished": "종료됨",
+  "chat.capsule.activity.history": "활동 기록",
+  "chat.capsule.activity.running": "진행 중",
+  "chat.capsule.activity.stopped": "중지됨",
+  "chat.capsule.activityLabel": "활동",
+  "chat.capsule.branch": "브랜치",
+  "chat.capsule.fileChanged": "변경됨",
+  "chat.capsule.files": "파일 {count}개 변경됨",
+  "chat.capsule.files.one": "파일 {count}개 변경됨",
+  "chat.capsule.goal.failed": "실패",
+  "chat.capsule.goal.notSatisfied": "미달성",
+  "chat.capsule.goal.paused": "일시 중지됨",
+  "chat.capsule.goal.verified": "완료",
+  "chat.capsule.goal.verifying": "확인 중",
+  "chat.capsule.last-turn": "이전 턴",
+  "chat.capsule.staged": "스테이징됨",
+  "chat.capsule.todo.completed": "완료",
+  "chat.capsule.todo.pending": "대기 중",
+  "chat.capsule.todo.running": "진행 중",
+  "chat.capsule.unstaged": "스테이징 안 됨",
   "chat.officeSuggestions.setting": "능동적 작업 제안",
-  "chat.officeSuggestions.settingDescription": "오피스 모드에서만 사용할 수 있습니다.",
+  "chat.officeSuggestions.settingDescription":
+    "오피스 모드에서만 사용할 수 있습니다.",
   "chat.plugins.browseMarketplace": "플러그인 마켓플레이스 둘러보기",
-  "chat.plugins.loadError": "플러그인을 불러올 수 없습니다. 메뉴를 다시 열어 시도하세요.",
-  "chat.officeSuggestions.saveError": "제안 설정을 저장할 수 없습니다. 다시 시도하세요.",
+  "chat.plugins.loadError":
+    "플러그인을 불러올 수 없습니다. 메뉴를 다시 열어 시도하세요.",
+  "chat.officeSuggestions.saveError":
+    "제안 설정을 저장할 수 없습니다. 다시 시도하세요.",
   "chat.officeSuggestions.refresh": "더 보기",
   "chat.officeSuggestions.closeTitle": "작업 제안을 끄시겠습니까?",
   "chat.officeSuggestions.closeDescription": "설정에서 다시 켤 수 있습니다.",
-  "chat.officeSuggestions.closeError": "제안을 끌 수 없습니다. 다시 시도하세요.",
+  "chat.officeSuggestions.closeError":
+    "제안을 끌 수 없습니다. 다시 시도하세요.",
   "chat.selections.comment": "주석",
-  "chat.selections.previewSideBlocked": "먼저 메인 작업 또는 사이드 대화의 대기 중인 요청을 처리하세요.",
-  "chat.selections.previewSideUnavailable": "사이드 대화를 지원하는 편집 가능한 메인 작업을 사용하세요.",
+  "chat.selections.previewSideBlocked":
+    "먼저 메인 작업 또는 사이드 대화의 대기 중인 요청을 처리하세요.",
+  "chat.selections.previewSideUnavailable":
+    "사이드 대화를 지원하는 편집 가능한 메인 작업을 사용하세요.",
   "chat.selections.file": "{name} · 선택 영역",
   "chat.selections.mixedCount": "선택 영역 {count}개",
-  "chat.previewCards.openExternalFailed": "브라우저에서 이 파일을 열 수 없습니다",
+  "chat.previewCards.openExternalFailed":
+    "브라우저에서 이 파일을 열 수 없습니다",
   "chat.composer.contextSearchHint": "입력하여 플러그인, 파일, 채팅 검색",
   "chat.annotation.overview.title": "협업 노트",
   "chat.annotation.overview.summary": "미해결 {open} / 전체 {total}",
@@ -35,70 +252,113 @@ const koKR: Record<string, string> = {
   "chat.readAloud.start": "소리 내어 읽기",
   "chat.readAloud.stop": "읽기 중지",
   "chat.readAloud.progress": "{index}/{count} 부분",
-  "chat.readAloud.error.failed": "소리 내어 읽기에 실패했습니다. 설정에서 model 제공자의 “음성 합성” 기능이 켜져 있는지 확인하세요.",
-  "chat.readAloud.error.tooLong": "이 부분은 한 번에 읽기에는 너무 깁니다. 더 짧게 나누어 읽으세요.",
-  "chat.readAloud.error.tooLarge": "합성된 오디오가 너무 큽니다. 더 짧게 나누어 읽으세요.",
-  "chat.readAloud.error.playback": "재생에 실패했습니다. 오디오 출력 장치가 없을 수 있습니다.",
+  "chat.readAloud.error.failed":
+    "소리 내어 읽기에 실패했습니다. 설정에서 model 제공자의 “음성 합성” 기능이 켜져 있는지 확인하세요.",
+  "chat.readAloud.error.tooLong":
+    "이 부분은 한 번에 읽기에는 너무 깁니다. 더 짧게 나누어 읽으세요.",
+  "chat.readAloud.error.tooLarge":
+    "합성된 오디오가 너무 큽니다. 더 짧게 나누어 읽으세요.",
+  "chat.readAloud.error.playback":
+    "재생에 실패했습니다. 오디오 출력 장치가 없을 수 있습니다.",
   "chat.generateImage.action": "이미지 생성",
   "chat.quickTask.weeklyReport": "주간 보고서",
-  "chat.quickTask.weeklyReport.prompt": "이번 주 진행 상황을 주간 보고서로 정리해 주세요.",
+  "chat.quickTask.weeklyReport.prompt":
+    "이번 주 진행 상황을 주간 보고서로 정리해 주세요.",
   "chat.quickTask.bugfix": "버그 수정",
-  "chat.quickTask.bugfix.prompt": "프로젝트의 현재 오류를 조사하고 수정해 주세요.",
+  "chat.quickTask.bugfix.prompt":
+    "프로젝트의 현재 오류를 조사하고 수정해 주세요.",
   "chat.quickTask.ppt": "PPT 자료",
   "chat.quickTask.ppt.prompt": "PPT 발표 자료를 만들어 주세요.",
   "chat.quickTask.scheduled": "예약 작업",
-  "chat.quickTask.scheduled.prompt": "내가 지정한 시간에 자동으로 실행되는 예약 작업을 만들어 주세요.",
+  "chat.quickTask.scheduled.prompt":
+    "내가 지정한 시간에 자동으로 실행되는 예약 작업을 만들어 주세요.",
   "chat.promptPolish.title": "prompt 최적화",
   "chat.promptPolish.loading": "최적화 중...",
   "chat.promptPolish.cancel": "취소",
   "chat.promptPolish.undo": "생성 취소",
-  "chat.promptPolish.disabled.empty": "prompt를 최적화하려면 먼저 지시문을 입력하세요",
-  "chat.promptPolish.disabled.template": "템플릿 입력은 prompt 최적화를 지원하지 않습니다",
-  "chat.promptPolish.disabled.structured": "내용에 아직 지원되지 않는 구조적 요소가 포함되어 있습니다",
-  "chat.promptPolish.failed.generic": "prompt 최적화에 실패했습니다. 원문이 복원되었습니다. 그대로 전송할 수 있습니다",
+  "chat.promptPolish.disabled.empty":
+    "prompt를 최적화하려면 먼저 지시문을 입력하세요",
+  "chat.promptPolish.disabled.template":
+    "템플릿 입력은 prompt 최적화를 지원하지 않습니다",
+  "chat.promptPolish.disabled.structured":
+    "내용에 아직 지원되지 않는 구조적 요소가 포함되어 있습니다",
+  "chat.promptPolish.failed.generic":
+    "prompt 최적화에 실패했습니다. 원문이 복원되었습니다. 그대로 전송할 수 있습니다",
   "chat.promptPolish.failed.detail": "prompt 최적화에 실패했습니다: {detail}",
   "chat.generateImage.promptLabel": "prompt",
-  "chat.generateImage.promptPlaceholder": "원하는 이미지를 설명하세요. 예: 캔버스 위에서 졸고 있는 고양이, 수채화",
+  "chat.generateImage.promptPlaceholder":
+    "원하는 이미지를 설명하세요. 예: 캔버스 위에서 졸고 있는 고양이, 수채화",
   "chat.generateImage.count": "이미지 수",
   "chat.generateImage.submit": "생성",
   "chat.generateImage.success": "이미지 {count}개를 생성했습니다. {cost}",
   "chat.generateImage.cost": "비용 {amount}",
-  "chat.generateImage.costUnknown": "비용 알 수 없음(이 제공자에 가격이 설정되어 있지 않음)",
-  "chat.generateImage.failed": "이미지 생성에 실패했습니다. 로그를 확인하거나 제공자의 이미지 생성 기능을 활성화하세요.",
+  "chat.generateImage.costUnknown":
+    "비용 알 수 없음(이 제공자에 가격이 설정되어 있지 않음)",
+  "chat.generateImage.failed":
+    "이미지 생성에 실패했습니다. 로그를 확인하거나 제공자의 이미지 생성 기능을 활성화하세요.",
   "chat.generateImage.resultLabel": "결과",
-  "chat.generateImage.downgraded": "백업 제공자 \"{provider}\"(으)로 대체되었습니다(앞선 제공자가 실패했으며, 총 {tried}개를 시도했습니다).",
+  "chat.generateImage.downgraded":
+    '백업 제공자 "{provider}"(으)로 대체되었습니다(앞선 제공자가 실패했으며, 총 {tried}개를 시도했습니다).',
   "chat.generateImage.imageReadFailed": "이미지를 읽지 못했습니다",
   "chat.composer.voice.start": "음성 입력(단축키)",
-  "chat.composer.voice.recording": "녹음 중 {elapsed} — 클릭하면 중지하고 변환합니다. Alt+클릭하면 취소합니다",
+  "chat.composer.voice.recording":
+    "녹음 중 {elapsed} — 클릭하면 중지하고 변환합니다. Alt+클릭하면 취소합니다",
   "chat.composer.voice.transcribing": "변환 중…",
   "chat.composer.voice.hotkeyHint": "(또는 {hotkey} 누르기)",
-  "chat.composer.voice.privacy.machine": "녹음은 로컬 엔드포인트 {host}(으)로만 전송되며 이 기기를 벗어나지 않습니다",
-  "chat.composer.voice.privacy.lan": "녹음은 사설 네트워크 엔드포인트 {host}(으)로만 전송되며 네트워크를 벗어나지 않습니다",
+
+  "chat.composer.voice.holdHint": "음성 입력 오른쪽 Alt 길게 누르기",
+
+  "launcher.shortcutAltLeft": "왼쪽 Alt",
+
+  "launcher.shortcutAltRight": "오른쪽 Alt",
+
+  "chat.composer.voice.notConfigured": "음성 인식이 설정되지 않았습니다. 설정 › 음성에서 로컬 전사를 켜거나 설정 › 모델의 모델 능력에서 「음성 인식(ASR)」을 선택한 후 녹음하세요.",
+
+  "chat.composer.voice.goSettings": "설정 열기",
+  "chat.composer.voice.privacy.machine":
+    "녹음은 로컬 엔드포인트 {host}(으)로만 전송되며 이 기기를 벗어나지 않습니다",
+  "chat.composer.voice.privacy.lan":
+    "녹음은 사설 네트워크 엔드포인트 {host}(으)로만 전송되며 네트워크를 벗어나지 않습니다",
   "chat.composer.voice.privacy.public": "녹음이 {host}에 업로드됩니다",
-  "chat.composer.voice.privacy.providers": "녹음이 설정된 전사 제공자 중 하나로 업로드됩니다: {labels}",
-  "chat.composer.voice.error.unsupported": "음성 입력을 사용할 수 없습니다. 이 환경에서는 오디오를 녹음할 수 없습니다.",
-  "chat.composer.voice.error.permissionDenied": "마이크 접근이 거부되었습니다. 시스템 설정에서 Quin Work의 마이크 사용을 허용한 후 다시 시도하세요.",
-  "chat.composer.voice.error.noDevice": "마이크를 찾을 수 없습니다. 장치를 연결한 후 다시 시도하세요.",
-  "chat.composer.voice.error.noAudio": "녹음된 오디오가 없습니다. 마이크를 확인한 후 다시 시도하세요.",
-  "chat.composer.voice.error.tooLarge": "녹음 파일이 너무 큽니다(녹음당 최대 {limit} KB). 더 짧게 나누어 녹음하세요.",
-  "chat.composer.voice.error.invalidAudio": "녹음 데이터가 불완전합니다. 다시 녹음해 주세요.",
-  "chat.composer.voice.error.writeFailed": "녹음 파일을 워크스페이스에 쓰지 못했습니다(권한 또는 디스크 문제).",
-  "chat.composer.voice.error.transcribeFailed": "변환에 실패했습니다. 설정에서 model 제공자의 “음성-텍스트 변환” 기능이 켜져 있는지 확인하세요.",
+  "chat.composer.voice.privacy.providers":
+    "녹음이 설정된 전사 제공자 중 하나로 업로드됩니다: {labels}",
+  "chat.composer.voice.error.unsupported":
+    "음성 입력을 사용할 수 없습니다. 이 환경에서는 오디오를 녹음할 수 없습니다.",
+  "chat.composer.voice.error.permissionDenied":
+    "마이크 접근이 거부되었습니다. 시스템 설정에서 Quin Work의 마이크 사용을 허용한 후 다시 시도하세요.",
+  "chat.composer.voice.error.noDevice":
+    "마이크를 찾을 수 없습니다. 장치를 연결한 후 다시 시도하세요.",
+  "chat.composer.voice.error.noAudio":
+    "녹음된 오디오가 없습니다. 마이크를 확인한 후 다시 시도하세요.",
+  "chat.composer.voice.error.tooLarge":
+    "녹음 파일이 너무 큽니다(녹음당 최대 {limit} KB). 더 짧게 나누어 녹음하세요.",
+  "chat.composer.voice.error.invalidAudio":
+    "녹음 데이터가 불완전합니다. 다시 녹음해 주세요.",
+  "chat.composer.voice.error.writeFailed":
+    "녹음 파일을 워크스페이스에 쓰지 못했습니다(권한 또는 디스크 문제).",
+  "chat.composer.voice.error.transcribeFailed":
+    "변환에 실패했습니다. 설정에서 model 제공자의 “음성-텍스트 변환” 기능이 켜져 있는지 확인하세요.",
   "chat.composer.voice.autoSend.countdown": "{seconds}초 후 전송",
   "chat.composer.voice.autoSend.undo": "실행 취소",
   "chat.composer.voice.autoSend.undoLabel": "자동 전송 취소({seconds}초 남음)",
-  "chat.composer.voice.autoSend.undoWindow": "변환 완료: {seconds}초 후 자동으로 전송됩니다. 취소할 수 있습니다.",
-  "chat.composer.voice.autoSendHeld": "자동 전송하지 못했습니다. 변환된 텍스트가 입력창에 대기 중입니다.",
+  "chat.composer.voice.autoSend.undoWindow":
+    "변환 완료: {seconds}초 후 자동으로 전송됩니다. 취소할 수 있습니다.",
+  "chat.composer.voice.autoSendHeld":
+    "자동 전송하지 못했습니다. 변환된 텍스트가 입력창에 대기 중입니다.",
   "chat.composer.contextShortcut": "컨텍스트 추가",
   "chat.composer.capabilityShortcut": "기능 선택",
   "chat.composer.skillShortcut": "스킬 선택",
   "chat.composer.addSection": "추가",
   "chat.composer.addWorkflow": "워크플로",
   "chat.composer.attachment": "첨부 파일",
-  "chat.permission.feedback.ariaLabel": "거부 시 모델에 전달할 피드백(선택 사항)",
-  "chat.permission.feedback.placeholder": "대신 무엇을 해야 할지 모델에 알려 주세요...",
-  "chat.runtimeExit.outOfMemory": "백그라운드 런타임이 예기치 않게 종료되었습니다. 시스템 메모리가 부족합니다. 다른 프로그램이 메모리를 많이 사용하고 있을 수 있습니다. 실행 중이던 작업과 서브에이전트가 중단되었습니다.",
-  "chat.runtimeExit.generic": "백그라운드 런타임이 예기치 않게 종료되었습니다. 실행 중이던 작업과 서브에이전트가 중단되었습니다.",
+  "chat.permission.feedback.ariaLabel":
+    "거부 시 모델에 전달할 피드백(선택 사항)",
+  "chat.permission.feedback.placeholder":
+    "대신 무엇을 해야 할지 모델에 알려 주세요...",
+  "chat.runtimeExit.outOfMemory":
+    "백그라운드 런타임이 예기치 않게 종료되었습니다. 시스템 메모리가 부족합니다. 다른 프로그램이 메모리를 많이 사용하고 있을 수 있습니다. 실행 중이던 작업과 서브에이전트가 중단되었습니다.",
+  "chat.runtimeExit.generic":
+    "백그라운드 런타임이 예기치 않게 종료되었습니다. 실행 중이던 작업과 서브에이전트가 중단되었습니다.",
   "chat.runtimeExit.dismiss": "닫기",
   "chat.loading.working": "작업 중",
   "common.loading": "로드 중...",
@@ -121,16 +381,18 @@ const koKR: Record<string, string> = {
   "chat.statusPanel.workflowsLive": "{count}개 실행 중",
   "chat.selections.addToTask": "채팅에 추가",
   "chat.selections.askInSideChat": "사이드 채팅에 추가",
-  "chat.selections.sideBlocked": "다른 선택 영역을 추가하기 전에 사이드 대화 요청을 처리하세요.",
+  "chat.selections.sideBlocked":
+    "다른 선택 영역을 추가하기 전에 사이드 대화 요청을 처리하세요.",
   "chat.selections.count": "주석 {count}개",
   "chat.selections.remove": "주석 삭제",
   "chat.selections.type.user": "사용자 메시지",
   "chat.selections.type.assistant": "어시스턴트 메시지",
   "chat.selections.type.reasoning": "추론",
   "chat.selections.type.tool": "도구 결과",
-  "chat.selections.limit.single": "주석 하나에 인용할 수 있는 원문은 최대 8,000자입니다.",
-  "chat.selections.limit.count": "주석은 최대 8개까지 추가할 수 있습니다.",
-  "chat.selections.limit.total": "주석 원문은 합계 최대 16,000자까지 인용할 수 있습니다.",
+  "chat.selections.limit.single":
+    "주석 하나에 인용할 수 있는 원문은 최대 8,000자입니다.",
+  "chat.selections.limit.total":
+    "주석 원문은 합계 최대 16,000자까지 인용할 수 있습니다.",
   "chat.toolbar.model.loadFailedRetry": "모델을 불러오지 못했습니다. 다시 시도",
   "chat.toolbar.model.remoteWaiting": "원격 모델 대기 중",
   "chat.toolbar.model.targetMissing": "모델 대상 없음",
@@ -144,20 +406,26 @@ const koKR: Record<string, string> = {
   "chat.pptxElements.one": "슬라이드 요소 1개",
   "chat.pptxElements.many": "슬라이드 요소 {count}개",
   "chat.pptxElements.remove": "슬라이드 요소 제거",
-  "chat.pptxElements.previewFileMissing": "참조한 프레젠테이션이 더 이상 존재하지 않습니다.",
-  "chat.pptxElements.previewPageMissing": "슬라이드 {pageNumber}이(가) 더 이상 존재하지 않아 프레젠테이션을 열었습니다.",
-  "chat.pptxElements.previewSourceChanged": "프레젠테이션이 변경되었습니다. 슬라이드 {pageNumber}을(를) 열었지만 내용이 다를 수 있습니다.",
-  "chat.pptxElements.previewScopeUnavailable": "현재 워크스페이스에서는 이 프레젠테이션 참조를 사용할 수 없습니다.",
+  "chat.pptxElements.previewFileMissing":
+    "참조한 프레젠테이션이 더 이상 존재하지 않습니다.",
+  "chat.pptxElements.previewPageMissing":
+    "슬라이드 {pageNumber}이(가) 더 이상 존재하지 않아 프레젠테이션을 열었습니다.",
+  "chat.pptxElements.previewSourceChanged":
+    "프레젠테이션이 변경되었습니다. 슬라이드 {pageNumber}을(를) 열었지만 내용이 다를 수 있습니다.",
+  "chat.pptxElements.previewScopeUnavailable":
+    "현재 워크스페이스에서는 이 프레젠테이션 참조를 사용할 수 없습니다.",
   "chat.webElements.many": "{count}개 선택",
   "chat.webElements.remove": "웹 요소 컨텍스트 제거",
   "common.back": "뒤로",
   "common.next": "다음",
   "chat.history.loadingOlderMessages": "이전 메시지 로드 중...",
   "chat.history.loadOlderMessages": "이전 메시지 불러오기",
-  "chat.pendingCommand.discarded": "CLI가 다시 시작되기 전에 제출한 입력이 대화에 전달되지 않았습니다. 다시 보낼지 확인하세요.",
+  "chat.pendingCommand.discarded":
+    "CLI가 다시 시작되기 전에 제출한 입력이 대화에 전달되지 않았습니다. 다시 보낼지 확인하세요.",
   "chat.pendingCommand.resend": "다시 보내기",
   "chat.pendingCommand.dismiss": "나중에",
-  "chat.workspaceHookPending.message": "워크스페이스 훅 {count}개가 검토 대기 중이며, 이 세션에서는 비활성화됩니다",
+  "chat.workspaceHookPending.message":
+    "워크스페이스 훅 {count}개가 검토 대기 중이며, 이 세션에서는 비활성화됩니다",
   "chat.workspaceHookPending.review": "검토",
   "chat.workspaceHookPending.dismiss": "닫기",
   "chat.toolCall.agent.openInSidePane": "사이드 패널에서 열기",
@@ -165,40 +433,58 @@ const koKR: Record<string, string> = {
   "chat.changeSummary.filesChanged.other": "파일 {count}개 변경됨",
   "chat.changeSummary.expand": "변경된 파일 펼치기",
   "chat.changeSummary.collapse": "변경된 파일 접기",
-  "chat.changeSummary.diffUnavailable": "현재 이 Diff 미리 보기를 사용할 수 없습니다.",
+  "chat.changeSummary.diffUnavailable":
+    "현재 이 Diff 미리 보기를 사용할 수 없습니다.",
   "chat.changeSummary.review": "리뷰",
   "chat.changeSummary.openInEditor": "편집기에서 열기",
   "chat.changeSummary.rewind": "실행 취소",
   "chat.changeSummary.reapply": "다시 적용",
   "chat.changeSummary.reverted": "실행 취소됨",
   "chat.changeSummary.rewindDialog.title": "파일 변경 사항 실행 취소",
-  "chat.changeSummary.rewindDialog.description": "Quin는 쓰기 전에 현재 파일 내용을 다시 확인합니다. 다른 프로세스가 파일을 변경했다면 어떤 파일도 쓰지 않습니다.",
+  "chat.changeSummary.rewindDialog.description":
+    "Quin는 쓰기 전에 현재 파일 내용을 다시 확인합니다. 다른 프로세스가 파일을 변경했다면 어떤 파일도 쓰지 않습니다.",
   "chat.changeSummary.rewindDialog.loading": "되돌릴 수 있는 파일 확인 중…",
-  "chat.changeSummary.rewindDialog.safeTitle": "안전하게 실행 취소 가능 {count}",
+  "chat.changeSummary.rewindDialog.safeTitle":
+    "안전하게 실행 취소 가능 {count}",
   "chat.changeSummary.rewindDialog.unsafeTitle": "실행 취소 시 위험 {count}",
   "chat.changeSummary.rewindDialog.ignoredTitle": "무시됨 {count}",
-  "chat.changeSummary.rewindDialog.noSafeFiles": "안전하게 실행 취소할 수 있는 파일이 없습니다.",
+  "chat.changeSummary.rewindDialog.noSafeFiles":
+    "안전하게 실행 취소할 수 있는 파일이 없습니다.",
   "chat.changeSummary.rewindDialog.noUnsafeFiles": "위험한 파일이 없습니다.",
-  "chat.changeSummary.rewindDialog.noPreview": "아직 사용할 수 있는 미리 보기가 없습니다.",
+  "chat.changeSummary.rewindDialog.noPreview":
+    "아직 사용할 수 있는 미리 보기가 없습니다.",
   "chat.changeSummary.rewindDialog.confirm": "파일 실행 취소",
-  "chat.changeSummary.rewindDialog.cannotApply": "위험한 파일이 하나 이상 있어 어떤 파일도 쓰지 않았습니다.",
-  "chat.changeSummary.rewindDialog.error": "파일 실행 취소 요청에 실패했습니다. 다시 시도하세요.",
+  "chat.changeSummary.rewindDialog.cannotApply":
+    "위험한 파일이 하나 이상 있어 어떤 파일도 쓰지 않았습니다.",
+  "chat.changeSummary.rewindDialog.error":
+    "파일 실행 취소 요청에 실패했습니다. 다시 시도하세요.",
   "chat.changeSummary.rewindDialog.operationCount": "변경 {count}개",
-  "chat.changeSummary.rewindDialog.reason.bashIgnored": "bash/shell 변경은 무시됨",
+  "chat.changeSummary.rewindDialog.reason.bashIgnored":
+    "bash/shell 변경은 무시됨",
   "chat.changeSummary.rewindDialog.reason.checkpointMissing": "체크포인트 없음",
-  "chat.changeSummary.rewindDialog.reason.checkpointUnreadable": "체크포인트를 읽을 수 없음",
-  "chat.changeSummary.rewindDialog.reason.externalModified": "외부에서 파일이 변경됨",
-  "chat.changeSummary.rewindDialog.reason.fileReadFailed": "현재 파일을 읽을 수 없음",
-  "chat.changeSummary.rewindDialog.reason.unsupportedCheckpoint": "이전 체크포인트는 안전하게 복원할 수 없음",
+  "chat.changeSummary.rewindDialog.reason.checkpointUnreadable":
+    "체크포인트를 읽을 수 없음",
+  "chat.changeSummary.rewindDialog.reason.externalModified":
+    "외부에서 파일이 변경됨",
+  "chat.changeSummary.rewindDialog.reason.fileReadFailed":
+    "현재 파일을 읽을 수 없음",
+  "chat.changeSummary.rewindDialog.reason.unsupportedCheckpoint":
+    "이전 체크포인트는 안전하게 복원할 수 없음",
   "chat.edit.resetConversationAndFiles": "채팅 + 파일 초기화",
   "chat.edit.resetConversationAndFiles.tooltip": "파일과 함께 초기화",
-  "chat.edit.resetConversationAndFiles.available": "이 턴의 파일을 복원하고 대화를 초기화한 다음 보냅니다",
-  "chat.edit.resetConversationAndFiles.noFiles": "이 턴에는 되돌릴 수 있는 파일 변경 사항이 없습니다",
-  "chat.edit.resetConversationAndFiles.reverted": "이 턴의 파일 변경 사항은 이미 실행 취소되었습니다",
-  "chat.edit.resetConversationAndFiles.running": "현재 작업이 중지될 때까지 기다리세요",
-  "chat.edit.resetConversationAndFiles.unavailable": "세션이 실행 중이거나 대기 중인 요청이 있습니다. 완료된 후 실행 취소할 수 있습니다.",
+  "chat.edit.resetConversationAndFiles.available":
+    "이 턴의 파일을 복원하고 대화를 초기화한 다음 보냅니다",
+  "chat.edit.resetConversationAndFiles.noFiles":
+    "이 턴에는 되돌릴 수 있는 파일 변경 사항이 없습니다",
+  "chat.edit.resetConversationAndFiles.reverted":
+    "이 턴의 파일 변경 사항은 이미 실행 취소되었습니다",
+  "chat.edit.resetConversationAndFiles.running":
+    "현재 작업이 중지될 때까지 기다리세요",
+  "chat.edit.resetConversationAndFiles.unavailable":
+    "세션이 실행 중이거나 대기 중인 요청이 있습니다. 완료된 후 실행 취소할 수 있습니다.",
   "chat.edit.workspaceConflict.title": "파일을 안전하게 초기화할 수 없습니다",
-  "chat.edit.workspaceConflict.description": "대화 기록은 변경되지 않았습니다. 충돌하거나 무시된 파일을 검토한 다음, 대화만 초기화하거나 취소하세요.",
+  "chat.edit.workspaceConflict.description":
+    "대화 기록은 변경되지 않았습니다. 충돌하거나 무시된 파일을 검토한 다음, 대화만 초기화하거나 취소하세요.",
   "chat.edit.workspaceConflict.conversationOnly": "채팅만 초기화하고 보내기",
   "chat.previewCards.website": "웹사이트",
   "chat.previewCards.htmlWebsite": "웹사이트 · HTML",
@@ -217,7 +503,8 @@ const koKR: Record<string, string> = {
   "chat.turnNavigator.emptyAssistant": "아직 어시스턴트 텍스트가 없습니다",
   "chat.turnNavigator.runningAssistant": "어시스턴트가 아직 작업 중입니다",
   "chat.turnNavigator.userFallback": "사용자 질문",
-  "chat.rewind.conflictConfirm": "이 파일들은 이 턴 외부에서 변경되었습니다. 강제로 되돌리면 충돌이 발생할 수 있습니다:\n\n{paths}",
+  "chat.rewind.conflictConfirm":
+    "이 파일들은 이 턴 외부에서 변경되었습니다. 강제로 되돌리면 충돌이 발생할 수 있습니다:\n\n{paths}",
   "chat.empty.greeting.office": "오늘 할 일이 무엇인가요? 저에게 맡겨 주세요.",
   "chat.toolCall.execute.conciseCompleted": "명령을 실행했습니다",
   "chat.contextOptimization.started": "대화 최적화 중",
@@ -243,7 +530,8 @@ const koKR: Record<string, string> = {
   "chat.planUsage.titleWithPlan": "{plan} 플랜 사용량",
   "chat.planUsage.providerFallback": "현재 공급자",
   "chat.planUsage.open": "상세",
-  "chat.planUsage.noPlan": "이 계정에서 활성 Coding Plan을 찾을 수 없습니다. 연결된 계정이 구독 중인지 확인하세요.",
+  "chat.planUsage.noPlan":
+    "이 계정에서 활성 Coding Plan을 찾을 수 없습니다. 연결된 계정이 구독 중인지 확인하세요.",
   "chat.planUsage.contextWindow": "현재 컨텍스트 창",
   "chat.planUsage.contextDetail": "{used} / {total}",
   "chat.planUsage.promptPool": "5시간 프롬프트 풀",
@@ -253,7 +541,8 @@ const koKR: Record<string, string> = {
   "chat.planUsage.toolQuota": "월간 MCP / 도구 사용량",
   "chat.planUsage.toolRemaining": "{remaining} / {total} 남음 · 초기화: {time}",
   "chat.planUsage.toolUsed": "{used} / {total} 사용됨 · 초기화: {time}",
-  "chat.planUsage.noQuotaLimits": "Coding Plan 할당량을 찾을 수 없습니다. 연결된 계정에 활성 Coding Plan이 있는지 확인하세요.",
+  "chat.planUsage.noQuotaLimits":
+    "Coding Plan 할당량을 찾을 수 없습니다. 연결된 계정에 활성 Coding Plan이 있는지 확인하세요.",
   "chat.empty.title": "대화 시작",
   "chat.empty.description": "{workspace}에서 새 작업 시작",
   "chat.empty.description.beforeWorkspace": "새 작업 시작:",
@@ -265,25 +554,36 @@ const koKR: Record<string, string> = {
   "chat.empty.greeting.evening": "좋은 저녁입니다. 오늘도 수고하셨습니다",
   "chat.empty.greeting.lateNight": "늦은 시간이네요. 건강도 챙기세요.",
   "chat.draft.suggestedPrompt.recentCommits": "최근 7일간의 커밋 검토",
-  "chat.draft.suggestedPrompt.recentCommits.prompt": "이 워크스페이스에서 최근 7일간의 Git 커밋을 검토하고, 주요 변경 사항을 요약하며, 잠재적 위험을 찾아 주세요.",
+  "chat.draft.suggestedPrompt.recentCommits.prompt":
+    "이 워크스페이스에서 최근 7일간의 Git 커밋을 검토하고, 주요 변경 사항을 요약하며, 잠재적 위험을 찾아 주세요.",
   "chat.draft.suggestedPrompt.createPdf": "PDF 만들기",
-  "chat.draft.suggestedPrompt.createPdf.prompt": "현재 워크스페이스의 내용을 바탕으로 PDF 문서를 만들어 주세요.",
+  "chat.draft.suggestedPrompt.createPdf.prompt":
+    "현재 워크스페이스의 내용을 바탕으로 PDF 문서를 만들어 주세요.",
   "chat.draft.suggestedPrompt.plugin.documentSkills": "Document Skills",
   "chat.draft.suggestedPrompt.plugin.github": "Github",
-  "chat.draft.suggestedPrompt.pluginUnavailable": "{pluginLabel} 플러그인이 사용 중이 아니거나 설치되지 않았습니다",
+  "chat.draft.suggestedPrompt.pluginUnavailable":
+    "{pluginLabel} 플러그인이 사용 중이 아니거나 설치되지 않았습니다",
   "chat.draft.suggestedPrompt.pluginFlow.installing": "플러그인 설치 중…",
   "chat.draft.suggestedPrompt.pluginFlow.enabling": "플러그인 사용 설정 중…",
   "chat.draft.suggestedPrompt.pluginFlow.checking": "플러그인 상태 확인 중…",
-  "chat.draft.suggestedPrompt.pluginFlow.installConfirmation": "{pluginLabel} 플러그인 설치",
-  "chat.draft.suggestedPrompt.pluginFlow.enableConfirmation": "{pluginLabel} 플러그인 사용",
+  "chat.draft.suggestedPrompt.pluginFlow.installConfirmation":
+    "{pluginLabel} 플러그인 설치",
+  "chat.draft.suggestedPrompt.pluginFlow.enableConfirmation":
+    "{pluginLabel} 플러그인 사용",
   "chat.draft.suggestedPrompt.pluginFlow.confirm": "확인",
   "chat.draft.suggestedPrompt.pluginFlow.installSucceeded": "설치되었습니다",
-  "chat.draft.suggestedPrompt.pluginFlow.installFailed": "플러그인을 설치하지 못했습니다",
-  "chat.draft.suggestedPrompt.pluginFlow.installFailureToast": "{pluginLabel}을(를) 설치할 수 없습니다: {error}",
-  "chat.draft.suggestedPrompt.pluginFlow.installTimedOut": "설치 시간이 초과되었습니다",
-  "chat.draft.suggestedPrompt.pluginFlow.installReturnedEmpty": "설치된 플러그인이 반환되지 않았습니다",
-  "chat.draft.suggestedPrompt.pluginFlow.enableSucceeded": "플러그인을 사용하도록 설정했습니다",
-  "chat.draft.suggestedPrompt.pluginFlow.enableFailed": "플러그인을 사용하도록 설정하지 못했습니다",
+  "chat.draft.suggestedPrompt.pluginFlow.installFailed":
+    "플러그인을 설치하지 못했습니다",
+  "chat.draft.suggestedPrompt.pluginFlow.installFailureToast":
+    "{pluginLabel}을(를) 설치할 수 없습니다: {error}",
+  "chat.draft.suggestedPrompt.pluginFlow.installTimedOut":
+    "설치 시간이 초과되었습니다",
+  "chat.draft.suggestedPrompt.pluginFlow.installReturnedEmpty":
+    "설치된 플러그인이 반환되지 않았습니다",
+  "chat.draft.suggestedPrompt.pluginFlow.enableSucceeded":
+    "플러그인을 사용하도록 설정했습니다",
+  "chat.draft.suggestedPrompt.pluginFlow.enableFailed":
+    "플러그인을 사용하도록 설정하지 못했습니다",
   "chat.empty.workspaceMenu": "워크스페이스 선택",
   "chat.empty.selectProject": "프로젝트 선택",
   "chat.empty.workOutsideProject": "프로젝트 밖에서 작업",
@@ -295,12 +595,17 @@ const koKR: Record<string, string> = {
   "chat.empty.createWorkspace.title": "워크스페이스 만들기",
   "chat.empty.createWorkspace.placeholder": "워크스페이스 이름",
   "chat.empty.createWorkspace.locationHint": "위치: {path}",
-  "chat.empty.createWorkspace.error.required": "워크스페이스 이름은 필수입니다.",
-  "chat.empty.createWorkspace.error.separator": "워크스페이스 이름에는 / 또는 \\를 사용할 수 없습니다.",
-  "chat.empty.createWorkspace.error.createFailed": "워크스페이스를 만들 수 없습니다.",
+  "chat.empty.createWorkspace.error.required":
+    "워크스페이스 이름은 필수입니다.",
+  "chat.empty.createWorkspace.error.separator":
+    "워크스페이스 이름에는 / 또는 \\를 사용할 수 없습니다.",
+  "chat.empty.createWorkspace.error.createFailed":
+    "워크스페이스를 만들 수 없습니다.",
   "chat.emptyResult.title": "표시할 출력이 없습니다",
-  "chat.emptyResult.description": "이 작업은 채팅 내용 없이 종료되었습니다. 모델이 응답을 생성하기 전에 중지되었을 수 있습니다.",
-  "chat.placeholder.newTask": "Quin에게 무엇이든 물어보세요. @로 컨텍스트 추가, /로 명령 또는 기능 사용",
+  "chat.emptyResult.description":
+    "이 작업은 채팅 내용 없이 종료되었습니다. 모델이 응답을 생성하기 전에 중지되었을 수 있습니다.",
+  "chat.placeholder.newTask":
+    "Quin에게 무엇이든 물어보세요. @로 컨텍스트 추가, /로 명령 또는 기능 사용",
   "chat.placeholder.newTaskMobile": "Quin에게 무엇이든 물어보세요…",
   "chat.placeholder.followUpAsk": "후속 변경 요청",
   "chat.placeholder.followUpQueue": "계속 입력하여 후속 변경을 대기열에 추가",
@@ -323,18 +628,22 @@ const koKR: Record<string, string> = {
   "chat.message.fork": "포크",
   "chat.message.forking": "포크 중...",
   "chat.message.fork.unavailable": "작업이 끝난 후 포크",
-  "chat.message.fork.unsupported": "현재 에이전트는 아직 포크를 지원하지 않습니다",
+  "chat.message.fork.unsupported":
+    "현재 에이전트는 아직 포크를 지원하지 않습니다",
   "chat.message.fork.failed": "세션을 포크할 수 없습니다: {error}",
   "chat.message.fork.here": "현재 폴더에서 Fork",
   "chat.message.fork.hereWorktree": "현재 worktree에서 Fork",
   "chat.message.fork.toWorktree": "새 worktree로 Fork",
   "chat.message.fork.toWorktreeHint": "commit되지 않은 변경 사항 포함",
-  "chat.message.fork.worktreeUnsupported": "이 Agent 버전에서는 지원되지 않습니다",
+  "chat.message.fork.worktreeUnsupported":
+    "이 Agent 버전에서는 지원되지 않습니다",
   "chat.message.fork.derivedFrom": "대화에서 포크됨",
-  "chat.message.fork.derivedFromMissing": "이전 대화에서 포크됨(추적 정보 손실)",
+  "chat.message.fork.derivedFromMissing":
+    "이전 대화에서 포크됨(추적 정보 손실)",
   "chat.message.fork.parentMissing": "원본 대화가 더 이상 존재하지 않습니다",
   "chat.message.fork.noCheckpoint": "포크 체크포인트를 찾을 수 없습니다",
-  "chat.message.fork.targetMessageMissing": "원본 메시지가 대화에 더 이상 존재하지 않습니다",
+  "chat.message.fork.targetMessageMissing":
+    "원본 메시지가 대화에 더 이상 존재하지 않습니다",
   "chat.hooks.label": "훅",
   "chat.hooks.source.user": "사용자",
   "chat.hooks.source.project": "워크스페이스",
@@ -349,15 +658,18 @@ const koKR: Record<string, string> = {
   "chat.message.expand": "펼치기",
   "chat.message.collapse": "접기",
   "chat.userInput.epilogue.label": "워크플로 엔진 지침",
-  "chat.message.bodyPreview.notice": "응답이 큽니다. 미리 보기만 표시합니다({previewBytes} / {fullBytes}).",
+  "chat.message.bodyPreview.notice":
+    "응답이 큽니다. 미리 보기만 표시합니다({previewBytes} / {fullBytes}).",
   "chat.message.bodyPreview.loadFull": "전체 메시지 보기",
   "chat.message.bodyPreview.loading": "불러오는 중...",
   "chat.message.bodyPreview.retry": "불러오기 실패, 다시 시도",
-  "chat.message.toolSlice.notice": "도구 호출 {total}개 중 {shown}개 표시 중입니다.",
+  "chat.message.toolSlice.notice":
+    "도구 호출 {total}개 중 {shown}개 표시 중입니다.",
   "chat.message.toolSlice.loadMore": "도구 호출 더 불러오기",
   "chat.message.toolSlice.loading": "불러오는 중...",
   "chat.message.toolSlice.retry": "불러오기 실패, 다시 시도",
-  "chat.message.toolSnapshot.notice": "도구 호출 총 {toolCount}개({fullBytes}), {previewBytes} 미리 보기 중입니다.",
+  "chat.message.toolSnapshot.notice":
+    "도구 호출 총 {toolCount}개({fullBytes}), {previewBytes} 미리 보기 중입니다.",
   "chat.message.toolSnapshot.loadAll": "모든 도구 데이터 불러오기",
   "chat.message.toolSnapshot.loading": "불러오는 중...",
   "chat.message.toolSnapshot.retry": "불러오기 실패, 다시 시도",
@@ -379,12 +691,15 @@ const koKR: Record<string, string> = {
   "chat.stop": "중지",
   "chat.stop.short": "중지",
   "chat.promptEnhance.title": "프롬프트 개선",
-  "chat.promptEnhance.description": "선택한 모델 구성으로 현재 초안을 다듬습니다.",
+  "chat.promptEnhance.description":
+    "선택한 모델 구성으로 현재 초안을 다듬습니다.",
   "chat.promptEnhance.cancel": "개선 취소",
-  "chat.promptEnhance.cancelDescription": "현재 프롬프트 개선을 취소하려면 다시 클릭하세요.",
+  "chat.promptEnhance.cancelDescription":
+    "현재 프롬프트 개선을 취소하려면 다시 클릭하세요.",
   "chat.promptEnhance.cancelled": "프롬프트 개선을 취소했습니다",
   "chat.promptEnhance.empty": "개선하기 전에 프롬프트를 입력하세요",
-  "chat.promptEnhance.unsupported": "선택한 모델은 현재 직접 개선 구성을 제공하지 않습니다.",
+  "chat.promptEnhance.unsupported":
+    "선택한 모델은 현재 직접 개선 구성을 제공하지 않습니다.",
   "chat.promptEnhance.error": "프롬프트 개선에 실패했습니다. 다시 시도하세요.",
   "chat.promptEnhance.errorWithDetail": "프롬프트 개선 실패: {error}",
   "chat.queue.enqueue": "메시지 대기열에 추가",
@@ -393,17 +708,21 @@ const koKR: Record<string, string> = {
   "chat.queue.sendNow": "방향 조정",
   "chat.queue.runNow": "지금 실행",
   "chat.queue.edit": "편집",
-  "chat.queue.editDraftConflict": "대기 중인 메시지를 편집하려면 먼저 현재 초안을 전송하거나 비우세요.",
-  "chat.queue.editRestoreFailed": "대기 중인 메시지를 입력창으로 되돌리지 못했습니다. 다시 시도하세요.",
+  "chat.queue.editDraftConflict":
+    "대기 중인 메시지를 편집하려면 먼저 현재 초안을 전송하거나 비우세요.",
+  "chat.queue.editRestoreFailed":
+    "대기 중인 메시지를 입력창으로 되돌리지 못했습니다. 다시 시도하세요.",
   "chat.queue.remove": "대기 중인 메시지 제거",
   "chat.queue.turnSteer.steering": "대화 방향 조정 중",
-  "chat.queue.paused.stopped": "현재 응답을 중지하여 대기열이 일시 중지되었습니다",
+  "chat.queue.paused.stopped":
+    "현재 응답을 중지하여 대기열이 일시 중지되었습니다",
   "chat.queue.paused.error": "응답이 실패하여 대기열이 일시 중지되었습니다",
   "chat.queue.paused.generic": "대기열이 일시 중지되었습니다",
   "chat.queue.resume": "계속",
   "chat.queue.resume.description": "대기 중인 항목을 순서대로 계속 보냅니다",
   "chat.queue.sendConfirm.title": "메시지를 보내시겠습니까?",
-  "chat.queue.sendConfirm.description": "메시지를 보내려고 합니다. 이전에 대기열에 추가한 메시지 {count}개를 지우시겠습니까?",
+  "chat.queue.sendConfirm.description":
+    "메시지를 보내려고 합니다. 이전에 대기열에 추가한 메시지 {count}개를 지우시겠습니까?",
   "chat.queue.sendConfirm.clear": "대기열 지우기",
   "chat.queue.sendConfirm.keep": "메시지 보내기",
   "chat.message.turnSteer.guided": "대화 방향이 조정되었습니다",
@@ -411,7 +730,8 @@ const koKR: Record<string, string> = {
   "chat.followup.guideCurrent": "현재 실행 방향 조정",
   "chat.followup.sendNow": "지금 보내기",
   "chat.followup.addToQueue": "대기열에 추가",
-  "chat.modelChangeNotice.changed": "{fromModel}에서 {toModel}(으)로 전환했습니다",
+  "chat.modelChangeNotice.changed":
+    "{fromModel}에서 {toModel}(으)로 전환했습니다",
   "chat.preparing": "준비 중...",
   "chat.remoteGenerating": "다른 기기에서 메시지를 보내는 중...",
   "chat.reasoning.thinking": "생각 중",
@@ -420,7 +740,8 @@ const koKR: Record<string, string> = {
   "chat.reasoning.durationSeconds": "{seconds}초",
   "chat.contextUsage": "컨텍스트 사용량 {total} 중 {used}",
   "chat.contextUsage.title": "컨텍스트 창",
-  "chat.contextUsageDescription": "프롬프트 텍스트, 도구 호출, 응답이 모두 이 컨텍스트 창을 공유합니다.",
+  "chat.contextUsageDescription":
+    "프롬프트 텍스트, 도구 호출, 응답이 모두 이 컨텍스트 창을 공유합니다.",
   "chat.contextUsage.cacheHitRate": "평균 캐시 적중률",
   "chat.contextUsage.breakdown": "컨텍스트 출처",
   "chat.contextUsage.breakdown.messages": "메시지",
@@ -431,10 +752,13 @@ const koKR: Record<string, string> = {
   "chat.contextUsage.breakdown.systemTools": "시스템 도구",
   "chat.contextUsage.breakdown.mcpTools": "MCP 도구",
   "chat.contextUsage.compress": "압축",
-  "chat.contextUsage.compressDescription": "{command}을(를) 보내 현재 컨텍스트를 압축합니다",
+  "chat.contextUsage.compressDescription":
+    "{command}을(를) 보내 현재 컨텍스트를 압축합니다",
   "chat.contextCompaction.started": "컨텍스트 압축 중",
-  "chat.contextCompaction.retrying": "컨텍스트 압축 재시도 중({attempt}/{maxAttempts})",
-  "chat.contextCompaction.skipped": "컨텍스트가 최신 상태이므로 압축할 필요가 없습니다",
+  "chat.contextCompaction.retrying":
+    "컨텍스트 압축 재시도 중({attempt}/{maxAttempts})",
+  "chat.contextCompaction.skipped":
+    "컨텍스트가 최신 상태이므로 압축할 필요가 없습니다",
   "chat.contextCompaction.completed": "컨텍스트가 압축되었습니다",
   "chat.modelChange.switched": "모델 전환됨 {from} → {to}",
   "chat.modelChange.using": "{model} 사용 중",
@@ -475,8 +799,10 @@ const koKR: Record<string, string> = {
   "chat.summaryGroup.change.completed.label": "변경됨",
   "chat.summaryGroup.change.completed.one": "파일 {count}개 변경함",
   "chat.summaryGroup.change.completed.other": "파일 {count}개 변경함",
-  "chat.summaryGroup.unresolved.completed.one": "{count}회 변경함(경로 알 수 없음)",
-  "chat.summaryGroup.unresolved.completed.other": "{count}회 변경함(경로 알 수 없음)",
+  "chat.summaryGroup.unresolved.completed.one":
+    "{count}회 변경함(경로 알 수 없음)",
+  "chat.summaryGroup.unresolved.completed.other":
+    "{count}회 변경함(경로 알 수 없음)",
   "chat.summaryPanel.title": "상태",
   "chat.summaryPanel.duration.hours": "시간",
   "chat.summaryPanel.duration.minutes": "분",
@@ -489,15 +815,19 @@ const koKR: Record<string, string> = {
   "chat.summaryPanel.displayModeCollapsed": "항상 접기",
   "chat.summaryPanel.runningBackgroundTasks": "실행 중인 백그라운드 작업",
   "chat.summaryPanel.runningBackgroundTasksMiniValue": "백그라운드 {count}개",
-  "chat.summaryPanel.runningBackgroundTasksMiniValuePlural": "백그라운드 {count}개",
-  "chat.summaryPanel.stopRunningBackgroundTask": "실행 중인 백그라운드 작업 중지",
+  "chat.summaryPanel.runningBackgroundTasksMiniValuePlural":
+    "백그라운드 {count}개",
+  "chat.summaryPanel.stopRunningBackgroundTask":
+    "실행 중인 백그라운드 작업 중지",
   "chat.summaryPanel.openRunningSubagentSession": "하위 에이전트 세션 열기",
   "chat.composer.backgroundWorks.tooltipTerminal": "실행 중인 터미널 열기",
   "chat.composer.backgroundWorks.tooltipAgent": "실행 중인 에이전트 열기",
   "chat.composer.backgroundWorks.tooltipWorkflow": "실행 중인 워크플로 열기",
   "chat.composer.backgroundWorks.tooltipWorkflowDetails": "워크플로 상세 열기",
-  "chat.composer.backgroundWorks.tooltipMixed": "실행 중인 터미널 및 에이전트 열기",
-  "chat.composer.backgroundWorks.ariaLabel": "실행 중인 백그라운드 작업 열기: Bash {bashCount}개, 워크플로 {workflowCount}개, 하위 에이전트 {subagentCount}개, 총 {count}개",
+  "chat.composer.backgroundWorks.tooltipMixed":
+    "실행 중인 터미널 및 에이전트 열기",
+  "chat.composer.backgroundWorks.ariaLabel":
+    "실행 중인 백그라운드 작업 열기: Bash {bashCount}개, 워크플로 {workflowCount}개, 하위 에이전트 {subagentCount}개, 총 {count}개",
   "chat.summaryPanel.goalIterationValue": "반복 {count}회차",
   "chat.summaryPanel.todoGoalIterationGroup": "반복 {count}회차",
   "chat.summaryPanel.todoSessionGroup": "세션",
@@ -526,8 +856,10 @@ const koKR: Record<string, string> = {
   "chat.statusPanel.runningAgentsValuePlural": "{count}개 실행 중",
   "chat.statusPanel.runningStop": "중지",
   "chat.toolbar.model.label": "모델 선택",
-  "chat.toolbar.draftConfigWriteFailed": "구성을 업데이트하지 못했습니다. 다시 시도하세요.",
-  "chat.toolbar.model.description": "이 작업에 사용할 모델을 선택합니다. 단축키로 모델 메뉴를 열 수 있습니다.",
+  "chat.toolbar.draftConfigWriteFailed":
+    "구성을 업데이트하지 못했습니다. 다시 시도하세요.",
+  "chat.toolbar.model.description":
+    "이 작업에 사용할 모델을 선택합니다. 단축키로 모델 메뉴를 열 수 있습니다.",
   "chat.agentSwitch.switchTo": "{provider}",
   "chat.agentSwitch.success": "{provider}(으)로 전환했습니다",
   "chat.agentSwitch.failed": "에이전트를 전환할 수 없습니다",
@@ -539,37 +871,56 @@ const koKR: Record<string, string> = {
   "chat.toolbar.model.searchPlaceholder": "모델 검색...",
   "chat.toolbar.model.empty": "모델을 찾을 수 없습니다",
   "chat.toolbar.modelSwitch.stage.settingModel": "모델 전환 중...",
-  "chat.toolbar.modelSwitch.stage.fallbackConfigOption": "구성 옵션 API로 대체 중...",
-  "chat.toolbar.modelSwitch.stage.applyingCustomProvider": "사용자 지정 모델 공급자 적용 중...",
-  "chat.toolbar.modelSwitch.stage.restartingRuntime": "모델 런타임 다시 시작 중...",
+  "chat.toolbar.modelSwitch.stage.fallbackConfigOption":
+    "구성 옵션 API로 대체 중...",
+  "chat.toolbar.modelSwitch.stage.applyingCustomProvider":
+    "사용자 지정 모델 공급자 적용 중...",
+  "chat.toolbar.modelSwitch.stage.restartingRuntime":
+    "모델 런타임 다시 시작 중...",
   "chat.toolbar.modelSwitch.stage.syncingSession": "세션 모델 동기화 중...",
-  "chat.toolbar.modelSwitch.stage.persistingWorkspace": "워크스페이스 기본 모델 저장 중...",
-  "chat.toolbar.modelSwitch.lockedByRunningTask": "작업이 실행 중입니다. 모델 공급자를 전환하기 전에 작업을 완료하세요.",
+  "chat.toolbar.modelSwitch.stage.persistingWorkspace":
+    "워크스페이스 기본 모델 저장 중...",
+  "chat.toolbar.modelSwitch.lockedByRunningTask":
+    "작업이 실행 중입니다. 모델 공급자를 전환하기 전에 작업을 완료하세요.",
   "chat.toolbar.modelSwitch.lockedByRunningTask.short": "사용 중",
   "chat.goal.runningBlocked": "현재 작업이 끝난 후 목표를 설정하세요.",
-  "chat.goal.planModeBlocked": "계획 모드에서는 목표를 사용할 수 없습니다. 계속하려면 모드를 전환하세요.",
-  "chat.plan.attachmentsBlocked": "/plan 단축키는 현재 텍스트만 지원합니다. 첨부 파일이나 컨텍스트를 제거한 후 다시 시도하세요.",
+  "chat.goal.planModeBlocked":
+    "계획 모드에서는 목표를 사용할 수 없습니다. 계속하려면 모드를 전환하세요.",
+  "chat.plan.attachmentsBlocked":
+    "/plan 단축키는 현재 텍스트만 지원합니다. 첨부 파일이나 컨텍스트를 제거한 후 다시 시도하세요.",
   "chat.compact.runningBlocked": "현재 작업이 끝난 후 컨텍스트를 압축하세요.",
   "chat.compact.queued": "압축이 대기열에 추가되어 순서대로 실행됩니다.",
   "chat.compact.duplicateBlocked": "압축이 이미 실행 중이거나 대기 중입니다.",
-  "chat.modelSwitch.contextWindowGuard.title": "모델을 전환하기 전에 컨텍스트를 압축하세요",
-  "chat.modelSwitch.contextWindowGuard.description": "이 대화는 {used} 토큰을 사용했으며, 최대 출력을 예약한 후 {modelName}에서 사용할 수 있는 컨텍스트 {target} 토큰을 초과합니다.\n먼저 현재 모델로 현재 대화를 압축하세요. 압축된 컨텍스트가 맞으면 Quin가 모델 전환을 계속합니다.",
+  "chat.modelSwitch.contextWindowGuard.title":
+    "모델을 전환하기 전에 컨텍스트를 압축하세요",
+  "chat.modelSwitch.contextWindowGuard.description":
+    "이 대화는 {used} 토큰을 사용했으며, 최대 출력을 예약한 후 {modelName}에서 사용할 수 있는 컨텍스트 {target} 토큰을 초과합니다.\n먼저 현재 모델로 현재 대화를 압축하세요. 압축된 컨텍스트가 맞으면 Quin가 모델 전환을 계속합니다.",
   "chat.modelSwitch.contextWindowGuard.compress": "압축",
-  "chat.modelSwitch.contextWindowGuard.runningBlocked": "이 대화가 사용한 컨텍스트가 최대 출력을 예약한 후 대상 모델에서 사용할 수 있는 컨텍스트보다 큽니다. 모델을 전환하기 전에 대화를 압축해야 하지만, 현재 작업이 아직 실행 중이어서 지금은 컨텍스트 압축을 실행할 수 없습니다. 작업이 끝날 때까지 기다린 후 다시 모델을 전환하세요.",
-  "chat.modelSwitch.contextWindowGuard.stillTooLarge": "압축 후에도 이 대화가 사용한 컨텍스트가 최대 출력을 예약한 후 대상 모델에서 사용할 수 있는 컨텍스트보다 큽니다. 모델 전환이 취소되었습니다.",
+  "chat.modelSwitch.contextWindowGuard.runningBlocked":
+    "이 대화가 사용한 컨텍스트가 최대 출력을 예약한 후 대상 모델에서 사용할 수 있는 컨텍스트보다 큽니다. 모델을 전환하기 전에 대화를 압축해야 하지만, 현재 작업이 아직 실행 중이어서 지금은 컨텍스트 압축을 실행할 수 없습니다. 작업이 끝날 때까지 기다린 후 다시 모델을 전환하세요.",
+  "chat.modelSwitch.contextWindowGuard.stillTooLarge":
+    "압축 후에도 이 대화가 사용한 컨텍스트가 최대 출력을 예약한 후 대상 모델에서 사용할 수 있는 컨텍스트보다 큽니다. 모델 전환이 취소되었습니다.",
   "chat.toolbar.mode.label": "모드 전환",
   "chat.toolbar.computerUse.label": "Computer Use",
-  "chat.toolbar.computerUse.tooltip.idle": "Computer Use가 대기 중입니다. 처음 사용할 때 자동으로 시작됩니다",
-  "chat.toolbar.computerUse.tooltip.starting": "Computer Use 플러그인 사용 설정 중…",
-  "chat.toolbar.computerUse.tooltip.ready": "Computer Use 준비 완료. Quin에게 원하는 작업을 설명하기만 하면 됩니다",
-  "chat.toolbar.computerUse.tooltip.permissionRequired": "macOS 권한이 없습니다. 클릭하여 권한을 부여하세요",
-  "chat.toolbar.computerUse.tooltip.error": "Computer Use를 사용하도록 설정하지 못했습니다. Quin 앱을 다시 시작한 후 다시 시도하거나 Quin에게 로그 조사를 요청하세요",
-  "chat.toolbar.computerUse.tooltip.sessionBusy": "대화가 실행 중입니다. 지금은 Computer Use를 전환할 수 없습니다. 대화가 끝난 후 다시 시도하세요.",
-  "chat.toolbar.mode.description": "기본, 계획, 편집 수락 등 작업의 권한 및 실행 모드를 전환합니다.",
+  "chat.toolbar.computerUse.tooltip.idle":
+    "Computer Use가 대기 중입니다. 처음 사용할 때 자동으로 시작됩니다",
+  "chat.toolbar.computerUse.tooltip.starting":
+    "Computer Use 플러그인 사용 설정 중…",
+  "chat.toolbar.computerUse.tooltip.ready":
+    "Computer Use 준비 완료. Quin에게 원하는 작업을 설명하기만 하면 됩니다",
+  "chat.toolbar.computerUse.tooltip.permissionRequired":
+    "macOS 권한이 없습니다. 클릭하여 권한을 부여하세요",
+  "chat.toolbar.computerUse.tooltip.error":
+    "Computer Use를 사용하도록 설정하지 못했습니다. Quin 앱을 다시 시작한 후 다시 시도하거나 Quin에게 로그 조사를 요청하세요",
+  "chat.toolbar.computerUse.tooltip.sessionBusy":
+    "대화가 실행 중입니다. 지금은 Computer Use를 전환할 수 없습니다. 대화가 끝난 후 다시 시도하세요.",
+  "chat.toolbar.mode.description":
+    "기본, 계획, 편집 수락 등 작업의 권한 및 실행 모드를 전환합니다.",
   "chat.toolbar.thoughtLevel.label": "추론 강도",
   "chat.toolbar.thoughtLevel.tooltip": "추론 수준",
   "chat.toolbar.thoughtLevel.placeholder": "추론 수준 선택",
-  "chat.toolbar.thoughtLevel.description": "에이전트가 답하기 전에 얼마나 생각할지 조정합니다. 강도가 높을수록 대체로 안정적이지만 느립니다.",
+  "chat.toolbar.thoughtLevel.description":
+    "에이전트가 답하기 전에 얼마나 생각할지 조정합니다. 강도가 높을수록 대체로 안정적이지만 느립니다.",
   "chat.toolbar.thoughtLevel.value.off": "끄기",
   "chat.toolbar.thoughtLevel.value.on": "켜기",
   "chat.toolbar.thoughtLevel.value.minimal": "최소",
@@ -626,7 +977,8 @@ const koKR: Record<string, string> = {
   "chat.toolCall.edit.editing": "편집 중",
   "chat.toolCall.edit.edited": "편집함",
   "chat.toolCall.edit.multipleFiles": "파일 {count}개",
-  "chat.toolCall.snapshot.notice": "도구 필드 {fields}개가 잘렸습니다. 미리 보기 {previewBytes} / {fullBytes}을(를) 표시합니다.",
+  "chat.toolCall.snapshot.notice":
+    "도구 필드 {fields}개가 잘렸습니다. 미리 보기 {previewBytes} / {fullBytes}을(를) 표시합니다.",
   "chat.toolCall.snapshot.loadFull": "전체 도구 데이터 불러오기",
   "chat.toolCall.snapshot.loading": "불러오는 중...",
   "chat.toolCall.snapshot.retry": "불러오기 실패, 다시 시도",
@@ -641,7 +993,8 @@ const koKR: Record<string, string> = {
   "chat.toolCall.changesGroup.tool.other": "도구 {count}개",
   "chat.toolCall.execute.terminal": "터미널",
   "chat.toolCall.fallback.noParameters": "매개변수 없음",
-  "chat.toolCall.fallback.copyFailed": "복사에 실패했습니다. 다시 시도해 주세요.",
+  "chat.toolCall.fallback.copyFailed":
+    "복사에 실패했습니다. 다시 시도해 주세요.",
   "chat.toolCall.webFetch.fetching": "가져오는 중",
   "chat.toolCall.execute.expandCommand": "전체 명령 표시",
   "chat.toolCall.execute.collapseCommand": "접기",
@@ -661,7 +1014,8 @@ const koKR: Record<string, string> = {
   "chat.toolCall.nodeRepl.resetFailed": "작업 환경을 초기화하지 못했습니다",
   "chat.toolCall.nodeRepl.configuring": "작업 디렉터리 구성 중",
   "chat.toolCall.nodeRepl.configured": "작업 디렉터리가 구성되었습니다",
-  "chat.toolCall.nodeRepl.configureFailed": "작업 디렉터리를 구성하지 못했습니다",
+  "chat.toolCall.nodeRepl.configureFailed":
+    "작업 디렉터리를 구성하지 못했습니다",
   "chat.toolCall.nodeRepl.result": "결과",
   "chat.toolCall.nodeRepl.noResult": "표시할 결과가 없습니다.",
   "chat.toolCall.nodeRepl.details": "실행 상세 보기",
@@ -737,8 +1091,10 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.ran": "워크플로",
   "chat.toolCall.workflow.fallbackName": "워크플로 스크립트",
   "chat.toolCall.workflow.feedback": "컴파일러 피드백",
-  "chat.toolCall.workflow.feedback.lede": "타입 검사를 통과하지 못해 아무것도 실행되지 않았습니다. 피드백은 수정 후 다시 제출하도록 모델에 전달되었습니다.",
-  "chat.toolCall.workflow.feedback.lede.saved": "저장된 워크플로 파일이 타입 검사를 통과하지 못해 아무것도 실행되지 않았습니다. 피드백은 파일을 수정하거나 수정된 버전을 저장하도록 모델에 전달되었습니다.",
+  "chat.toolCall.workflow.feedback.lede":
+    "타입 검사를 통과하지 못해 아무것도 실행되지 않았습니다. 피드백은 수정 후 다시 제출하도록 모델에 전달되었습니다.",
+  "chat.toolCall.workflow.feedback.lede.saved":
+    "저장된 워크플로 파일이 타입 검사를 통과하지 못해 아무것도 실행되지 않았습니다. 피드백은 파일을 수정하거나 수정된 버전을 저장하도록 모델에 전달되었습니다.",
   "chat.toolCall.workflow.feedback.count": "메모 {count}개",
   "chat.toolCall.workflow.feedback.countOne": "메모 {count}개",
   "chat.toolCall.workflow.feedback.rule": "규칙 {code}",
@@ -747,11 +1103,13 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.notRun": "실행 안 됨",
   "chat.toolCall.workflow.truncated": "일부 진단이 생략되었습니다.",
   "chat.toolCall.workflow.noScript": "워크플로 스크립트가 제공되지 않았습니다.",
-  "chat.toolCall.workflow.graph.truncated": "그래프가 너무 커서 일부 참여자가 생략되었습니다.",
+  "chat.toolCall.workflow.graph.truncated":
+    "그래프가 너무 커서 일부 참여자가 생략되었습니다.",
   "chat.toolCall.workflow.graph.lane.script": "스크립트",
   "chat.toolCall.workflow.graph.lane.unresolved": "확인되지 않음",
   "chat.toolCall.workflow.graph.lane.anonymous": "익명 하위 에이전트",
-  "chat.toolCall.workflow.graph.lane.anonymousIndexed": "익명 하위 에이전트 {index}",
+  "chat.toolCall.workflow.graph.lane.anonymousIndexed":
+    "익명 하위 에이전트 {index}",
   "chat.toolCall.workflow.graph.card.tasks": "작업 {count}개",
   "chat.toolCall.workflow.graph.card.reads": "읽기 {count}회",
   "chat.toolCall.workflow.graph.status.running": "실행 중",
@@ -768,13 +1126,20 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.timeline.roster.failed": "{count}개 실패",
   "chat.toolCall.workflow.timeline.roster.pending": "{count}개 대기 중",
   "chat.toolCall.workflow.timeline.roster.more": "{count}개 더",
-  "chat.toolCall.workflow.timeline.roster.moreTitle": "하위 에이전트 {count}개 더 · 실행 패널에서 전체 목록 보기",
-  "chat.toolCall.workflow.timeline.roster.door.list": "하위 에이전트 {count}개 더 · 여기에 목록 표시",
-  "chat.toolCall.workflow.timeline.roster.door.fold": "하위 에이전트 {count}개 더 · 접기",
-  "chat.toolCall.workflow.timeline.roster.unlisted.one": "목록에 없는 에이전트 1개 더",
-  "chat.toolCall.workflow.timeline.roster.unlisted.many": "목록에 없는 에이전트 {count}개 더",
-  "chat.toolCall.workflow.timeline.ledge.earlier": "이전 단계 {count}개가 화면 밖에 있습니다",
-  "chat.toolCall.workflow.timeline.ledge.later": "이후 단계 {count}개가 화면 밖에 있습니다",
+  "chat.toolCall.workflow.timeline.roster.moreTitle":
+    "하위 에이전트 {count}개 더 · 실행 패널에서 전체 목록 보기",
+  "chat.toolCall.workflow.timeline.roster.door.list":
+    "하위 에이전트 {count}개 더 · 여기에 목록 표시",
+  "chat.toolCall.workflow.timeline.roster.door.fold":
+    "하위 에이전트 {count}개 더 · 접기",
+  "chat.toolCall.workflow.timeline.roster.unlisted.one":
+    "목록에 없는 에이전트 1개 더",
+  "chat.toolCall.workflow.timeline.roster.unlisted.many":
+    "목록에 없는 에이전트 {count}개 더",
+  "chat.toolCall.workflow.timeline.ledge.earlier":
+    "이전 단계 {count}개가 화면 밖에 있습니다",
+  "chat.toolCall.workflow.timeline.ledge.later":
+    "이후 단계 {count}개가 화면 밖에 있습니다",
   "chat.toolCall.workflow.timeline.scrollbar": "타임라인 스크롤 위치",
   "chat.toolCall.workflow.card.started": "워크플로 시작됨",
   "chat.toolCall.workflow.card.running": "워크플로 실행 중",
@@ -802,29 +1167,38 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.card.hole": "빈칸 {count}개",
   "chat.toolCall.workflow.card.holes": "빈칸 {count}개",
   "chat.toolCall.workflow.hole.waiting": "대기 중",
-  "chat.toolCall.workflow.hole.head.title": "빈칸 “{name}” · 에이전트가 채움 · {time}",
-  "chat.toolCall.workflow.hole.head.title.untimed": "빈칸 “{name}” · 에이전트가 채움",
+  "chat.toolCall.workflow.hole.head.title":
+    "빈칸 “{name}” · 에이전트가 채움 · {time}",
+  "chat.toolCall.workflow.hole.head.title.untimed":
+    "빈칸 “{name}” · 에이전트가 채움",
   "chat.toolCall.workflow.hole.open": "“{name}” 채우기 열기",
   "chat.toolCall.workflow.hole.writing": "빈칸 채우는 중",
   "chat.toolCall.workflow.hole.revising": "빈칸 채우기 수정 중",
   "chat.toolCall.workflow.hole.draft": "빈칸 초안",
-  "chat.toolCall.workflow.hole.awaitingConfirmation": "빈칸 채우기 확인 대기 중",
+  "chat.toolCall.workflow.hole.awaitingConfirmation":
+    "빈칸 채우기 확인 대기 중",
   "chat.toolCall.workflow.hole.ran": "빈칸 채우기",
   "chat.toolCall.workflow.hole.filled": "빈칸 채움",
   "chat.toolCall.workflow.hole.phasesAdded": "단계 {count}개",
-  "chat.toolCall.workflow.hole.stands.between": "빈칸은 “{before}” 다음, “{after}” 이전에 있습니다.",
-  "chat.toolCall.workflow.hole.stands.after": "빈칸은 “{before}” 다음에 있습니다.",
-  "chat.toolCall.workflow.hole.stands.before": "빈칸은 “{after}” 이전에 있습니다.",
+  "chat.toolCall.workflow.hole.stands.between":
+    "빈칸은 “{before}” 다음, “{after}” 이전에 있습니다.",
+  "chat.toolCall.workflow.hole.stands.after":
+    "빈칸은 “{before}” 다음에 있습니다.",
+  "chat.toolCall.workflow.hole.stands.before":
+    "빈칸은 “{after}” 이전에 있습니다.",
   "chat.toolCall.workflow.hole.draftPath": "초안",
   "chat.toolCall.workflow.hole.waited": "대기 중 · {time}",
-  "chat.backgroundResult.workflow.hole.waiting": "워크플로가 코드를 기다리는 중",
+  "chat.backgroundResult.workflow.hole.waiting":
+    "워크플로가 코드를 기다리는 중",
   "chat.backgroundResult.workflow.hole.filled": "빈칸 채움",
   "chat.backgroundResult.workflow.hole.left": "워크플로에 빈칸이 남았습니다",
-  "chat.toolCall.workflow.run.hole.waitingFor": "에이전트가 채우기를 기다리는 중",
+  "chat.toolCall.workflow.run.hole.waitingFor":
+    "에이전트가 채우기를 기다리는 중",
   "chat.toolCall.workflow.run.hole.filledAt": "채움 · {time}",
   "chat.permission.workflow.hole.title": "이 빈칸을 채우시겠습니까?",
   "chat.permission.workflow.holes.label": "빈칸",
-  "chat.permission.workflow.holes.note": "에이전트가 빈칸을 채울 때까지 실행이 일시 중지됩니다.",
+  "chat.permission.workflow.holes.note":
+    "에이전트가 빈칸을 채울 때까지 실행이 일시 중지됩니다.",
   "chat.toolCall.workflow.digest.showAgents": "하위 에이전트 표시",
   "chat.toolCall.workflow.digest.hideAgents": "하위 에이전트 숨기기",
   "chat.toolCall.workflow.completion.time": "시간",
@@ -850,14 +1224,17 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.save.scope.label": "범위",
   "chat.toolCall.workflow.save.scope.project": "프로젝트",
   "chat.toolCall.workflow.save.scope.global": "전역 · 모든 프로젝트에서 표시",
-  "chat.toolCall.workflow.save.scope.hidesGlobal": "이 이름의 전역 워크플로가 이 워크플로에 의해 가려집니다",
-  "chat.toolCall.workflow.save.scope.hiddenByProject": "이 프로젝트에 같은 이름의 워크플로가 이미 있어 여기서는 이 워크플로가 가려집니다",
+  "chat.toolCall.workflow.save.scope.hidesGlobal":
+    "이 이름의 전역 워크플로가 이 워크플로에 의해 가려집니다",
+  "chat.toolCall.workflow.save.scope.hiddenByProject":
+    "이 프로젝트에 같은 이름의 워크플로가 이미 있어 여기서는 이 워크플로가 가려집니다",
   "chat.toolCall.workflow.scope.global": "전역",
   "chat.toolCall.workflow.list.listing": "저장된 워크플로 나열 중",
   "chat.toolCall.workflow.list.listed": "저장된 워크플로",
   "chat.toolCall.workflow.list.count": "워크플로 {count}개",
   "chat.toolCall.workflow.list.countOne": "워크플로 {count}개",
-  "chat.toolCall.workflow.list.empty": "이 프로젝트에 저장된 워크플로가 없습니다",
+  "chat.toolCall.workflow.list.empty":
+    "이 프로젝트에 저장된 워크플로가 없습니다",
   "chat.toolCall.workflow.list.invalid": "파일 {count}개를 읽을 수 없습니다",
   "chat.toolCall.workflow.list.invalidOne": "파일 {count}개를 읽을 수 없습니다",
   "chat.toolCall.workflow.models.listing": "모델 나열 중",
@@ -867,23 +1244,28 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.models.empty": "이 호스트에 구성된 모델이 없습니다",
   "chat.toolCall.workflow.models.provider": "공급자",
   "chat.toolCall.workflow.models.current": "현재",
-  "chat.toolCall.workflow.models.levels": "추론 수준: {levels}(기본값 {default})",
+  "chat.toolCall.workflow.models.levels":
+    "추론 수준: {levels}(기본값 {default})",
   "chat.toolCall.workflow.models.levelsNoDefault": "추론 수준: {levels}",
   "chat.toolCall.workflow.models.noLevels": "추론 수준 없음",
   "chat.toolCall.workflow.models.truncated": "일부 모델만 표시됩니다",
   "chat.toolCall.workflow.getRun.fetching": "워크플로 상태 확인 중",
   "chat.toolCall.workflow.getRun.runningNodes": "실행 중인 노드 {count}개",
   "chat.toolCall.workflow.getRun.fetched": "워크플로 상태",
-  "chat.toolCall.workflow.getRun.nodesLine": "노드 {observed}개 · 완료 {done} · 실행 중 {running} · 실패 {failed}",
+  "chat.toolCall.workflow.getRun.nodesLine":
+    "노드 {observed}개 · 완료 {done} · 실행 중 {running} · 실패 {failed}",
   "chat.toolCall.workflow.getRun.section.actors": "하위 에이전트",
   "chat.toolCall.workflow.getRun.section.logTail": "로그",
   "chat.toolCall.workflow.getRun.section.result": "결과",
   "chat.toolCall.workflow.getRun.section.error": "오류",
   "chat.toolCall.workflow.getRun.logEmpty": "아직 로그가 없습니다",
-  "chat.toolCall.workflow.getRun.interruptedHint": "이 세션에서는 이 실행이 아직 살아 있는지 확인할 수 없습니다. 중단되었을 수 있습니다.",
+  "chat.toolCall.workflow.getRun.interruptedHint":
+    "이 세션에서는 이 실행이 아직 살아 있는지 확인할 수 없습니다. 중단되었을 수 있습니다.",
   "chat.toolCall.workflow.getRun.age": "{age} 전",
-  "chat.toolCall.workflow.getRun.truncated": "일부 행이 이 카드에서 생략되었습니다.",
-  "chat.toolCall.workflow.getRun.questionsUnknown": "이 세션에서는 이 실행의 대기 중인 질문을 볼 수 없습니다. 실행을 재개하면 하위 에이전트가 여전히 필요한 내용을 다시 묻습니다.",
+  "chat.toolCall.workflow.getRun.truncated":
+    "일부 행이 이 카드에서 생략되었습니다.",
+  "chat.toolCall.workflow.getRun.questionsUnknown":
+    "이 세션에서는 이 실행의 대기 중인 질문을 볼 수 없습니다. 실행을 재개하면 하위 에이전트가 여전히 필요한 내용을 다시 묻습니다.",
   "chat.toolCall.workflow.getRun.phase.state.done": "완료",
   "chat.toolCall.workflow.getRun.phase.state.current": "현재",
   "chat.toolCall.workflow.getRun.phase.state.ahead": "예정",
@@ -907,7 +1289,8 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.getRun.subagent.waitingBackoff": "백오프 중",
   "chat.toolCall.workflow.getRun.subagent.waitedFor": "{age} 동안",
   "chat.toolCall.workflow.getRun.subagent.retryIn": "{duration} 후 재시도",
-  "chat.toolCall.workflow.getRun.subagent.inFlightAtStop": "중지 시점에 진행 중이었음",
+  "chat.toolCall.workflow.getRun.subagent.inFlightAtStop":
+    "중지 시점에 진행 중이었음",
   "chat.toolCall.workflow.getRun.subagent.onStep": "이 단계에서 {age}",
   "chat.toolCall.workflow.getRun.subagent.turn": "{count}번째 턴",
   "chat.toolCall.workflow.getRun.subagent.toolCalls": "도구 호출 {count}회",
@@ -918,7 +1301,8 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.getRun.subagent.stepsFailed": "{count}개 실패",
   "chat.toolCall.workflow.getRun.subagent.task": "작업: {task}",
   "chat.toolCall.workflow.getRun.health.lastProgress": "마지막 진행: {age} 전",
-  "chat.toolCall.workflow.getRun.health.concurrency": "동시 실행 {effective}/{cap}",
+  "chat.toolCall.workflow.getRun.health.concurrency":
+    "동시 실행 {effective}/{cap}",
   "chat.toolCall.workflow.getRun.health.concurrencySince": "{age} 전부터",
   "chat.toolCall.workflow.getRun.health.stalled": "{age} 전부터 정체됨",
   "chat.toolCall.workflow.getRun.health.stalledNoClock": "정체됨",
@@ -926,13 +1310,17 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.getRun.health.failures": "연속 실패 {count}회",
   "chat.toolCall.workflow.getRun.health.failuresOne": "연속 실패 {count}회",
   "chat.toolCall.workflow.getRun.health.cachedSteps": "캐시된 단계 {count}개",
-  "chat.toolCall.workflow.getRun.health.cachedStepsOne": "캐시된 단계 {count}개",
-  "chat.toolCall.workflow.getRun.health.leftover": "아래에 실행 중으로 표시된 단계 {count}개는 종료된 프로세스의 잔여 항목이며 실제로 진행 중인 작업이 아닙니다.",
-  "chat.toolCall.workflow.getRun.health.leftoverOne": "아래에 실행 중으로 표시된 단계는 종료된 프로세스의 잔여 항목이며 실제로 진행 중인 작업이 아닙니다.",
+  "chat.toolCall.workflow.getRun.health.cachedStepsOne":
+    "캐시된 단계 {count}개",
+  "chat.toolCall.workflow.getRun.health.leftover":
+    "아래에 실행 중으로 표시된 단계 {count}개는 종료된 프로세스의 잔여 항목이며 실제로 진행 중인 작업이 아닙니다.",
+  "chat.toolCall.workflow.getRun.health.leftoverOne":
+    "아래에 실행 중으로 표시된 단계는 종료된 프로세스의 잔여 항목이며 실제로 진행 중인 작업이 아닙니다.",
   "chat.toolCall.workflow.resumeRun.resuming": "워크플로 실행 재개 중",
   "chat.toolCall.workflow.resumeRun.label": "워크플로 실행이 재개되었습니다",
   "chat.toolCall.workflow.resumeRun.inBackground": "백그라운드에서 실행 중",
-  "chat.toolCall.workflow.resumeRun.hint": "같은 실행 ID로 실행이 계속됩니다. 완료된 단계는 저널에서 재생되고, 완료되지 않은 단계는 다시 배정됩니다. 최종 출력이 포함된 완료 알림이 도착합니다.",
+  "chat.toolCall.workflow.resumeRun.hint":
+    "같은 실행 ID로 실행이 계속됩니다. 완료된 단계는 저널에서 재생되고, 완료되지 않은 단계는 다시 배정됩니다. 최종 출력이 포함된 완료 알림이 도착합니다.",
   "chat.toolCall.workflow.listRuns.listing": "워크플로 실행 나열 중",
   "chat.toolCall.workflow.listRuns.listed": "워크플로 실행",
   "chat.toolCall.workflow.listRuns.count": "실행 {count}개",
@@ -952,10 +1340,12 @@ const koKR: Record<string, string> = {
   "chat.backgroundResult.workflow.errored": "워크플로 오류 발생",
   "chat.backgroundResult.workflow.stopped": "워크플로 중지됨",
   "chat.backgroundResult.workflow.stall": "워크플로가 모델을 기다리는 중",
-  "chat.backgroundResult.workflow.stall.body": "이 실행에서 {minutes}분 동안 성공한 모델 요청이 없습니다. 아직 실행 중이며 백오프로 재시도하고 있습니다. 더 이상 필요하지 않으면 실행 카드에서 중지하세요.",
+  "chat.backgroundResult.workflow.stall.body":
+    "이 실행에서 {minutes}분 동안 성공한 모델 요청이 없습니다. 아직 실행 중이며 백오프로 재시도하고 있습니다. 더 이상 필요하지 않으면 실행 카드에서 중지하세요.",
   "chat.backgroundResult.workflow.stall.reason": "재시도 이유",
   "chat.backgroundResult.workflow.stall.cap": "최대 동시 실행 수",
-  "chat.backgroundResult.workflow.waiting": "하위 에이전트가 답변을 기다리는 중",
+  "chat.backgroundResult.workflow.waiting":
+    "하위 에이전트가 답변을 기다리는 중",
   "chat.backgroundResult.workflow.answered": "하위 에이전트 질문에 답변함",
   "chat.backgroundResult.workflow.asked": "하위 에이전트가 질문함",
   "chat.backgroundResult.workflow.artifacts.more": "+{count}",
@@ -991,27 +1381,45 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.run.usage.label": "사용량",
   "chat.toolCall.workflow.run.usage.tokens": "{tokens} 토큰",
   "chat.toolCall.workflow.run.usage.value": "{tokens} 토큰 · {steps}단계",
-  "chat.toolCall.workflow.run.truncated": "{total}단계 중 {shown}단계의 상세 정보 표시",
+  "chat.toolCall.workflow.run.truncated":
+    "{total}단계 중 {shown}단계의 상세 정보 표시",
   "chat.toolCall.workflow.run.cancel": "실행 중지",
   "chat.toolCall.workflow.run.cancelling": "중지 중…",
-  "chat.toolCall.workflow.run.cancelDisabled": "실행 중인 워크플로만 중지할 수 있습니다.",
-  "chat.toolCall.workflow.run.stopHint": "나중에 재개할 수 있으며, 완료된 단계는 유지됩니다.",
-  "chat.toolCall.workflow.run.rejection.cancel.not_found": "이 실행은 이 에이전트에서 실행 중이 아니므로 아무것도 중지되지 않았습니다.",
-  "chat.toolCall.workflow.run.rejection.cancel.not_running": "이 실행은 이미 종료되었으므로 아무것도 중지되지 않았습니다.",
-  "chat.toolCall.workflow.run.rejection.cancel.cancel_not_supported": "여기서는 이 실행을 중지할 수 없습니다.",
-  "chat.toolCall.workflow.run.rejection.cancel.unsupported": "이 에이전트는 워크플로 실행을 중지할 수 없습니다.",
-  "chat.toolCall.workflow.run.rejection.cancel.generic": "실행을 중지할 수 없습니다({code}).",
-  "chat.toolCall.workflow.run.rejection.resume.compile_failed": "저장된 스크립트가 이 버전의 워크플로 파사드에서 더 이상 컴파일되지 않습니다. 재개하는 대신 에이전트에게 워크플로 수정을 요청하세요.",
-  "chat.toolCall.workflow.run.rejection.resume.not_found": "이 실행은 이 세션의 저널에 없습니다.",
-  "chat.toolCall.workflow.run.rejection.resume.not_resumable": "중지된 실행만 재개할 수 있습니다.",
-  "chat.toolCall.workflow.run.rejection.resume.superseded": "수정된 실행이 이 실행을 대체했습니다. 대신 후속 실행을 여세요.",
-  "chat.toolCall.workflow.run.rejection.resume.already_running": "이 실행은 이미 진행 중입니다.",
-  "chat.toolCall.workflow.run.rejection.resume.script_missing": "이 실행에는 다시 실행할 저장된 스크립트가 없습니다.",
-  "chat.toolCall.workflow.run.rejection.resume.script_mismatch": "저장된 스크립트가 기록된 해시와 더 이상 일치하지 않습니다.",
-  "chat.toolCall.workflow.run.rejection.resume.unsupported": "이 에이전트는 워크플로 실행을 재개할 수 없습니다.",
-  "chat.toolCall.workflow.run.rejection.resume.generic": "실행을 재개할 수 없습니다({code}).",
+  "chat.toolCall.workflow.run.cancelDisabled":
+    "실행 중인 워크플로만 중지할 수 있습니다.",
+  "chat.toolCall.workflow.run.stopHint":
+    "나중에 재개할 수 있으며, 완료된 단계는 유지됩니다.",
+  "chat.toolCall.workflow.run.rejection.cancel.not_found":
+    "이 실행은 이 에이전트에서 실행 중이 아니므로 아무것도 중지되지 않았습니다.",
+  "chat.toolCall.workflow.run.rejection.cancel.not_running":
+    "이 실행은 이미 종료되었으므로 아무것도 중지되지 않았습니다.",
+  "chat.toolCall.workflow.run.rejection.cancel.cancel_not_supported":
+    "여기서는 이 실행을 중지할 수 없습니다.",
+  "chat.toolCall.workflow.run.rejection.cancel.unsupported":
+    "이 에이전트는 워크플로 실행을 중지할 수 없습니다.",
+  "chat.toolCall.workflow.run.rejection.cancel.generic":
+    "실행을 중지할 수 없습니다({code}).",
+  "chat.toolCall.workflow.run.rejection.resume.compile_failed":
+    "저장된 스크립트가 이 버전의 워크플로 파사드에서 더 이상 컴파일되지 않습니다. 재개하는 대신 에이전트에게 워크플로 수정을 요청하세요.",
+  "chat.toolCall.workflow.run.rejection.resume.not_found":
+    "이 실행은 이 세션의 저널에 없습니다.",
+  "chat.toolCall.workflow.run.rejection.resume.not_resumable":
+    "중지된 실행만 재개할 수 있습니다.",
+  "chat.toolCall.workflow.run.rejection.resume.superseded":
+    "수정된 실행이 이 실행을 대체했습니다. 대신 후속 실행을 여세요.",
+  "chat.toolCall.workflow.run.rejection.resume.already_running":
+    "이 실행은 이미 진행 중입니다.",
+  "chat.toolCall.workflow.run.rejection.resume.script_missing":
+    "이 실행에는 다시 실행할 저장된 스크립트가 없습니다.",
+  "chat.toolCall.workflow.run.rejection.resume.script_mismatch":
+    "저장된 스크립트가 기록된 해시와 더 이상 일치하지 않습니다.",
+  "chat.toolCall.workflow.run.rejection.resume.unsupported":
+    "이 에이전트는 워크플로 실행을 재개할 수 없습니다.",
+  "chat.toolCall.workflow.run.rejection.resume.generic":
+    "실행을 재개할 수 없습니다({code}).",
   "chat.toolCall.workflow.run.resume": "실행 재개",
-  "chat.toolCall.workflow.run.resumeHint": "중지된 지점부터 계속합니다. 완료된 단계는 재사용되고 중단된 단계는 다시 실행됩니다.",
+  "chat.toolCall.workflow.run.resumeHint":
+    "중지된 지점부터 계속합니다. 완료된 단계는 재사용되고 중단된 단계는 다시 실행됩니다.",
   "chat.toolCall.workflow.saveRun.action": "저장",
   "chat.toolCall.workflow.saveRun.runAgain": "다시 실행",
   "chat.toolCall.workflow.saveRun.starting": "시작 중…",
@@ -1021,29 +1429,43 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.saveRun.announce.global": "전역 워크플로로 저장됨",
   "chat.toolCall.workflow.saveRun.title": "워크플로 저장",
   "chat.toolCall.workflow.saveRun.lead": "Quin가 다듬어 저장하도록 하기",
-  "chat.toolCall.workflow.saveRun.lead.hint": "Quin가 재사용 가능한 워크플로를 정리한 후 확인을 요청합니다.",
+  "chat.toolCall.workflow.saveRun.lead.hint":
+    "Quin가 재사용 가능한 워크플로를 정리한 후 확인을 요청합니다.",
   "chat.toolCall.workflow.saveRun.lead.sending": "Quin에 전달됨…",
-  "chat.toolCall.workflow.saveRun.lead.unsupported": "이 에이전트는 직접 저장할 수 없습니다.",
+  "chat.toolCall.workflow.saveRun.lead.unsupported":
+    "이 에이전트는 직접 저장할 수 없습니다.",
   "chat.toolCall.workflow.saveRun.or": "또는 그대로 저장",
   "chat.toolCall.workflow.saveRun.name": "이름",
   "chat.toolCall.workflow.saveRun.name.placeholder": "pr-layered-review",
-  "chat.toolCall.workflow.saveRun.name.helper": "문자, 숫자, - _ . 사용 가능, 최대 64자",
-  "chat.toolCall.workflow.saveRun.name.invalid": "문자, 숫자, - _ .만 사용할 수 있습니다",
-  "chat.toolCall.workflow.saveRun.scope.remoteOnly": "원격 프로젝트는 프로젝트에만 저장할 수 있습니다.",
+  "chat.toolCall.workflow.saveRun.name.helper":
+    "문자, 숫자, - _ . 사용 가능, 최대 64자",
+  "chat.toolCall.workflow.saveRun.name.invalid":
+    "문자, 숫자, - _ .만 사용할 수 있습니다",
+  "chat.toolCall.workflow.saveRun.scope.remoteOnly":
+    "원격 프로젝트는 프로젝트에만 저장할 수 있습니다.",
   "chat.toolCall.workflow.saveRun.description": "설명",
-  "chat.toolCall.workflow.saveRun.description.helper": "사용 시점과 인수는 나중에 워크플로 허브에서 추가할 수 있습니다.",
-  "chat.toolCall.workflow.saveRun.consequence": "{path}에 기록합니다. 이후 자동화 › 워크플로에서 이름으로 다시 실행할 수 있습니다.",
-  "chat.toolCall.workflow.saveRun.overwrite": "이 프로젝트에 같은 이름의 워크플로가 이미 있어 저장하면 덮어씁니다. 기존 실행 기록은 유지됩니다.",
+  "chat.toolCall.workflow.saveRun.description.helper":
+    "사용 시점과 인수는 나중에 워크플로 허브에서 추가할 수 있습니다.",
+  "chat.toolCall.workflow.saveRun.consequence":
+    "{path}에 기록합니다. 이후 자동화 › 워크플로에서 이름으로 다시 실행할 수 있습니다.",
+  "chat.toolCall.workflow.saveRun.overwrite":
+    "이 프로젝트에 같은 이름의 워크플로가 이미 있어 저장하면 덮어씁니다. 기존 실행 기록은 유지됩니다.",
   "chat.toolCall.workflow.saveRun.shadowing": "{text}.",
   "chat.toolCall.workflow.saveRun.submit": "그대로 저장",
   "chat.toolCall.workflow.saveRun.submit.overwrite": "덮어쓰고 그대로 저장",
   "chat.toolCall.workflow.saveRun.submit.saving": "저장 중…",
-  "chat.toolCall.workflow.saveRun.error.invalid_name": "문자, 숫자, - _ .만 사용할 수 있습니다",
-  "chat.toolCall.workflow.saveRun.error.run_not_found": "이 실행의 기록이 여기에 없어 직접 저장할 수 없습니다.",
-  "chat.toolCall.workflow.saveRun.error.script_missing": "이 실행은 스크립트를 보관하지 않았으므로 위의 방법을 사용하세요.",
-  "chat.toolCall.workflow.saveRun.error.target_exists": "같은 이름의 워크플로가 있습니다. 덮어쓰기를 확인한 후 다시 저장하세요.",
-  "chat.toolCall.workflow.saveRun.error.compile_failed": "스크립트가 타입 검사를 통과하지 못해 아무것도 기록되지 않았습니다.",
-  "chat.toolCall.workflow.saveRun.error.write_error": "쓰기에 실패하여 아무것도 저장되지 않았습니다.",
+  "chat.toolCall.workflow.saveRun.error.invalid_name":
+    "문자, 숫자, - _ .만 사용할 수 있습니다",
+  "chat.toolCall.workflow.saveRun.error.run_not_found":
+    "이 실행의 기록이 여기에 없어 직접 저장할 수 없습니다.",
+  "chat.toolCall.workflow.saveRun.error.script_missing":
+    "이 실행은 스크립트를 보관하지 않았으므로 위의 방법을 사용하세요.",
+  "chat.toolCall.workflow.saveRun.error.target_exists":
+    "같은 이름의 워크플로가 있습니다. 덮어쓰기를 확인한 후 다시 저장하세요.",
+  "chat.toolCall.workflow.saveRun.error.compile_failed":
+    "스크립트가 타입 검사를 통과하지 못해 아무것도 기록되지 않았습니다.",
+  "chat.toolCall.workflow.saveRun.error.write_error":
+    "쓰기에 실패하여 아무것도 저장되지 않았습니다.",
   "chat.toolCall.workflow.saveRun.error.generic": "저장에 실패했습니다.",
   "chat.toolCall.workflow.run.configure": "구성",
   "chat.toolCall.workflow.run.settings.title": "워크플로 구성",
@@ -1051,36 +1473,57 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.run.settings.model.session": "세션 모델",
   "chat.toolCall.workflow.run.settings.model.sessionFallback": "세션 모델",
   "chat.toolCall.workflow.run.settings.model.unavailable": "사용할 수 없음",
-  "chat.toolCall.workflow.run.settings.model.noCatalog": "이 에이전트에는 모델 카탈로그가 없습니다. 하위 에이전트는 세션 모델을 계속 사용합니다.",
+  "chat.toolCall.workflow.run.settings.model.noCatalog":
+    "이 에이전트에는 모델 카탈로그가 없습니다. 하위 에이전트는 세션 모델을 계속 사용합니다.",
   "chat.toolCall.workflow.run.settings.limit": "최대 동시 실행 수",
   "chat.toolCall.workflow.run.settings.limit.default": "기본값 {n}",
   "chat.toolCall.workflow.run.settings.limit.atDefault": "= 기본값",
-  "chat.toolCall.workflow.run.settings.limit.decrease": "최대 동시 실행 수 낮추기",
-  "chat.toolCall.workflow.run.settings.limit.increase": "최대 동시 실행 수 높이기",
-  "chat.toolCall.workflow.run.settings.consequence.running": "이 실행을 중지하고 이 설정으로 새 실행을 시작합니다. 완료된 단계는 유지됩니다.",
-  "chat.toolCall.workflow.run.settings.consequence.pending": "이 설정으로 새 실행을 시작합니다. 현재 실행은 아직 어떤 단계도 시작하지 않았습니다.",
-  "chat.toolCall.workflow.run.settings.consequence.stopped": "이 설정으로 새 실행으로 계속합니다. 완료된 단계는 유지됩니다.",
-  "chat.toolCall.workflow.run.settings.consequence.errored": "이 설정으로 새 실행으로 다시 시도합니다. 완료된 단계는 유지됩니다.",
-  "chat.toolCall.workflow.run.settings.consequence.concurrencyLive": "이 실행에 즉시 적용되며 새 실행은 시작되지 않습니다.",
+  "chat.toolCall.workflow.run.settings.limit.decrease":
+    "최대 동시 실행 수 낮추기",
+  "chat.toolCall.workflow.run.settings.limit.increase":
+    "최대 동시 실행 수 높이기",
+  "chat.toolCall.workflow.run.settings.consequence.running":
+    "이 실행을 중지하고 이 설정으로 새 실행을 시작합니다. 완료된 단계는 유지됩니다.",
+  "chat.toolCall.workflow.run.settings.consequence.pending":
+    "이 설정으로 새 실행을 시작합니다. 현재 실행은 아직 어떤 단계도 시작하지 않았습니다.",
+  "chat.toolCall.workflow.run.settings.consequence.stopped":
+    "이 설정으로 새 실행으로 계속합니다. 완료된 단계는 유지됩니다.",
+  "chat.toolCall.workflow.run.settings.consequence.errored":
+    "이 설정으로 새 실행으로 다시 시도합니다. 완료된 단계는 유지됩니다.",
+  "chat.toolCall.workflow.run.settings.consequence.concurrencyLive":
+    "이 실행에 즉시 적용되며 새 실행은 시작되지 않습니다.",
   "chat.toolCall.workflow.run.settings.apply": "적용",
   "chat.toolCall.workflow.run.settings.applying": "적용 중…",
-  "chat.toolCall.workflow.run.settings.rejection.not_found": "이 실행은 이 대화의 기록에 없습니다.",
-  "chat.toolCall.workflow.run.settings.rejection.not_configurable": "이 실행은 더 이상 구성할 수 없습니다.",
-  "chat.toolCall.workflow.run.settings.rejection.unchanged": "현재 실행 설정과 같습니다.",
-  "chat.toolCall.workflow.run.settings.rejection.script_missing": "이 실행에는 저장된 스크립트가 없어 여기서 설정을 변경할 수 없습니다.",
-  "chat.toolCall.workflow.run.settings.rejection.model_unavailable": "해당 모델은 현재 이 에이전트에서 사용할 수 없습니다.",
-  "chat.toolCall.workflow.run.settings.rejection.compile_failed": "저장된 스크립트가 이 버전의 워크플로 파사드에서 더 이상 컴파일되지 않습니다. 에이전트에게 워크플로 수정을 요청하세요.",
-  "chat.toolCall.workflow.run.settings.rejection.missing_boundaries": "이 실행의 기록이 너무 오래되어 완료된 작업을 이어갈 수 없습니다.",
-  "chat.toolCall.workflow.run.settings.rejection.start_failed": "새 실행을 시작할 수 없습니다({message}).",
-  "chat.toolCall.workflow.run.settings.rejection.unsupported": "이 에이전트는 여기서 워크플로 설정을 변경할 수 없습니다.",
-  "chat.toolCall.workflow.run.settings.rejection.generic": "설정을 변경할 수 없습니다({code}).",
+  "chat.toolCall.workflow.run.settings.rejection.not_found":
+    "이 실행은 이 대화의 기록에 없습니다.",
+  "chat.toolCall.workflow.run.settings.rejection.not_configurable":
+    "이 실행은 더 이상 구성할 수 없습니다.",
+  "chat.toolCall.workflow.run.settings.rejection.unchanged":
+    "현재 실행 설정과 같습니다.",
+  "chat.toolCall.workflow.run.settings.rejection.script_missing":
+    "이 실행에는 저장된 스크립트가 없어 여기서 설정을 변경할 수 없습니다.",
+  "chat.toolCall.workflow.run.settings.rejection.model_unavailable":
+    "해당 모델은 현재 이 에이전트에서 사용할 수 없습니다.",
+  "chat.toolCall.workflow.run.settings.rejection.compile_failed":
+    "저장된 스크립트가 이 버전의 워크플로 파사드에서 더 이상 컴파일되지 않습니다. 에이전트에게 워크플로 수정을 요청하세요.",
+  "chat.toolCall.workflow.run.settings.rejection.missing_boundaries":
+    "이 실행의 기록이 너무 오래되어 완료된 작업을 이어갈 수 없습니다.",
+  "chat.toolCall.workflow.run.settings.rejection.start_failed":
+    "새 실행을 시작할 수 없습니다({message}).",
+  "chat.toolCall.workflow.run.settings.rejection.unsupported":
+    "이 에이전트는 여기서 워크플로 설정을 변경할 수 없습니다.",
+  "chat.toolCall.workflow.run.settings.rejection.generic":
+    "설정을 변경할 수 없습니다({code}).",
   "chat.toolCall.workflow.settingsChange.kind": "설정 변경됨",
   "chat.toolCall.workflow.settingsChange.model": "하위 에이전트가 {model} 사용",
-  "chat.toolCall.workflow.settingsChange.modelSession": "하위 에이전트가 세션 모델로 복귀",
+  "chat.toolCall.workflow.settingsChange.modelSession":
+    "하위 에이전트가 세션 모델로 복귀",
   "chat.toolCall.workflow.settingsChange.limit": "최대 {n}개 동시 실행",
-  "chat.toolCall.workflow.settingsChange.limitDefault": "제한을 기본값으로 복원",
+  "chat.toolCall.workflow.settingsChange.limitDefault":
+    "제한을 기본값으로 복원",
   "chat.toolCall.workflow.run.result.title": "결과",
-  "chat.toolCall.workflow.run.result.completedHint": "이 실행이 완료되었습니다. 결과는 백그라운드 결과 메시지로 대화에 전달되었습니다.",
+  "chat.toolCall.workflow.run.result.completedHint":
+    "이 실행이 완료되었습니다. 결과는 백그라운드 결과 메시지로 대화에 전달되었습니다.",
   "chat.toolCall.workflow.run.result.erroredTitle": "실행 오류 발생",
   "chat.toolCall.workflow.run.result.stoppedTitle": "실행 중지됨",
   "chat.toolCall.workflow.run.result.noError": "기록된 오류 상세가 없습니다.",
@@ -1104,28 +1547,42 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.run.artifacts.copied": "복사됨",
   "chat.toolCall.workflow.run.artifacts.addToCanvas": "캔버스에 추가",
   "chat.toolCall.workflow.run.artifacts.removeFromCanvas": "캔버스에서 제거",
-  "chat.toolCall.workflow.run.artifacts.canvasPinEvicted": "캔버스가 고정 아티팩트 한도에 도달하여 가장 먼저 고정한 “{title}”이(가) 제거되었습니다.",
+  "chat.toolCall.workflow.run.artifacts.canvasPinEvicted":
+    "캔버스가 고정 아티팩트 한도에 도달하여 가장 먼저 고정한 “{title}”이(가) 제거되었습니다.",
   "chat.toolCall.workflow.run.artifacts.openAsFile": "파일로 열기",
-  "chat.toolCall.workflow.run.artifacts.openAsFileFailed": "이 산출물을 파일로 열 수 없습니다",
+  "chat.toolCall.workflow.run.artifacts.openAsFileFailed":
+    "이 산출물을 파일로 열 수 없습니다",
   "chat.toolCall.workflow.run.artifacts.openInBrowser": "브라우저에서 열기",
-  "chat.toolCall.workflow.run.artifacts.openInBrowserNote": "이 버전에 고정된 내용이 아닌 워크스페이스의 사본을 엽니다.",
-  "chat.toolCall.workflow.run.artifacts.localOnly": "미리 보기는 로컬 워크스페이스에서만 사용할 수 있습니다.",
+  "chat.toolCall.workflow.run.artifacts.openInBrowserNote":
+    "이 버전에 고정된 내용이 아닌 워크스페이스의 사본을 엽니다.",
+  "chat.toolCall.workflow.run.artifacts.localOnly":
+    "미리 보기는 로컬 워크스페이스에서만 사용할 수 있습니다.",
   "chat.toolCall.workflow.run.artifacts.loading": "산출물 불러오는 중…",
-  "chat.toolCall.workflow.run.artifacts.missing": "이 산출물은 더 이상 사용할 수 없습니다.",
-  "chat.toolCall.workflow.run.artifacts.loadError": "이 산출물을 불러오지 못했습니다.",
-  "chat.toolCall.workflow.run.artifacts.unsupported": "이 파일 형식은 미리 보기를 지원하지 않습니다. 워크스페이스에서는 계속 사용할 수 있습니다.",
-  "chat.toolCall.workflow.run.artifacts.presetInvalid": "이 대시보드 정의를 렌더링할 수 없습니다.",
-  "chat.toolCall.workflow.run.artifacts.unavailable": "이 대화에서는 산출물 상세 정보를 사용할 수 없습니다.",
+  "chat.toolCall.workflow.run.artifacts.missing":
+    "이 산출물은 더 이상 사용할 수 없습니다.",
+  "chat.toolCall.workflow.run.artifacts.loadError":
+    "이 산출물을 불러오지 못했습니다.",
+  "chat.toolCall.workflow.run.artifacts.unsupported":
+    "이 파일 형식은 미리 보기를 지원하지 않습니다. 워크스페이스에서는 계속 사용할 수 있습니다.",
+  "chat.toolCall.workflow.run.artifacts.presetInvalid":
+    "이 대시보드 정의를 렌더링할 수 없습니다.",
+  "chat.toolCall.workflow.run.artifacts.unavailable":
+    "이 대화에서는 산출물 상세 정보를 사용할 수 없습니다.",
   "chat.toolCall.workflow.run.artifacts.preset.otherColumn": "기타",
   "chat.toolCall.workflow.run.artifacts.preset.empty": "아직 데이터가 없습니다",
   "chat.toolCall.workflow.run.artifacts.preset.items": "항목 {count}개",
   "chat.toolCall.workflow.run.questions.title": "답변 대기 중",
-  "chat.toolCall.workflow.run.graph.unavailable": "워크플로 그래프가 이 대화의 표시 기록에 없습니다.",
-  "chat.toolCall.workflow.run.untracked.title": "더 이상 실시간으로 추적되지 않음",
-  "chat.toolCall.workflow.run.untracked.body": "이 실행은 실시간 상태를 유지하는 최근 실행 범위를 벗어났습니다. 기록은 여전히 완전합니다.",
+  "chat.toolCall.workflow.run.graph.unavailable":
+    "워크플로 그래프가 이 대화의 표시 기록에 없습니다.",
+  "chat.toolCall.workflow.run.untracked.title":
+    "더 이상 실시간으로 추적되지 않음",
+  "chat.toolCall.workflow.run.untracked.body":
+    "이 실행은 실시간 상태를 유지하는 최근 실행 범위를 벗어났습니다. 기록은 여전히 완전합니다.",
   "chat.toolCall.workflow.script.title": "스크립트",
-  "chat.toolCall.workflow.script.notStarted.title": "스크립트가 아직 아무것도 실행하지 않았습니다",
-  "chat.toolCall.workflow.script.notStarted.body": "스크립트가 프로젝트에 접근하는 즉시 읽기, 검색, 명령이 여기에 표시됩니다.",
+  "chat.toolCall.workflow.script.notStarted.title":
+    "스크립트가 아직 아무것도 실행하지 않았습니다",
+  "chat.toolCall.workflow.script.notStarted.body":
+    "스크립트가 프로젝트에 접근하는 즉시 읽기, 검색, 명령이 여기에 표시됩니다.",
   "chat.toolCall.workflow.script.summary.phases": "단계 {count}개",
   "chat.toolCall.workflow.script.summary.phases.one": "단계 1개",
   "chat.toolCall.workflow.script.summary.steps": "{count}단계",
@@ -1136,47 +1593,62 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.script.startedAgo": "{ago} 전에 시작됨",
   "chat.toolCall.workflow.script.now": "지금",
   "chat.toolCall.workflow.script.result.more": "… {count}개 더",
-  "chat.toolCall.workflow.script.unavailable": "이 세션에서는 스크립트 단계를 표시할 수 없습니다. 확인하려면 CLI를 업데이트하세요.",
-  "chat.toolCall.workflow.script.loadFailed": "스크립트 단계를 불러올 수 없습니다: {error}",
-  "chat.toolCall.workflow.script.listTruncated": "처음 {count}단계만 표시됩니다.",
+  "chat.toolCall.workflow.script.unavailable":
+    "이 세션에서는 스크립트 단계를 표시할 수 없습니다. 확인하려면 CLI를 업데이트하세요.",
+  "chat.toolCall.workflow.script.loadFailed":
+    "스크립트 단계를 불러올 수 없습니다: {error}",
+  "chat.toolCall.workflow.script.listTruncated":
+    "처음 {count}단계만 표시됩니다.",
   "chat.toolCall.workflow.script.kind.step": "단계",
   "chat.toolCall.workflow.script.status.exit": "exit {code}",
   "chat.toolCall.workflow.script.status.timedOut": "시간 초과",
   "chat.toolCall.workflow.script.status.replayed": "재생됨",
-  "chat.toolCall.workflow.script.status.replayedHint": "이전 실행의 저널에서 재생되었으며 명령은 다시 실행되지 않았습니다.",
+  "chat.toolCall.workflow.script.status.replayedHint":
+    "이전 실행의 저널에서 재생되었으며 명령은 다시 실행되지 않았습니다.",
   "chat.toolCall.workflow.script.result.files": "파일 {count}개",
   "chat.toolCall.workflow.script.result.matches": "일치 {count}개",
   "chat.toolCall.workflow.script.result.lines": "{count}줄",
   "chat.toolCall.workflow.script.result.empty": "일치하는 항목이 없습니다.",
   "chat.toolCall.workflow.script.result.loading": "불러오는 중…",
-  "chat.toolCall.workflow.script.result.loadFailed": "결과를 불러올 수 없습니다: {error}",
-  "chat.toolCall.workflow.script.result.truncated": "{total}개 중 처음 {shown}개를 표시합니다. 전체 결과는 저널에 남아 있습니다.",
+  "chat.toolCall.workflow.script.result.loadFailed":
+    "결과를 불러올 수 없습니다: {error}",
+  "chat.toolCall.workflow.script.result.truncated":
+    "{total}개 중 처음 {shown}개를 표시합니다. 전체 결과는 저널에 남아 있습니다.",
   "chat.toolCall.workflow.script.result.stderr": "stderr",
-  "chat.toolCall.workflow.script.args.truncated": "인수는 저널에 기록되기 전에 축약되었습니다.",
+  "chat.toolCall.workflow.script.args.truncated":
+    "인수는 저널에 기록되기 전에 축약되었습니다.",
   "chat.toolCall.workflow.run.actor.notStarted.title": "아직 시작되지 않음",
-  "chat.toolCall.workflow.run.actor.notStarted.body": "이 하위 에이전트는 아직 아무 요청도 받지 않았습니다. 첫 단계가 배정되는 즉시 기록이 여기에 표시됩니다.",
+  "chat.toolCall.workflow.run.actor.notStarted.body":
+    "이 하위 에이전트는 아직 아무 요청도 받지 않았습니다. 첫 단계가 배정되는 즉시 기록이 여기에 표시됩니다.",
   "chat.toolCall.workflow.run.event.runStarted": "실행 시작됨",
   "chat.toolCall.workflow.run.event.actorCreated": "하위 에이전트 생성됨",
   "chat.toolCall.workflow.run.event.nodeQueued": "대기열에 추가됨",
   "chat.toolCall.workflow.run.event.nodeDispatched": "배정됨",
-  "chat.toolCall.workflow.run.event.nodeRepairing": "복구 중({attempt}번째 시도)",
+  "chat.toolCall.workflow.run.event.nodeRepairing":
+    "복구 중({attempt}번째 시도)",
   "chat.toolCall.workflow.run.event.nodeNudged": "재촉함",
   "chat.toolCall.workflow.run.event.nodeSettled": "확정됨 · {outcome}",
-  "chat.toolCall.workflow.run.event.nodeSettledCached": "확정됨 · {outcome}(캐시됨)",
+  "chat.toolCall.workflow.run.event.nodeSettledCached":
+    "확정됨 · {outcome}(캐시됨)",
   "chat.toolCall.workflow.run.event.usageUpdated": "사용량 업데이트됨",
   "chat.toolCall.workflow.run.event.log": "로그",
-  "chat.toolCall.workflow.run.event.importCacheClosed": "워크스페이스 쓰기로 캐시가 닫힘",
+  "chat.toolCall.workflow.run.event.importCacheClosed":
+    "워크스페이스 쓰기로 캐시가 닫힘",
   "chat.toolCall.workflow.run.event.report": "보고함",
   "chat.toolCall.workflow.run.event.phaseEntered": "단계 진입",
-  "chat.toolCall.workflow.run.event.escalationRaised": "메인 에이전트에게 질문함",
+  "chat.toolCall.workflow.run.event.escalationRaised":
+    "메인 에이전트에게 질문함",
   "chat.toolCall.workflow.run.event.escalationResolved": "답변함",
   "chat.toolCall.workflow.run.event.runSettled": "실행 확정됨 · {status}",
   "chat.toolCall.workflow.run.event.unknown": "{type}",
   "chat.toolCall.workflow.run.event.nodeWaitingSlot": "슬롯 대기 중",
-  "chat.toolCall.workflow.run.event.nodeWaitingBackoff": "공급자 대기 중({reason}) · {seconds}초 후 재시도",
+  "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
+    "공급자 대기 중({reason}) · {seconds}초 후 재시도",
   "chat.toolCall.workflow.run.event.nodeExecuting": "요청 전송됨",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "동시 실행 {previous} → {next}",
-  "chat.toolCall.workflow.run.event.runCapsChanged": "동시 실행 제한 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "동시 실행 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "동시 실행 제한 {previous} → {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "요청 한도 초과",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "과부하",
   "chat.toolCall.workflow.run.throttle.reason.offpeak": "유휴 시간 대기열",
@@ -1185,7 +1657,8 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.run.concurrency.cooldown": "{time}까지 쿨다운 중",
   "chat.toolCall.workflow.run.subagentModel.label": "하위 에이전트 {model}",
   "chat.toolCall.workflow.subagentModel.withLevel": "{model} · 추론 {level}",
-  "chat.toolCall.workflow.subagentModel.tooltip": "하위 에이전트는 {model}에서 실행됩니다. 메인 에이전트는 세션 모델을 계속 사용합니다.",
+  "chat.toolCall.workflow.subagentModel.tooltip":
+    "하위 에이전트는 {model}에서 실행됩니다. 메인 에이전트는 세션 모델을 계속 사용합니다.",
   "chat.toolCall.todo.updating": "할 일 업데이트 중",
   "chat.toolCall.todo.updated": "할 일 업데이트됨",
   "chat.toolCall.search.find": "찾기",
@@ -1221,9 +1694,12 @@ const koKR: Record<string, string> = {
   "chat.toolCall.agent.backgroundLaunching": "시작 중",
   "chat.toolCall.agent.backgroundLaunched": "시작됨",
   "chat.toolCall.agent.backgroundActivity": "활동",
-  "chat.toolCall.agent.backgroundActivityStreaming": "백그라운드에서 실행 중, 출력 동기화 중",
-  "chat.toolCall.agent.backgroundActivityRunningWaiting": "백그라운드에서 실행 중, 출력 대기 중",
-  "chat.toolCall.agent.backgroundActivityReceived": "하위 에이전트 출력을 받았습니다",
+  "chat.toolCall.agent.backgroundActivityStreaming":
+    "백그라운드에서 실행 중, 출력 동기화 중",
+  "chat.toolCall.agent.backgroundActivityRunningWaiting":
+    "백그라운드에서 실행 중, 출력 대기 중",
+  "chat.toolCall.agent.backgroundActivityReceived":
+    "하위 에이전트 출력을 받았습니다",
   "chat.toolCall.agent.backgroundActivityWaiting": "하위 에이전트 출력 대기 중",
   "chat.toolCall.agent.outputFile": "출력 파일",
   "chat.toolCall.agent.thought": "하위 에이전트 생각",
@@ -1231,22 +1707,37 @@ const koKR: Record<string, string> = {
   "chat.toolCall.agent.output.syncing": "동기화 중",
   "chat.toolCall.agent.output.error": "동기화 실패: {error}",
   "chat.toolCall.agent.output.recentRows": "최근 {visible}행 / 전체 {total}행",
-  "chat.toolCall.agent.output.hiddenRows": "이전 {count}행 생략됨. 전체 출력은 분할 보기에서 여세요",
+  "chat.toolCall.agent.output.hiddenRows":
+    "이전 {count}행 생략됨. 전체 출력은 분할 보기에서 여세요",
   "chat.toolCall.agent.output.empty": "아직 출력이 없습니다",
   "chat.toolCall.copyError": "복사",
   "chat.toolCall.copyError.copied": "복사됨",
   "chat.attachments.add": "첨부 파일 추가",
-  "chat.attachments.add.description": "현재 메시지에 파일을 첨부합니다. 이미지를 직접 붙여넣을 수도 있습니다.",
+  "chat.attachments.add.description":
+    "현재 메시지에 파일을 첨부합니다. 이미지를 직접 붙여넣을 수도 있습니다.",
   "chat.attachments.remove": "첨부 파일 제거",
-  "chat.attachments.maxFiles": "첨부 파일은 최대 {count}개까지 추가할 수 있습니다",
+  "chat.attachments.maxFiles":
+    "첨부 파일은 최대 {count}개까지 추가할 수 있습니다",
   "chat.attachments.maxFileSize": "첨부 파일은 {sizeMb}MB 이하여야 합니다",
   "chat.attachments.readFailed": "첨부 파일을 읽지 못했습니다: {message}",
-  "chat.attachments.missingInlineImageContent": "이미지 첨부 파일 {filename}의 파일 내용이 없습니다. 다시 추가하세요.",
-  "chat.attachments.missingInlinePdfContent": "PDF 첨부 파일 {filename}의 파일 내용이 없습니다. 다시 추가하세요.",
-  "chat.attachments.oversizedInlineImage": "이미지 첨부 파일 {filename}이(가) 너무 큽니다({size}). {maxSize} 이하로 압축한 후 다시 시도하세요.",
-  "chat.attachments.oversizedInlineVideo": "동영상 첨부 파일 {filename}이(가) 너무 큽니다({size}). {maxSize} 이하로 압축한 후 다시 시도하세요.",
-  "chat.attachments.oversizedInlinePdf": "PDF 첨부 파일 {filename}이(가) 너무 큽니다({size}). {maxSize} 이하로 압축한 후 다시 시도하세요.",
-  "chat.attachments.restoreDropped": "다시 시작한 후 일부 초안 첨부 파일을 복원할 수 없습니다. 다시 추가하세요: {filenames}",
+  "chat.attachments.missingInlineImageContent":
+    "이미지 첨부 파일 {filename}의 파일 내용이 없습니다. 다시 추가하세요.",
+  "chat.attachments.unreadable.missingContent":
+    "첨부 파일 {filename}에 읽을 수 있는 내용이 없습니다. 다시 추가해 주세요.",
+  "chat.attachments.unreadable.malformedData":
+    "첨부 파일 {filename}의 데이터 형식이 올바르지 않습니다. 다시 추가해 주세요.",
+  "chat.attachments.unreadable.readFailed":
+    "첨부 파일 {filename}을(를) 읽지 못했습니다. 다시 추가해 주세요.",
+  "chat.attachments.missingInlinePdfContent":
+    "PDF 첨부 파일 {filename}의 파일 내용이 없습니다. 다시 추가하세요.",
+  "chat.attachments.oversizedInlineImage":
+    "이미지 첨부 파일 {filename}이(가) 너무 큽니다({size}). {maxSize} 이하로 압축한 후 다시 시도하세요.",
+  "chat.attachments.oversizedInlineVideo":
+    "동영상 첨부 파일 {filename}이(가) 너무 큽니다({size}). {maxSize} 이하로 압축한 후 다시 시도하세요.",
+  "chat.attachments.oversizedInlinePdf":
+    "PDF 첨부 파일 {filename}이(가) 너무 큽니다({size}). {maxSize} 이하로 압축한 후 다시 시도하세요.",
+  "chat.attachments.restoreDropped":
+    "다시 시작한 후 일부 초안 첨부 파일을 복원할 수 없습니다. 다시 추가하세요: {filenames}",
   "chat.attachments.clipboardText": "붙여넣은 텍스트",
   "chat.attachments.clipboardText.description": "{lineCount}줄",
   "chat.attachments.preview.open": "이미지 미리 보기 열기",
@@ -1254,23 +1745,33 @@ const koKR: Record<string, string> = {
   "chat.attachments.preview.openText": "텍스트 첨부 파일 열기",
   "chat.attachments.topicHistory": "주제 기록 · 메시지 {count}개",
   "chat.attachments.preview.openPdf": "PDF 미리 보기 열기",
+  "chat.attachments.preview.openFile": "파일 미리 보기 열기",
+  "chat.attachments.preview.attachmentUnavailable":
+    "이 첨부 파일은 더 이상 미리 볼 수 없습니다.",
   "chat.attachments.preview.title": "이미지 미리 보기",
   "chat.attachments.preview.pdfLoading": "PDF 미리 보기 불러오는 중…",
-  "chat.attachments.preview.pdfUnavailable": "이 PDF는 더 이상 미리 볼 수 없습니다.",
+  "chat.attachments.preview.pdfUnavailable":
+    "이 PDF는 더 이상 미리 볼 수 없습니다.",
   "chat.attachments.preview.loading": "이미지 미리 보기 불러오는 중…",
   "chat.attachments.preview.videoLoading": "동영상 미리 보기 불러오는 중…",
-  "chat.attachments.preview.unavailable": "이 이미지는 더 이상 미리 볼 수 없습니다.",
-  "chat.attachments.preview.videoUnavailable": "이 동영상은 더 이상 미리 볼 수 없습니다.",
-  "chat.attachments.preview.videoUnsupported": "이 동영상은 보낼 수 있지만, 이 기기에서는 해당 형식이나 코덱을 미리 볼 수 없습니다.",
+  "chat.attachments.preview.unavailable":
+    "이 이미지는 더 이상 미리 볼 수 없습니다.",
+  "chat.attachments.preview.videoUnavailable":
+    "이 동영상은 더 이상 미리 볼 수 없습니다.",
+  "chat.attachments.preview.videoUnsupported":
+    "이 동영상은 보낼 수 있지만, 이 기기에서는 해당 형식이나 코덱을 미리 볼 수 없습니다.",
   "chat.attachments.upload.waitingSession": "세션 대기 중",
   "chat.attachments.upload.queued": "업로드 대기 중",
   "chat.attachments.upload.uploading": "업로드 중 {progress}%",
   "chat.attachments.upload.committing": "업로드 마무리 중",
   "chat.attachments.upload.ready": "업로드 완료",
   "chat.attachments.upload.failed": "업로드 실패: {message}",
-  "chat.attachments.upload.runtimeRestarted": "런타임이 다시 시작되어 이 첨부 파일이 무효화되었습니다",
-  "chat.composer.draftRuntimeRebuilding": "세션을 다시 구성하는 중입니다. 잠시 기다리세요",
-  "chat.attachments.upload.remoteMaterializationRequired": "이 원격 첨부 파일을 준비할 수 없어 로컬 경로를 보내지 않았습니다.",
+  "chat.attachments.upload.runtimeRestarted":
+    "런타임이 다시 시작되어 이 첨부 파일이 무효화되었습니다",
+  "chat.composer.draftRuntimeRebuilding":
+    "세션을 다시 구성하는 중입니다. 잠시 기다리세요",
+  "chat.attachments.upload.remoteMaterializationRequired":
+    "이 원격 첨부 파일을 준비할 수 없어 로컬 경로를 보내지 않았습니다.",
   "chat.attachments.upload.retry": "업로드 다시 시도",
   "chat.composer.actionMenu": "컨텍스트 추가",
   "chat.composer.inputPrediction.acceptHint": "입력 예측 적용",
@@ -1279,8 +1780,10 @@ const koKR: Record<string, string> = {
   "chat.composer.insertSlashShortcut": "/로 기능 사용",
   "chat.composer.insertSkillShortcut": "$로 스킬 사용",
   "chat.send.description": "현재 텍스트와 첨부 파일을 보냅니다.",
-  "chat.queue.enqueue.description": "현재 초안을 대기열에 추가하고 현재 응답이 끝나면 자동으로 보냅니다.",
-  "chat.stop.description": "현재 응답만 중지합니다. 대기 중인 메시지는 계속할 때까지 보류됩니다.",
+  "chat.queue.enqueue.description":
+    "현재 초안을 대기열에 추가하고 현재 응답이 끝나면 자동으로 보냅니다.",
+  "chat.stop.description":
+    "현재 응답만 중지합니다. 대기 중인 메시지는 계속할 때까지 보류됩니다.",
   "chat.mention.title": "언급",
   "chat.mention.back": "카테고리로 돌아가기",
   "chat.mention.selectItem": "편집기에 삽입할 항목을 선택하세요",
@@ -1289,8 +1792,10 @@ const koKR: Record<string, string> = {
   "chat.mention.emptyResults": "일치하는 언급 결과가 없습니다",
   "chat.mention.category.empty": "사용 가능한 언급 카테고리가 없습니다",
   "chat.mention.category.files": "파일",
-  "chat.mention.category.files.description": "워크스페이스 파일을 검색하여 참조 삽입",
-  "chat.mention.category.files.searching": "워크스페이스 파일에서 “{query}” 검색",
+  "chat.mention.category.files.description":
+    "워크스페이스 파일을 검색하여 참조 삽입",
+  "chat.mention.category.files.searching":
+    "워크스페이스 파일에서 “{query}” 검색",
   "chat.mention.category.loading": "검색 중...",
   "chat.mention.category.results": "일치 {count}개",
   "chat.mention.files.title": "파일",
@@ -1305,7 +1810,8 @@ const koKR: Record<string, string> = {
   "chat.mention.whiteboards.strokeCount": "획 {count}개",
   "chat.mention.plugins.title": "플러그인",
   "chat.mention.plugins.empty": "참조할 수 있는 플러그인이 없습니다",
-  "chat.mention.plugins.conflict": "사용 중인 다른 플러그인과 이름이 충돌합니다",
+  "chat.mention.plugins.conflict":
+    "사용 중인 다른 플러그인과 이름이 충돌합니다",
   "chat.mention.sessions.title": "세션",
   "chat.mention.sessions.empty": "일치하는 최근 세션이 없습니다",
   "chat.mention.sessions.searchHint": "입력하여 최근 세션 검색",
@@ -1317,7 +1823,8 @@ const koKR: Record<string, string> = {
   "chat.slash.skills.empty": "일치하는 스킬이 없습니다",
   "chat.slash.subagents.title": "에이전트",
   "chat.slash.subagents.empty": "일치하는 에이전트가 없습니다",
-  "chat.slash.emptyUnavailable": "현재 Quin Agent 세션에 브로드캐스트된 슬래시 명령이 없습니다",
+  "chat.slash.emptyUnavailable":
+    "현재 Quin Agent 세션에 브로드캐스트된 슬래시 명령이 없습니다",
   "chat.slash.emptyResults": "일치하는 슬래시 명령이 없습니다",
   "chat.error.connectionLost": "에이전트와의 연결이 끊어졌습니다",
   "chat.error.processExited": "에이전트 프로세스가 예기치 않게 종료되었습니다",
@@ -1336,21 +1843,33 @@ const koKR: Record<string, string> = {
   "chat.error.collapseDetails": "상세 숨기기",
   "chat.error.feedback": "문제 신고",
   "chat.error.feedbackOpened": "오류 컨텍스트가 첨부된 피드백을 열었습니다",
-  "chat.error.noAvailableModel": "사용 가능한 모델이 없습니다. 업그레이드하거나 사용자 지정 모델을 설정하세요.",
+  "chat.error.noAvailableModel":
+    "사용 가능한 모델이 없습니다. 업그레이드하거나 사용자 지정 모델을 설정하세요.",
   "chat.error.sendFailed": "보내지 못했습니다. 잠시 후 다시 시도하세요.",
   "chat.error.modelSettings": "모델 설정",
   "chat.error.setModels": "설정",
-  "chat.quota.startPlan.bucketDailyLow": "{model}의 일일 할당량이 {percent} 남았습니다({remaining} 토큰).",
-  "chat.quota.startPlan.bucketActivityLow": "{model}의 프로모션 할당량이 {percent} 남았습니다({remaining} 토큰).",
-  "chat.quota.startPlan.modelVeryLow": "{model}의 플랜 할당량이 {percent} 남았습니다({remaining} 토큰).",
-  "chat.quota.startPlan.modelExhausted": "{model}의 사용 가능한 할당량을 모두 사용했습니다. 다른 모델로 전환하거나 Coding Plan 구독으로 전환하세요.",
-  "chat.quota.startPlan.dailyExhausted": "Start Plan 할당량을 모두 사용했습니다. Coding Plan 구독으로 전환하거나 할당량이 초기화될 때까지 기다리세요.",
-  "chat.quota.startPlan.concurrentLimit": "시스템이 혼잡합니다. 모델을 전환하거나, Coding Plan 구독으로 전환하거나, 잠시 후 다시 시도하세요.",
-  "chat.quota.startPlan.concurrentLimit.retryExhausted": "시스템이 혼잡하며 자동 재시도가 최대 횟수에 도달했습니다. 잠시 후 다시 시도하거나 Coding Plan 구독으로 전환하세요.",
-  "chat.quota.startPlan.concurrentLimit.switchModel": "현재 모델의 요청 동시 실행 한도에 도달했습니다. 현재 작업을 계속하려면 모델을 전환하세요.",
-  "chat.quota.mcp.quotaExhausted": "Quin Work MCP \"{server}\"의 오늘 할당량이 모두 소진되었습니다. 내일 초기화됩니다.",
-  "chat.quota.mcp.codingPlanRequired": "Quin Work MCP \"{server}\" 할당량이 없습니다. 로그인하거나 Coding Plan을 구독하면 사용할 수 있습니다.",
-  "chat.quota.providerLimited": "현재 계정 할당량 또는 플랜 한도에 도달했습니다. 계속하려면 업그레이드하거나 플랜을 조정하세요.",
+  "chat.quota.startPlan.bucketDailyLow":
+    "{model}의 일일 할당량이 {percent} 남았습니다({remaining} 토큰).",
+  "chat.quota.startPlan.bucketActivityLow":
+    "{model}의 프로모션 할당량이 {percent} 남았습니다({remaining} 토큰).",
+  "chat.quota.startPlan.modelVeryLow":
+    "{model}의 플랜 할당량이 {percent} 남았습니다({remaining} 토큰).",
+  "chat.quota.startPlan.modelExhausted":
+    "{model}의 사용 가능한 할당량을 모두 사용했습니다. 다른 모델로 전환하거나 Coding Plan 구독으로 전환하세요.",
+  "chat.quota.startPlan.dailyExhausted":
+    "Start Plan 할당량을 모두 사용했습니다. Coding Plan 구독으로 전환하거나 할당량이 초기화될 때까지 기다리세요.",
+  "chat.quota.startPlan.concurrentLimit":
+    "시스템이 혼잡합니다. 모델을 전환하거나, Coding Plan 구독으로 전환하거나, 잠시 후 다시 시도하세요.",
+  "chat.quota.startPlan.concurrentLimit.retryExhausted":
+    "시스템이 혼잡하며 자동 재시도가 최대 횟수에 도달했습니다. 잠시 후 다시 시도하거나 Coding Plan 구독으로 전환하세요.",
+  "chat.quota.startPlan.concurrentLimit.switchModel":
+    "현재 모델의 요청 동시 실행 한도에 도달했습니다. 현재 작업을 계속하려면 모델을 전환하세요.",
+  "chat.quota.mcp.quotaExhausted":
+    'Quin Work MCP "{server}"의 오늘 할당량이 모두 소진되었습니다. 내일 초기화됩니다.',
+  "chat.quota.mcp.codingPlanRequired":
+    'Quin Work MCP "{server}" 할당량이 없습니다. 로그인하거나 Coding Plan을 구독하면 사용할 수 있습니다.',
+  "chat.quota.providerLimited":
+    "현재 계정 할당량 또는 플랜 한도에 도달했습니다. 계속하려면 업그레이드하거나 플랜을 조정하세요.",
   "chat.quota.action.upgrade": "업그레이드",
   "chat.quota.action.renew": "갱신",
   "chat.quota.action.switchModel": "모델 전환",
@@ -1361,55 +1880,76 @@ const koKR: Record<string, string> = {
   "chat.permission.approve": "허용",
   "chat.permission.approveAlways": "항상 허용",
   "chat.permission.allowForSession": "세션 동안 허용",
-  "chat.permission.responseFailed": "승인이 완료되지 않았습니다. 다시 시도하세요.",
+  "chat.permission.responseFailed":
+    "승인이 완료되지 않았습니다. 다시 시도하세요.",
   "chat.permission.fullAccess": "전체 액세스",
-  "chat.permission.fullAccess.description": "추가 확인 없이 에이전트에게 전체 액세스 권한을 부여합니다.",
+  "chat.permission.fullAccess.description":
+    "추가 확인 없이 에이전트에게 전체 액세스 권한을 부여합니다.",
   "chat.permission.switchAction": "허용하고 모드 전환:",
   "chat.permission.allowAndSwitch": "허용하고 모드 전환: {mode}",
-  "chat.permission.switchProjectHint": "이 프로젝트의 새 세션에도 선택한 모드가 적용됩니다.",
-  "chat.permission.allowCommand.description": "이 프로젝트에서 일치하는 명령은 다시 묻지 않습니다",
+  "chat.permission.switchProjectHint":
+    "이 프로젝트의 새 세션에도 선택한 모드가 적용됩니다.",
+  "chat.permission.allowCommand.description":
+    "이 프로젝트에서 일치하는 명령은 다시 묻지 않습니다",
   "chat.permission.allowCommand": "이 명령 항상 허용",
   "chat.permission.allowForProject": "이 프로젝트에서 항상 허용",
-  "chat.permission.cua.allowForProject": "이 프로젝트에서 Computer Use 항상 허용",
-  "chat.permission.cua.allowForProject.description": "이 프로젝트에서 공식 Computer Use 작업은 다시 묻지 않습니다",
+  "chat.permission.cua.allowForProject":
+    "이 프로젝트에서 Computer Use 항상 허용",
+  "chat.permission.cua.allowForProject.description":
+    "이 프로젝트에서 공식 Computer Use 작업은 다시 묻지 않습니다",
   "chat.permission.deny": "거부",
   "chat.permission.denyAlways": "항상 거부",
   "chat.permission.files": "파일",
-  "chat.permission.keyboardHint": "Tab / 화살표 키로 선택한 후 Enter를 눌러 확인하세요",
+  "chat.permission.keyboardHint":
+    "Tab / 화살표 키로 선택한 후 Enter를 눌러 확인하세요",
   "chat.permission.scope.commandPrefix": "명령 접두사",
   "chat.permission.scope.exactCommand": "정확한 명령만",
   "chat.permission.workflow.title": "이 워크플로를 실행하시겠습니까?",
   "chat.permission.workflow.showScript": "전체 스크립트 표시",
   "chat.permission.workflow.hideScript": "전체 스크립트 숨기기",
   "chat.permission.workflow.refine": "다듬기",
-  "chat.permission.workflow.refine.placeholder": "워크플로를 어떻게 변경할지 설명하세요…",
+  "chat.permission.workflow.refine.placeholder":
+    "워크플로를 어떻게 변경할지 설명하세요…",
   "chat.permission.workflow.allowForSession": "이 세션에서 항상 허용",
-  "chat.permission.workflow.allowForSession.description": "이 세션에서 워크플로에 대해 다시 묻지 않습니다",
+  "chat.permission.workflow.allowForSession.description":
+    "이 세션에서 워크플로에 대해 다시 묻지 않습니다",
   "chat.permission.workflow.amend.title": "이 워크플로를 수정하시겠습니까?",
   "chat.permission.workflow.amends": "수정 대상 실행",
   "chat.permission.workflow.amends.running": "아직 실행 중이며 중지됩니다",
   "chat.permission.workflow.amends.scriptUnchanged": "스크립트 변경 없음",
-  "chat.permission.workflow.maxConcurrency": "최대 {count}개의 하위 에이전트 동시 실행",
-  "chat.permission.workflow.subagentModel": "하위 에이전트는 {model}에서 실행됩니다",
-  "chat.permission.workflow.subagentModelDefault": "기본적으로 하위 에이전트는 {model}에서 실행됩니다",
+  "chat.permission.workflow.maxConcurrency":
+    "최대 {count}개의 하위 에이전트 동시 실행",
+  "chat.permission.workflow.subagentModel":
+    "하위 에이전트는 {model}에서 실행됩니다",
+  "chat.permission.workflow.subagentModelDefault":
+    "기본적으로 하위 에이전트는 {model}에서 실행됩니다",
   "chat.permission.workflow.settings.model.lead": "하위 에이전트 실행 모델:",
-  "chat.permission.workflow.settings.model.noCatalog": "하위 에이전트는 세션 모델을 계속 사용합니다",
-  "chat.permission.workflow.settings.model.noCatalogReason": "이 에이전트에는 모델 카탈로그가 없습니다",
-  "chat.permission.workflow.settings.model.leadDefault": "기본 하위 에이전트 실행 모델:",
-  "chat.permission.workflow.settings.model.noCatalogDefault": "기본적으로 하위 에이전트는 세션 모델을 계속 사용합니다",
+  "chat.permission.workflow.settings.model.noCatalog":
+    "하위 에이전트는 세션 모델을 계속 사용합니다",
+  "chat.permission.workflow.settings.model.noCatalogReason":
+    "이 에이전트에는 모델 카탈로그가 없습니다",
+  "chat.permission.workflow.settings.model.leadDefault":
+    "기본 하위 에이전트 실행 모델:",
+  "chat.permission.workflow.settings.model.noCatalogDefault":
+    "기본적으로 하위 에이전트는 세션 모델을 계속 사용합니다",
   "chat.permission.workflow.settings.limit.lead": "최대",
-  "chat.permission.workflow.settings.limit.trail": "개의 하위 에이전트 동시 실행",
+  "chat.permission.workflow.settings.limit.trail":
+    "개의 하위 에이전트 동시 실행",
   "chat.permission.workflow.settings.limit.none": "자체 제한 없음",
   "chat.permission.workflow.settings.was": "이전 값 {value}",
   "chat.permission.workflow.settings.reset": "제안된 값으로 되돌리기",
   "chat.permission.workflow.allowOnce.adjusted": "조정된 설정으로 한 번 실행",
-  "chat.permission.workflow.allowForSession.adjusted": "조정된 설정으로 이번 실행. 이후 실행은 묻지 않으며 각자의 설정을 사용합니다",
+  "chat.permission.workflow.allowForSession.adjusted":
+    "조정된 설정으로 이번 실행. 이후 실행은 묻지 않으며 각자의 설정을 사용합니다",
   "chat.permission.workflow.saved.badge": "저장된 워크플로",
   "chat.permission.workflow.saved.scope.project": "프로젝트",
   "chat.permission.workflow.saved.args": "인수",
-  "chat.permission.workflow.save.title": "이 워크플로를 프로젝트에 저장하시겠습니까?",
-  "chat.permission.workflow.save.overwriteTitle": "기존에 저장된 워크플로를 덮어쓰시겠습니까?",
-  "chat.permission.workflow.save.overwriteHint": "이 경로에 같은 이름의 워크플로가 이미 있습니다. 저장하면 파일 전체가 교체됩니다.",
+  "chat.permission.workflow.save.title":
+    "이 워크플로를 프로젝트에 저장하시겠습니까?",
+  "chat.permission.workflow.save.overwriteTitle":
+    "기존에 저장된 워크플로를 덮어쓰시겠습니까?",
+  "chat.permission.workflow.save.overwriteHint":
+    "이 경로에 같은 이름의 워크플로가 이미 있습니다. 저장하면 파일 전체가 교체됩니다.",
   "chat.permission.workflow.save.path": "경로",
   "chat.permission.workflow.save.description": "설명",
   "chat.permission.workflow.save.whenToUse": "사용 시점",
@@ -1423,13 +1963,15 @@ const koKR: Record<string, string> = {
   "chat.interactionOrigin.subagent": "하위 에이전트",
   "chat.interactionOrigin.subagent.title": "하위 에이전트의 요청: {agentType}",
   "chat.interactionOrigin.subagent.named": "하위 에이전트 · {description}",
-  "chat.interactionOrigin.subagent.titleNamed": "하위 에이전트의 요청: {agentType} · {description}",
+  "chat.interactionOrigin.subagent.titleNamed":
+    "하위 에이전트의 요청: {agentType} · {description}",
   "chat.cuaPermission.openAccessibility": "손쉬운 사용 설정 열기",
   "chat.cuaPermission.openScreenRecording": "화면 기록 열기",
   "chat.cuaPermission.opening": "여는 중...",
   "chat.cuaPermission.openFailed": "CUA 권한을 열 수 없습니다: {error}",
   "chat.elicitation.title": "입력 필요",
-  "chat.elicitation.keyboardHint": "Tab / 화살표 키로 선택한 후 Enter 또는 Space로 선택하세요",
+  "chat.elicitation.keyboardHint":
+    "Tab / 화살표 키로 선택한 후 Enter 또는 Space로 선택하세요",
   "chat.elicitation.customAnswer": "직접 입력",
   "chat.elicitation.customAnswer.placeholder": "답변을 입력하세요...",
   "chat.elicitation.noAnswerProvided": "답변 없음",
@@ -1446,28 +1988,37 @@ const koKR: Record<string, string> = {
   "chat.elicitation.expandDialog": "질문 대화상자 펼치기",
   "chat.elicitation.collapseDialog": "질문 대화상자 접기",
   "chat.elicitation.planApproval.approve": "승인",
-  "chat.elicitation.planApproval.approveDescription": "계획 모드를 종료하고 구현을 시작합니다.",
+  "chat.elicitation.planApproval.approveDescription":
+    "계획 모드를 종료하고 구현을 시작합니다.",
   "chat.askQuestion.asking": "질문하는 중",
   "chat.askQuestion.asked": "질문함",
   "chat.askQuestion.questionsCount": "질문 {count}개",
   "chat.askQuestion.noAnswerProvided": "답변 없음",
   "chat.askQuestion.autoContinued": "답변이 없어 자동으로 계속했습니다",
   "chat.permission.allowOnce.description": "이번만 허용",
-  "chat.permission.allowAlways.description.command": "같은 명령은 다시 묻지 않습니다",
-  "chat.permission.allowAlways.description.file": "같은 파일 작업은 다시 묻지 않습니다",
-  "chat.permission.allowAlways.description.generic": "같은 권한 요청은 다시 묻지 않습니다",
+  "chat.permission.allowAlways.description.command":
+    "같은 명령은 다시 묻지 않습니다",
+  "chat.permission.allowAlways.description.file":
+    "같은 파일 작업은 다시 묻지 않습니다",
+  "chat.permission.allowAlways.description.generic":
+    "같은 권한 요청은 다시 묻지 않습니다",
   "chat.permission.denyOnce.description": "이번에는 거부",
-  "chat.permission.denyAlways.description.command": "앞으로 같은 명령은 항상 거부",
-  "chat.permission.denyAlways.description.file": "앞으로 같은 파일 작업은 항상 거부",
-  "chat.permission.denyAlways.description.generic": "앞으로 같은 권한 요청은 항상 거부",
+  "chat.permission.denyAlways.description.command":
+    "앞으로 같은 명령은 항상 거부",
+  "chat.permission.denyAlways.description.file":
+    "앞으로 같은 파일 작업은 항상 거부",
+  "chat.permission.denyAlways.description.generic":
+    "앞으로 같은 권한 요청은 항상 거부",
   "chat.permission.fileChange.add": "생성",
   "chat.permission.fileChange.update": "편집",
   "chat.permission.fileChange.addMany": "파일 {count}개 생성",
   "chat.permission.fileChange.updateMany": "파일 {count}개 업데이트",
   "chat.permission.fileChange.mixedMany": "파일 {count}개 업데이트",
   "chat.permission.switchMode.placeholder": "구현 계획",
-  "chat.cuaReadiness.toolsNotLoaded": "Quin Computer Use가 아직 준비 중이며 도구가 아직 로드되지 않았습니다({count}개 로드됨). 아래 권한을 부여하세요. 헬퍼가 준비되면 도구가 표시됩니다.",
-  "chat.cuaReadiness.toolsPreparing": "Quin Computer Use가 아직 준비 중이며 도구가 아직 로드되지 않았습니다. 아래 권한을 부여하세요. 헬퍼가 준비되면 도구가 표시됩니다.",
+  "chat.cuaReadiness.toolsNotLoaded":
+    "Quin Computer Use가 아직 준비 중이며 도구가 아직 로드되지 않았습니다({count}개 로드됨). 아래 권한을 부여하세요. 헬퍼가 준비되면 도구가 표시됩니다.",
+  "chat.cuaReadiness.toolsPreparing":
+    "Quin Computer Use가 아직 준비 중이며 도구가 아직 로드되지 않았습니다. 아래 권한을 부여하세요. 헬퍼가 준비되면 도구가 표시됩니다.",
   "chat.toolCall.cua.requestAccess": "Computer Use 액세스 확인",
   "chat.toolCall.cua.appName": "Computer Use",
   "chat.toolCall.cua.group.completedLabel": "Computer Use",
@@ -1489,7 +2040,8 @@ const koKR: Record<string, string> = {
   "chat.toolCall.cua.leftClick": "클릭",
   "chat.toolCall.cua.elementTarget": "요소 #{index}",
   "chat.toolCall.cua.clickElement": "요소 #{index} 클릭",
-  "chat.toolCall.cua.clickElementFailed": "요소 #{index}을(를) 클릭하지 못했습니다",
+  "chat.toolCall.cua.clickElementFailed":
+    "요소 #{index}을(를) 클릭하지 못했습니다",
   "chat.toolCall.cua.clickTarget": "{target} 클릭",
   "chat.toolCall.cua.clickTargetFailed": "{target}을(를) 클릭하지 못했습니다",
   "chat.toolCall.cua.doubleClick": "더블 클릭",
@@ -1517,7 +2069,8 @@ const koKR: Record<string, string> = {
   "chat.toolCall.cua.details.changes": "인터페이스 변경 사항",
   "chat.toolCall.cua.details.elementTarget": "인터페이스 요소 #{index}",
   "chat.toolCall.cua.details.coordinateTarget": "좌표 {x}, {y}",
-  "chat.toolCall.cua.details.changeCounts": "{added}개 추가됨, {removed}개 제거됨",
+  "chat.toolCall.cua.details.changeCounts":
+    "{added}개 추가됨, {removed}개 제거됨",
   "chat.toolCall.cua.details.completed": "동작 완료",
   "chat.toolCall.cua.details.failed": "동작 실패",
   "chat.toolCall.cua.details.typed": "{count}자 입력함",
@@ -1535,7 +2088,8 @@ const koKR: Record<string, string> = {
   "chat.toolCall.cua.details.focused": "포커스됨",
   "chat.toolCall.cua.details.untitledWindow": "제목 없는 창",
   "chat.toolCall.cua.details.accessReady": "Computer Use 준비 완료",
-  "chat.toolCall.cua.details.accessIncomplete": "Computer Use 권한이 불완전합니다",
+  "chat.toolCall.cua.details.accessIncomplete":
+    "Computer Use 권한이 불완전합니다",
   "chat.toolCall.cua.details.permissions": "권한 상태",
   "chat.toolCall.cua.details.environment": "환경",
   "chat.toolCall.cua.details.accessibility": "손쉬운 사용",
@@ -1550,14 +2104,17 @@ const koKR: Record<string, string> = {
   "chat.toolCall.cua.details.permissionOwner": "권한 소유자",
   "chat.toolCall.cua.details.elementStale": "요소가 만료됨",
   "chat.toolCall.cua.details.failureReason": "실패 이유",
-  "chat.toolCall.cua.details.elementStaleReason": "인터페이스가 변경되어 원래 요소를 더 이상 사용할 수 없습니다.",
+  "chat.toolCall.cua.details.elementStaleReason":
+    "인터페이스가 변경되어 원래 요소를 더 이상 사용할 수 없습니다.",
   "chat.toolCall.cua.details.suggestedAction": "권장 조치",
-  "chat.toolCall.cua.details.elementStaleAction": "앱 인터페이스를 다시 읽은 다음 새 상태에서 대상을 선택하세요.",
+  "chat.toolCall.cua.details.elementStaleAction":
+    "앱 인터페이스를 다시 읽은 다음 새 상태에서 대상을 선택하세요.",
   "chat.toolCall.cua.details.duration": "대기 시간",
   "chat.toolCall.cua.details.waited": "{duration}초 대기함",
   "chat.toolCall.cua.details.screenshotCaptured": "화면 캡처됨",
   "chat.toolCall.cua.details.screenshot": "스크린샷",
-  "chat.toolCall.cua.details.screenshotUnavailable": "스크린샷 데이터를 사용할 수 없습니다",
+  "chat.toolCall.cua.details.screenshotUnavailable":
+    "스크린샷 데이터를 사용할 수 없습니다",
   "chat.toolCall.cua.details.openScreenshot": "스크린샷 미리 보기 열기",
   "chat.toolCall.cua.details.scope": "범위",
   "chat.toolCall.cua.details.fullScreen": "전체 화면",
@@ -1565,7 +2122,8 @@ const koKR: Record<string, string> = {
   "chat.toolCall.cua.details.format": "형식",
   "chat.toolCall.cua.details.zoomed": "화면 영역 확대됨",
   "chat.toolCall.cua.details.zoomPreview": "확대 미리 보기",
-  "chat.toolCall.cua.details.zoomUnavailable": "확대 이미지 데이터를 사용할 수 없습니다",
+  "chat.toolCall.cua.details.zoomUnavailable":
+    "확대 이미지 데이터를 사용할 수 없습니다",
   "chat.toolCall.cua.details.region": "원본 영역",
   "chat.toolCall.cua.details.bounds": "경계 처리",
   "chat.toolCall.cua.details.clamped": "화면 경계에 맞춤",
@@ -1595,71 +2153,111 @@ const koKR: Record<string, string> = {
   "chat.highspeed.shareFailed": "공유할 수 없습니다. 잠시 후 다시 시도하세요.",
   "chat.highspeed.savedDuration": "약 {duration} 절약됨",
   "chat.highspeed.statusTag": "HighSpeed",
-  "chat.highspeed.cardExpiredFallback": "Highspeed 카드가 만료되었습니다. 이번 턴의 나머지는 원래 모델로 계속됩니다.",
-  "chat.highspeed.requestFailedFallback": "Highspeed를 일시적으로 사용할 수 없습니다. 이번 턴의 나머지는 원래 모델로 계속됩니다.",
+  "chat.highspeed.cardExpiredFallback":
+    "Highspeed 카드가 만료되었습니다. 이번 턴의 나머지는 원래 모델로 계속됩니다.",
+  "chat.highspeed.requestFailedFallback":
+    "Highspeed를 일시적으로 사용할 수 없습니다. 이번 턴의 나머지는 원래 모델로 계속됩니다.",
   "chat.previewCards.openDefaultApp": "기본 앱으로 열기",
   "chat.previewCards.openCard": "{title} 열기",
-  "chat.row.unreadable": "이 메시지는 더 새로운 버전의 Quin Work에서 왔으며 여기에서는 표시할 수 없습니다.",
+  "chat.row.unreadable":
+    "이 메시지는 더 새로운 버전의 Quin Work에서 왔으며 여기에서는 표시할 수 없습니다.",
   "chat.composerEdit.editingUserQuery": "마지막 메시지 편집 중",
   "chat.composerEdit.editingQueueItem": "대기 중인 메시지 편집 중",
-  "chat.composerEdit.invalid.notLatest": "이 메시지는 더 이상 마지막 메시지가 아닙니다. 보내면 새 메시지가 됩니다.",
-  "chat.composerEdit.invalid.queueItemRemoved": "대기 중인 메시지가 더 이상 대기열에 없습니다. 보내면 새 메시지가 됩니다.",
-  "chat.composerEdit.invalid.editLockLost": "다른 기기에서 편집이 해제되었습니다. 보내면 새 메시지가 됩니다.",
+  "chat.composerEdit.invalid.notLatest":
+    "이 메시지는 더 이상 마지막 메시지가 아닙니다. 보내면 새 메시지가 됩니다.",
+  "chat.composerEdit.invalid.queueItemRemoved":
+    "대기 중인 메시지가 더 이상 대기열에 없습니다. 보내면 새 메시지가 됩니다.",
+  "chat.composerEdit.invalid.editLockLost":
+    "다른 기기에서 편집이 해제되었습니다. 보내면 새 메시지가 됩니다.",
   "chat.composerEdit.inComposerHint": "아래에서 편집 중",
   "chat.composerEdit.busy": "현재 전송 또는 업로드가 끝난 후 편집하세요.",
   "chat.composerEdit.switchTitle": "현재 편집 내용을 버릴까요?",
-  "chat.composerEdit.switchDescription": "다른 메시지로 전환하면 현재 편집 내용이 사라집니다.",
+  "chat.composerEdit.switchDescription":
+    "다른 메시지로 전환하면 현재 편집 내용이 사라집니다.",
   "chat.composerEdit.switchConfirm": "버리고 전환",
-  "chat.composerEdit.lockFailed.reserved": "이 메시지는 전송 중이라 편집할 수 없습니다.",
-  "chat.composerEdit.lockFailed.locked": "이 메시지는 다른 창이나 기기에서 편집 중입니다.",
-  "chat.composerEdit.lockFailed.generic": "이 메시지를 편집할 수 없습니다. 다시 시도하세요.",
-  "chat.composerEdit.saveFailed": "편집 내용을 저장할 수 없습니다. 다시 시도하세요.",
+  "chat.composerEdit.lockFailed.reserved":
+    "이 메시지는 전송 중이라 편집할 수 없습니다.",
+  "chat.composerEdit.lockFailed.locked":
+    "이 메시지는 다른 창이나 기기에서 편집 중입니다.",
+  "chat.composerEdit.lockFailed.generic":
+    "이 메시지를 편집할 수 없습니다. 다시 시도하세요.",
+  "chat.composerEdit.saveFailed":
+    "편집 내용을 저장할 수 없습니다. 다시 시도하세요.",
   "chat.composerEdit.applyQueue.title": "대기 중인 메시지에도 적용할까요?",
-  "chat.composerEdit.applyQueue.modelAndMode": "실행 권한을 {mode}(으)로, 모델을 {model}(으)로 변경했습니다. 대기 중인 모든 메시지에도 적용할까요?",
-  "chat.composerEdit.applyQueue.model": "모델을 {model}(으)로 변경했습니다. 대기 중인 모든 메시지에도 적용할까요?",
-  "chat.composerEdit.applyQueue.mode": "실행 권한을 {mode}(으)로 변경했습니다. 대기 중인 모든 메시지에도 적용할까요?",
+  "chat.composerEdit.applyQueue.modelAndMode":
+    "실행 권한을 {mode}(으)로, 모델을 {model}(으)로 변경했습니다. 대기 중인 모든 메시지에도 적용할까요?",
+  "chat.composerEdit.applyQueue.model":
+    "모델을 {model}(으)로 변경했습니다. 대기 중인 모든 메시지에도 적용할까요?",
+  "chat.composerEdit.applyQueue.mode":
+    "실행 권한을 {mode}(으)로 변경했습니다. 대기 중인 모든 메시지에도 적용할까요?",
   "chat.composerEdit.applyQueue.confirm": "대기열에 적용",
   "chat.composerEdit.applyQueue.cancel": "이 메시지만",
-  "chat.composerEdit.applyQueue.failed": "대기 중인 메시지에 적용하지 못했습니다",
-  "chat.composerEdit.kindMismatch.goal": "목표 메시지는 /goal 접두사를 유지해야 합니다.",
-  "chat.composerEdit.kindMismatch.text": "일반 메시지를 /goal 명령으로 바꿀 수 없습니다.",
+  "chat.composerEdit.applyQueue.failed":
+    "대기 중인 메시지에 적용하지 못했습니다",
+  "chat.composerEdit.kindMismatch.goal":
+    "목표 메시지는 /goal 접두사를 유지해야 합니다.",
+  "chat.composerEdit.kindMismatch.text":
+    "일반 메시지를 /goal 명령으로 바꿀 수 없습니다.",
   "chat.queue.editLockedByOther": "다른 창이나 기기에서 편집 중",
   "chat.queue.releaseEdit": "해제",
-  "settings.modelProvider.connectionMode.switchToStartPlan": "Start Plan으로 전환",
+  "settings.modelProvider.connectionMode.switchToStartPlan":
+    "Start Plan으로 전환",
   "settings.selfHostedEntitlement.title": "셀프 호스팅 인스턴스",
   "settings.selfHostedEntitlement.connect.label": "인스턴스 연결",
-  "settings.selfHostedEntitlement.connect.description": "브라우저에서 셀프 호스팅 인스턴스에 로그인하세요. 돌아오면 주소와 자격 증명이 여기에 기록됩니다. token을 복사해 붙여넣을 필요가 없습니다.",
+  "settings.selfHostedEntitlement.connect.description":
+    "브라우저에서 셀프 호스팅 인스턴스에 로그인하세요. 돌아오면 주소와 자격 증명이 여기에 기록됩니다. token을 복사해 붙여넣을 필요가 없습니다.",
   "settings.selfHostedEntitlement.connect.action": "연결",
-  "settings.selfHostedEntitlement.connect.waiting": "브라우저가 열려 있습니다. 브라우저에서 로그인을 완료하세요.",
-  "settings.selfHostedEntitlement.connect.success": "연결되었습니다. 이 인스턴스의 자격 증명이 저장되었습니다.",
-  "settings.selfHostedEntitlement.connect.needsBaseUrl": "먼저 셀프 호스팅 주소를 입력한 후 연결하세요.",
-  "settings.selfHostedEntitlement.connect.failed": "연결하지 못했습니다: {reason}",
+  "settings.selfHostedEntitlement.connect.waiting":
+    "브라우저가 열려 있습니다. 브라우저에서 로그인을 완료하세요.",
+  "settings.selfHostedEntitlement.connect.success":
+    "연결되었습니다. 이 인스턴스의 자격 증명이 저장되었습니다.",
+  "settings.selfHostedEntitlement.connect.needsBaseUrl":
+    "먼저 셀프 호스팅 주소를 입력한 후 연결하세요.",
+  "settings.selfHostedEntitlement.connect.failed":
+    "연결하지 못했습니다: {reason}",
   "settings.selfHostedEntitlement.baseUrl.label": "셀프 호스팅 서비스 URL",
-  "settings.selfHostedEntitlement.baseUrl.description": "팀 관리와 셀프 호스팅 로그인 모두 여기에서 인스턴스에 연결합니다. 연결된 셀프 호스팅 서비스가 없으면 비워 두세요.",
+  "settings.selfHostedEntitlement.baseUrl.description":
+    "팀 관리와 셀프 호스팅 로그인 모두 여기에서 인스턴스에 연결합니다. 연결된 셀프 호스팅 서비스가 없으면 비워 두세요.",
   "settings.selfHostedEntitlement.token.label": "액세스 token",
-  "settings.selfHostedEntitlement.token.description": "루프백 배포에서는 선택 사항이며, 그 외의 경우에는 셀프 호스팅 인스턴스에서 발급한 token을 사용하세요.",
+  "settings.selfHostedEntitlement.token.description":
+    "루프백 배포에서는 선택 사항이며, 그 외의 경우에는 셀프 호스팅 인스턴스에서 발급한 token을 사용하세요.",
   "settings.selfHostedEntitlement.status.label": "현재 상태",
-  "settings.selfHostedEntitlement.unconfigured": "아직 셀프 호스팅 서비스가 없습니다. URL을 설정하고 저장하면 팀 섹션에서 인스턴스를 읽을 수 있습니다.",
-  "settings.selfHostedEntitlement.configured": "이 인스턴스에 연결되었으며 자격 증명이 저장되었습니다.",
+  "settings.selfHostedEntitlement.unconfigured":
+    "아직 셀프 호스팅 서비스가 없습니다. URL을 설정하고 저장하면 팀 섹션에서 인스턴스를 읽을 수 있습니다.",
+  "settings.selfHostedEntitlement.configured":
+    "이 인스턴스에 연결되었으며 자격 증명이 저장되었습니다.",
   "settings.selfHostedEntitlement.save": "저장",
   "settings.computerUse.grants.title": "허용된 앱",
-  "settings.computerUse.grants.hint": "이 앱들은 Computer Use(클릭, 입력)로 조작할 수 있습니다. 권한을 해지하면 바로 다음 작업부터 적용되며 재시작이 필요 없습니다.",
-  "settings.computerUse.grants.empty": "아직 허용된 앱이 없습니다. 쓰기 작업(클릭/입력)은 거부되지만 읽기 전용 작업(스크린샷, 창 목록)은 계속 작동합니다.",
+  "settings.computerUse.grants.hint":
+    "이 앱들은 Computer Use(클릭, 입력)로 조작할 수 있습니다. 권한을 해지하면 바로 다음 작업부터 적용되며 재시작이 필요 없습니다.",
+  "settings.computerUse.grants.empty":
+    "아직 허용된 앱이 없습니다. 쓰기 작업(클릭/입력)은 거부되지만 읽기 전용 작업(스크린샷, 창 목록)은 계속 작동합니다.",
   "settings.computerUse.grants.count": "{count}",
   "settings.computerUse.grants.revoke": "해지",
-  "settings.computerUse.sandboxBlocksWrites": "현재 sandbox 등급에는 **읽기 전용**이 포함되어 있어, Computer Use의 쓰기 작업(클릭, 입력)은 허용된 앱이라도 전면 거부됩니다. 이 등급은 session 수준의 강제 경계이며, 권한 목록으로 우회할 수 없습니다.",
-  "settings.computerUse.sandboxBlocksProcess": "현재 sandbox 등급은 **엄격**(no-process 포함)이므로 새 앱 실행은 전면 거부됩니다.",
-  "settings.computerUse.disabledToast": "Computer Use가 비활성화되었습니다. 기존 대화에 적용하려면 Quin를 다시 시작해야 합니다.",
-  "settings.modelProvider.connectionUnavailableNotice": "현재 플랜을 사용할 수 없습니다.",
+  "settings.computerUse.sandboxBlocksWrites":
+    "현재 sandbox 등급에는 **읽기 전용**이 포함되어 있어, Computer Use의 쓰기 작업(클릭, 입력)은 허용된 앱이라도 전면 거부됩니다. 이 등급은 session 수준의 강제 경계이며, 권한 목록으로 우회할 수 없습니다.",
+  "settings.computerUse.sandboxBlocksProcess":
+    "현재 sandbox 등급은 **엄격**(no-process 포함)이므로 새 앱 실행은 전면 거부됩니다.",
+  "settings.computerUse.disabledToast":
+    "Computer Use가 비활성화되었습니다. 기존 대화에 적용하려면 Quin를 다시 시작해야 합니다.",
+  "settings.modelProvider.connectionUnavailableNotice":
+    "현재 플랜을 사용할 수 없습니다.",
   "settings.modelProvider.switchConnection": "“{connection}”(으)로 전환",
-  "settings.modelProvider.connectionSuggestionStale": "플랜 사용 가능 여부가 변경되었습니다. 모델 설정에서 연결을 선택하세요.",
-  "settings.modelProvider.connectionSwitchFailed": "플랜을 전환할 수 없습니다. 기존 연결은 변경되지 않았습니다. 다시 시도하세요.",
-  "settings.modelProvider.connectionUnavailable": "선택한 연결을 사용할 수 없습니다. 다른 연결을 선택하세요.",
-  "settings.modelProvider.navigationUnavailable": "요청한 공급자를 사용할 수 없습니다. 다른 공급자를 선택하세요.",
+  "settings.modelProvider.connectionSuggestionStale":
+    "플랜 사용 가능 여부가 변경되었습니다. 모델 설정에서 연결을 선택하세요.",
+  "settings.modelProvider.connectionSwitchFailed":
+    "플랜을 전환할 수 없습니다. 기존 연결은 변경되지 않았습니다. 다시 시도하세요.",
+  "settings.modelProvider.connectionUnavailable":
+    "선택한 연결을 사용할 수 없습니다. 다른 연결을 선택하세요.",
+  "settings.modelProvider.navigationUnavailable":
+    "요청한 공급자를 사용할 수 없습니다. 다른 공급자를 선택하세요.",
   "settings.browser.open.section": "열기 방식",
-  "settings.browser.htmlClickOpensBrowser": "HTML 파일을 클릭하면 내장 브라우저에서 열기",
-  "settings.browser.htmlClickOpensBrowserDescription": "켜면 파일 트리에서 로컬 .html 파일을 클릭할 때 내장 브라우저에서 엽니다. 끄면 소스 미리보기를 엽니다. 마우스 오른쪽 메뉴의 '열기'는 항상 소스 미리보기를 엽니다.",
-  "settings.browser.htmlClickOpensBrowserSaveError": "설정을 저장하지 못했습니다. 다시 시도하세요.",
+  "settings.browser.htmlClickOpensBrowser":
+    "HTML 파일을 클릭하면 내장 브라우저에서 열기",
+  "settings.browser.htmlClickOpensBrowserDescription":
+    "켜면 파일 트리에서 로컬 .html 파일을 클릭할 때 내장 브라우저에서 엽니다. 끄면 소스 미리보기를 엽니다. 마우스 오른쪽 메뉴의 '열기'는 항상 소스 미리보기를 엽니다.",
+  "settings.browser.htmlClickOpensBrowserSaveError":
+    "설정을 저장하지 못했습니다. 다시 시도하세요.",
   "settings.resourceGroup.item.one": "{count}개 항목",
   "settings.resourceGroup.item.other": "{count}개 항목",
   "settings.create.action": "새로 만들기",
@@ -1667,7 +2265,8 @@ const koKR: Record<string, string> = {
   "settings.resourceActions.export": "내보내기",
   "settings.resourceActions.more": "추가 동작",
   "settings.onboarding": "온보딩",
-  "settings.onboardingDescription": "역할, 인터페이스 모드, 환경설정을 다시 선택합니다. 데이터를 가져오려면 마이그레이션 설정을 사용하세요.",
+  "settings.onboardingDescription":
+    "역할, 인터페이스 모드, 환경설정을 다시 선택합니다. 데이터를 가져오려면 마이그레이션 설정을 사용하세요.",
   "settings.onboardingOpen": "온보딩 열기",
   "settings.subagents.modelLoadFailed": "모델 목록을 불러오지 못했습니다.",
   "settings.voice.microphone": "마이크",
@@ -1675,16 +2274,102 @@ const koKR: Record<string, string> = {
   "settings.voice.microphoneDefault": "시스템 기본값",
   "settings.voice.dictation.title": "받아쓰기",
   "settings.voice.dictation.hold": "길게 눌러 받아쓰기",
-  "settings.voice.dictation.holdHint": "앱 안에서 길게 누르면 입력창에 받아쓰기됩니다",
+  "settings.voice.dictation.holdHint":
+    "앱 안에서 길게 누르면 입력창에 받아쓰기됩니다",
   "settings.voice.dictation.toggle": "받아쓰기 단축키 전환",
-  "settings.voice.dictation.toggleHint": "한 번 누르면 받아쓰기가 시작되고, 다시 누르면 중지됩니다",
+  "settings.voice.dictation.toggleHint":
+    "한 번 누르면 받아쓰기가 시작되고, 다시 누르면 중지됩니다",
   "settings.voice.dictation.unset": "설정 안 됨",
   "settings.voice.dictation.recording": "단축키를 누르세요…",
+  "settings.voice.local.title": "로컬 전사",
+  "settings.voice.local.remoteProvider": "원격 제공자",
+  "settings.voice.local.remotePreset.deepseek": "DeepSeek ASR",
+  "settings.voice.local.remotePreset.siliconflow": "SiliconFlow(SenseVoice)",
+  "settings.voice.local.remotePreset.groq": "Groq(Whisper Turbo)",
+  "settings.voice.local.remotePreset.openai": "OpenAI Transcribe",
+  "settings.voice.local.remotePreset.custom": "OpenAI 호환 / 자체 호스팅",
+  "settings.voice.local.remoteTest": "연결 테스트",
+  "settings.voice.local.remoteSave": "저장 및 적용",
+  "settings.voice.local.remoteSaved": "저장됨",
+  "settings.voice.local.remoteModelCustom": "사용자 지정…",
+  "settings.voice.local.remoteBaseUrlRequired": "인터페이스 주소를 입력하세요",
+  "settings.voice.local.remoteTestUnavailable":
+    "이 플랫폼에서는 연결 테스트를 사용할 수 없습니다",
+  "settings.voice.local.remoteProtocol": "인터페이스 프로토콜",
+  "settings.voice.local.remoteProtocolOpenai": "OpenAI 호환",
+  "settings.voice.local.remoteProtocolDeepseek": "DeepSeek",
+  "settings.voice.local.remoteBaseUrl": "인터페이스 주소",
+  "settings.voice.local.remoteBaseUrlHint":
+    "출처, …/v1, 전체 엔드포인트 모두 가능합니다. OpenAI 호환은 /audio/transcriptions, DeepSeek은 /v1/tools/asr로 요청합니다.",
+  "settings.voice.local.remoteApiKey": "API 키",
+  "settings.voice.local.remoteApiKeyHint":
+    "이 기기의 암호화된 자격 증명에 저장되며 설정 파일에 기록되지 않습니다.",
+  "settings.voice.local.remoteApiKeySaved": "저장됨 (새 값을 입력하면 교체)",
+  "settings.voice.local.remoteModel": "모델",
+  "settings.voice.local.remoteModelHint":
+    "예: whisper-1, FunAudioLLM/SenseVoiceSmall. 비워 두면 서버가 결정합니다.",
+  "settings.voice.local.remoteDirectDescription":
+    "원격 ASR은 위 주소로 직접 요청합니다. 녹음이 전송되고 약 {timeout}초 후 타임아웃되며 결과가 입력창에 삽입됩니다.",
+  "settings.voice.local.recommendation":
+    "일상적인 중국어·영어·일본어·한국어·광둥어 회의에는 SenseVoice를 권장합니다(문장 부호 완비, 가장 빠름). 러시아어·독일어·프랑스어 같은 소수 언어는 Whisper로 전환하세요.",
+  "settings.voice.local.remoteProviderHint":
+    "API 엔드포인트가 설정된 제공자만 표시합니다. 원격 전사는 OpenAI 호환 /audio/transcriptions 엔드포인트로 요청합니다.",
+  "settings.voice.local.tab.local": "로컬 인식",
+  "settings.voice.local.tab.remote": "원격 ASR",
+  "settings.voice.local.whisperBaseDescription": "99개 언어 · 가볍고 빠름 · 저사양 기기용",
+  "settings.voice.local.remoteDescription":
+    "원격 ASR은 '모델 설정'에서 구성한 전사 프로바이더를 사용합니다. 녹음이 해당 프로바이더로 업로드되고 결과가 입력창에 삽입됩니다.",
+  "settings.voice.local.sensevoiceDescription":
+    "중국어·영어·일본어·한국어·광둥어 최적 · 문장 부호 완비 · 매우 빠름",
+  "settings.voice.local.whisperDescription": "99개 언어 · 정확도 높음 · 용량 큼",
+  "settings.voice.local.inUse": "사용 중",
+  "settings.voice.local.use": "사용",
+  "settings.voice.local.description":
+    "오디오는 이 기기에서만 처리되며 외부로 전송되지 않습니다. 처음 사용할 때 엔진과 모델(약 200–300MB)을 다운로드합니다. 로컬 인식이 실패하면 전사 프로바이더로 대체하고 원인을 표시합니다.",
+  "settings.voice.local.enabled": "로컬 전사 사용",
+  "settings.voice.local.model": "인식 모델",
+  "settings.voice.local.ready": "준비됨 · {size}",
+  "settings.voice.local.download": "다운로드 후 사용",
+  "settings.voice.local.remove": "삭제 ({size} 확보)",
+  "settings.voice.local.enginePath": "엔진 폴더 (비워 두면 기본값)",
   "settings.voice.title": "음성",
-  "settings.mobile.title": "모바일",
+
+  "settings.meeting.title": "회의 도우미",
+  "settings.meeting.detectEnabled": "회의 앱이 감지되면 알림",
+  "settings.meeting.detectEnabledHint": "감지는 시스템 마이크 사용 상태만 읽으며, 「녹음 시작」을 누르기 전에는 오디오를 수집하지 않습니다.",
+  "settings.meeting.cooldown": "알림 쿨다운",
+  "settings.meeting.cooldownHint": "같은 앱에는 쿨다운 동안 다시 알리지 않습니다.",
+  "settings.meeting.cooldownOption": "{minutes}분",
+  "settings.meeting.systemAudio": "시스템 오디오 캡처",
+  "settings.meeting.systemAudioHint": "원격 참가자도 기록합니다. 시스템 오디오 권한이 없으면 마이크만 사용합니다.",
+  "settings.meeting.retention": "기록 보관",
+  "settings.meeting.retentionHint": "보관 기간이 지난 종료된 회의는 자동 정리됩니다(자막과 요약 포함).",
+  "settings.meeting.retentionForever": "영구 보관",
+  "settings.meeting.retentionDays": "{days}일",
+  "settings.meeting.extraAppsHint": "선택 사항: 위 목록에 없는 회의 소프트웨어의 프로세스 이름을 쉼표로 구분.",
+  "settings.meeting.apps": "인식할 회의 앱",
+  "settings.meeting.appsHint": "선택한 앱이 마이크를 사용하면 알림이 표시됩니다(알림만, 자동 녹음 없음).",
+  "settings.meeting.extraAppsAdvanced": "사용자 지정 앱(고급)",
+  "settings.meeting.engine": "로컬 음성 엔진",
+
+  "settings.meeting.engineHint": "회의 실시간 자막은 설정을 따릅니다. 로컬 전사가 켜져 있으면 로컬 엔진이 준비되어야 하고, 꺼져 있으면 「음성 인식(ASR)」 능력을 체크한 모델 제공자를 사용합니다. 준비되지 않아도 녹음은 가능하지만 자막은 생성되지 않습니다.",
+  "settings.meeting.engineRecheck": "엔진 다시 확인",
+
+  "settings.meeting.engineStatus.ready": "준비됨",
+  "settings.meeting.engineStatus.missing": "준비 안 됨",
+  "settings.meeting.engineStatus.checking": "확인 중",  "settings.meeting.appsAll": "모든 앱",
+  "settings.meeting.appsSelected": "{count}개 선택됨",
+  "settings.meeting.appsNone": "선택 안 됨",
+  "settings.meeting.appsSelectAll": "모두 선택",
+  "settings.meeting.appsClear": "지우기",  "settings.meeting.engineChecking": "엔진 상태 확인 중…",
+  "settings.meeting.engineReady": "준비됨: 회의에서 실시간 자막이 생성됩니다.",
+  "settings.meeting.engineMissing": "준비 안 됨: 녹음은 가능하지만 자막은 없습니다. 「음성」에서 로컬 전사를 켜거나 「모델」에서 음성 인식(ASR) 능력을 체크하세요.",
+  "settings.meeting.privacy": "개인정보: 오디오는 로컬에서 처리되며 저장되지 않습니다. 회의 기록은 로컬 데이터베이스에 저장됩니다.",
+  "settings.meeting.platformNote": "Windows는 시스템 마이크 사용으로 정확히 감지합니다. macOS/Linux 첫 버전은 알려진 회의 앱 프로세스로 알립니다.",  "settings.mobile.title": "모바일",
   "settings.title": "설정",
   "settings.breadcrumbLabel": "설정 경로",
-  "settings.subtitle": "왼쪽에서 주요 설정을 전환하고 오른쪽 패널에서 세부 항목을 편집합니다.",
+  "settings.subtitle":
+    "왼쪽에서 주요 설정을 전환하고 오른쪽 패널에서 세부 항목을 편집합니다.",
   "settings.navLabel": "섹션",
   "settings.sidebar.group.basics": "기본",
   "settings.sidebar.group.agentCapabilities": "에이전트 기능",
@@ -1696,16 +2381,18 @@ const koKR: Record<string, string> = {
   "settings.interfaceMode": "인터페이스 모드",
   "settings.interfaceMode.office": "오피스 모드",
   "settings.interfaceMode.coding": "코딩 모드",
-  "settings.interfaceMode.description": "오피스 모드는 요약과 결과에 집중합니다. 코딩 모드는 명령, 출력, 코드 변경 사항을 표시합니다.",
+  "settings.interfaceMode.description":
+    "오피스 모드는 요약과 결과에 집중합니다. 코딩 모드는 명령, 출력, 코드 변경 사항을 표시합니다.",
   "settings.themeMode": "앱 테마",
-  "settings.themeModeDescription": "라이트, 다크 또는 시스템 테마 따르기를 선택하세요.",
+  "settings.themeModeDescription":
+    "라이트, 다크 또는 시스템 테마 따르기를 선택하세요.",
   "settings.themeMode.light": "라이트",
   "settings.themeMode.dark": "다크",
   "settings.themeMode.zai-light": "라이트",
   "settings.themeMode.zai-dark": "다크",
   "settings.themeMode.system": "시스템",
   "settings.appearanceTitle": "모양",
-"settings.agentBehavior.title": "동작 및 도구",
+  "settings.agentBehavior.title": "동작 및 도구",
   "settings.shortcuts.title": "키보드 단축키",
   "settings.shortcuts.searchPlaceholder": "단축키 검색",
   "settings.shortcuts.keySearchAria": "키 조합으로 검색",
@@ -1714,8 +2401,10 @@ const koKR: Record<string, string> = {
   "settings.shortcuts.keySearchEmpty": "{keys}에 바인딩된 명령이 없습니다",
   "settings.shortcuts.searchEmpty": "일치하는 명령이 없습니다",
   "settings.shortcuts.resetAll": "모두 기본값으로 초기화",
-  "settings.shortcuts.resetAllConfirmTitle": "모든 단축키를 기본값으로 초기화하시겠습니까?",
-  "settings.shortcuts.resetAllConfirmDescription": "모든 사용자 지정 키 바인딩 재정의를 지우고 모든 명령을 기본 바인딩으로 복원합니다.",
+  "settings.shortcuts.resetAllConfirmTitle":
+    "모든 단축키를 기본값으로 초기화하시겠습니까?",
+  "settings.shortcuts.resetAllConfirmDescription":
+    "모든 사용자 지정 키 바인딩 재정의를 지우고 모든 명령을 기본 바인딩으로 복원합니다.",
   "settings.shortcuts.columnHeaderCommand": "명령",
   "settings.shortcuts.columnHeaderBinding": "키 바인딩",
   "settings.shortcuts.columnHeaderActions": "동작",
@@ -1725,12 +2414,16 @@ const koKR: Record<string, string> = {
   "settings.shortcuts.scopeComposer": "입력창",
   "settings.shortcuts.scopeGlobal": "전역",
   "settings.shortcuts.recording": "새 조합을 누르세요…",
-  "settings.shortcuts.recordingHint": "Esc로 취소 · Backspace로 초기화 · 충돌 시 새 조합 입력",
-  "settings.shortcuts.conflictReserved": "이 조합은 시스템에서 예약되어 있습니다",
+  "settings.shortcuts.recordingHint":
+    "Esc로 취소 · Backspace로 초기화 · 충돌 시 새 조합 입력",
+  "settings.shortcuts.conflictReserved":
+    "이 조합은 시스템에서 예약되어 있습니다",
   "settings.shortcuts.conflictOccupied": "“{command}”에서 이미 사용 중입니다",
-  "settings.shortcuts.clearConflict": "기본 키가 “{command}”에서 이미 사용 중이라 복원하면 충돌이 발생합니다. 해당 명령을 먼저 조정하세요",
+  "settings.shortcuts.clearConflict":
+    "기본 키가 “{command}”에서 이미 사용 중이라 복원하면 충돌이 발생합니다. 해당 명령을 먼저 조정하세요",
   "settings.shortcuts.stealConfirm": "그래도 다시 바인딩(현재 명령에서 제거됨)",
-  "settings.shortcuts.invalidNoModifier": "보조 키가 하나 이상 필요합니다(Ctrl / Cmd / Alt)",
+  "settings.shortcuts.invalidNoModifier":
+    "보조 키가 하나 이상 필요합니다(Ctrl / Cmd / Alt)",
   "settings.shortcuts.invalidKey": "지원되지 않는 키",
   "settings.shortcuts.rebindAria": "“{command}”의 단축키 다시 지정",
   "settings.shortcuts.addAria": "“{command}”의 바인딩 추가",
@@ -1745,12 +2438,15 @@ const koKR: Record<string, string> = {
   "settings.shortcuts.command.toggleSidebar": "사이드바 전환",
   "settings.shortcuts.command.switchTheme": "라이트/다크 테마 전환",
   "settings.shortcuts.command.toggleSidePane": "사이드 패널 전환",
-  "settings.shortcuts.command.toggleSidePaneFullView": "사이드 패널 전체 보기 전환",
+  "settings.shortcuts.command.toggleSidePaneFullView":
+    "사이드 패널 전체 보기 전환",
   "settings.shortcuts.command.toggleTerminal": "터미널 전환",
   "settings.shortcuts.command.previousConversation": "이전 작업",
   "settings.shortcuts.command.nextConversation": "다음 작업",
   "settings.shortcuts.command.toggleInterfaceMode": "코딩/오피스 모드 전환",
   "settings.shortcuts.command.openOnboarding": "온보딩 전환",
+  "settings.shortcuts.command.voiceDictationHold": "길게 눌러 받아쓰기",
+  "settings.shortcuts.command.voiceDictationToggle": "받아쓰기 단축키 전환",
   "settings.shortcuts.command.navigateBack": "뒤로 이동",
   "settings.shortcuts.command.navigateForward": "앞으로 이동",
   "settings.shortcuts.command.openModelMenu": "모델 메뉴 열기",
@@ -1764,139 +2460,203 @@ const koKR: Record<string, string> = {
   "settings.shortcuts.command.resetZoom": "확대/축소 초기화",
   "settings.shortcuts.command.toggleFullScreen": "전체 화면 전환",
   "settings.appearance.interfaceTitle": "인터페이스 설정",
-  "settings.appearance.interfaceDescription": "앱 테마와 인터페이스 텍스트 크기를 선택합니다.",
+  "settings.appearance.interfaceDescription":
+    "앱 테마와 인터페이스 텍스트 크기를 선택합니다.",
   "settings.appearance.codeTitle": "코드 설정",
-  "settings.appearance.codeDescription": "인터페이스 글꼴 크기와 별도로 코드 테마, 글꼴 크기, 표시 옵션을 선택합니다.",
+  "settings.appearance.codeDescription":
+    "인터페이스 글꼴 크기와 별도로 코드 테마, 글꼴 크기, 표시 옵션을 선택합니다.",
   "settings.uiFontSize": "UI 글꼴 크기",
-  "settings.uiFontSizeDescription": "아이콘이나 레이아웃 크기를 바꾸지 않고 인터페이스 텍스트를 조정합니다.",
+  "settings.uiFontSizeDescription":
+    "아이콘이나 레이아웃 크기를 바꾸지 않고 인터페이스 텍스트를 조정합니다.",
   "settings.systemTitle": "일반",
   "settings.remoteDevicesTitle": "원격 기기",
   "settings.systemDescription": "이 환경설정은 현재 창 환경에 영향을 줍니다.",
   "settings.desktopPet.title": "데스크톱 펫",
-  "settings.desktopPet.description": "마스코트를 데스크톱에 띄워 작업 진행 상황과 대기 중인 확인 요청을 표시합니다.",
+  "settings.desktopPet.description":
+    "마스코트를 데스크톱에 띄워 작업 진행 상황과 대기 중인 확인 요청을 표시합니다.",
   "settings.desktopPet.show": "데스크톱 펫 표시",
-  "settings.desktopPet.showDescription": "끄면 펫 창과 작업 팝업이 숨겨집니다. 여기에서 언제든 다시 켤 수 있습니다.",
-  "settings.desktopPet.unavailable": "이 session에서는 데스크톱 펫을 사용할 수 없습니다. 앱을 재시작한 후 다시 시도하세요.",
+  "settings.desktopPet.showDescription":
+    "끄면 펫 창과 작업 팝업이 숨겨집니다. 여기에서 언제든 다시 켤 수 있습니다.",
+  "settings.desktopPet.unavailable":
+    "이 session에서는 데스크톱 펫을 사용할 수 없습니다. 앱을 재시작한 후 다시 시도하세요.",
   "settings.desktopPet.size": "크기",
-  "settings.desktopPet.sizeDescription": "플로팅 펫의 크기만 조정하며, 다이내믹 아일랜드에는 영향을 주지 않습니다.",
+  "settings.desktopPet.sizeDescription":
+    "플로팅 펫의 크기만 조정하며, 다이내믹 아일랜드에는 영향을 주지 않습니다.",
   "settings.desktopPet.sizeValue": "{value}%",
   "settings.desktopPet.walkEnabled": "펫이 돌아다니도록 허용",
-  "settings.desktopPet.walkEnabledDescription": "끄면 펫이 제자리에 머물며 스스로 돌아다니지 않습니다.",
+  "settings.desktopPet.walkEnabledDescription":
+    "끄면 펫이 제자리에 머물며 스스로 돌아다니지 않습니다.",
   "settings.locale": "언어",
-  "settings.localeDescription": "애플리케이션 UI에 사용할 표시 언어를 선택합니다.",
+  "settings.localeDescription":
+    "애플리케이션 UI에 사용할 표시 언어를 선택합니다.",
   "settings.terminalProfile": "시스템 터미널 프로필 상속",
-  "settings.terminalProfileDescription": "내장 터미널을 시작할 때 가능하면 로그인 셸 환경, 프록시, Kubernetes 변수, 로컬 터미널 글꼴을 상속합니다.",
+  "settings.terminalProfileDescription":
+    "내장 터미널을 시작할 때 가능하면 로그인 셸 환경, 프록시, Kubernetes 변수, 로컬 터미널 글꼴을 상속합니다.",
   "settings.terminalFontFamily": "터미널 글꼴",
-  "settings.terminalFontFamilyDescription": "비워 두면 시스템 터미널 설정을 자동으로 감지합니다. 값을 설정하면 Quin 터미널 글꼴을 재정의합니다.",
-  "settings.terminalFontFamilyPlaceholder": "비워 두면 상속(예: MesloLGS NF, monospace)",
+  "settings.terminalFontFamilyDescription":
+    "비워 두면 시스템 터미널 설정을 자동으로 감지합니다. 값을 설정하면 Quin 터미널 글꼴을 재정의합니다.",
+  "settings.terminalFontFamilyPlaceholder":
+    "비워 두면 상속(예: MesloLGS NF, monospace)",
   "settings.integratedTerminalShell": "통합 터미널 셸",
-  "settings.integratedTerminalShellDescription": "새 세션과 앱 재시작 후 복원된 세션에서 사용합니다. 활성 세션은 현재 셸을 유지합니다. Windows에서는 Bash가 이 셸을 사용하며, 자동은 Git Bash를 먼저 시도한 다음 cmd.exe를 시도합니다.",
+  "settings.integratedTerminalShellDescription":
+    "새 세션과 앱 재시작 후 복원된 세션에서 사용합니다. 활성 세션은 현재 셸을 유지합니다. Windows에서는 Bash가 이 셸을 사용하며, 자동은 Git Bash를 먼저 시도한 다음 cmd.exe를 시도합니다.",
   "settings.integratedTerminalShell.auto": "자동",
   "settings.toolSearch": "도구 검색",
-  "settings.toolSearchDescription": "자동은 모델에 맞게 네이티브 또는 로컬 검색을 선택합니다. 로컬은 필요할 때 도구를 로드합니다. 끄기는 전체 도구 카탈로그를 보냅니다. 새 세션과 앱 재시작 후 복원된 세션에 적용되며, 활성 세션은 현재 설정을 유지합니다.",
+  "settings.toolSearchDescription":
+    "자동은 모델에 맞게 네이티브 또는 로컬 검색을 선택합니다. 로컬은 필요할 때 도구를 로드합니다. 끄기는 전체 도구 카탈로그를 보냅니다. 새 세션과 앱 재시작 후 복원된 세션에 적용되며, 활성 세션은 현재 설정을 유지합니다.",
   "settings.toolSearch.auto": "자동",
   "settings.toolSearch.local": "로컬",
   "settings.toolSearch.off": "끄기",
   "settings.nativeSearchEnhancements": "향상된 Find 및 Grep",
-  "settings.nativeSearchEnhancementsDescription": "새 세션과 앱 재시작 후 복원된 세션에서 향상된 Find 및 Grep을 사용합니다. 활성 세션은 현재 설정을 유지하며, Windows에서는 Find가 변경되지 않습니다.",
+  "settings.nativeSearchEnhancementsDescription":
+    "새 세션과 앱 재시작 후 복원된 세션에서 향상된 Find 및 Grep을 사용합니다. 활성 세션은 현재 설정을 유지하며, Windows에서는 Find가 변경되지 않습니다.",
   "settings.agentAlwaysBackground": "하위 에이전트를 항상 백그라운드에서 실행",
-  "settings.agentAlwaysBackgroundDescription": "하위 에이전트는 항상 백그라운드에서 시작하며 결과는 이후 턴에 전달됩니다. 실행 중에도 다른 작업을 계속할 수 있습니다. 끄면 모델이 선택하며, 요청하지 않는 한 포그라운드에서 실행됩니다. 새 세션과 앱 재시작 후 복원된 세션에 적용되며, 활성 세션은 현재 설정을 유지합니다.",
+  "settings.agentAlwaysBackgroundDescription":
+    "하위 에이전트는 항상 백그라운드에서 시작하며 결과는 이후 턴에 전달됩니다. 실행 중에도 다른 작업을 계속할 수 있습니다. 끄면 모델이 선택하며, 요청하지 않는 한 포그라운드에서 실행됩니다. 새 세션과 앱 재시작 후 복원된 세션에 적용되며, 활성 세션은 현재 설정을 유지합니다.",
   "settings.replyLanguage": "응답 언어",
-  "settings.replyLanguageDescription": "에이전트가 이 언어로 응답합니다. 비워 두면 대화 언어를 따릅니다.",
+  "settings.replyLanguageDescription":
+    "에이전트가 이 언어로 응답합니다. 비워 두면 대화 언어를 따릅니다.",
   "settings.replyLanguagePlaceholder": "예: 한국어, English, 日本語",
   "settings.replyLanguageSaveError": "응답 언어를 저장할 수 없습니다",
-  "settings.replyLanguageLocalOnly": "응답 언어는 로컬 데스크톱 앱의 일반 설정에서만 지정할 수 있습니다.",
+  "settings.replyLanguageLocalOnly":
+    "응답 언어는 로컬 데스크톱 앱의 일반 설정에서만 지정할 수 있습니다.",
   "settings.totalTokensReminder": "토큰 예산 알림",
-  "settings.totalTokensReminderDescription": "새 세션과 앱 재시작 후 복원된 세션에서 고정 토큰 예산과 턴마다 남은 양을 모델에 알립니다. 알림일 뿐 실제 사용량을 제한하지 않습니다. 활성 세션은 현재 설정을 유지합니다.",
+  "settings.totalTokensReminderDescription":
+    "새 세션과 앱 재시작 후 복원된 세션에서 고정 토큰 예산과 턴마다 남은 양을 모델에 알립니다. 알림일 뿐 실제 사용량을 제한하지 않습니다. 활성 세션은 현재 설정을 유지합니다.",
   "settings.pluginAutoRecommendation": "플러그인 자동 추천",
-  "settings.pluginAutoRecommendationDescription": "Agent 가 대화 중에 플러그인을 찾고 추천할 수 있게 합니다. 끄더라도 설정 페이지에서 직접 설치할 수 있습니다. 다음 입력부터 적용되며 설치에는 확인이 필요합니다.",
-  "settings.pluginAutoRecommendationSaveError": "저장하지 못했습니다. 다시 시도해 주세요.",
+  "settings.pluginAutoRecommendationDescription":
+    "Agent 가 대화 중에 플러그인을 찾고 추천할 수 있게 합니다. 끄더라도 설정 페이지에서 직접 설치할 수 있습니다. 다음 입력부터 적용되며 설치에는 확인이 필요합니다.",
+  "settings.pluginAutoRecommendationSaveError":
+    "저장하지 못했습니다. 다시 시도해 주세요.",
   "settings.memory": "메모리",
   "settings.persona.title": "호칭 및 정체성",
   "settings.hostFacts.title": "이 기기",
-  "settings.hostFacts.description": "이 기기에 관한 정보입니다(agent가 디스크에 기록). 이 페이지는 읽기만 하며, 원격 워크스페이스와 웹 클라이언트에서는 볼 수 없습니다.",
+  "settings.hostFacts.description":
+    "이 기기에 관한 정보입니다(agent가 디스크에 기록). 이 페이지는 읽기만 하며, 원격 워크스페이스와 웹 클라이언트에서는 볼 수 없습니다.",
   "settings.hostFacts.copiesLabel": "sandbox 워크스페이스 사본",
-  "settings.hostFacts.copies": "사본 {count}개, 총 {humanBytes}, 오래된 사본 {staleCount}개",
-  "settings.hostFacts.copiesEmpty": "아직 sandbox 워크스페이스 사본이 없습니다(OS sandbox를 켜고 session을 실행하면 나타납니다)",
+  "settings.hostFacts.copies":
+    "사본 {count}개, 총 {humanBytes}, 오래된 사본 {staleCount}개",
+  "settings.hostFacts.copiesEmpty":
+    "아직 sandbox 워크스페이스 사본이 없습니다(OS sandbox를 켜고 session을 실행하면 나타납니다)",
   "settings.hostFacts.imageWorkflowLabel": "이미지 workflow 템플릿",
   "settings.hostFacts.videoWorkflowLabel": "동영상 workflow 템플릿(실험적)",
   "settings.hostFacts.workflowPresent": "준비됨: {path}",
   "settings.hostFacts.workflowMissing": "없음: {path}",
-  "settings.hostFacts.workflowHowTo": "로컬 이미지 생성에는 한 단계가 더 필요합니다. ComfyUI에서 “Save (API Format)”로 workflow를 내보내 위 경로에 두세요(재시작 불필요).",
+  "settings.hostFacts.workflowHowTo":
+    "로컬 이미지 생성에는 한 단계가 더 필요합니다. ComfyUI에서 “Save (API Format)”로 workflow를 내보내 위 경로에 두세요(재시작 불필요).",
   "settings.imageSafety.title": "생성 콘텐츠 필터",
-  "settings.imageSafety.description": "로컬 이미지 생성은 업스트림 검열을 거치지 않으므로, 이것이 기기 로컬의 안전 장치입니다. 판단은 지정한 로컬 검토 서비스에 위임되며, Quin Work는 호출 시점만 결정하고 호출할 수 없으면 생성을 거부합니다. 키워드 목록 방식의 검사는 내장되어 있지 않습니다.",
+  "settings.imageSafety.description":
+    "로컬 이미지 생성은 업스트림 검열을 거치지 않으므로, 이것이 기기 로컬의 안전 장치입니다. 판단은 지정한 로컬 검토 서비스에 위임되며, Quin Work는 호출 시점만 결정하고 호출할 수 없으면 생성을 거부합니다. 키워드 목록 방식의 검사는 내장되어 있지 않습니다.",
   "settings.imageSafety.enabled": "콘텐츠 필터 사용",
-  "settings.imageSafety.enabledHint": "생성된 모든 이미지는 저장 전에 검토 서비스로 전송되며, 하나라도 차단되면 이번 실행의 결과는 아무것도 저장되지 않습니다.",
+  "settings.imageSafety.enabledHint":
+    "생성된 모든 이미지는 저장 전에 검토 서비스로 전송되며, 하나라도 차단되면 이번 실행의 결과는 아무것도 저장되지 않습니다.",
   "settings.imageSafety.classifierUrl": "검토 서비스 URL",
-  "settings.imageSafety.classifierUrlHint": "이 URL에 { imageBase64, mimeType }을 POST하면 { blocked, reason?, score? }로 응답합니다. 로컬 서비스라면 약 20줄로 이 형식에 맞출 수 있습니다.",
-  "settings.imageSafety.classifierUrlMissing": "URL 없이 사용 중입니다. 생성이 전면 거부됩니다(검사 없이 만들어지는 것은 없습니다).",
+  "settings.imageSafety.classifierUrlHint":
+    "이 URL에 { imageBase64, mimeType }을 POST하면 { blocked, reason?, score? }로 응답합니다. 로컬 서비스라면 약 20줄로 이 형식에 맞출 수 있습니다.",
+  "settings.imageSafety.classifierUrlMissing":
+    "URL 없이 사용 중입니다. 생성이 전면 거부됩니다(검사 없이 만들어지는 것은 없습니다).",
   "settings.imageSafety.threshold": "차단 임계값",
-  "settings.imageSafety.thresholdHint": "0~1, 기본값 0.5. 서비스가 점수를 반환할 때만 사용되며(명시적 blocked 플래그가 우선), 기본값을 쓰려면 비워 두세요.",
+  "settings.imageSafety.thresholdHint":
+    "0~1, 기본값 0.5. 서비스가 점수를 반환할 때만 사용되며(명시적 blocked 플래그가 우선), 기본값을 쓰려면 비워 두세요.",
   "settings.imageSafety.save": "저장",
   "settings.imageSafety.saved": "저장됨",
-  "settings.voice.description": "마이크 입력을 어떤 제공자가 전사하는지, 어떤 언어로 말하는지, 전사 결과를 자동으로 보낼지 설정합니다. 전사 관련 두 항목을 모두 “자동”으로 두면 기능에 따라 라우팅되고 언어도 자동으로 감지됩니다.",
+  "settings.voice.description":
+    "마이크 입력을 어떤 제공자가 전사하는지, 어떤 언어로 말하는지, 전사 결과를 자동으로 보낼지 설정합니다. 전사 관련 두 항목을 모두 “자동”으로 두면 기능에 따라 라우팅되고 언어도 자동으로 감지됩니다.",
   "settings.voice.autoSend": "자동 전송",
-  "settings.voice.autoSendHint.confirm": "전사 결과는 입력창에 삽입될 뿐이며 전송은 직접 누릅니다. 잘못 들은 단어를 고칠 수 있고, 무엇을 보낼지는 항상 직접 결정합니다.",
-  "settings.voice.autoSendHint.auto": "전사가 완료되는 즉시 전송됩니다. 대신 전송 버튼을 눌러 주는 것과 같습니다. 화면을 보고 있지 않으면 잘못 들은 메시지가 이미 전송된 상태입니다.",
-  "settings.voice.autoSendHint.autoWithUndo": "전사 결과가 {seconds}초 후에 전송됩니다. 그때까지 입력창 위에 실행 취소 바가 표시되며, 실행 취소를 누르면 전송되지 않습니다(텍스트는 입력창에 남습니다).",
+  "settings.voice.autoSendHint.confirm":
+    "전사 결과는 입력창에 삽입될 뿐이며 전송은 직접 누릅니다. 잘못 들은 단어를 고칠 수 있고, 무엇을 보낼지는 항상 직접 결정합니다.",
+  "settings.voice.autoSendHint.auto":
+    "전사가 완료되는 즉시 전송됩니다. 대신 전송 버튼을 눌러 주는 것과 같습니다. 화면을 보고 있지 않으면 잘못 들은 메시지가 이미 전송된 상태입니다.",
+  "settings.voice.autoSendHint.autoWithUndo":
+    "전사 결과가 {seconds}초 후에 전송됩니다. 그때까지 입력창 위에 실행 취소 바가 표시되며, 실행 취소를 누르면 전송되지 않습니다(텍스트는 입력창에 남습니다).",
   "settings.voice.autoSendOption.confirm": "삽입만 하고 확인 대기(기본값)",
   "settings.voice.autoSendOption.auto": "자동으로 전송",
-  "settings.voice.autoSendOption.autoWithUndo": "실행 취소 시간을 두고 자동 전송",
-  "settings.voice.autoSendWarn.auto": "내용이 곧바로 모델로 전송되므로, 잘못 들은 단어나 아직 말하던 문장도 확인을 위해 보류되지 않습니다.",
-  "settings.voice.autoSendWarn.autoWithUndo": "전송된 메시지는 대화에서 되돌릴 수 없습니다. 여기서의 “실행 취소”는 전송 전에 마음을 바꾸는 것이며, 시간이 지나면 메시지는 전송됩니다.",
+  "settings.voice.autoSendOption.autoWithUndo":
+    "실행 취소 시간을 두고 자동 전송",
+  "settings.voice.autoSendWarn.auto":
+    "내용이 곧바로 모델로 전송되므로, 잘못 들은 단어나 아직 말하던 문장도 확인을 위해 보류되지 않습니다.",
+  "settings.voice.autoSendWarn.autoWithUndo":
+    "전송된 메시지는 대화에서 되돌릴 수 없습니다. 여기서의 “실행 취소”는 전송 전에 마음을 바꾸는 것이며, 시간이 지나면 메시지는 전송됩니다.",
   "settings.voice.undoSeconds": "실행 취소 시간",
-  "settings.voice.undoSecondsHint": "자동 전송 전에 마음을 바꿀 수 있는 시간으로 1~30초입니다. “실행 취소 시간을 두고 자동 전송”에만 적용됩니다.",
+  "settings.voice.undoSecondsHint":
+    "자동 전송 전에 마음을 바꿀 수 있는 시간으로 1~30초입니다. “실행 취소 시간을 두고 자동 전송”에만 적용됩니다.",
   "settings.voice.provider": "전사 제공자",
-  "settings.voice.providerHint": "모델 제공자에서 “음성-텍스트 변환” 기능이 켜진 제공자만 표시됩니다.",
-  "settings.voice.providerEmpty": "아직 “음성-텍스트 변환” 기능이 켜진 제공자가 없습니다. 모델 제공자에서 하나를 켜지 않으면 음성 입력을 사용할 수 없습니다.",
+  "settings.voice.providerHint":
+    "모델 제공자에서 “음성-텍스트 변환” 기능이 켜진 제공자만 표시됩니다.",
+  "settings.voice.providerEmpty":
+    "아직 “음성-텍스트 변환” 기능이 켜진 제공자가 없습니다. 모델 제공자에서 하나를 켜지 않으면 음성 입력을 사용할 수 없습니다.",
   "settings.voice.providerAuto": "자동(기능에 따라 라우팅)",
   "settings.voice.destination": "녹음 데이터 전송 위치",
-  "settings.voice.destination.machine": "녹음 데이터는 로컬 엔드포인트 {host}로만 전송되며 이 기기를 벗어나지 않습니다.",
-  "settings.voice.destination.lan": "녹음 데이터는 사설 네트워크 엔드포인트 {host}로만 전송되며 네트워크를 벗어나지 않습니다.",
+  "settings.voice.destination.machine":
+    "녹음 데이터는 로컬 엔드포인트 {host}로만 전송되며 이 기기를 벗어나지 않습니다.",
+  "settings.voice.destination.lan":
+    "녹음 데이터는 사설 네트워크 엔드포인트 {host}로만 전송되며 네트워크를 벗어나지 않습니다.",
   "settings.voice.destination.public": "녹음 데이터가 {host}로 업로드됩니다.",
-  "settings.voice.destination.providers": "녹음 데이터가 설정된 전사 제공자 중 하나로 업로드됩니다: {labels}.",
-  "settings.voice.destinationFact": "전사하는 동안 녹음 파일은 워크스페이스의 .quin/voice/ 폴더에 잠시 기록되며, 전사가 끝나면 성공 여부와 관계없이 즉시 삭제됩니다. Quin Work는 사본을 보관하지 않고 아무것도 중계하지 않습니다.",
+  "settings.voice.destination.providers":
+    "녹음 데이터가 설정된 전사 제공자 중 하나로 업로드됩니다: {labels}.",
+  "settings.voice.destinationFact":
+    "전사하는 동안 녹음 파일은 워크스페이스의 .quin/voice/ 폴더에 잠시 기록되며, 전사가 끝나면 성공 여부와 관계없이 즉시 삭제됩니다. Quin Work는 사본을 보관하지 않고 아무것도 중계하지 않습니다.",
   "settings.voice.language": "말하는 언어",
-  "settings.voice.languageHint": "자동 감지는 짧은 문장을 잘못 알아듣기 쉽습니다(예: “두 단으로 만들어 줘”). 평소 쓰는 언어를 지정하는 편이 더 정확합니다.",
+  "settings.voice.languageHint":
+    "자동 감지는 짧은 문장을 잘못 알아듣기 쉽습니다(예: “두 단으로 만들어 줘”). 평소 쓰는 언어를 지정하는 편이 더 정확합니다.",
   "settings.voice.languageAuto": "자동 감지",
   "settings.voice.synthesisProvider": "음성 제공자",
-  "settings.voice.synthesisProviderHint": "모델 제공자에서 “음성 합성” 기능이 켜진 제공자만 표시됩니다.",
-  "settings.voice.synthesisProviderEmpty": "아직 “음성 합성” 기능이 켜진 제공자가 없습니다. 모델 제공자에서 하나를 켜지 않으면 소리 내어 읽기를 사용할 수 없습니다.",
+  "settings.voice.synthesisProviderHint":
+    "모델 제공자에서 “음성 합성” 기능이 켜진 제공자만 표시됩니다.",
+  "settings.voice.synthesisProviderEmpty":
+    "아직 “음성 합성” 기능이 켜진 제공자가 없습니다. 모델 제공자에서 하나를 켜지 않으면 소리 내어 읽기를 사용할 수 없습니다.",
   "settings.voice.voice": "음성",
-  "settings.voice.voiceHint": "제공자의 음성 이름입니다(예: alloy). 제공자마다 이름이 달라 자유 입력이며, 비워 두면 제공자 기본값을 사용합니다.",
+  "settings.voice.voiceHint":
+    "제공자의 음성 이름입니다(예: alloy). 제공자마다 이름이 달라 자유 입력이며, 비워 두면 제공자 기본값을 사용합니다.",
   "settings.voice.voicePlaceholder": "비우면 제공자 기본 음성",
   "settings.voice.speed": "속도",
-  "settings.voice.speedHint": "소리 내어 읽기의 재생 속도 배율입니다. 비워 두면 제공자 기본값을 사용합니다.",
+  "settings.voice.speedHint":
+    "소리 내어 읽기의 재생 속도 배율입니다. 비워 두면 제공자 기본값을 사용합니다.",
   "settings.voice.speedAuto": "자동",
-  "settings.voice.saved": "저장되었습니다. 다음 녹음 또는 소리 내어 읽기부터 적용됩니다.",
+  "settings.voice.saved":
+    "저장되었습니다. 다음 녹음 또는 소리 내어 읽기부터 적용됩니다.",
   "settings.voice.globalHotkey": "전역 단축키",
-  "settings.voice.globalHotkeyHint": "켜면 앱이 포커스를 잃은 상태(다른 창을 쓰는 중)에서도 이 조합으로 음성 입력을 시작하거나 중지할 수 있습니다. 기본값은 꺼짐입니다.",
-  "settings.voice.globalHotkeyPrivacy": "앱이 포커스를 잃은 상태에서 이 조합을 누르면 녹음이 시작되며, 오디오는 설정한 전사 서비스로만 전송됩니다.",
+  "settings.voice.globalHotkeyHint":
+    "켜면 앱이 포커스를 잃은 상태(다른 창을 쓰는 중)에서도 이 조합으로 음성 입력을 시작하거나 중지할 수 있습니다. 기본값은 꺼짐입니다.",
+  "settings.voice.globalHotkeyPrivacy":
+    "앱이 포커스를 잃은 상태에서 이 조합을 누르면 녹음이 시작되며, 오디오는 설정한 전사 서비스로만 전송됩니다.",
   "settings.voice.globalHotkeyKey": "키 조합",
-  "settings.voice.globalHotkeyKeyHint": "기록을 클릭한 후 조합을 한 번 누르세요. 보조 키(Ctrl / Cmd / Alt)가 하나 이상 필요하며, 예를 들어 Ctrl+Shift+V입니다.",
+  "settings.voice.globalHotkeyKeyHint":
+    "기록을 클릭한 후 조합을 한 번 누르세요. 보조 키(Ctrl / Cmd / Alt)가 하나 이상 필요하며, 예를 들어 Ctrl+Shift+V입니다.",
   "settings.voice.globalHotkeyRecord": "기록",
   "settings.voice.globalHotkeyRecording": "키를 누르세요…",
   "settings.voice.globalHotkeyRecordingHint": "Esc 취소 · Backspace 지우기",
   "settings.voice.globalHotkeyClearAria": "전역 단축키 지우기",
-  "settings.voice.globalHotkeyDisabledHint": "토글이 꺼져 있으면 시스템 전역 단축키가 등록되지 않습니다.",
+  "settings.voice.globalHotkeyDisabledHint":
+    "토글이 꺼져 있으면 시스템 전역 단축키가 등록되지 않습니다.",
   "settings.voice.globalHotkeyPendingSave": "저장 후 적용됩니다.",
   "settings.voice.globalHotkey.status.off": "꺼짐",
-  "settings.voice.globalHotkey.status.needKey": "아직 조합이 기록되지 않아 등록된 것이 없습니다.",
+  "settings.voice.globalHotkey.status.needKey":
+    "아직 조합이 기록되지 않아 등록된 것이 없습니다.",
   "settings.voice.globalHotkey.status.registered": "{hotkey} 등록됨",
-  "settings.voice.globalHotkey.status.unavailable": "이 조합은 시스템이나 다른 앱이 사용 중이라 등록되지 않았습니다. 다른 조합을 시도하세요.",
-  "settings.voice.globalHotkey.status.invalidKey": "이 조합은 허용되지 않아 등록되지 않았습니다.",
-  "settings.voice.globalHotkey.status.invalid": "저장된 조합이 유효하지 않아(보조 키가 하나 이상 필요) 등록되지 않았습니다.",
-  "settings.voice.globalHotkey.status.unregistered": "아직 등록되지 않았습니다.",
-  "settings.voice.globalHotkey.status.failed": "등록 요청에 실패했습니다. 다시 시도하세요.",
-  "settings.persona.description": "스스로를 어떻게 부르고 사용자를 어떻게 호칭하는지, 그리고 말투와 작업 방식을 설정합니다. agent 설정에 저장되며 다음 session부터 적용됩니다.",
+  "settings.voice.globalHotkey.status.unavailable":
+    "이 조합은 시스템이나 다른 앱이 사용 중이라 등록되지 않았습니다. 다른 조합을 시도하세요.",
+  "settings.voice.globalHotkey.status.invalidKey":
+    "이 조합은 허용되지 않아 등록되지 않았습니다.",
+  "settings.voice.globalHotkey.status.invalid":
+    "저장된 조합이 유효하지 않아(보조 키가 하나 이상 필요) 등록되지 않았습니다.",
+  "settings.voice.globalHotkey.status.unregistered":
+    "아직 등록되지 않았습니다.",
+  "settings.voice.globalHotkey.status.failed":
+    "등록 요청에 실패했습니다. 다시 시도하세요.",
+  "settings.persona.description":
+    "스스로를 어떻게 부르고 사용자를 어떻게 호칭하는지, 그리고 말투와 작업 방식을 설정합니다. agent 설정에 저장되며 다음 session부터 적용됩니다.",
   "settings.persona.assistantName": "어시스턴트 이름",
-  "settings.persona.assistantNameHint": "자신을 소개할 때 사용하는 이름입니다. 비워 두면 기본값인 Quin Work를 사용합니다.",
+  "settings.persona.assistantNameHint":
+    "자신을 소개할 때 사용하는 이름입니다. 비워 두면 기본값인 Quin Work를 사용합니다.",
   "settings.persona.assistantNamePlaceholder": "예: Quin Work",
   "settings.persona.userName": "사용자 호칭",
-  "settings.persona.userNameHint": "대화에서 사용자를 부르는 말입니다. 비워 두면 사용하지 않습니다.",
+  "settings.persona.userNameHint":
+    "대화에서 사용자를 부르는 말입니다. 비워 두면 사용하지 않습니다.",
   "settings.persona.userNamePlaceholder": "예: 사장님",
   "settings.persona.tone": "말투",
-  "settings.persona.toneHint": "표현만 바꿀 뿐 사실은 바꾸지 않습니다. 어떤 말투도 실패를 완화해서 표현할 수 없습니다.",
+  "settings.persona.toneHint":
+    "표현만 바꿀 뿐 사실은 바꾸지 않습니다. 어떤 말투도 실패를 완화해서 표현할 수 없습니다.",
   "settings.persona.tone.unset": "설정 안 됨",
   "settings.persona.tone.neutral": "중립: 담백하고 직접적",
   "settings.persona.tone.concise": "간결: 인사말은 생략하고 가능한 한 짧게",
@@ -1904,35 +2664,49 @@ const koKR: Record<string, string> = {
   "settings.persona.tone.playful": "경쾌함: 가볍게 말하되 정확성 우선",
   "settings.persona.tone.formal": "격식: 문어체로 존중하며 완전한 문장 사용",
   "settings.persona.autonomy": "작업 방식",
-  "settings.persona.autonomyHint": "언제 먼저 확인할지 결정합니다. 이는 prompt에 기록되는 지시이며 분위기가 아닙니다.",
+  "settings.persona.autonomyHint":
+    "언제 먼저 확인할지 결정합니다. 이는 prompt에 기록되는 지시이며 분위기가 아닙니다.",
   "settings.persona.autonomy.unset": "설정 안 됨",
-  "settings.persona.autonomy.ask-first": "먼저 묻기: 계획을 제안하고 부작용이 있는 작업 전에 확인을 기다림",
-  "settings.persona.autonomy.balanced": "균형: 일상적인 작업은 수행하고, 파괴적이거나 되돌릴 수 없는 작업 전에 확인",
-  "settings.persona.autonomy.act-first": "먼저 실행: 파괴적이거나 되돌릴 수 없거나 명백히 범위를 벗어난 작업에만 멈춤",
+  "settings.persona.autonomy.ask-first":
+    "먼저 묻기: 계획을 제안하고 부작용이 있는 작업 전에 확인을 기다림",
+  "settings.persona.autonomy.balanced":
+    "균형: 일상적인 작업은 수행하고, 파괴적이거나 되돌릴 수 없는 작업 전에 확인",
+  "settings.persona.autonomy.act-first":
+    "먼저 실행: 파괴적이거나 되돌릴 수 없거나 명백히 범위를 벗어난 작업에만 멈춤",
   "settings.persona.hardBottomLines": "강제 하한선(재정의 불가)",
-  "settings.persona.bottom.destructive": "파괴적 도구는 항상 사용자의 승인이 필요합니다(persona가 승인을 우회할 수 없음)",
-  "settings.persona.bottom.planMode": "플랜 모드의 읽기 전용 제약은 해제되지 않습니다(persona가 agent의 파일 직접 편집을 허용할 수 없음)",
-  "settings.persona.bottom.sandbox": "자동 실행 테스트도 sandbox와 네트워크 정책 안에서 동작합니다",
+  "settings.persona.bottom.destructive":
+    "파괴적 도구는 항상 사용자의 승인이 필요합니다(persona가 승인을 우회할 수 없음)",
+  "settings.persona.bottom.planMode":
+    "플랜 모드의 읽기 전용 제약은 해제되지 않습니다(persona가 agent의 파일 직접 편집을 허용할 수 없음)",
+  "settings.persona.bottom.sandbox":
+    "자동 실행 테스트도 sandbox와 네트워크 정책 안에서 동작합니다",
   "settings.persona.preview": "모델에 주입되는 문단(그대로)",
-  "settings.persona.previewEmpty": "아직 주입할 내용이 없습니다. 이름, 말투, 작업 방식을 설정하면 실제 텍스트가 여기에 표시됩니다.",
+  "settings.persona.previewEmpty":
+    "아직 주입할 내용이 없습니다. 이름, 말투, 작업 방식을 설정하면 실제 텍스트가 여기에 표시됩니다.",
   "settings.persona.saved": "저장되었습니다. 다음 session부터 적용됩니다.",
   "settings.personalization.title": "개인 설정",
-  "settings.personalization.description": "사용자 지정 지침을 추가하여 에이전트 응답을 개인화합니다. 지침은 로컬 에이전트의 이후 대화에 적용되며, 원격 기기는 별도로 구성해야 합니다.",
+  "settings.personalization.description":
+    "사용자 지정 지침을 추가하여 에이전트 응답을 개인화합니다. 지침은 로컬 에이전트의 이후 대화에 적용되며, 원격 기기는 별도로 구성해야 합니다.",
   "settings.personalization.placeholder": "사용자 지정 지침 추가...",
   "settings.personalization.editorLabel": "사용자 지정 지침 편집기",
   "settings.personalization.saved": "저장되었습니다. 새 대화에 적용됩니다",
-  "settings.personalization.saveFailed": "저장하지 못했습니다. 로그를 확인하세요",
-  "settings.personalization.loadFailed": "사용자 지정 지침을 불러오지 못했습니다. 로그를 확인하세요",
-  "settings.personalization.localOnly": "사용자 지정 지침은 로컬 데스크톱에서만 편집할 수 있습니다. 데스크톱 앱에서 설정 → 개인 설정을 여세요.",
+  "settings.personalization.saveFailed":
+    "저장하지 못했습니다. 로그를 확인하세요",
+  "settings.personalization.loadFailed":
+    "사용자 지정 지침을 불러오지 못했습니다. 로그를 확인하세요",
+  "settings.personalization.localOnly":
+    "사용자 지정 지침은 로컬 데스크톱에서만 편집할 수 있습니다. 데스크톱 앱에서 설정 → 개인 설정을 여세요.",
   "settings.personalization.unsaved": "저장되지 않은 변경 사항",
   "settings.personalization.sizeCount": "{used} / {limit}",
-  "settings.personalization.sizeOverLimit": "내용이 에이전트가 읽는 100 KB 한도를 초과합니다. 초과분은 무시됩니다. 저장하기 전에 줄이세요.",
+  "settings.personalization.sizeOverLimit":
+    "내용이 에이전트가 읽는 100 KB 한도를 초과합니다. 초과분은 무시됩니다. 저장하기 전에 줄이세요.",
   "settings.sourceServers.title": "기기",
   "settings.sourceServers.summary": "기기 {count}개",
   "settings.sourceServers.refresh": "새로 고침",
   "settings.sourceServers.loading": "기기 상태를 읽는 중…",
   "settings.sourceServers.empty": "아직 추가된 기기가 없습니다.",
-  "settings.sourceServers.localOnly": "기기 관리는 로컬 데스크톱에서만 사용할 수 있습니다.",
+  "settings.sourceServers.localOnly":
+    "기기 관리는 로컬 데스크톱에서만 사용할 수 있습니다.",
   "settings.sourceServers.workspaceCount": "워크스페이스 {count}개",
   "settings.sourceServers.status.online": "온라인",
   "settings.sourceServers.status.offline": "오프라인",
@@ -1945,38 +2719,49 @@ const koKR: Record<string, string> = {
   "settings.sourceServers.status.retrying": "다시 시도 중",
   "settings.sourceServers.status.identity-change-pending": "ID 변경 대기 중",
   "settings.memory.workspaceMemory": "워크스페이스 메모리",
-  "settings.memoryDescription": "워크스페이스에서 장기 컨텍스트를 저장하고 재사용합니다. 새 세션에 적용되며 모델 요청과 토큰 비용이 늘어날 수 있습니다.",
+  "settings.memoryDescription":
+    "워크스페이스에서 장기 컨텍스트를 저장하고 재사용합니다. 새 세션에 적용되며 모델 요청과 토큰 비용이 늘어날 수 있습니다.",
   "settings.memory.sweep.title": "메모리 {count}개를 정리하는 것이 좋습니다",
   "settings.memory.sweep.reason.invalidated": "더 새로운 정보로 대체됨",
   "settings.memory.sweep.reason.expired": "만료됨({date})",
   "settings.memory.sweep.apply": "이 항목 정리",
   "settings.memory.sweep.dismiss": "나중에",
-  "settings.memory.viewer.disabled": "저장된 메모리를 보려면 워크스페이스 메모리를 사용하도록 설정하세요.",
+  "settings.memory.viewer.disabled":
+    "저장된 메모리를 보려면 워크스페이스 메모리를 사용하도록 설정하세요.",
   "settings.memory.sweepInterval": "정리 주기(시간)",
-  "settings.memory.sweepIntervalDescription": "만료, 무효화, 중복 여부를 얼마나 자주 확인할지 설정합니다. 보고만 하며 자동으로 삭제되는 것은 없습니다. 예약 정리를 끄려면 0을 사용하세요.",
-  "settings.memory.viewer.localOnly": "메모리 세부 정보는 로컬 데스크톱 앱에서만 볼 수 있습니다. 해당 앱에서 메모리 설정을 열어 확인하세요.",
+  "settings.memory.sweepIntervalDescription":
+    "만료, 무효화, 중복 여부를 얼마나 자주 확인할지 설정합니다. 보고만 하며 자동으로 삭제되는 것은 없습니다. 예약 정리를 끄려면 0을 사용하세요.",
+  "settings.memory.viewer.localOnly":
+    "메모리 세부 정보는 로컬 데스크톱 앱에서만 볼 수 있습니다. 해당 앱에서 메모리 설정을 열어 확인하세요.",
   "settings.memory.viewer.title": "저장된 워크스페이스 메모리",
-  "settings.memory.viewer.description": "이 기기에서 워크스페이스별로 저장된 메모리를 탐색합니다.",
-  "settings.memory.viewer.projectsDescription": "프로젝트를 선택하면 저장된 모든 메모리를 볼 수 있습니다.",
+  "settings.memory.viewer.description":
+    "이 기기에서 워크스페이스별로 저장된 메모리를 탐색합니다.",
+  "settings.memory.viewer.projectsDescription":
+    "프로젝트를 선택하면 저장된 모든 메모리를 볼 수 있습니다.",
   "settings.memory.viewer.refresh": "새로고침",
   "settings.memory.clear": "메모리 비우기",
   "settings.memory.mergeInto": "병합 대상…",
-  "settings.memory.mergeConfirm": "“{source}”을(를) “{target}”에 병합할까요? {source}의 내용이 출처 표시와 함께 {target}에 추가된 후 {source}가 삭제됩니다.",
-  "settings.memory.clearConfirm": "이 워크스페이스의 메모리 {count}개를 모두 비울까요? 내보낸 사본은 영향받지 않지만, 비우기는 되돌릴 수 없습니다.",
+  "settings.memory.mergeConfirm":
+    "“{source}”을(를) “{target}”에 병합할까요? {source}의 내용이 출처 표시와 함께 {target}에 추가된 후 {source}가 삭제됩니다.",
+  "settings.memory.clearConfirm":
+    "이 워크스페이스의 메모리 {count}개를 모두 비울까요? 내보낸 사본은 영향받지 않지만, 비우기는 되돌릴 수 없습니다.",
   "settings.memory.viewer.loading": "메모리 로드 중…",
   "settings.memory.viewer.empty": "저장된 워크스페이스 메모리가 없습니다",
   "settings.memory.viewer.workspaces": "워크스페이스",
   "settings.memory.viewer.files": "파일",
   "settings.memory.viewer.searchPlaceholder": "메모리 파일 검색…",
   "settings.memory.viewer.searchEmpty": "메모리 파일을 찾을 수 없습니다.",
-  "settings.memory.viewer.filesEmpty": "이 워크스페이스에는 아직 메모리 항목이 없습니다.",
+  "settings.memory.viewer.filesEmpty":
+    "이 워크스페이스에는 아직 메모리 항목이 없습니다.",
   "settings.memory.viewer.searchReading": "검색할 항목 내용을 읽는 중…",
-  "settings.memory.viewer.searchSkipped": "항목 {count}개는 내용을 읽을 수 없어 검색하지 못했습니다.",
+  "settings.memory.viewer.searchSkipped":
+    "항목 {count}개는 내용을 읽을 수 없어 검색하지 못했습니다.",
   "settings.memory.viewer.match.name": "일치: 이름",
   "settings.memory.viewer.match.description": "일치: 설명",
   "settings.memory.viewer.match.content": "일치: 내용",
   "settings.memory.viewer.workspaceSearchPlaceholder": "워크스페이스 검색…",
-  "settings.memory.viewer.workspaceSearchEmpty": "워크스페이스를 찾을 수 없습니다.",
+  "settings.memory.viewer.workspaceSearchEmpty":
+    "워크스페이스를 찾을 수 없습니다.",
   "settings.memory.viewer.itemCount.one": "{count}개 항목",
   "settings.memory.viewer.itemCount.other": "{count}개 항목",
   "settings.memory.viewer.memoryCount.one": "메모리 {count}개",
@@ -1995,20 +2780,27 @@ const koKR: Record<string, string> = {
   "settings.memory.viewer.collapse": "메모리 항목 접기",
   "settings.memory.viewer.expand": "메모리 항목 펼치기",
   "settings.memory.viewer.fileLoading": "파일 로드 중…",
-  "settings.memory.viewer.fileDeleted": "이 메모리 파일은 삭제되었습니다. 파일 목록을 새로고침하여 업데이트하세요.",
-  "settings.memory.viewer.fileTooLarge": "이 메모리 파일은 미리 보기 한도인 5 MiB를 초과합니다.",
-  "settings.memory.viewer.fileChanged": "읽는 도중 이 메모리 파일이 업데이트되었습니다. 다시 열거나 파일 목록을 새로고침하세요.",
+  "settings.memory.viewer.fileDeleted":
+    "이 메모리 파일은 삭제되었습니다. 파일 목록을 새로고침하여 업데이트하세요.",
+  "settings.memory.viewer.fileTooLarge":
+    "이 메모리 파일은 미리 보기 한도인 5 MiB를 초과합니다.",
+  "settings.memory.viewer.fileChanged":
+    "읽는 도중 이 메모리 파일이 업데이트되었습니다. 다시 열거나 파일 목록을 새로고침하세요.",
   "settings.memory.viewer.noSelection": "미리 볼 메모리 파일을 선택하세요.",
-  "settings.evolution.unavailable": "이 호스트는 진화 서비스를 제공하지 않습니다(로컬 데스크톱 호스트가 필요합니다).",
+  "settings.evolution.unavailable":
+    "이 호스트는 진화 서비스를 제공하지 않습니다(로컬 데스크톱 호스트가 필요합니다).",
   "settings.evolution.autoCycleInterval": "자동 진화 주기(시간)",
-  "settings.evolution.autoCycleIntervalDescription": "주기가 되면 신호 → 후보 → 제안 생성을 자동으로 실행합니다. 기본값은 주 1회(168)입니다. 끄려면 0을 설정하세요. 제안은 승인을 기다리며, 재생 검증은 적용 시점에 이루어지고 에셋은 자동으로 변경되지 않습니다.",
+  "settings.evolution.autoCycleIntervalDescription":
+    "주기가 되면 신호 → 후보 → 제안 생성을 자동으로 실행합니다. 기본값은 주 1회(168)입니다. 끄려면 0을 설정하세요. 제안은 승인을 기다리며, 재생 검증은 적용 시점에 이루어지고 에셋은 자동으로 변경되지 않습니다.",
   "settings.evolution.title": "진화",
   "settings.evolution.workspaceLabel": "워크스페이스 경로",
   "settings.evolution.workspacePlaceholder": "검토할 워크스페이스의 절대 경로",
-  "settings.evolution.description": "제안, 재생 증거, 적용 기록은 워크스페이스의 .evolution 디렉터리에 있습니다. 적용할 때마다 재생이 먼저 실행되며, 성능 저하나 불확실한 판정은 기본적으로 거부됩니다.",
+  "settings.evolution.description":
+    "제안, 재생 증거, 적용 기록은 워크스페이스의 .evolution 디렉터리에 있습니다. 적용할 때마다 재생이 먼저 실행되며, 성능 저하나 불확실한 판정은 기본적으로 거부됩니다.",
   "settings.evolution.refresh": "새로 고침",
   "settings.evolution.loading": "불러오는 중…",
-  "settings.evolution.empty": "이 워크스페이스에는 아직 검토할 제안이 없습니다.",
+  "settings.evolution.empty":
+    "이 워크스페이스에는 아직 검토할 제안이 없습니다.",
   "settings.evolution.proposalsTitle": "검토 대기 중인 제안",
   "settings.evolution.applicationsTitle": "적용된 변경 사항",
   "settings.evolution.runsTitle": "최근 진화 주기",
@@ -2028,21 +2820,28 @@ const koKR: Record<string, string> = {
   "settings.memory.editor.back": "메모리 목록으로 돌아가기",
   "settings.memory.editor.content": "메모리 내용",
   "settings.memory.editor.pin": "고정",
-  "settings.memory.editor.pinDescription": "검색 점수 경쟁 없이 이 메모리를 모든 요청에 포함합니다.",
+  "settings.memory.editor.pinDescription":
+    "검색 점수 경쟁 없이 이 메모리를 모든 요청에 포함합니다.",
   "settings.memory.editor.ignore": "무시",
-  "settings.memory.editor.ignoreDescription": "이 메모리를 검색 대상에서 제외합니다. 파일은 디스크에 남아 있으며 언제든 되돌릴 수 있습니다.",
+  "settings.memory.editor.ignoreDescription":
+    "이 메모리를 검색 대상에서 제외합니다. 파일은 디스크에 남아 있으며 언제든 되돌릴 수 있습니다.",
   "settings.memory.editor.invalidated": "무효로 표시",
-  "settings.memory.editor.invalidatedDescription": "새로운 정보가 이 메모리를 대체했습니다. 파일은 디스크에 남지만 더 이상 주입되지 않습니다.",
+  "settings.memory.editor.invalidatedDescription":
+    "새로운 정보가 이 메모리를 대체했습니다. 파일은 디스크에 남지만 더 이상 주입되지 않습니다.",
   "settings.memory.editor.expiresAt": "만료일",
-  "settings.memory.editor.expiresAtDescription": "해당 날짜가 끝나면 주입이 중단됩니다. 만료되지 않게 하려면 비워 두세요.",
+  "settings.memory.editor.expiresAtDescription":
+    "해당 날짜가 끝나면 주입이 중단됩니다. 만료되지 않게 하려면 비워 두세요.",
   "settings.memory.editor.confidence": "신뢰도",
-  "settings.memory.editor.confidenceDescription": "이 메모리가 계속 유용할 것이라고 얼마나 확신하는지 나타냅니다. 미평가는 낮음과 다르므로, 평가하지 않은 항목은 신뢰도 낮음으로 정리되지 않습니다.",
+  "settings.memory.editor.confidenceDescription":
+    "이 메모리가 계속 유용할 것이라고 얼마나 확신하는지 나타냅니다. 미평가는 낮음과 다르므로, 평가하지 않은 항목은 신뢰도 낮음으로 정리되지 않습니다.",
   "settings.memory.editor.confidence.unrated": "평가 안 함",
   "settings.memory.editor.confidence.low": "낮음",
   "settings.memory.editor.confidence.medium": "보통",
   "settings.memory.editor.confidence.high": "높음",
-  "settings.memory.editor.indexReadOnly": "MEMORY.md는 Quin Work가 자동으로 관리하므로 여기에서 편집하거나 삭제할 수 없습니다.",
-  "settings.memory.editor.conflict": "디스크에서 파일이 변경되었습니다(메모리 추출이 기록했을 수 있음). 저장하기 전에 다시 불러오세요.",
+  "settings.memory.editor.indexReadOnly":
+    "MEMORY.md는 Quin Work가 자동으로 관리하므로 여기에서 편집하거나 삭제할 수 없습니다.",
+  "settings.memory.editor.conflict":
+    "디스크에서 파일이 변경되었습니다(메모리 추출이 기록했을 수 있음). 저장하기 전에 다시 불러오세요.",
   "settings.memory.editor.reload": "다시 불러오기",
   "settings.memory.editor.revert": "변경 사항 되돌리기",
   "settings.memory.editor.saving": "저장 중…",
@@ -2051,126 +2850,192 @@ const koKR: Record<string, string> = {
   "settings.memory.editor.copySessionId": "session ID 복사",
   "settings.memory.editor.sessionCopied": "복사됨",
   "settings.memory.editor.jumpSession": "session으로 이동",
-  "settings.memory.editor.jumpOtherWorkspace": "이 메모리가 현재 워크스페이스에 속하는지 확인할 수 없어 여기에서 열지 않습니다(session ID를 복사해 찾으세요).",
-  "settings.memory.editor.deleteConfirm": "이 메모리를 삭제할까요? 되돌릴 수 없습니다.",
+  "settings.memory.editor.jumpOtherWorkspace":
+    "이 메모리가 현재 워크스페이스에 속하는지 확인할 수 없어 여기에서 열지 않습니다(session ID를 복사해 찾으세요).",
+  "settings.memory.editor.deleteConfirm":
+    "이 메모리를 삭제할까요? 되돌릴 수 없습니다.",
   "settings.httpProxy": "HTTP 프록시",
-  "settings.httpProxyDescription": "모델, MCP, 명령 도구, 앱 렌더러의 외부 트래픽을 이 프록시로 라우팅합니다. 시스템 환경 변수는 읽지 않습니다. 비워 두면 해당 트래픽은 직접 연결되며, 내장 브라우저는 시스템 프록시 설정을 따릅니다. 앱을 다시 시작해야 적용됩니다.",
-  "settings.httpProxyPlaceholder": "비워 두면 내장 브라우저가 시스템 프록시를 따릅니다(예: http://127.0.0.1:7890)",
+  "settings.httpProxyDescription":
+    "모델, MCP, 명령 도구, 앱 렌더러의 외부 트래픽을 이 프록시로 라우팅합니다. 시스템 환경 변수는 읽지 않습니다. 비워 두면 해당 트래픽은 직접 연결되며, 내장 브라우저는 시스템 프록시 설정을 따릅니다. 앱을 다시 시작해야 적용됩니다.",
+  "settings.httpProxyPlaceholder":
+    "비워 두면 내장 브라우저가 시스템 프록시를 따릅니다(예: http://127.0.0.1:7890)",
   "settings.httpProxyNoProxy": "프록시 제외",
-  "settings.httpProxyNoProxyDescription": "이 호스트와 일치하는 요청은 HTTP 프록시를 사용하지 않고 직접 연결됩니다. 규칙은 쉼표로 구분하세요. 앱을 다시 시작해야 적용됩니다.",
-  "settings.httpProxyNoProxyPlaceholder": "예: localhost,127.0.0.1,::1,.example.com,*.corp.com",
+  "settings.httpProxyNoProxyDescription":
+    "이 호스트와 일치하는 요청은 HTTP 프록시를 사용하지 않고 직접 연결됩니다. 규칙은 쉼표로 구분하세요. 앱을 다시 시작해야 적용됩니다.",
+  "settings.httpProxyNoProxyPlaceholder":
+    "예: localhost,127.0.0.1,::1,.example.com,*.corp.com",
   "settings.httpProxyCaCertPath": "사용자 지정 인증서",
-  "settings.httpProxyCaCertPathDescription": "선택 사항입니다. PEM 루트 인증서 경로를 설정하면 모델, MCP, 명령 도구에 NODE_EXTRA_CA_CERTS로 주입되고 렌더러 인증서 검증에서도 신뢰됩니다. 앱을 다시 시작해야 적용됩니다.",
-  "settings.httpProxyCaCertPathPlaceholder": "예: /Users/name/certs/root-ca.pem",
+  "settings.httpProxyCaCertPathDescription":
+    "선택 사항입니다. PEM 루트 인증서 경로를 설정하면 모델, MCP, 명령 도구에 NODE_EXTRA_CA_CERTS로 주입되고 렌더러 인증서 검증에서도 신뢰됩니다. 앱을 다시 시작해야 적용됩니다.",
+  "settings.httpProxyCaCertPathPlaceholder":
+    "예: /Users/name/certs/root-ca.pem",
   "settings.offlineMode": "오프라인 모드",
-  "settings.offlineModeDescription": "이 기기(localhost, 127.x, ::1)와 허용 목록에 있는 호스트를 제외한 모든 외부 요청을 차단합니다. 실행을 완전히 로컬로 유지하려면 사용하세요. 적용하려면 앱을 재시작하세요.",
+  "settings.offlineModeDescription":
+    "이 기기(localhost, 127.x, ::1)와 허용 목록에 있는 호스트를 제외한 모든 외부 요청을 차단합니다. 실행을 완전히 로컬로 유지하려면 사용하세요. 적용하려면 앱을 재시작하세요.",
   "settings.networkAllowlist": "허용 호스트",
-  "settings.networkAllowlistDescription": "오프라인 모드가 켜져 있을 때만 적용됩니다. 항목은 호스트와 그 하위 도메인에 일치하며, 쉼표나 공백으로 구분하세요.",
-  "settings.networkAllowlistPlaceholder": "예: api.internal.example, registry.corp.test",
-  "settings.httpProxySavedHint": "네트워크 프록시 설정이 저장되었습니다. 앱을 다시 시작해야 적용됩니다.",
+  "settings.networkAllowlistDescription":
+    "오프라인 모드가 켜져 있을 때만 적용됩니다. 항목은 호스트와 그 하위 도메인에 일치하며, 쉼표나 공백으로 구분하세요.",
+  "settings.networkAllowlistPlaceholder":
+    "예: api.internal.example, registry.corp.test",
+  "settings.httpProxySavedHint":
+    "네트워크 프록시 설정이 저장되었습니다. 앱을 다시 시작해야 적용됩니다.",
   "settings.desktopChromiumHardwareAcceleration": "Chrome 하드웨어 가속",
-  "settings.desktopChromiumHardwareAccelerationDescription": "일부 GPU 또는 드라이버로 인해 빈 창, 충돌, 렌더링 문제가 발생하면 이 옵션을 끄세요. 앱을 다시 시작해야 적용됩니다.",
-  "settings.desktopChromiumHardwareAccelerationSavedHint": "Chrome 하드웨어 가속 설정이 저장되었습니다. 앱을 다시 시작해야 적용됩니다.",
+  "settings.desktopChromiumHardwareAccelerationDescription":
+    "일부 GPU 또는 드라이버로 인해 빈 창, 충돌, 렌더링 문제가 발생하면 이 옵션을 끄세요. 앱을 다시 시작해야 적용됩니다.",
+  "settings.desktopChromiumHardwareAccelerationSavedHint":
+    "Chrome 하드웨어 가속 설정이 저장되었습니다. 앱을 다시 시작해야 적용됩니다.",
   "settings.receivePreviewUpdates": "미리 보기 업데이트 먼저 받기",
-  "settings.receivePreviewUpdatesDescription": "켜면 새로운 기능과 개선 사항을 가장 먼저 사용할 수 있습니다. 끄면 정기 릴리스 일정에 따라 업데이트를 받습니다.",
+  "settings.receivePreviewUpdatesDescription":
+    "켜면 새로운 기능과 개선 사항을 가장 먼저 사용할 수 있습니다. 끄면 정기 릴리스 일정에 따라 업데이트를 받습니다.",
   "settings.autoDownloadAndInstallUpdates": "업데이트 자동 다운로드 및 설치",
-  "settings.autoDownloadAndInstallUpdatesDescription": "켜면 업데이트가 발견되는 즉시 다운로드가 시작됩니다. 작업이 실행 중일 때는 다시 시작하기 전에 확인이 필요합니다.",
+  "settings.autoDownloadAndInstallUpdatesDescription":
+    "켜면 업데이트가 발견되는 즉시 다운로드가 시작됩니다. 작업이 실행 중일 때는 다시 시작하기 전에 확인이 필요합니다.",
   "settings.notification": "작업 알림",
-  "settings.notificationDescription": "작업이 완료되거나 실패하거나 승인이 필요할 때 데스크톱 알림을 보냅니다.",
+  "settings.notificationDescription":
+    "작업이 완료되거나 실패하거나 승인이 필요할 때 데스크톱 알림을 보냅니다.",
   "settings.notificationSound": "알림 소리",
-  "settings.notificationSoundDescription": "알림이 켜져 있을 때 작업 알림 소리만 따로 끌 수 있습니다.",
+  "settings.notificationSoundDescription":
+    "알림이 켜져 있을 때 작업 알림 소리만 따로 끌 수 있습니다.",
   "settings.webPush": "브라우저 푸시",
-  "settings.webPushDescription": "켜면 페이지가 백그라운드에 있어도 session 진행 상황이 시스템 알림으로 표시됩니다. 알림을 클릭하면 해당 session으로 돌아갑니다.",
-  "settings.webPushDenied": "브라우저에서 알림 권한이 거부되었습니다. 사이트 설정에서 알림을 허용한 후 다시 시도하세요.",
+  "settings.webPushDescription":
+    "켜면 페이지가 백그라운드에 있어도 session 진행 상황이 시스템 알림으로 표시됩니다. 알림을 클릭하면 해당 session으로 돌아갑니다.",
+  "settings.webPushDenied":
+    "브라우저에서 알림 권한이 거부되었습니다. 사이트 설정에서 알림을 허용한 후 다시 시도하세요.",
   "settings.webPushFailed": "푸시 알림을 켜지 못했습니다. 다시 시도해 주세요.",
-  "settings.webPushServerUnavailable": "푸시 키를 받기 위해 서버에 연결하지 못했습니다. 이 서버에 로그인되어 있는지 확인한 후 다시 시도하세요.",
-  "settings.webPushUnsupported": "이 브라우저 또는 환경에서는 푸시 알림을 지원하지 않습니다.",
+  "settings.webPushServerUnavailable":
+    "푸시 키를 받기 위해 서버에 연결하지 못했습니다. 이 서버에 로그인되어 있는지 확인한 후 다시 시도하세요.",
+  "settings.webPushUnsupported":
+    "이 브라우저 또는 환경에서는 푸시 알림을 지원하지 않습니다.",
   "settings.closeToTrayOnWindows": "창을 닫을 때 트레이로 숨기기",
-  "settings.closeToTrayOnWindowsDescription": "닫기 버튼과 창 닫기 단축키는 창을 숨기며, 트레이에서 종료를 선택해야 앱이 종료됩니다. Windows에서는 기본으로 켜져 있으며, Linux에서는 데스크톱 환경이 시스템 트레이를 제공하는지에 따라 다릅니다.",
-  "settings.closeToTrayUnavailable": "데스크톱 환경에 시스템 트레이가 없어 트레이로 닫기를 사용할 수 없습니다.",
-  "settings.closeToTrayGnomeHint": "GNOME에서는 AppIndicator 확장을 설치하고 앱을 다시 시작하면 사용할 수 있습니다.",
+  "settings.closeToTrayOnWindowsDescription":
+    "닫기 버튼과 창 닫기 단축키는 창을 숨기며, 트레이에서 종료를 선택해야 앱이 종료됩니다. Windows에서는 기본으로 켜져 있으며, Linux에서는 데스크톱 환경이 시스템 트레이를 제공하는지에 따라 다릅니다.",
+  "settings.closeToTrayUnavailable":
+    "데스크톱 환경에 시스템 트레이가 없어 트레이로 닫기를 사용할 수 없습니다.",
+  "settings.closeToTrayGnomeHint":
+    "GNOME에서는 AppIndicator 확장을 설치하고 앱을 다시 시작하면 사용할 수 있습니다.",
   "settings.keepAwakeWhileRunning": "컴퓨터 계속 실행",
-  "settings.keepAwakeWhileRunningDescription": "유휴 상태로 인해 시스템이 절전 모드로 전환되지 않도록 합니다. 수동으로 또는 덮개를 닫아 절전 모드로 전환할 수는 있습니다. 데스크톱 전용입니다.",
+  "settings.keepAwakeWhileRunningDescription":
+    "유휴 상태로 인해 시스템이 절전 모드로 전환되지 않도록 합니다. 수동으로 또는 덮개를 닫아 절전 모드로 전환할 수는 있습니다. 데스크톱 전용입니다.",
   "settings.autoLaunchOnStartup": "시작 시 실행",
-  "settings.autoLaunchOnStartupDescription": "로그인하면 Quin Work가 자동으로 시작됩니다. Windows에서는 기본 창을 열지 않고 시스템 트레이에 상주하며, 트레이 아이콘을 클릭하면 앱이 열립니다.",
+  "settings.autoLaunchOnStartupDescription":
+    "로그인하면 Quin Work가 자동으로 시작됩니다. Windows에서는 기본 창을 열지 않고 시스템 트레이에 상주하며, 트레이 아이콘을 클릭하면 앱이 열립니다.",
   "settings.messageStreamShowReasoning": "추론 표시",
-  "settings.messageStreamShowReasoningDescription": "메시지 스트림에 전체 추론을 표시합니다. 끄면 각 턴의 첫 번째 추론 항목만 표시됩니다.",
+  "settings.messageStreamShowReasoningDescription":
+    "메시지 스트림에 전체 추론을 표시합니다. 끄면 각 턴의 첫 번째 추론 항목만 표시됩니다.",
   "settings.messageStreamShowTodos": "할 일 표시",
-  "settings.messageStreamShowTodosDescription": "메시지 스트림에 Todo 도구 카드를 표시합니다. ",
+  "settings.messageStreamShowTodosDescription":
+    "메시지 스트림에 Todo 도구 카드를 표시합니다. ",
   "settings.toolGroupingExplore": "탐색 도구 그룹화",
-  "settings.toolGroupingExploreDescription": "연속된 읽기와 검색을 탐색 섹션으로 묶습니다.",
+  "settings.toolGroupingExploreDescription":
+    "연속된 읽기와 검색을 탐색 섹션으로 묶습니다.",
   "settings.toolGroupingTerminal": "터미널 명령 그룹화",
-  "settings.toolGroupingTerminalDescription": "연속된 읽기 전용이 아닌 셸 명령을 터미널 섹션으로 묶습니다.",
+  "settings.toolGroupingTerminalDescription":
+    "연속된 읽기 전용이 아닌 셸 명령을 터미널 섹션으로 묶습니다.",
   "settings.toolGroupingChanges": "파일 변경 그룹화",
-  "settings.toolGroupingChangesDescription": "연속된 Write, Edit, ApplyPatch 호출을 변경 사항 섹션으로 묶습니다.",
+  "settings.toolGroupingChangesDescription":
+    "연속된 Write, Edit, ApplyPatch 호출을 변경 사항 섹션으로 묶습니다.",
   "settings.quinInteractionBehavior": "상호작용 방식",
-  "settings.quinInteractionBehaviorDescription": "Quin Work가 실행 중일 때 후속 작업을 대기열에 추가하거나 다음 도구 호출 후에 실행되도록 안내합니다.",
+  "settings.quinInteractionBehaviorDescription":
+    "Quin Work가 실행 중일 때 후속 작업을 대기열에 추가하거나 다음 도구 호출 후에 실행되도록 안내합니다.",
   "settings.quinInteractionBehavior.option.queue": "대기열",
   "settings.quinInteractionBehavior.option.guide": "안내",
   "settings.askUserQuestionAutoResolution": "질문 자동 계속",
-  "settings.askUserQuestionAutoResolutionDescription": "켜면 에이전트의 질문에 5분 동안 답하지 않을 경우 자동으로 계속합니다. 끄면 현재 및 이후 질문이 응답을 기다립니다.",
+  "settings.askUserQuestionAutoResolutionDescription":
+    "켜면 에이전트의 질문에 5분 동안 답하지 않을 경우 자동으로 계속합니다. 끄면 현재 및 이후 질문이 응답을 기다립니다.",
   "settings.modelIoPersist": "모델 입출력을 디스크에 기록",
-  "settings.modelIoPersistDescription": "기본값은 꺼짐입니다. 켜면 디버깅을 위해 모델 요청과 응답이 이 기기에 보관되며, 다시 끄면 기록이 중단됩니다.",
+  "settings.modelIoPersistDescription":
+    "기본값은 꺼짐입니다. 켜면 디버깅을 위해 모델 요청과 응답이 이 기기에 보관되며, 다시 끄면 기록이 중단됩니다.",
   "settings.offPeakTasks": "한산 시간대 작업",
-  "settings.offPeakTasksDescription": "한산 시간대 작업에는 Coding Plan 계정과 한산 시간대 게이트웨이가 필요합니다. Quin Work는 이를 제공하지 않으므로 이 기능은 종료되었습니다.",
-  "settings.offPeakTasks.saveError": "한산 시간대 작업 설정을 저장하지 못했습니다",
+  "settings.offPeakTasksDescription":
+    "한산 시간대 작업에는 Coding Plan 계정과 한산 시간대 게이트웨이가 필요합니다. Quin Work는 이를 제공하지 않으므로 이 기능은 종료되었습니다.",
+  "settings.offPeakTasks.saveError":
+    "한산 시간대 작업 설정을 저장하지 못했습니다",
   "settings.dynamicWorkflow": "동적 워크플로",
-  "settings.dynamicWorkflowDescription": "모델이 여러 하위 에이전트를 병렬로 조율하여 복잡한 작업을 맡고 완성도 높은 결과를 제공할 수 있습니다.",
+  "settings.dynamicWorkflowDescription":
+    "모델이 여러 하위 에이전트를 병렬로 조율하여 복잡한 작업을 맡고 완성도 높은 결과를 제공할 수 있습니다.",
   "settings.dynamicWorkflow.option.disabled": "끄기",
-  "settings.dynamicWorkflow.option.disabled.description": "워크플로를 끕니다. 모델이 새 워크플로를 시작할 수 없으며, 워크플로 탭이 자동화 페이지에서 사라집니다. 대화에 이미 있는 워크플로는 계속 읽을 수 있습니다.",
+  "settings.dynamicWorkflow.option.disabled.description":
+    "워크플로를 끕니다. 모델이 새 워크플로를 시작할 수 없으며, 워크플로 탭이 자동화 페이지에서 사라집니다. 대화에 이미 있는 워크플로는 계속 읽을 수 있습니다.",
   "settings.dynamicWorkflow.option.onDemand": "명령 시",
-  "settings.dynamicWorkflow.option.onDemand.description": "/workflow를 입력할 때만 모델이 워크플로를 시작합니다.",
+  "settings.dynamicWorkflow.option.onDemand.description":
+    "/workflow를 입력할 때만 모델이 워크플로를 시작합니다.",
   "settings.dynamicWorkflow.option.alwaysOn": "항상 켜기",
-  "settings.dynamicWorkflow.option.alwaysOn.description": "/workflow를 입력할 수 있으며, 요청에 필요하면 모델이 스스로 워크플로를 시작할 수도 있습니다.",
+  "settings.dynamicWorkflow.option.alwaysOn.description":
+    "/workflow를 입력할 수 있으며, 요청에 필요하면 모델이 스스로 워크플로를 시작할 수도 있습니다.",
   "settings.dynamicWorkflow.defaultTag": "기본값",
-  "settings.dynamicWorkflow.saveError": "동적 워크플로 설정을 저장할 수 없습니다",
+  "settings.dynamicWorkflow.saveError":
+    "동적 워크플로 설정을 저장할 수 없습니다",
   "settings.modelIoFullRetention": "전체 모델 I/O 보관",
-  "settings.modelIoFullRetentionDescription": "압축, 크기 제한, 자동 삭제 없이 전체 모델 요청과 응답을 보관합니다.",
+  "settings.modelIoFullRetentionDescription":
+    "압축, 크기 제한, 자동 삭제 없이 전체 모델 요청과 응답을 보관합니다.",
   "settings.performanceMode": "성능 모드",
-  "settings.performanceModeDescription": "렌더링 출력을 단순화하여 성능을 향상합니다.",
+  "settings.performanceModeDescription":
+    "렌더링 출력을 단순화하여 성능을 향상합니다.",
   "settings.taskAutoArchive": "오래된 세션 자동 보관",
-  "settings.taskAutoArchiveDescription": "마지막 활동이 보존 기간보다 오래된 세션을 주기적으로 보관합니다. 고정된 세션과 실행 중인 세션은 영향을 받지 않습니다.",
+  "settings.taskAutoArchiveDescription":
+    "마지막 활동이 보존 기간보다 오래된 세션을 주기적으로 보관합니다. 고정된 세션과 실행 중인 세션은 영향을 받지 않습니다.",
   "settings.taskAutoArchiveDays": "보관 기준 기간",
-  "settings.taskAutoArchiveDaysDescription": "마지막 업데이트가 이 기간보다 오래된 세션만 자동 보관 대상이 됩니다.",
+  "settings.taskAutoArchiveDaysDescription":
+    "마지막 업데이트가 이 기간보다 오래된 세션만 자동 보관 대상이 됩니다.",
   "settings.taskAutoArchiveDays.option.3": "3일 후 보관",
   "settings.taskAutoArchiveDays.option.7": "7일 후 보관",
   "settings.taskAutoArchiveDays.option.14": "14일 후 보관",
   "settings.taskAutoArchiveDays.option.30": "30일 후 보관",
   "settings.dataBaseDir": "데이터 저장 경로",
-  "settings.dataBaseDirDescription": "앱 데이터의 루트 디렉터리입니다(기본값: 사용자 홈 디렉터리). 기존 데이터가 새 위치로 복사됩니다. .quin/v2 접미사는 변경할 수 없습니다.",
+  "settings.dataBaseDirDescription":
+    "앱 데이터의 루트 디렉터리입니다(기본값: 사용자 홈 디렉터리). 기존 데이터가 새 위치로 복사됩니다. .quin/v2 접미사는 변경할 수 없습니다.",
   "settings.dataBaseDirPlaceholder": "기본값: 사용자 홈 디렉터리",
   "settings.dataBaseDirBrowse": "폴더 선택",
   "settings.dataBaseDirSave": "저장",
-  "settings.dataBaseDirCopying": "데이터를 복사하는 중입니다. 앱을 닫지 마세요...",
-  "settings.dataBaseDirCopyFailed": "데이터 복사에 실패했습니다. 경로가 변경되지 않았습니다.",
-  "settings.dataBaseDirForbiddenInstallDir": "Windows에서는 데이터 디렉터리를 Quin 설치 폴더로 지정할 수 없습니다. 앱 설치 위치 밖의 폴더를 선택하세요.",
-  "settings.dataBaseDirRestartRequired": "데이터가 저장되었습니다. 적용하려면 앱을 다시 시작하세요.",
+  "settings.dataBaseDirCopying":
+    "데이터를 복사하는 중입니다. 앱을 닫지 마세요...",
+  "settings.dataBaseDirCopyFailed":
+    "데이터 복사에 실패했습니다. 경로가 변경되지 않았습니다.",
+  "settings.dataBaseDirMigrationCorrupt":
+    "데이터베이스 무결성 검사에 실패했습니다. 경로와 원본 파일은 변경되지 않았습니다.",
+  "settings.dataBaseDirMigrationSymlink":
+    "원본 데이터 디렉터리에 심볼릭 링크가 있습니다. 경로는 변경되지 않았습니다. 마이그레이션할 링크를 실제 파일이나 폴더로 바꾼 뒤 다시 시도해 주세요.",
+  "settings.dataBaseDirMigrationUnverified":
+    "마이그레이션 데이터의 무결성을 확인할 수 없습니다. 경로는 변경되지 않았습니다. 원본 파일을 보관한 채 확인 후 다시 시도하거나 다른 폴더를 선택해 주세요.",
+  "settings.dataBaseDirForbiddenInstallDir":
+    "Windows에서는 데이터 디렉터리를 Quin 설치 폴더로 지정할 수 없습니다. 앱 설치 위치 밖의 폴더를 선택하세요.",
+  "settings.dataBaseDirRestartRequired":
+    "데이터가 저장되었습니다. 적용하려면 앱을 다시 시작하세요.",
   "settings.usageDataRetention": "사용 데이터 보관",
-  "settings.usageDataRetentionDescription": "모델 요청, 턴, 도구 호출의 사용 세부 정보를 얼마나 오래 보관할지 설정합니다. 영구 보관은 시간이 지날수록 디스크 사용량이 늘어나며, 기간을 제한하면 다음 사용 기록 저장 시 오래된 기록이 삭제되고 변경 사항은 다음 Agent 시작 후 적용됩니다.",
+  "settings.usageDataRetentionDescription":
+    "모델 요청, 턴, 도구 호출의 사용 세부 정보를 얼마나 오래 보관할지 설정합니다. 영구 보관은 시간이 지날수록 디스크 사용량이 늘어나며, 기간을 제한하면 다음 사용 기록 저장 시 오래된 기록이 삭제되고 변경 사항은 다음 Agent 시작 후 적용됩니다.",
   "settings.usageDataRetention.option.forever": "영구 보관",
   "settings.usageDataRetention.option.30": "30일",
   "settings.usageDataRetention.option.90": "90일",
   "settings.usageDataRetention.option.180": "180일",
   "settings.usageDataRetention.option.365": "365일",
-  "settings.usageDataRetention.saveError": "사용 데이터 보관 설정을 저장하지 못했습니다.",
+  "settings.usageDataRetention.saveError":
+    "사용 데이터 보관 설정을 저장하지 못했습니다.",
   "settings.locale.system": "시스템 기본값",
   "settings.locale.zh-CN": "中文简体",
   "settings.locale.en-US": "English",
   "settings.migration.title": "마이그레이션",
   "settings.migration.sectionTitle": "Claude 기록 마이그레이션",
-  "settings.migration.sectionDescription": "이 컴퓨터의 네이티브 Claude Code 기록을 스캔하고, 필요하면 워크스페이스와 활동 기간으로 필터링한 다음, 선택한 세션을 해당하는 Quin 작업 목록으로 가져옵니다.",
+  "settings.migration.sectionDescription":
+    "이 컴퓨터의 네이티브 Claude Code 기록을 스캔하고, 필요하면 워크스페이스와 활동 기간으로 필터링한 다음, 선택한 세션을 해당하는 Quin 작업 목록으로 가져옵니다.",
   "settings.migration.badge.localOnly": "로컬 Claude 기록",
   "settings.migration.badge.manualOnly": "수동 전용",
   "settings.migration.currentWorkspace": "현재 워크스페이스",
-  "settings.migration.currentWorkspaceDescription": "선택적 필터일 뿐입니다. 현재 워크스페이스를 선택하지 않으면 모든 Claude 기록을 스캔합니다.",
-  "settings.migration.workspaceEmpty": "이 페이지에 활성 워크스페이스가 없습니다. 모든 기록을 스캔할 수 있습니다.",
+  "settings.migration.currentWorkspaceDescription":
+    "선택적 필터일 뿐입니다. 현재 워크스페이스를 선택하지 않으면 모든 Claude 기록을 스캔합니다.",
+  "settings.migration.workspaceEmpty":
+    "이 페이지에 활성 워크스페이스가 없습니다. 모든 기록을 스캔할 수 있습니다.",
   "settings.migration.sourceDirectory": "소스 디렉터리",
   "settings.migration.noticeTitle": "마이그레이션 작동 방식",
-  "settings.migration.noticeDescription": "마이그레이션은 네이티브 jsonl 파일을 복사하고 최소한의 작업 스냅샷을 생성합니다. 워크스페이스 필터가 없으면 모든 Claude 기록을 스캔하고 각 세션을 원래 워크스페이스로 가져옵니다.",
-  "settings.migration.unsupported.title": "여기에서는 마이그레이션을 사용할 수 없습니다",
-  "settings.migration.unsupported.desktopOnly": "마이그레이션은 현재 데스크톱에서만 사용할 수 있습니다.",
+  "settings.migration.noticeDescription":
+    "마이그레이션은 네이티브 jsonl 파일을 복사하고 최소한의 작업 스냅샷을 생성합니다. 워크스페이스 필터가 없으면 모든 Claude 기록을 스캔하고 각 세션을 원래 워크스페이스로 가져옵니다.",
+  "settings.migration.unsupported.title":
+    "여기에서는 마이그레이션을 사용할 수 없습니다",
+  "settings.migration.unsupported.desktopOnly":
+    "마이그레이션은 현재 데스크톱에서만 사용할 수 있습니다.",
   "settings.migration.filtersTitle": "필터",
-  "settings.migration.filtersDescription": "워크스페이스, 최근 활동, 결과 수로 필터링한 다음 후보 세션을 직접 가져옵니다.",
+  "settings.migration.filtersDescription":
+    "워크스페이스, 최근 활동, 결과 수로 필터링한 다음 후보 세션을 직접 가져옵니다.",
   "settings.migration.workspaceFilterLabel": "워크스페이스 필터",
   "settings.migration.workspaceFilter.all": "모든 워크스페이스",
   "settings.migration.workspaceFilter.current": "현재 워크스페이스만",
@@ -2180,12 +3045,16 @@ const koKR: Record<string, string> = {
   "settings.migration.range.90d": "최근 90일",
   "settings.migration.range.all": "전체 기간",
   "settings.migration.limitLabel": "최대 결과 수",
-  "settings.migration.limitHint": "이번 스캔에서 최대 {max}개의 세션을 반환합니다.",
+  "settings.migration.limitHint":
+    "이번 스캔에서 최대 {max}개의 세션을 반환합니다.",
   "settings.dataImport.title": "데이터 가져오기",
   "settings.privacy.title": "개인정보",
-  "settings.privacy.description": "이 기기에서 외부로 보낸 요청입니다. 대상 호스트만 기록되며 경로, 쿼리 매개변수, 헤더, 페이로드는 기록되지 않습니다.",
-  "settings.privacy.retention": "최근 200개 항목만 메모리에 보관하며, 디스크에 기록하지 않고 텔레메트리로 전송하지도 않습니다.",
-  "settings.privacy.unavailable": "이 연결은 외부 전송 기록을 제공하지 않습니다(로컬 호스트만 기록합니다).",
+  "settings.privacy.description":
+    "이 기기에서 외부로 보낸 요청입니다. 대상 호스트만 기록되며 경로, 쿼리 매개변수, 헤더, 페이로드는 기록되지 않습니다.",
+  "settings.privacy.retention":
+    "최근 200개 항목만 메모리에 보관하며, 디스크에 기록하지 않고 텔레메트리로 전송하지도 않습니다.",
+  "settings.privacy.unavailable":
+    "이 연결은 외부 전송 기록을 제공하지 않습니다(로컬 호스트만 기록합니다).",
   "settings.privacy.failed": "외부 전송 기록을 읽지 못했습니다.",
   "settings.privacy.empty": "아직 기록된 항목이 없습니다.",
   "settings.privacy.summary": "요청 {total}건, 차단 {blocked}건.",
@@ -2201,7 +3070,8 @@ const koKR: Record<string, string> = {
   "settings.privacy.refresh": "새로 고침",
   "settings.privacy.clear": "지우기",
   "settings.legacyImport.title": "이전 버전에서 데이터 가져오기",
-  "settings.legacyImport.description": "이전 버전의 데이터 디렉터리에서 session, 작업 인덱스, skill, workflow, 메모리를 현재 디렉터리로 복사합니다. 원본 디렉터리는 읽기만 하며 수정하지 않습니다.",
+  "settings.legacyImport.description":
+    "이전 버전의 데이터 디렉터리에서 session, 작업 인덱스, skill, workflow, 메모리를 현재 디렉터리로 복사합니다. 원본 디렉터리는 읽기만 하며 수정하지 않습니다.",
   "settings.legacyImport.sourceLabel": "원본 데이터 디렉터리",
   "settings.legacyImport.sourcePlaceholder": "이전 데이터 디렉터리의 절대 경로",
   "settings.legacyImport.inspect": "확인",
@@ -2209,26 +3079,35 @@ const koKR: Record<string, string> = {
   "settings.legacyImport.unsupportedTitle": "원본 디렉터리를 사용할 수 없음",
   "settings.legacyImport.conflictLabel": "같은 데이터가 이미 있을 때",
   "settings.legacyImport.conflict.skip": "건너뛰고 보고(기본값)",
-  "settings.legacyImport.conflict.merge": "병합: 없는 항목만 채우고 기존 데이터 유지",
-  "settings.legacyImport.conflict.overwrite": "덮어쓰기: 기존 데이터를 원본으로 교체",
+  "settings.legacyImport.conflict.merge":
+    "병합: 없는 항목만 채우고 기존 데이터 유지",
+  "settings.legacyImport.conflict.overwrite":
+    "덮어쓰기: 기존 데이터를 원본으로 교체",
   "settings.legacyImport.credentialsLabel": "자격 증명도 가져오기",
-  "settings.legacyImport.credentialsHint": "기본적으로 건너뜁니다. 이전 자격 증명은 이미 유효하지 않을 수 있으므로 다시 로그인해야 할 가능성이 큽니다.",
+  "settings.legacyImport.credentialsHint":
+    "기본적으로 건너뜁니다. 이전 자격 증명은 이미 유효하지 않을 수 있으므로 다시 로그인해야 할 가능성이 큽니다.",
   "settings.legacyImport.preview": "미리 보기",
   "settings.legacyImport.start": "가져오기 시작",
   "settings.legacyImport.errorTitle": "가져오기 실패",
   "settings.legacyImport.reportTitle": "가져오기 완료",
-  "settings.legacyImport.reportTitleDryRun": "미리 보기 결과(아무것도 기록되지 않음)",
-  "settings.legacyImport.reportCounts": "가져옴 {copied}, 건너뜀 {skipped}, 실패 {failed}",
+  "settings.legacyImport.reportTitleDryRun":
+    "미리 보기 결과(아무것도 기록되지 않음)",
+  "settings.legacyImport.reportCounts":
+    "가져옴 {copied}, 건너뜀 {skipped}, 실패 {failed}",
   "settings.legacyImport.rollback": "가져오기 이전으로 되돌리기",
-  "settings.legacyImport.rollbackConfirmTitle": "현재 데이터를 스냅샷으로 덮어쓸까요?",
-  "settings.legacyImport.rollbackConfirmDescription": "{target}을(를) 가져오기 전에 만든 스냅샷으로 교체합니다. 그 이후에 기록된 내용은 모두 사라지며 되돌릴 수 없습니다.",
+  "settings.legacyImport.rollbackConfirmTitle":
+    "현재 데이터를 스냅샷으로 덮어쓸까요?",
+  "settings.legacyImport.rollbackConfirmDescription":
+    "{target}을(를) 가져오기 전에 만든 스냅샷으로 교체합니다. 그 이후에 기록된 내용은 모두 사라지며 되돌릴 수 없습니다.",
   "settings.legacyImport.rollbackDone": "스냅샷에서 되돌렸습니다: {target}",
   "settings.legacyImport.reportSnapshot": "롤백 스냅샷: {snapshot}",
   "settings.migration.scan": "세션 스캔",
   "settings.migration.scanFailedTitle": "스캔 실패",
-  "settings.migration.scanFailedDescription": "Claude 네이티브 기록을 읽지 못했습니다: {error}",
+  "settings.migration.scanFailedDescription":
+    "Claude 네이티브 기록을 읽지 못했습니다: {error}",
   "settings.migration.candidatesTitle": "후보",
-  "settings.migration.candidatesDescription": "가져올 세션을 하나 이상 선택하세요. 가져온 각 세션은 해당 워크스페이스의 작업 목록에 기록됩니다.",
+  "settings.migration.candidatesDescription":
+    "가져올 세션을 하나 이상 선택하세요. 가져온 각 세션은 해당 워크스페이스의 작업 목록에 기록됩니다.",
   "settings.migration.candidatesCount": "후보 {count}개",
   "settings.migration.selectedCount": "{count}개 선택됨",
   "settings.migration.selectAll": "모두 선택",
@@ -2237,83 +3116,151 @@ const koKR: Record<string, string> = {
   "settings.migration.importFailedTitle": "가져오기 실패",
   "settings.migration.importFailedDescription": "마이그레이션 실패: {error}",
   "settings.migration.resultTitle": "최근 마이그레이션 결과",
-  "settings.migration.resultSummary": "{imported}개 가져옴, {skipped}개 건너뜀, {failed}개 실패.",
+  "settings.migration.resultSummary":
+    "{imported}개 가져옴, {skipped}개 건너뜀, {failed}개 실패.",
   "settings.migration.emptyTitle": "아직 후보 세션이 없습니다",
-  "settings.migration.emptyDescription": "필터를 조정한 다음 '세션 스캔'을 클릭하여 일치하는 결과를 불러오세요.",
+  "settings.migration.emptyDescription":
+    "필터를 조정한 다음 '세션 스캔'을 클릭하여 일치하는 결과를 불러오세요.",
   "settings.migration.workspacePathLabel": "워크스페이스",
   "settings.migration.updatedAt": "마지막 활동: {time}",
   "settings.migration.skippedTitle": "건너뜀",
   "settings.migration.failedTitle": "실패",
-  "settings.migration.reason.session_not_found_or_workspace_mismatch": "소스 세션을 찾을 수 없거나 더 이상 현재 워크스페이스 필터와 일치하지 않습니다.",
+  "settings.migration.reason.session_not_found_or_workspace_mismatch":
+    "소스 세션을 찾을 수 없거나 더 이상 현재 워크스페이스 필터와 일치하지 않습니다.",
   "settings.usageTitle": "사용량 통계",
-  "settings.usageDescription": "로컬 세션에서 집계한 대략적인 활동 및 모델 사용량을 확인합니다.",
+  "settings.usageDescription":
+    "로컬 세션에서 집계한 대략적인 활동 및 모델 사용량을 확인합니다.",
   "settings.browser.title": "Browser Use",
   "settings.browser.control.title": "내장 브라우저 제어 사용",
-  "settings.browser.control.description": "공식 Browser Use 플러그인을 사용하도록 설정하여 새 세션에서 내장 브라우저의 웹 페이지에 액세스하고 제어할 수 있게 합니다.",
-  "settings.browser.control.enabledToast": "내장 브라우저 제어가 활성화되었습니다",
-  "settings.browser.control.disabledToast": "내장 브라우저 제어가 비활성화되었습니다",
+  "settings.browser.control.description":
+    "공식 Browser Use 플러그인을 사용하도록 설정하여 새 세션에서 내장 브라우저의 웹 페이지에 액세스하고 제어할 수 있게 합니다.",
+  "settings.browser.control.enabledToast":
+    "내장 브라우저 제어가 활성화되었습니다",
+  "settings.browser.control.disabledToast":
+    "내장 브라우저 제어가 비활성화되었습니다",
   "settings.browser.security.section": "보안",
   "settings.embeddedBrowserAllowInsecureCertificates": "인증서 오류 무시",
-  "settings.embeddedBrowserAllowInsecureCertificatesDescription": "켜면 내장 브라우저가 HTTPS 인증서를 검증하지 않습니다. 내장 브라우저에만 적용됩니다. 다시 시작해야 적용됩니다.",
-  "settings.embeddedBrowserAllowInsecureCertificatesSavedHint": "인증서 설정이 저장되었습니다. 앱을 다시 시작해야 적용됩니다.",
+  "settings.embeddedBrowserAllowInsecureCertificatesDescription":
+    "켜면 내장 브라우저가 HTTPS 인증서를 검증하지 않습니다. 내장 브라우저에만 적용됩니다. 다시 시작해야 적용됩니다.",
+  "settings.embeddedBrowserAllowInsecureCertificatesSavedHint":
+    "인증서 설정이 저장되었습니다. 앱을 다시 시작해야 적용됩니다.",
   "settings.browser.data.section": "브라우저 데이터",
-  "settings.browser.desktopOnly": "브라우저 데이터는 Quin 데스크톱 앱에서만 관리할 수 있습니다.",
+  "settings.browser.desktopOnly":
+    "브라우저 데이터는 Quin 데스크톱 앱에서만 관리할 수 있습니다.",
+  "settings.browser.otherBrowser.defaultBrowser": "기본 브라우저",
+  "settings.browser.otherBrowser.defaultBrowserDescription":
+    "내장 브라우저 또는 Google Chrome 같은 외부 브라우저를 선택합니다.",
+  "settings.browser.otherBrowser.option.iab": "내장 브라우저",
+  "settings.browser.otherBrowser.option.chrome": "Google Chrome",
+  "settings.browser.otherBrowser.option.edge": "Microsoft Edge",
+  "settings.browser.otherBrowser.saveError":
+    "기본 브라우저 설정을 저장하지 못했습니다.",
+  "settings.browser.otherBrowser.control.chrome": "내 Google Chrome 제어",
+  "settings.browser.otherBrowser.control.edge": "내 Microsoft Edge 제어",
+  "settings.browser.otherBrowser.connected": "연결됨",
+  "settings.browser.otherBrowser.notInstalled":
+    '확장 프로그램이 감지되지 않았습니다. {browser}에 "Quin 브라우저 브리지" 확장 프로그램을 설치하세요.',
+  "settings.browser.otherBrowser.steps.chrome":
+    '설치 방법: 브라우저에서 {url}을(를) 열고 오른쪽 위의 "개발자 모드"를 켠 뒤 왼쪽 위에 나타나는 "압축해제된 확장 프로그램을 로드합니다"를 클릭하고 아래 폴더를 선택하세요.',
+  "settings.browser.otherBrowser.steps.edge":
+    '설치 방법: 브라우저에서 {url}을(를) 열고 왼쪽 사이드바 아래의 "개발자 모드"를 켠 뒤 페이지 위쪽 "개발자 옵션"의 "압축을 푼 확장 프로그램 로드"를 클릭하고 아래 폴더를 선택하세요.',
+  "settings.browser.otherBrowser.extensionsPageCopied":
+    "복사했습니다. 브라우저에 붙여넣어 여세요.",
+  "settings.browser.otherBrowser.extensionsPageFailed":
+    "확장 프로그램 페이지를 열지 못했습니다. 브라우저 주소 표시줄에 {url}을(를) 입력하세요.",
+  "settings.browser.otherBrowser.openFolder": "확장 프로그램 폴더 열기",
+  "settings.browser.otherBrowser.openFailed":
+    "확장 프로그램 폴더를 열지 못했습니다.",
+  "settings.browser.otherBrowser.unavailable":
+    "연결 포트가 사용 중입니다. 여분의 Quin 창이나 인스턴스를 닫고 Quin을 다시 시작하세요.",
   "settings.browser.import.title": "Chrome 로그인 상태 가져오기",
-  "settings.browser.import.description": "Chrome 로그인 상태를 내장 브라우저로 한 번 가져와, AI가 이미 로그인된 사이트를 열고 더 원활하게 작업할 수 있게 합니다.",
+  "settings.browser.import.description":
+    "Chrome 로그인 상태를 내장 브라우저로 한 번 가져와, AI가 이미 로그인된 사이트를 열고 더 원활하게 작업할 수 있게 합니다.",
   "settings.browser.import.action": "브라우저 데이터 가져오기",
-  "settings.browser.import.notFound": "가져올 수 있는 Chrome 프로필을 찾을 수 없습니다. Chrome을 열고 프로필에 탐색 데이터가 있는지 확인하세요.",
-  "settings.browser.import.ambiguous": "Chrome 프로필이 여러 개 있지만 가장 최근에 사용한 프로필을 확인할 수 없습니다. 가져올 프로필을 연 다음 다시 시도하세요.",
-  "settings.browser.import.executableNotFound": "Chrome을 찾을 수 없습니다. Chrome을 설치한 후 다시 시도하세요.",
-  "settings.browser.import.accessDenied": "가져오기가 취소되었습니다. macOS 키체인의 Chrome Safe Storage 액세스가 허용되지 않았습니다. Chrome 데이터를 가져오지 않았습니다.",
-  "settings.browser.import.elevationRequired": "App-Bound 암호화로 보호된 Chrome 쿠키를 가져오기 전에 관리자 권한을 확인하세요.",
-  "settings.browser.import.elevationCancelled": "Windows 관리자 권한이 취소되었습니다. 쿠키를 가져오지 않았습니다.",
-  "settings.browser.import.helperVerificationFailed": "Quin가 Windows 보안 가져오기 구성 요소를 확인할 수 없습니다. 쿠키를 가져오기 전에 Quin를 다시 설치하거나 업데이트하세요.",
-  "settings.browser.import.appBoundFailed": "Windows에서 Chrome의 App-Bound 쿠키를 잠금 해제할 수 없습니다. 쿠키를 가져오지 않았습니다.",
-  "settings.browser.import.adminConfirmTitle": "Chrome 쿠키를 가져오기 위해 관리자 권한을 허용하시겠습니까?",
-  "settings.browser.import.adminConfirmDescription": "Windows에서 Chrome은 App-Bound 암호화로 쿠키를 보호합니다. 이번 가져오기에 한해 Quin가 관리자 권한을 요청하고, 임시 시스템 서비스를 시작한 다음 바로 삭제합니다. Chrome 비밀번호는 절대 읽거나 가져오지 않습니다.",
-  "settings.browser.import.adminConsent": "이번 쿠키 가져오기에 한해 관리자 권한을 허용합니다",
+  "settings.browser.import.notFound":
+    "가져올 수 있는 Chrome 프로필을 찾을 수 없습니다. Chrome을 열고 프로필에 탐색 데이터가 있는지 확인하세요.",
+  "settings.browser.import.ambiguous":
+    "Chrome 프로필이 여러 개 있지만 가장 최근에 사용한 프로필을 확인할 수 없습니다. 가져올 프로필을 연 다음 다시 시도하세요.",
+  "settings.browser.import.executableNotFound":
+    "Chrome을 찾을 수 없습니다. Chrome을 설치한 후 다시 시도하세요.",
+  "settings.browser.import.accessDenied":
+    "가져오기가 취소되었습니다. macOS 키체인의 Chrome Safe Storage 액세스가 허용되지 않았습니다. Chrome 데이터를 가져오지 않았습니다.",
+  "settings.browser.import.elevationRequired":
+    "App-Bound 암호화로 보호된 Chrome 쿠키를 가져오기 전에 관리자 권한을 확인하세요.",
+  "settings.browser.import.elevationCancelled":
+    "Windows 관리자 권한이 취소되었습니다. 쿠키를 가져오지 않았습니다.",
+  "settings.browser.import.helperVerificationFailed":
+    "Quin가 Windows 보안 가져오기 구성 요소를 확인할 수 없습니다. 쿠키를 가져오기 전에 Quin를 다시 설치하거나 업데이트하세요.",
+  "settings.browser.import.appBoundFailed":
+    "Windows에서 Chrome의 App-Bound 쿠키를 잠금 해제할 수 없습니다. 쿠키를 가져오지 않았습니다.",
+  "settings.browser.import.adminConfirmTitle":
+    "Chrome 쿠키를 가져오기 위해 관리자 권한을 허용하시겠습니까?",
+  "settings.browser.import.adminConfirmDescription":
+    "Windows에서 Chrome은 App-Bound 암호화로 쿠키를 보호합니다. 이번 가져오기에 한해 Quin가 관리자 권한을 요청하고, 임시 시스템 서비스를 시작한 다음 바로 삭제합니다. Chrome 비밀번호는 절대 읽거나 가져오지 않습니다.",
+  "settings.browser.import.adminConsent":
+    "이번 쿠키 가져오기에 한해 관리자 권한을 허용합니다",
   "settings.browser.import.adminConfirmAction": "계속 및 권한 요청",
-  "settings.browser.import.cookieProtected": "Chrome 쿠키가 애플리케이션 바인딩 암호화로 보호되어 안전하게 가져올 수 없습니다. 가져올 수 있는 LocalStorage 데이터도 없습니다.",
-  "settings.browser.import.profileLocked": "Chrome 프로필이 사용 중이어서 일관된 스냅샷을 만들 수 없습니다. Chrome을 닫고 다시 시도하세요.",
-  "settings.browser.import.localStorageFailed": "Chrome LocalStorage 스냅샷을 읽을 수 없습니다. Chrome을 닫고 다시 시도하세요.",
-  "settings.browser.import.failed": "Chrome 브라우저 데이터를 가져오지 못했습니다.",
-  "settings.browser.import.success": "사이트 {origins}곳에서 쿠키 {cookies}개와 LocalStorage 항목 {entries}개를 가져왔습니다.",
-  "settings.browser.import.successWithSkipped": "사이트 {origins}곳에서 쿠키 {cookies}개와 LocalStorage 항목 {entries}개를 가져왔습니다. 쿠키 {skipped}개는 가져오지 못했습니다.",
-  "settings.browser.import.partialCookieProtected": "사이트 {origins}곳에서 쿠키 {cookies}개와 LocalStorage 항목 {entries}개를 가져왔습니다. 쿠키 {skipped}개는 Chrome에서 보호되어 가져오지 못했습니다.",
-  "settings.browser.import.partialAppBound": "사이트 {origins}곳에서 LocalStorage 항목 {entries}개를 가져왔지만, Windows App-Bound 쿠키는 가져오지 못했습니다.",
-  "settings.browser.import.partialLocalStorage": "쿠키 {cookies}개를 가져왔지만 일부 LocalStorage 데이터는 가져오지 못했습니다. Chrome을 닫은 후 다시 시도하면 결과가 나아질 수 있습니다.",
+  "settings.browser.import.cookieProtected":
+    "Chrome 쿠키가 애플리케이션 바인딩 암호화로 보호되어 안전하게 가져올 수 없습니다. 가져올 수 있는 LocalStorage 데이터도 없습니다.",
+  "settings.browser.import.profileLocked":
+    "Chrome 프로필이 사용 중이어서 일관된 스냅샷을 만들 수 없습니다. Chrome을 닫고 다시 시도하세요.",
+  "settings.browser.import.localStorageFailed":
+    "Chrome LocalStorage 스냅샷을 읽을 수 없습니다. Chrome을 닫고 다시 시도하세요.",
+  "settings.browser.import.failed":
+    "Chrome 브라우저 데이터를 가져오지 못했습니다.",
+  "settings.browser.import.success":
+    "사이트 {origins}곳에서 쿠키 {cookies}개와 LocalStorage 항목 {entries}개를 가져왔습니다.",
+  "settings.browser.import.successWithSkipped":
+    "사이트 {origins}곳에서 쿠키 {cookies}개와 LocalStorage 항목 {entries}개를 가져왔습니다. 쿠키 {skipped}개는 가져오지 못했습니다.",
+  "settings.browser.import.partialCookieProtected":
+    "사이트 {origins}곳에서 쿠키 {cookies}개와 LocalStorage 항목 {entries}개를 가져왔습니다. 쿠키 {skipped}개는 Chrome에서 보호되어 가져오지 못했습니다.",
+  "settings.browser.import.partialAppBound":
+    "사이트 {origins}곳에서 LocalStorage 항목 {entries}개를 가져왔지만, Windows App-Bound 쿠키는 가져오지 못했습니다.",
+  "settings.browser.import.partialLocalStorage":
+    "쿠키 {cookies}개를 가져왔지만 일부 LocalStorage 데이터는 가져오지 못했습니다. Chrome을 닫은 후 다시 시도하면 결과가 나아질 수 있습니다.",
   "settings.browser.clearCache.title": "내장 브라우저 캐시 지우기",
-  "settings.browser.clearCache.description": "쿠키와 로컬 사이트 데이터는 유지하면서 HTTP 캐시, Cache Storage, 서비스 워커를 지웁니다.",
+  "settings.browser.clearCache.description":
+    "쿠키와 로컬 사이트 데이터는 유지하면서 HTTP 캐시, Cache Storage, 서비스 워커를 지웁니다.",
   "settings.browser.clearCache.action": "캐시 지우기",
   "settings.browser.clearCache.success": "내장 브라우저 캐시를 지웠습니다",
   "settings.browser.clearAll.title": "모든 브라우저 데이터 지우기",
-  "settings.browser.clearAll.description": "내장 브라우저의 쿠키, 사이트 데이터, 캐시를 삭제합니다. 되돌릴 수 없습니다.",
+  "settings.browser.clearAll.description":
+    "내장 브라우저의 쿠키, 사이트 데이터, 캐시를 삭제합니다. 되돌릴 수 없습니다.",
   "settings.browser.clearAll.action": "모두 지우기",
-  "settings.browser.clearAll.success": "내장 브라우저의 모든 데이터를 지웠습니다",
+  "settings.browser.clearAll.success":
+    "내장 브라우저의 모든 데이터를 지웠습니다",
   "settings.browser.clear.failed": "내장 브라우저 데이터를 지우지 못했습니다.",
-  "settings.browser.clearAll.confirmTitle": "내장 브라우저의 모든 데이터를 지우시겠습니까?",
-  "settings.browser.clearAll.confirmDescription": "내장 브라우저의 사이트에서 로그아웃되고 쿠키, 사이트 데이터, 캐시가 삭제됩니다. 되돌릴 수 없습니다.",
+  "settings.browser.clearAll.confirmTitle":
+    "내장 브라우저의 모든 데이터를 지우시겠습니까?",
+  "settings.browser.clearAll.confirmDescription":
+    "내장 브라우저의 사이트에서 로그아웃되고 쿠키, 사이트 데이터, 캐시가 삭제됩니다. 되돌릴 수 없습니다.",
   "settings.browser.clearAll.confirmAction": "데이터 지우기",
   "settings.lightTheme": "라이트 코드 테마",
-  "settings.lightThemeDescription": "라이트 인터페이스에서 코드 콘텐츠에 사용할 하이라이트 테마입니다.",
+  "settings.lightThemeDescription":
+    "라이트 인터페이스에서 코드 콘텐츠에 사용할 하이라이트 테마입니다.",
   "settings.darkTheme": "다크 코드 테마",
-  "settings.darkThemeDescription": "다크 인터페이스에서 코드 콘텐츠에 사용할 하이라이트 테마입니다.",
+  "settings.darkThemeDescription":
+    "다크 인터페이스에서 코드 콘텐츠에 사용할 하이라이트 테마입니다.",
   "settings.showLineNumbers": "줄 번호 표시",
-  "settings.showLineNumbersDescription": "코드 및 Diff 보기에 줄 번호를 표시합니다.",
+  "settings.showLineNumbersDescription":
+    "코드 및 Diff 보기에 줄 번호를 표시합니다.",
   "settings.wrapLongLines": "긴 줄 바꿈",
   "settings.wrapLongLinesDescription": "긴 코드 줄을 자동으로 줄 바꿈합니다.",
   "settings.fontSize": "코드 글꼴 크기",
-  "settings.fontSizeDescription": "코드 블록, 파일 미리 보기, Diff 보기의 기본 글꼴 크기를 조정합니다.",
+  "settings.fontSizeDescription":
+    "코드 블록, 파일 미리 보기, Diff 보기의 기본 글꼴 크기를 조정합니다.",
   "settings.previewSectionTitle": "코드 미리 보기",
   "settings.previewLight": "라이트 미리 보기",
   "settings.previewDark": "다크 미리 보기",
-  "settings.previewDescription": "라이트 및 다크 코드 테마를 함께 미리 봅니다. 현재 인터페이스에서 사용하는 테마는 활성으로 표시됩니다.",
+  "settings.previewDescription":
+    "라이트 및 다크 코드 테마를 함께 미리 봅니다. 현재 인터페이스에서 사용하는 테마는 활성으로 표시됩니다.",
   "settings.previewBadge.active": "활성",
   "settings.previewBadge.light": "라이트",
   "settings.previewBadge.dark": "다크",
   "settings.modelProviderTitle": "모델 설정",
   "settings.mcpTitle": "MCP 서버",
-  "settings.mcp.description": "Quin Agent에서 사용하는 MCP 서버 구성을 관리합니다.",
+  "settings.mcp.description":
+    "Quin Agent에서 사용하는 MCP 서버 구성을 관리합니다.",
   "settings.mcp.trust.action": "신뢰",
   "settings.mcp.trust.revoke": "신뢰 취소",
   "settings.mcp.trust.deny": "거부",
@@ -2327,22 +3274,27 @@ const koKR: Record<string, string> = {
   "settings.mcp.import.open": "외부 에이전트에서 MCP 서버 가져오기",
   "settings.mcp.import.action": "가져오기",
   "settings.mcp.emptyTitle": "아직 MCP 서버가 없습니다",
-  "settings.mcp.emptyDescription": "MCP 서버를 추가하여 에이전트에 추가 기능을 제공하세요.",
+  "settings.mcp.emptyDescription":
+    "MCP 서버를 추가하여 에이전트에 추가 기능을 제공하세요.",
   "settings.mcp.searchPlaceholder": "MCP 서버 검색…",
   "settings.mcp.group.local": "구성된 MCP 서버",
   "settings.mcp.group.plugin": "플러그인 MCP 서버",
   "settings.remoteSync.open": "동기화",
   "settings.remoteSync.preflighting": "원격 쓰기 권한을 확인하는 중...",
-  "settings.remoteSync.preflightTimeout": "원격 쓰기 확인이 {seconds}초 후 시간 초과되었습니다. 원격 연결을 확인한 후 다시 시도하세요.",
-  "settings.remoteSync.preflightFailed": "원격 대상에 쓸 수 없습니다: {path}. {error}",
+  "settings.remoteSync.preflightTimeout":
+    "원격 쓰기 확인이 {seconds}초 후 시간 초과되었습니다. 원격 연결을 확인한 후 다시 시도하세요.",
+  "settings.remoteSync.preflightFailed":
+    "원격 대상에 쓸 수 없습니다: {path}. {error}",
   "settings.mcp.remoteSync.open": "MCP 동기화",
   "settings.mcp.remoteSync.title": "MCP 서버를 원격 대상에 동기화",
   "settings.mcp.remoteSync.warningTitle": "MCP 데이터 및 환경 가용성",
-  "settings.mcp.remoteSync.warningDescription": "동기화는 로컬 사용자 MCP 서버 구성을 원격 호스트로 복사합니다. HTTP MCP URL은 그대로 복사되고 파일 시스템 MCP 경로는 선택한 원격 워크스페이스에 맞게 다시 작성되지만, 모든 종속 데이터와 시스템 환경 기능을 보장할 수는 없습니다. 원격 환경, 권한, 누락된 종속성 때문에 MCP 서버를 사용할 수 없다면 원격 서버에 해당 서버를 설치하거나 종속성을 추가하세요.",
+  "settings.mcp.remoteSync.warningDescription":
+    "동기화는 로컬 사용자 MCP 서버 구성을 원격 호스트로 복사합니다. HTTP MCP URL은 그대로 복사되고 파일 시스템 MCP 경로는 선택한 원격 워크스페이스에 맞게 다시 작성되지만, 모든 종속 데이터와 시스템 환경 기능을 보장할 수는 없습니다. 원격 환경, 권한, 누락된 종속성 때문에 MCP 서버를 사용할 수 없다면 원격 서버에 해당 서버를 설치하거나 종속성을 추가하세요.",
   "settings.mcp.remoteSync.target": "대상: {target}",
   "settings.mcp.remoteSync.loading": "로컬 MCP 서버를 불러오는 중...",
   "settings.mcp.remoteSync.empty": "로컬 사용자 MCP 서버를 찾지 못했습니다.",
-  "settings.mcp.remoteSync.filteredEmpty": "모든 로컬 사용자 MCP 서버가 이미 원격 호스트에 있습니다.",
+  "settings.mcp.remoteSync.filteredEmpty":
+    "모든 로컬 사용자 MCP 서버가 이미 원격 호스트에 있습니다.",
   "settings.mcp.remoteSync.showExisting": "원격에 이미 있는 MCP 서버 표시",
   "settings.mcp.remoteSync.selectAll": "모두 선택",
   "settings.mcp.remoteSync.start": "선택 항목 동기화",
@@ -2353,16 +3305,20 @@ const koKR: Record<string, string> = {
   "settings.mcp.remoteSync.failed": "실패",
   "settings.mcp.remoteSync.resultEmpty": "반환된 MCP 동기화 결과가 없습니다.",
   "settings.mcp.remoteSync.selectionCount": "{selected}/{total}개 선택됨",
-  "settings.mcp.remoteSync.noSelection": "누락된 MCP 서버를 하나 이상 선택하세요.",
+  "settings.mcp.remoteSync.noSelection":
+    "누락된 MCP 서버를 하나 이상 선택하세요.",
   "settings.plugins.remoteContext": "현재 원격 워크스페이스: {target}",
   "settings.plugins.remoteSync.open": "플러그인 동기화",
   "settings.plugins.remoteSync.title": "plugin을 원격 대상에 동기화",
   "settings.plugins.remoteSync.warningTitle": "원격 실행 유의 사항",
-  "settings.plugins.remoteSync.warningDescription": "동기화된 plugin은 원격 환경에서 Skill, Command, Hook, MCP 서버를 로드하거나 실행할 수 있습니다. 마켓플레이스 plugin은 원격 대상에 다시 설치되며 해당 마켓플레이스 소스에 대한 원격 접근이 필요합니다.",
+  "settings.plugins.remoteSync.warningDescription":
+    "동기화된 plugin은 원격 환경에서 Skill, Command, Hook, MCP 서버를 로드하거나 실행할 수 있습니다. 마켓플레이스 plugin은 원격 대상에 다시 설치되며 해당 마켓플레이스 소스에 대한 원격 접근이 필요합니다.",
   "settings.plugins.remoteSync.target": "대상: {target}",
   "settings.plugins.remoteSync.loading": "로컬 plugin을 불러오는 중...",
-  "settings.plugins.remoteSync.empty": "원격 동기화에 사용할 로컬 plugin이 없습니다.",
-  "settings.plugins.remoteSync.filteredEmpty": "모든 로컬 plugin이 이미 원격 호스트에 있습니다.",
+  "settings.plugins.remoteSync.empty":
+    "원격 동기화에 사용할 로컬 plugin이 없습니다.",
+  "settings.plugins.remoteSync.filteredEmpty":
+    "모든 로컬 plugin이 이미 원격 호스트에 있습니다.",
   "settings.plugins.remoteSync.showExisting": "원격에 이미 있는 plugin 표시",
   "settings.plugins.remoteSync.selectAll": "모두 선택",
   "settings.plugins.remoteSync.start": "선택 항목 동기화",
@@ -2375,64 +3331,99 @@ const koKR: Record<string, string> = {
   "settings.plugins.remoteSync.stopped": "중지됨",
   "settings.plugins.remoteSync.stop": "동기화 중지",
   "settings.plugins.remoteSync.logTooltip": "동기화 로그",
-  "settings.plugins.remoteSync.optionsSummary": "옵션: {syncable}개는 시도되며, {manual}개는 원격에서 직접 설정해야 합니다",
-  "settings.plugins.remoteSync.resultEmpty": "반환된 plugin 동기화 결과가 없습니다.",
+  "settings.plugins.remoteSync.optionsSummary":
+    "옵션: {syncable}개는 시도되며, {manual}개는 원격에서 직접 설정해야 합니다",
+  "settings.plugins.remoteSync.resultEmpty":
+    "반환된 plugin 동기화 결과가 없습니다.",
   "settings.plugins.remoteSync.selectionCount": "{selected}/{total}개 선택됨",
-  "settings.plugins.remoteSync.noSelection": "누락된 plugin을 하나 이상 선택하세요.",
+  "settings.plugins.remoteSync.noSelection":
+    "누락된 plugin을 하나 이상 선택하세요.",
   "settings.mcp.remoteContext": "현재 원격 워크스페이스: {target}",
   "settings.mcp.plugin.active": "내장",
-  "settings.mcp.plugin.activeDescription": "이 MCP 서버는 활성화된 플러그인이 제공하며 해당 플러그인이 관리합니다.",
+  "settings.mcp.plugin.activeDescription":
+    "이 MCP 서버는 활성화된 플러그인이 제공하며 해당 플러그인이 관리합니다.",
   "settings.mcp.plugin.connecting": "연결 중",
-  "settings.mcp.plugin.connectingDescription": "이 플러그인 MCP 서버가 런타임에 연결하는 중입니다.",
+  "settings.mcp.plugin.connectingDescription":
+    "이 플러그인 MCP 서버가 런타임에 연결하는 중입니다.",
   "settings.mcp.plugin.connected": "연결됨",
-  "settings.mcp.plugin.connectedDescription": "이 플러그인 MCP 서버가 연결되어 사용할 수 있습니다.",
+  "settings.mcp.plugin.connectedDescription":
+    "이 플러그인 MCP 서버가 연결되어 사용할 수 있습니다.",
   "settings.mcp.plugin.disconnected": "연결 끊김",
-  "settings.mcp.plugin.disconnectedDescription": "이 플러그인 MCP 서버는 로드되었지만 현재 연결되어 있지 않습니다.",
+  "settings.mcp.plugin.disconnectedDescription":
+    "이 플러그인 MCP 서버는 로드되었지만 현재 연결되어 있지 않습니다.",
   "settings.mcp.host.active": "호스트 내장",
-  "settings.mcp.host.activeDescription": "Quin Work가 {pluginName} plugin용으로 이 MCP 서버를 제공합니다. 런타임 ID는 호스트가 관리합니다.",
+  "settings.mcp.host.activeDescription":
+    "Quin Work가 {pluginName} plugin용으로 이 MCP 서버를 제공합니다. 런타임 ID는 호스트가 관리합니다.",
   "settings.mcp.plugin.disabled": "플러그인 비활성화됨",
-  "settings.mcp.plugin.disabledDescription": "이 MCP 서버는 플러그인에 내장되어 있습니다. 로드하려면 플러그인을 활성화하세요.",
+  "settings.mcp.plugin.disabledDescription":
+    "이 MCP 서버는 플러그인에 내장되어 있습니다. 로드하려면 플러그인을 활성화하세요.",
   "settings.mcp.plugin.unavailable": "로드되지 않음",
-  "settings.mcp.plugin.unavailableDescription": "이 플러그인이 MCP 서버를 선언했지만 현재 로드되지 않았습니다. 플러그인 진단을 확인하세요.",
+  "settings.mcp.plugin.unavailableDescription":
+    "이 플러그인이 MCP 서버를 선언했지만 현재 로드되지 않았습니다. 플러그인 진단을 확인하세요.",
   "settings.mcp.plugin.authorizationRequired": "권한 부여 필요",
-  "settings.mcp.plugin.authorizationRequiredDescription": "권한 부여를 열어 이 플러그인 MCP 서버 연결을 완료하세요.",
+  "settings.mcp.plugin.authorizationRequiredDescription":
+    "권한 부여를 열어 이 플러그인 MCP 서버 연결을 완료하세요.",
   "settings.mcp.oauth.openAuthorization": "권한 부여 열기",
-  "settings.mcp.statusOnlyUnsupported": "이 Quin Agent는 OAuth 상태를 새로고침할 수 없습니다. Quin를 업그레이드하거나 다시 시작한 다음, MCP 설정을 다시 열어 전체 새로고침을 실행하세요.",
+  "settings.mcp.statusOnlyUnsupported":
+    "이 Quin Agent는 OAuth 상태를 새로고침할 수 없습니다. Quin를 업그레이드하거나 다시 시작한 다음, MCP 설정을 다시 열어 전체 새로고침을 실행하세요.",
   "settings.mcp.refreshFailed": "MCP 상태를 새로고침하지 못했습니다: {error}",
   "settings.mcp.status.toolCount": "도구 {count}개",
   "settings.mcp.status.connectedReason": "연결되어 사용할 수 있습니다.",
   "settings.mcp.status.connectingReason": "MCP 런타임에 연결하는 중입니다.",
   "settings.mcp.status.errorReason": "MCP 서버에 연결하지 못했습니다.",
-  "settings.mcp.status.disconnectedReason": "MCP 서버가 연결되어 있지 않습니다.",
+  "settings.mcp.status.disconnectedReason":
+    "MCP 서버가 연결되어 있지 않습니다.",
   "settings.mcp.status.unknownReason": "MCP 서버 상태를 확인할 수 없습니다.",
-  "settings.mcp.failure.config_invalid": "MCP 구성이 올바르지 않습니다. 서버 설정을 확인하세요.",
-  "settings.mcp.failure.runtime_unavailable": "MCP 런타임을 사용할 수 없습니다. 플러그인과 로컬 종속성을 확인하세요.",
-  "settings.mcp.failure.process_start_failed": "MCP 프로세스를 시작하지 못했습니다.",
-  "settings.mcp.failure.network_unreachable": "MCP 서버에 연결할 수 없습니다. 네트워크, 프록시, 서버 URL을 확인하세요.",
-  "settings.mcp.failure.connection_timeout": "MCP 서버 연결 시간이 초과되었습니다. 나중에 다시 시도하세요.",
-  "settings.mcp.failure.protocol_negotiation_failed": "MCP 프로토콜 협상에 실패했습니다. 서버 버전이 호환되지 않을 수 있습니다. 이 서버를 편집하여 프로토콜 버전을 레거시 호환으로 바꿔 보세요.",
-  "settings.mcp.failure.tool_list_failed": "MCP 서버에 연결했지만 도구 목록을 가져오지 못했습니다.",
-  "settings.mcp.failure.unexpected_disconnect": "MCP 연결이 예기치 않게 닫혔습니다.",
-  "settings.mcp.failure.oauth_authorization_failed": "MCP 권한 부여가 완료되지 않았거나 시간이 초과되었습니다. 다시 권한을 부여하세요.",
-  "settings.mcp.failure.official_origin_untrusted": "MCP 서버 URL이 보안 검사를 통과하지 못해 연결이 차단되었습니다.",
-  "settings.mcp.failure.not_authenticated": "로그인하지 않았습니다. 이 MCP 서버를 사용하려면 Quin에 로그인하세요.",
-  "settings.mcp.failure.coding_plan_required": "이 계정에는 Coding Plan이 없습니다. 이 MCP 서버를 사용하려면 Coding Plan을 구매하거나 구성하세요.",
-  "settings.mcp.failure.server_not_found": "MCP 서버를 찾을 수 없습니다. 플러그인 또는 서버 구성을 확인하세요.",
-  "settings.mcp.failure.server_unavailable": "MCP 서비스를 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.",
-  "settings.mcp.failure.rate_limited": "MCP 요청이 너무 많습니다. 나중에 다시 시도하세요.",
-  "settings.mcp.failure.server_internal_error": "MCP 서비스에 내부 오류가 발생했습니다. 나중에 다시 시도하세요.",
-  "settings.mcp.failure.protocol_error": "MCP 프로토콜 요청에 실패했습니다. 클라이언트와 서버가 호환되지 않을 수 있습니다.",
-  "settings.mcp.failure.status_unavailable": "MCP 상태를 가져올 수 없습니다. 새로고침하거나 에이전트를 다시 시작하세요.",
-  "settings.mcp.failure.connection_failed": "MCP 서버에 연결하지 못했습니다. 나중에 다시 시도하세요.",
+  "settings.mcp.failure.config_invalid":
+    "MCP 구성이 올바르지 않습니다. 서버 설정을 확인하세요.",
+  "settings.mcp.failure.runtime_unavailable":
+    "MCP 런타임을 사용할 수 없습니다. 플러그인과 로컬 종속성을 확인하세요.",
+  "settings.mcp.failure.process_start_failed":
+    "MCP 프로세스를 시작하지 못했습니다.",
+  "settings.mcp.failure.network_unreachable":
+    "MCP 서버에 연결할 수 없습니다. 네트워크, 프록시, 서버 URL을 확인하세요.",
+  "settings.mcp.failure.connection_timeout":
+    "MCP 서버 연결 시간이 초과되었습니다. 나중에 다시 시도하세요.",
+  "settings.mcp.failure.protocol_negotiation_failed":
+    "MCP 프로토콜 협상에 실패했습니다. 서버 버전이 호환되지 않을 수 있습니다. 이 서버를 편집하여 프로토콜 버전을 레거시 호환으로 바꿔 보세요.",
+  "settings.mcp.failure.tool_list_failed":
+    "MCP 서버에 연결했지만 도구 목록을 가져오지 못했습니다.",
+  "settings.mcp.failure.unexpected_disconnect":
+    "MCP 연결이 예기치 않게 닫혔습니다.",
+  "settings.mcp.failure.oauth_authorization_failed":
+    "MCP 권한 부여가 완료되지 않았거나 시간이 초과되었습니다. 다시 권한을 부여하세요.",
+  "settings.mcp.failure.official_origin_untrusted":
+    "MCP 서버 URL이 보안 검사를 통과하지 못해 연결이 차단되었습니다.",
+  "settings.mcp.failure.not_authenticated":
+    "로그인하지 않았습니다. 이 MCP 서버를 사용하려면 Quin에 로그인하세요.",
+  "settings.mcp.failure.coding_plan_required":
+    "이 계정에는 Coding Plan이 없습니다. 이 MCP 서버를 사용하려면 Coding Plan을 구매하거나 구성하세요.",
+  "settings.mcp.failure.server_not_found":
+    "MCP 서버를 찾을 수 없습니다. 플러그인 또는 서버 구성을 확인하세요.",
+  "settings.mcp.failure.server_unavailable":
+    "MCP 서비스를 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.",
+  "settings.mcp.failure.rate_limited":
+    "MCP 요청이 너무 많습니다. 나중에 다시 시도하세요.",
+  "settings.mcp.failure.server_internal_error":
+    "MCP 서비스에 내부 오류가 발생했습니다. 나중에 다시 시도하세요.",
+  "settings.mcp.failure.protocol_error":
+    "MCP 프로토콜 요청에 실패했습니다. 클라이언트와 서버가 호환되지 않을 수 있습니다.",
+  "settings.mcp.failure.status_unavailable":
+    "MCP 상태를 가져올 수 없습니다. 새로고침하거나 에이전트를 다시 시작하세요.",
+  "settings.mcp.failure.connection_failed":
+    "MCP 서버에 연결하지 못했습니다. 나중에 다시 시도하세요.",
   "settings.mcp.failure.technicalDetails": "세부 정보",
   "settings.mcp.deleteConfirmTitle": "MCP 서버 “{name}”을(를) 삭제할까요?",
-  "settings.mcp.deleteConfirmDescription": "이 작업은 되돌릴 수 없습니다. 서버 구성이 파일에서 제거됩니다.",
+  "settings.mcp.deleteConfirmDescription":
+    "이 작업은 되돌릴 수 없습니다. 서버 구성이 파일에서 제거됩니다.",
   "settings.mcp.deleteConfirmAction": "서버 삭제",
   "settings.mcp.form.backToList": "뒤로",
   "settings.mcp.form.createTitle": "새 MCP 서버",
   "settings.mcp.form.editTitle": "MCP 서버 편집",
-  "settings.mcp.form.createDescription": "새 MCP 구성을 입력한 다음 저장하면 목록으로 돌아갑니다.",
-  "settings.mcp.form.editDescription": "현재 MCP 구성을 수정한 다음 저장하면 목록으로 돌아갑니다.",
+  "settings.mcp.form.createDescription":
+    "새 MCP 구성을 입력한 다음 저장하면 목록으로 돌아갑니다.",
+  "settings.mcp.form.editDescription":
+    "현재 MCP 구성을 수정한 다음 저장하면 목록으로 돌아갑니다.",
   "settings.mcp.form.jsonParseError": "JSON 구문 분석 실패",
   "settings.mcp.form.envOptional": "환경 변수(선택 사항)",
   "settings.mcp.form.headersOptional": "Headers(선택 사항)",
@@ -2456,19 +3447,23 @@ const koKR: Record<string, string> = {
   "settings.mcpServers.import.open": "외부 에이전트에서 MCP 서버 가져오기",
   "settings.mcpServers.import.title": "외부 에이전트 MCP 서버 가져오기",
   "settings.mcpServers.import.scanning": "가져올 수 있는 MCP 서버 스캔 중...",
-  "settings.mcpServers.import.empty": "가져올 수 있는 MCP 서버가 없습니다. 외부 에이전트의 MCP 구성 파일을 확인하고 다시 스캔하세요.",
-  "settings.mcpServers.import.summary": "가져올 수 있는 MCP 서버 {count}개를 찾았습니다",
+  "settings.mcpServers.import.empty":
+    "가져올 수 있는 MCP 서버가 없습니다. 외부 에이전트의 MCP 구성 파일을 확인하고 다시 스캔하세요.",
+  "settings.mcpServers.import.summary":
+    "가져올 수 있는 MCP 서버 {count}개를 찾았습니다",
   "settings.mcpServers.import.scopeLabel": "범위",
   "settings.mcpServers.import.scope.global": "전역",
   "settings.mcpServers.import.scope.project": "프로젝트",
-  "settings.mcpServers.import.scopeEmpty": "이 범위에서 MCP 서버를 찾을 수 없습니다.",
+  "settings.mcpServers.import.scopeEmpty":
+    "이 범위에서 MCP 서버를 찾을 수 없습니다.",
   "settings.mcpServers.import.selectAll": "모두 선택",
   "settings.mcpServers.import.clearAll": "모두 해제",
   "settings.mcpServers.import.selectionCount": "{selected}/{total}개 선택됨",
   "settings.mcpServers.import.expandSource": "MCP 서버 표시",
   "settings.mcpServers.import.collapseSource": "MCP 서버 숨기기",
   "settings.mcpServers.import.selectSource": "이 소스의 MCP 서버 모두 선택",
-  "settings.mcpServers.import.deselectSource": "이 소스의 MCP 서버 모두 선택 해제",
+  "settings.mcpServers.import.deselectSource":
+    "이 소스의 MCP 서버 모두 선택 해제",
   "settings.mcpServers.import.itemCount": "MCP 서버 {count}개",
   "settings.mcpServers.import.skipReason.sameNameExists": "서버가 이미 있음",
   "settings.mcpServers.import.start": "선택한 MCP 서버 가져오기",
@@ -2490,40 +3485,55 @@ const koKR: Record<string, string> = {
   "settings.plugins.scope.userDefault": "사용자 기본값",
   "settings.plugins.scope.workspaceOverride": "워크스페이스 재정의",
   "settings.plugins.scope.restoreUserDefault": "사용자 기본값으로 복원",
-  "settings.plugins.scope.restored": "{plugin}을(를) 사용자 기본값으로 복원했습니다",
-  "settings.plugins.scope.workspaceHint": "여기에서 변경한 내용은 이 워크스페이스에만 적용되며 사용자 기본값을 재정의합니다.",
+  "settings.plugins.scope.restored":
+    "{plugin}을(를) 사용자 기본값으로 복원했습니다",
+  "settings.plugins.scope.workspaceHint":
+    "여기에서 변경한 내용은 이 워크스페이스에만 적용되며 사용자 기본값을 재정의합니다.",
   "settings.plugins.toggle.enable": "{plugin} 활성화",
   "settings.plugins.toggle.disable": "{plugin} 비활성화",
   "settings.plugins.toggle.pending": "{plugin} 업데이트 중...",
   "settings.plugins.toggle.enabled": "{plugin}을(를) 활성화했습니다",
   "settings.plugins.toggle.disabled": "{plugin}을(를) 비활성화했습니다",
-  "settings.plugins.toggle.workspaceEnabled": "이 워크스페이스에서 {plugin}을(를) 활성화했습니다(사용자 기본값 재정의)",
-  "settings.plugins.toggle.workspaceDisabled": "이 워크스페이스에서 {plugin}을(를) 비활성화했습니다(사용자 기본값 재정의)",
-  "settings.plugins.toggle.failed": "{plugin}을(를) 업데이트할 수 없습니다. 다시 시도하세요.",
-  "settings.modelProviderDescription": "사용자 지정 모델 공급자를 관리합니다. 구성하면 채팅 중에 선택할 수 있습니다.",
+  "settings.plugins.toggle.workspaceEnabled":
+    "이 워크스페이스에서 {plugin}을(를) 활성화했습니다(사용자 기본값 재정의)",
+  "settings.plugins.toggle.workspaceDisabled":
+    "이 워크스페이스에서 {plugin}을(를) 비활성화했습니다(사용자 기본값 재정의)",
+  "settings.plugins.toggle.failed":
+    "{plugin}을(를) 업데이트할 수 없습니다. 다시 시도하세요.",
+  "settings.modelProviderDescription":
+    "사용자 지정 모델 공급자를 관리합니다. 구성하면 채팅 중에 선택할 수 있습니다.",
   "settings.modelProvider.add": "공급자 추가",
   "settings.modelProvider.createCustomProvider": "사용자 지정 공급자 만들기",
-  "settings.modelProvider.templateCreateFailed": "공급자를 만들지 못했습니다: 개인 공급자 구성이 올바르지 않습니다",
+  "settings.modelProvider.templateCreateFailed":
+    "공급자를 만들지 못했습니다: 개인 공급자 구성이 올바르지 않습니다",
   "settings.modelProvider.templateCreateRetry": "다시 시도",
   "settings.modelProvider.edit": "편집",
   "settings.modelProvider.editModel": "모델 설정 편집",
-  "settings.modelProvider.editModelDescription": "이 모델의 컨텍스트 창을 편집합니다.",
+  "settings.modelProvider.editModelDescription":
+    "이 모델의 컨텍스트 창을 편집합니다.",
   "settings.modelProvider.delete": "삭제",
   "settings.modelProvider.save": "저장",
-  "settings.modelProvider.providerSaveSuccess": "{provider}이(가) 저장되었습니다",
+  "settings.modelProvider.providerSaveSuccess":
+    "{provider}이(가) 저장되었습니다",
   "settings.modelProvider.providerSaving": "{provider} 저장 중",
-  "settings.modelProvider.providerSaveFailure": "{provider}을(를) 저장하지 못했습니다: {error}",
+  "settings.modelProvider.providerSaveFailure":
+    "{provider}을(를) 저장하지 못했습니다: {error}",
   "settings.modelProvider.modelSaving": "{provider} / {model} 저장 중",
-  "settings.modelProvider.modelSaveSuccess": "{provider} / {model}이(가) 저장되었습니다",
+  "settings.modelProvider.modelSaveSuccess":
+    "{provider} / {model}이(가) 저장되었습니다",
   "settings.modelProvider.modelDeleting": "{provider} / {model} 삭제 중",
-  "settings.modelProvider.modelDeleteSuccess": "{provider} / {model}이(가) 삭제되었습니다",
-  "settings.modelProvider.modelDeleteFailure": "{provider} / {model}을(를) 삭제하지 못했습니다: {error}",
-  "settings.modelProvider.modelSaveFailure": "{provider} / {model}을(를) 저장하지 못했습니다: {error}",
+  "settings.modelProvider.modelDeleteSuccess":
+    "{provider} / {model}이(가) 삭제되었습니다",
+  "settings.modelProvider.modelDeleteFailure":
+    "{provider} / {model}을(를) 삭제하지 못했습니다: {error}",
+  "settings.modelProvider.modelSaveFailure":
+    "{provider} / {model}을(를) 저장하지 못했습니다: {error}",
   "settings.modelProvider.cancel": "취소",
   "settings.modelProvider.name": "이름",
   "settings.modelProvider.namePlaceholder": "예: Z.ai GLM",
   "settings.modelProvider.addProviderTitle": "모델 공급자 추가",
-  "settings.modelProvider.addProviderDescription": "사용자 지정 API 엔드포인트와 초기 모델을 구성합니다.",
+  "settings.modelProvider.addProviderDescription":
+    "사용자 지정 API 엔드포인트와 초기 모델을 구성합니다.",
   "settings.modelProvider.addFromCatalog": "공급자 카탈로그",
   "settings.modelProvider.addPureCustom": "사용자 지정 엔드포인트",
   "settings.modelProvider.catalogProviderSelect": "공급자 선택",
@@ -2534,51 +3544,71 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "기타",
   "settings.modelProvider.templatePickerBack": "공급자 세부 정보로 돌아가기",
-  "settings.modelProvider.addProviderModelReminder": "공급자를 추가하기 전에 모델을 하나 이상 추가하세요.",
+  "settings.modelProvider.addProviderModelReminder":
+    "공급자를 추가하기 전에 모델을 하나 이상 추가하세요.",
   "settings.modelProvider.baseUrl": "Base URL",
   "settings.modelProvider.baseUrlPlaceholder": "https://api.example.com/v1",
   "settings.modelProvider.readOnlyField": "{field}(읽기 전용)",
   "settings.modelProvider.endpointPath": "엔드포인트 경로: {format}",
   "settings.modelProvider.apiFormat": "API 형식",
-  "settings.modelProvider.apiFormat.chatCompletions": "Chat completions(/v1/chat/completions)",
+  "settings.modelProvider.apiFormat.chatCompletions":
+    "Chat completions(/v1/chat/completions)",
   "settings.modelProvider.apiFormat.responses": "Responses(/responses)",
-  "settings.modelProvider.apiFormat.anthropicMessages": "Anthropic messages(/anthropic/v1/messages)",
+  "settings.modelProvider.apiFormat.anthropicMessages":
+    "Anthropic messages(/anthropic/v1/messages)",
   "settings.modelProvider.apiFormat.short.chatCompletions": "Chat",
   "settings.modelProvider.apiFormat.short.responses": "Responses",
   "settings.modelProvider.apiFormat.short.anthropicMessages": "Anthropic",
   "settings.modelProvider.apiFormat.title.chatCompletions": "Chat completions",
   "settings.modelProvider.apiFormat.title.responses": "Responses",
-  "settings.modelProvider.apiFormat.title.anthropicMessages": "Anthropic messages",
+  "settings.modelProvider.apiFormat.title.googleInteractions":
+    "Google Interactions",
+  "settings.modelProvider.apiFormat.title.googleGenerateContent":
+    "Google generateContent",
+  "settings.modelProvider.apiFormat.title.anthropicMessages":
+    "Anthropic messages",
   "settings.modelProvider.anthropicEndpoint": "Anthropic 엔드포인트",
-  "settings.modelProvider.anthropicEndpointPlaceholder": "예: https://api.anthropic.com",
+  "settings.modelProvider.anthropicEndpointPlaceholder":
+    "예: https://api.anthropic.com",
   "settings.modelProvider.openaiEndpoint": "OpenAI 엔드포인트",
-  "settings.modelProvider.openaiEndpointPlaceholder": "예: https://api.openai.com/v1",
+  "settings.modelProvider.openaiEndpointPlaceholder":
+    "예: https://api.openai.com/v1",
   "settings.modelProvider.geminiEndpoint": "Gemini 엔드포인트",
-  "settings.modelProvider.geminiEndpointPlaceholder": "예: https://generativelanguage.googleapis.com",
+  "settings.modelProvider.geminiEndpointPlaceholder":
+    "예: https://generativelanguage.googleapis.com",
   "settings.modelProvider.endpointNoMatch": "일치하는 엔드포인트가 없습니다",
   "settings.modelProvider.apiKey": "API Key",
   "settings.modelProvider.apiKeyPlaceholder": "API Key 입력",
   "settings.modelProvider.usageQuery.title": "사용량 할당량 조회",
-  "settings.modelProvider.usageQuery.description": "입력창의 사용량 표시줄에 이 제공자의 남은 할당량을 표시합니다.",
+  "settings.modelProvider.usageQuery.description":
+    "입력창의 사용량 표시줄에 이 제공자의 남은 할당량을 표시합니다.",
   "settings.modelProvider.usageQuery.enabled": "할당량 조회 사용",
-  "settings.modelProvider.usageQuery.reuseApiKey": "현재 API 키를 자동으로 재사용",
+  "settings.modelProvider.usageQuery.reuseApiKey":
+    "현재 API 키를 자동으로 재사용",
   "settings.modelProvider.usageQuery.accountOauth": "현재 계정 session 사용",
-  "settings.modelProvider.usageQuery.dedicatedHint": "할당량 조회에는 별도 자격 증명이 필요하며 암호화되어 저장됩니다.",
-  "settings.modelProvider.usageQuery.placeholder": "설정됨. 유지하려면 비워 두세요",
+  "settings.modelProvider.usageQuery.dedicatedHint":
+    "할당량 조회에는 별도 자격 증명이 필요하며 암호화되어 저장됩니다.",
+  "settings.modelProvider.usageQuery.placeholder":
+    "설정됨. 유지하려면 비워 두세요",
   "settings.modelProvider.usageQuery.configured": "설정됨",
-  "settings.modelProvider.usageQuery.unverified": "이 제공자의 엔드포인트는 검증되지 않았습니다",
+  "settings.modelProvider.usageQuery.unverified":
+    "이 제공자의 엔드포인트는 검증되지 않았습니다",
   "settings.modelProvider.usageQuery.save": "자격 증명 저장",
   "settings.modelProvider.usageQuery.saving": "자격 증명 저장 중…",
-  "settings.modelProvider.usageQuery.saved": "사용량 조회 자격 증명이 저장되었습니다",
-  "settings.modelProvider.usageQuery.saveFailed": "사용량 조회 자격 증명을 저장하지 못했습니다: {error}",
-  "settings.modelProvider.usageQuery.needAllFields": "모든 자격 증명 항목을 입력하세요",
+  "settings.modelProvider.usageQuery.saved":
+    "사용량 조회 자격 증명이 저장되었습니다",
+  "settings.modelProvider.usageQuery.saveFailed":
+    "사용량 조회 자격 증명을 저장하지 못했습니다: {error}",
+  "settings.modelProvider.usageQuery.needAllFields":
+    "모든 자격 증명 항목을 입력하세요",
   "settings.modelProvider.usageQuery.test": "조회 테스트",
   "settings.modelProvider.usageQuery.testing": "할당량 조회 중…",
   "settings.modelProvider.usageQuery.testSuccess": "할당량 조회에 성공했습니다",
   "settings.modelProvider.usageQuery.testSucceeded": "조회 성공",
   "settings.modelProvider.usageQuery.testFailed": "테스트 실패: {error}",
   "settings.modelProvider.usageQuery.unsupported": "아직 사용할 수 없음",
-  "settings.modelProvider.apiKeyDisabledHint": "이 공급자를 사용하려면 API Key를 설정하세요.",
+  "settings.modelProvider.apiKeyDisabledHint":
+    "이 공급자를 사용하려면 API Key를 설정하세요.",
   "settings.modelProvider.getApiKey": "API Key 받기",
   "settings.modelProvider.viewUsage": "사용량 보기",
   "settings.modelProvider.useSubscription": "구독 사용",
@@ -2587,7 +3617,8 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.connectionMode.oauth": "OAuth",
   "settings.modelProvider.connectionMode.codingPlan": "개인 플랜",
   "settings.modelProvider.connectionMode.startPlan": "Start Plan",
-  "settings.modelProvider.connectionMode.startPlanCount": "Start Plan × {count}",
+  "settings.modelProvider.connectionMode.startPlanCount":
+    "Start Plan × {count}",
   "settings.modelProvider.connectionMode.switchToStartPlanPrefix": "전환:",
   "settings.modelProvider.connectionMode.teamPlan": "팀 플랜",
   "settings.modelProvider.connectionMode.apiKeyBadge": "API",
@@ -2595,14 +3626,21 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.connectionMode.codingPlanBadge": "개인",
   "settings.modelProvider.connectionMode.startPlanBadge": "무료",
   "settings.modelProvider.connectionMode.teamPlanBadge": "팀",
-  "settings.modelProvider.connectionMode.loadFailed": "연결 설정을 불러오지 못했습니다",
-  "settings.modelProvider.connectionMode.noAvailablePlan": "사용 가능한 플랜 없음",
-  "settings.modelProvider.accountProviderConfigMissing": "계정 공급자 구성을 사용할 수 없습니다. 새로고침한 후 다시 시도하세요.",
+  "settings.modelProvider.connectionMode.loadFailed":
+    "연결 설정을 불러오지 못했습니다",
+  "settings.modelProvider.connectionMode.noAvailablePlan":
+    "사용 가능한 플랜 없음",
+  "settings.modelProvider.accountProviderConfigMissing":
+    "계정 공급자 구성을 사용할 수 없습니다. 새로고침한 후 다시 시도하세요.",
   "settings.modelProvider.startPlan.login": "로그인",
-  "settings.modelProvider.startPlan.status.loginRequired": "Start Plan을 보고 사용하려면 로그인하세요",
-  "settings.modelProvider.startPlan.status.expired": "Start Plan이 만료되었습니다",
-  "settings.modelProvider.startPlan.status.noPlan": "사용 가능한 Start Plan이 없습니다",
-  "settings.modelProvider.startPlan.status.loginExpired": "로그인이 만료되었습니다. 다시 로그인하세요.",
+  "settings.modelProvider.startPlan.status.loginRequired":
+    "Start Plan을 보고 사용하려면 로그인하세요",
+  "settings.modelProvider.startPlan.status.expired":
+    "Start Plan이 만료되었습니다",
+  "settings.modelProvider.startPlan.status.noPlan":
+    "사용 가능한 Start Plan이 없습니다",
+  "settings.modelProvider.startPlan.status.loginExpired":
+    "로그인이 만료되었습니다. 다시 로그인하세요.",
   "settings.modelProvider.startPlan.title": "{provider} - Coding Plan",
   "settings.modelProvider.startPlan.meta.today": "오늘",
   "settings.modelProvider.startPlan.meta.tomorrow": "내일",
@@ -2610,51 +3648,76 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.startPlan.eligibleNewUser": "신규 사용자",
   "settings.modelProvider.startPlan.preview.unit.tokens": "토큰",
   "settings.modelProvider.startPlan.preview.period.daily": "일 {unit}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.daily": "일일 할당량 · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.generic": "할당량 · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.single": "{model} {quota}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.each": "{models} 각 {quota}",
+  "settings.modelProvider.startPlan.preview.entitlementSummary.daily":
+    "일일 할당량 · {details}",
+  "settings.modelProvider.startPlan.preview.entitlementSummary.generic":
+    "할당량 · {details}",
+  "settings.modelProvider.startPlan.preview.entitlementGroup.single":
+    "{model} {quota}",
+  "settings.modelProvider.startPlan.preview.entitlementGroup.each":
+    "{models} 각 {quota}",
   "settings.modelProvider.startPlan.balance.title": "오늘 잔액",
   "settings.modelProvider.startPlan.balance.remaining": "{value} 토큰 남음",
   "settings.modelProvider.startPlan.balance.used": "{value} 사용됨",
   "settings.modelProvider.startPlan.highlight.trial.label": "체험 기간",
   "settings.modelProvider.startPlan.highlight.trial.value": "5일(달력 기준)",
-  "settings.modelProvider.startPlan.highlight.trial.description": "Quin 3.x에 로그인한 후부터 기간이 시작됩니다.",
+  "settings.modelProvider.startPlan.highlight.trial.description":
+    "Quin 3.x에 로그인한 후부터 기간이 시작됩니다.",
   "settings.modelProvider.startPlan.highlight.quota.label": "일일 할당량",
   "settings.modelProvider.startPlan.highlight.quota.value": "매일 3M 토큰",
-  "settings.modelProvider.startPlan.highlight.quota.description": "플랫폼 GLM 플래그십 모델이 매일 3M 토큰의 체험 할당량을 공유합니다.",
+  "settings.modelProvider.startPlan.highlight.quota.description":
+    "플랫폼 GLM 플래그십 모델이 매일 3M 토큰의 체험 할당량을 공유합니다.",
   "settings.modelProvider.startPlan.highlight.metering.label": "계량",
-  "settings.modelProvider.startPlan.highlight.metering.value": "플랫폼 모델 사용 후",
-  "settings.modelProvider.startPlan.highlight.metering.description": "플랫폼 GLM 플래그십 모델을 사용한 경우에만 계량됩니다.",
-  "settings.modelProvider.startPlan.compatibility": "BYOK 및 BYOA를 지원합니다. Base URL, API 형식, API Key는 Quin가 자동으로 관리합니다.",
+  "settings.modelProvider.startPlan.highlight.metering.value":
+    "플랫폼 모델 사용 후",
+  "settings.modelProvider.startPlan.highlight.metering.description":
+    "플랫폼 GLM 플래그십 모델을 사용한 경우에만 계량됩니다.",
+  "settings.modelProvider.startPlan.compatibility":
+    "BYOK 및 BYOA를 지원합니다. Base URL, API 형식, API Key는 Quin가 자동으로 관리합니다.",
   "settings.modelProvider.codingPlan.title": "{provider} - Coding Plan",
   "settings.modelProvider.codingPlan.webview.title": "플랜 업그레이드",
-  "settings.modelProvider.codingPlan.webview.authInjectFailed": "플랜 페이지에 로그인할 수 없습니다. 다시 시도하세요.",
+  "settings.modelProvider.codingPlan.webview.authInjectFailed":
+    "플랜 페이지에 로그인할 수 없습니다. 다시 시도하세요.",
   "settings.modelProvider.codingPlan.webview.retry": "다시 시도",
-  "settings.modelProvider.codingPlan.webview.loadFailed": "플랜 페이지를 불러오지 못했습니다.",
-  "settings.modelProvider.codingPlan.webview.openWebsite": "공식 웹사이트에서 구매",
+  "settings.modelProvider.codingPlan.webview.loadFailed":
+    "플랜 페이지를 불러오지 못했습니다.",
+  "settings.modelProvider.codingPlan.webview.openWebsite":
+    "공식 웹사이트에서 구매",
   "settings.modelProvider.codingPlan.status.loginRequired": "로그인되지 않음",
   "settings.modelProvider.codingPlan.status.disconnected": "연결되지 않음",
   "settings.modelProvider.codingPlan.status.checking": "확인 중",
-  "settings.modelProvider.codingPlan.status.notPurchased": "구독하지 않음, 구독 후 활성화됩니다",
+  "settings.modelProvider.codingPlan.status.notPurchased":
+    "구독하지 않음, 구독 후 활성화됩니다",
   "settings.modelProvider.codingPlan.status.purchased": "구독 중",
   "settings.modelProvider.codingPlan.status.unavailable": "가져오기 실패",
-  "settings.modelProvider.codingPlan.status.teamExpired": "팀 플랜이 만료되었습니다. 팀 관리자에게 문의하세요.",
-  "settings.modelProvider.codingPlan.status.teamUnavailable": "팀 플랜이 할당되지 않았습니다. 팀 관리자에게 문의하세요.",
+  "settings.modelProvider.codingPlan.status.teamExpired":
+    "팀 플랜이 만료되었습니다. 팀 관리자에게 문의하세요.",
+  "settings.modelProvider.codingPlan.status.teamUnavailable":
+    "팀 플랜이 할당되지 않았습니다. 팀 관리자에게 문의하세요.",
   "settings.modelProvider.codingPlan.status.unsupported": "아직 지원되지 않음",
-  "settings.modelProvider.codingPlan.bigmodel.unregisteredHint": "이 BigModel 계정은 아직 등록되지 않았습니다. 먼저 등록하세요.",
+  "settings.modelProvider.codingPlan.bigmodel.unregisteredHint":
+    "이 BigModel 계정은 아직 등록되지 않았습니다. 먼저 등록하세요.",
   "settings.modelProvider.codingPlan.bigmodel.registerAction": "등록",
-  "settings.modelProvider.codingPlan.description.disconnected": "Coding Plan 이용 권한을 보려면 연결하세요.",
-  "settings.modelProvider.codingPlan.description.checking": "현재 공급자 API Key로 Coding Plan 이용 권한을 확인하는 중입니다.",
-  "settings.modelProvider.codingPlan.description.notPurchased": "현재 API Key 또는 계정에 활성 Coding Plan이 없습니다.",
-  "settings.modelProvider.codingPlan.description.purchased": "Coding Plan이 활성화되어 이 공급자에서 사용할 수 있습니다.",
-  "settings.modelProvider.codingPlan.description.credentialFailed": "플랜을 가져오지 못했습니다. 다시 로그인한 후 시도하세요.",
-  "settings.modelProvider.codingPlan.description.unavailable": "Coding Plan 이용 권한을 확인할 수 없습니다. 다시 연결한 후 시도하세요.",
-  "settings.modelProvider.codingPlan.description.unsupported": "이 공급자는 아직 Coding Plan 상태 확인을 지원하지 않습니다.",
+  "settings.modelProvider.codingPlan.description.disconnected":
+    "Coding Plan 이용 권한을 보려면 연결하세요.",
+  "settings.modelProvider.codingPlan.description.checking":
+    "현재 공급자 API Key로 Coding Plan 이용 권한을 확인하는 중입니다.",
+  "settings.modelProvider.codingPlan.description.notPurchased":
+    "현재 API Key 또는 계정에 활성 Coding Plan이 없습니다.",
+  "settings.modelProvider.codingPlan.description.purchased":
+    "Coding Plan이 활성화되어 이 공급자에서 사용할 수 있습니다.",
+  "settings.modelProvider.codingPlan.description.credentialFailed":
+    "플랜을 가져오지 못했습니다. 다시 로그인한 후 시도하세요.",
+  "settings.modelProvider.codingPlan.description.unavailable":
+    "Coding Plan 이용 권한을 확인할 수 없습니다. 다시 연결한 후 시도하세요.",
+  "settings.modelProvider.codingPlan.description.unsupported":
+    "이 공급자는 아직 Coding Plan 상태 확인을 지원하지 않습니다.",
   "settings.modelProvider.codingPlan.login": "{provider}에 로그인",
   "settings.modelProvider.codingPlan.connect": "{provider}에 연결",
-  "settings.modelProvider.codingPlan.purchaseLoginRequiredShort": "로그인 후 구매",
-  "settings.modelProvider.codingPlan.purchaseConnectRequiredShort": "연결 후 구매",
+  "settings.modelProvider.codingPlan.purchaseLoginRequiredShort":
+    "로그인 후 구매",
+  "settings.modelProvider.codingPlan.purchaseConnectRequiredShort":
+    "연결 후 구매",
   "settings.modelProvider.codingPlan.disconnect": "연결 해제",
   "settings.modelProvider.codingPlan.subscribe": "구독",
   "settings.modelProvider.codingPlan.upgrade": "업그레이드",
@@ -2666,68 +3729,102 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.codingPlan.cancelUpgrade": "뒤로",
   "settings.modelProvider.codingPlan.purchase.title": "Coding Plan 업그레이드",
   "settings.modelProvider.codingPlan.purchase.pricingTitle": "요금제",
-  "settings.modelProvider.codingPlan.purchase.pricingDescription": "나에게 꼭 맞는 요금제를 찾아 AI 코딩을 시작하세요.",
+  "settings.modelProvider.codingPlan.purchase.pricingDescription":
+    "나에게 꼭 맞는 요금제를 찾아 AI 코딩을 시작하세요.",
   "settings.modelProvider.codingPlan.purchase.moreInfo": "자세히 보기",
-  "settings.modelProvider.codingPlan.purchase.billingCycleTitle": "결제 주기 선택",
+  "settings.modelProvider.codingPlan.purchase.billingCycleTitle":
+    "결제 주기 선택",
   "settings.modelProvider.codingPlan.purchase.paymentConfirmTitle": "결제 확인",
   "settings.modelProvider.codingPlan.purchase.paymentTitle": "결제",
   "settings.modelProvider.codingPlan.purchase.personal": "개인",
   "settings.modelProvider.codingPlan.purchase.team": "팀",
-  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "개인용",
+  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle":
+    "개인용",
   "settings.modelProvider.codingPlan.purchase.teamsSectionTitle": "팀용",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Start Plan",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanDescription": "플랫폼 GLM 플래그십 모델 할당량을 무료로 사용해 보세요.",
+  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle":
+    "Start Plan",
+  "settings.modelProvider.codingPlan.purchaseBanner.startPlanDescription":
+    "플랫폼 GLM 플래그십 모델 할당량을 무료로 사용해 보세요.",
   "settings.modelProvider.codingPlan.purchaseBanner.personalTitle": "개인용",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalDescription": "전용 Coding Plan 할당량이 필요한 개인 개발자를 위한 플랜입니다.",
-  "settings.modelProvider.codingPlan.purchaseBanner.temporarilySoldOut": "일시 품절",
+  "settings.modelProvider.codingPlan.purchaseBanner.personalDescription":
+    "전용 Coding Plan 할당량이 필요한 개인 개발자를 위한 플랜입니다.",
+  "settings.modelProvider.codingPlan.purchaseBanner.temporarilySoldOut":
+    "일시 품절",
   "settings.modelProvider.codingPlan.purchaseBanner.teamTitle": "팀용",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamDescription": "좌석과 통합 결제가 필요한 팀 협업용 플랜입니다.",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamStandardDescription": "공유 할당량과 좌석 관리가 필요한 소규모 팀을 위한 플랜입니다.",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamAdvancedDescription": "더 많은 할당량과 유연한 좌석이 필요한 대규모 엔지니어링 팀을 위한 플랜입니다.",
+  "settings.modelProvider.codingPlan.purchaseBanner.teamDescription":
+    "좌석과 통합 결제가 필요한 팀 협업용 플랜입니다.",
+  "settings.modelProvider.codingPlan.purchaseBanner.teamStandardDescription":
+    "공유 할당량과 좌석 관리가 필요한 소규모 팀을 위한 플랜입니다.",
+  "settings.modelProvider.codingPlan.purchaseBanner.teamAdvancedDescription":
+    "더 많은 할당량과 유연한 좌석이 필요한 대규모 엔지니어링 팀을 위한 플랜입니다.",
   "settings.modelProvider.codingPlan.purchase.choosePlan": "플랜 선택",
-  "settings.modelProvider.codingPlan.purchase.choosePlanDescription": "먼저 플랜 용량을 비교하세요. 결제 주기와 최종 결제는 다음 단계에서 확인합니다.",
+  "settings.modelProvider.codingPlan.purchase.choosePlanDescription":
+    "먼저 플랜 용량을 비교하세요. 결제 주기와 최종 결제는 다음 단계에서 확인합니다.",
   "settings.modelProvider.codingPlan.purchase.selectPlan": "선택",
   "settings.modelProvider.codingPlan.purchase.select": "선택",
   "settings.modelProvider.codingPlan.purchase.selected": "선택됨",
   "settings.modelProvider.codingPlan.purchase.fromPrice": "{price}부터",
   "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "",
-  "settings.modelProvider.codingPlan.purchase.previewLoading": "결제 금액 계산 중",
-  "settings.modelProvider.codingPlan.purchase.previewLoadingDescription": "잠시 기다려 주세요. 확인과 결제에는 같은 결제 정보가 사용됩니다.",
-  "settings.modelProvider.codingPlan.purchase.previewUnavailableDescription": "결제 금액을 확인할 수 없습니다. 돌아가서 결제 주기를 다시 선택하세요.",
+  "settings.modelProvider.codingPlan.purchase.previewLoading":
+    "결제 금액 계산 중",
+  "settings.modelProvider.codingPlan.purchase.previewLoadingDescription":
+    "잠시 기다려 주세요. 확인과 결제에는 같은 결제 정보가 사용됩니다.",
+  "settings.modelProvider.codingPlan.purchase.previewUnavailableDescription":
+    "결제 금액을 확인할 수 없습니다. 돌아가서 결제 주기를 다시 선택하세요.",
   "settings.modelProvider.codingPlan.purchase.teamTitle": "팀 플랜",
-  "settings.modelProvider.codingPlan.purchase.teamDescription": "좌석, 공유 할당량, 통합 결제는 추후 제공될 예정입니다.",
-  "settings.modelProvider.codingPlan.purchase.teamCardDescription": "공유 할당량, 좌석 관리, 통합 결제.",
+  "settings.modelProvider.codingPlan.purchase.teamDescription":
+    "좌석, 공유 할당량, 통합 결제는 추후 제공될 예정입니다.",
+  "settings.modelProvider.codingPlan.purchase.teamCardDescription":
+    "공유 할당량, 좌석 관리, 통합 결제.",
   "settings.modelProvider.codingPlan.purchase.comingSoon": "출시 예정",
-  "settings.modelProvider.codingPlan.purchase.chooseBillingCycle": "{plan}의 결제 주기 선택",
-  "settings.modelProvider.codingPlan.purchase.billingCycleDescription": "가격과 할인은 결제 전에 새로고침됩니다. 최종 금액은 결제 단계에서 확인합니다.",
+  "settings.modelProvider.codingPlan.purchase.chooseBillingCycle":
+    "{plan}의 결제 주기 선택",
+  "settings.modelProvider.codingPlan.purchase.billingCycleDescription":
+    "가격과 할인은 결제 전에 새로고침됩니다. 최종 금액은 결제 단계에서 확인합니다.",
   "settings.modelProvider.codingPlan.purchase.continueToPayment": "결제 계속",
   "settings.modelProvider.codingPlan.purchase.summaryPlan": "플랜",
   "settings.modelProvider.codingPlan.purchase.summaryBillingCycle": "결제 주기",
-  "settings.modelProvider.codingPlan.purchase.summaryDueToday": "오늘 결제 금액",
+  "settings.modelProvider.codingPlan.purchase.summaryDueToday":
+    "오늘 결제 금액",
   "settings.modelProvider.codingPlan.purchase.summaryStatus": "상태",
   "settings.modelProvider.codingPlan.purchase.servicePeriod": "서비스 기간",
-  "settings.modelProvider.codingPlan.purchase.durationValue": "{duration} {unit}",
-  "settings.modelProvider.codingPlan.purchase.autoRenewPeriod": "{period}마다 자동 갱신",
+  "settings.modelProvider.codingPlan.purchase.durationValue":
+    "{duration} {unit}",
+  "settings.modelProvider.codingPlan.purchase.autoRenewPeriod":
+    "{period}마다 자동 갱신",
   "settings.modelProvider.codingPlan.purchase.renewalPolicyTitle": "갱신 정책",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCharge": "취소하지 않으면 구독이 {price}{unit}에 자동으로 갱신됩니다.",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyPreview": "최종 할인, 크레딧, 결제 금액은 다음 결제 미리 보기에서 확인합니다.",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel": "다음 갱신 전에 요금제 관리에서 자동 갱신을 끌 수 있습니다.",
-  "settings.modelProvider.codingPlan.purchase.termsAccepted": "갱신 정책 및 구독 약관을 이해했으며 이에 동의합니다.",
+  "settings.modelProvider.codingPlan.purchase.renewalPolicyCharge":
+    "취소하지 않으면 구독이 {price}{unit}에 자동으로 갱신됩니다.",
+  "settings.modelProvider.codingPlan.purchase.renewalPolicyPreview":
+    "최종 할인, 크레딧, 결제 금액은 다음 결제 미리 보기에서 확인합니다.",
+  "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel":
+    "다음 갱신 전에 요금제 관리에서 자동 갱신을 끌 수 있습니다.",
+  "settings.modelProvider.codingPlan.purchase.termsAccepted":
+    "갱신 정책 및 구독 약관을 이해했으며 이에 동의합니다.",
   "settings.modelProvider.codingPlan.purchase.paymentPreparing": "결제 준비 중",
-  "settings.modelProvider.codingPlan.purchase.securityChecking": "보안 확인 대기 중",
-  "settings.modelProvider.codingPlan.purchase.paymentPolling": "결제 확인 대기 중",
-  "settings.modelProvider.codingPlan.purchase.paymentStarted": "이 결제 페이지에서 결제를 완료하세요",
-  "settings.modelProvider.codingPlan.purchase.paymentStartedDescription": "결제 채널이 완료될 때까지 이 패널을 열어 두세요. 결제가 완료되기 전에는 결제 확인 페이지로 돌아갈 수 있습니다.",
-  "settings.modelProvider.codingPlan.purchase.paymentInProgress": "결제 진행 중",
+  "settings.modelProvider.codingPlan.purchase.securityChecking":
+    "보안 확인 대기 중",
+  "settings.modelProvider.codingPlan.purchase.paymentPolling":
+    "결제 확인 대기 중",
+  "settings.modelProvider.codingPlan.purchase.paymentStarted":
+    "이 결제 페이지에서 결제를 완료하세요",
+  "settings.modelProvider.codingPlan.purchase.paymentStartedDescription":
+    "결제 채널이 완료될 때까지 이 패널을 열어 두세요. 결제가 완료되기 전에는 결제 확인 페이지로 돌아갈 수 있습니다.",
+  "settings.modelProvider.codingPlan.purchase.paymentInProgress":
+    "결제 진행 중",
   "settings.modelProvider.codingPlan.purchase.successTitle": "결제 완료",
-  "settings.modelProvider.codingPlan.purchase.successDescription": "Coding Plan 결제가 완료되었습니다. 이 패널을 닫으면 공급자 상태가 새로고침됩니다.",
-  "settings.modelProvider.codingPlan.purchase.successRefreshingDescription": "결제가 완료되었습니다. 플랜 상태를 새로고침하는 중이며, 이 패널을 닫아도 공급자 페이지에서 계속 새로고침됩니다.",
+  "settings.modelProvider.codingPlan.purchase.successDescription":
+    "Coding Plan 결제가 완료되었습니다. 이 패널을 닫으면 공급자 상태가 새로고침됩니다.",
+  "settings.modelProvider.codingPlan.purchase.successRefreshingDescription":
+    "결제가 완료되었습니다. 플랜 상태를 새로고침하는 중이며, 이 패널을 닫아도 공급자 페이지에서 계속 새로고침됩니다.",
   "settings.modelProvider.codingPlan.purchase.statusSyncing": "동기화 중",
   "settings.modelProvider.codingPlan.purchase.statusActive": "활성",
   "settings.modelProvider.codingPlan.purchase.refreshNow": "지금 새로고침",
   "settings.modelProvider.codingPlan.purchase.done": "완료",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle": "팀 플랜에 멤버 할당",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription": "BigModel 팀 플랜 관리 페이지에서 본인 또는 다른 멤버를 추가하세요. 할당되면 Quin에서 팀 할당량을 사용할 수 있습니다.",
+  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle":
+    "팀 플랜에 멤버 할당",
+  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription":
+    "BigModel 팀 플랜 관리 페이지에서 본인 또는 다른 멤버를 추가하세요. 할당되면 Quin에서 팀 할당량을 사용할 수 있습니다.",
   "settings.modelProvider.codingPlan.purchase.manageTeamPlan": "팀 플랜 관리",
   "settings.modelProvider.codingPlan.manage": "관리",
   "settings.modelProvider.planCard.codingPlan": "Coding Plan",
@@ -2745,9 +3842,11 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.startPlan.pendingUntil": "대기 중: {date}까지",
   "settings.modelProvider.startPlan.refreshEntitlement": "이용 권한 새로고침",
   "settings.modelProvider.startPlan.expiresAt": "만료일: {date}",
-  "settings.modelProvider.codingPlan.openApiKeyProvider": "BigModel - API Key 열기",
+  "settings.modelProvider.codingPlan.openApiKeyProvider":
+    "BigModel - API Key 열기",
   "settings.modelProvider.codingPlan.plansTitle": "Coding Plan",
-  "settings.modelProvider.codingPlan.billingDiscountInfo.open": "150% 할당량 이벤트 자세히 보기",
+  "settings.modelProvider.codingPlan.billingDiscountInfo.open":
+    "150% 할당량 이벤트 자세히 보기",
   "settings.modelProvider.codingPlan.audience.personal": "개인",
   "settings.modelProvider.codingPlan.audience.enterprise": "기업",
   "settings.modelProvider.codingPlan.period.monthly": "월간",
@@ -2760,79 +3859,127 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.codingPlan.unit.cny.quarter": "/분기",
   "settings.modelProvider.codingPlan.unit.cny.year": "/년",
   "settings.modelProvider.codingPlan.monthlyEquivalent": "월 {price} 상당",
-  "settings.modelProvider.codingPlan.monthlyFlexibleBilling": "유연한 월별 결제",
-  "settings.modelProvider.codingPlan.providerFormDescription": "이 설정은 Coding Plan에서 관리됩니다. 키를 직접 입력하려면 API Key 항목을 사용하세요.",
+  "settings.modelProvider.codingPlan.monthlyFlexibleBilling":
+    "유연한 월별 결제",
+  "settings.modelProvider.codingPlan.providerFormDescription":
+    "이 설정은 Coding Plan에서 관리됩니다. 키를 직접 입력하려면 API Key 항목을 사용하세요.",
   "settings.modelProvider.codingPlan.retry": "다시 시도",
   "settings.modelProvider.codingPlan.viewPrices": "가격 보기",
-  "settings.modelProvider.codingPlan.productsLoading": "Coding Plan 불러오는 중",
-  "settings.modelProvider.codingPlan.productsLoadingDescription": "{provider}에서 최신 요금제와 가격을 가져오는 중입니다.",
-  "settings.modelProvider.codingPlan.purchase.authStateError": "로그인 상태를 읽지 못했습니다. 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.purchase.authStateRetry": "로그인 상태 다시 확인",
-  "settings.modelProvider.codingPlan.productsError": "요금제를 불러올 수 없습니다",
-  "settings.modelProvider.codingPlan.productsReconnectTitle": "연결하여 요금제 보기",
+  "settings.modelProvider.codingPlan.productsLoading":
+    "Coding Plan 불러오는 중",
+  "settings.modelProvider.codingPlan.productsLoadingDescription":
+    "{provider}에서 최신 요금제와 가격을 가져오는 중입니다.",
+  "settings.modelProvider.codingPlan.purchase.authStateError":
+    "로그인 상태를 읽지 못했습니다. 다시 시도하세요.",
+  "settings.modelProvider.codingPlan.purchase.authStateRetry":
+    "로그인 상태 다시 확인",
+  "settings.modelProvider.codingPlan.productsError":
+    "요금제를 불러올 수 없습니다",
+  "settings.modelProvider.codingPlan.productsReconnectTitle":
+    "연결하여 요금제 보기",
   "settings.modelProvider.codingPlan.reconnectToViewPlans": "다시 연결",
-  "settings.modelProvider.codingPlan.productsLoginRequired": "가격과 구매 가능한 Coding Plan 상품을 새로고침하려면 {provider} 계정을 다시 연결하세요.",
-  "settings.modelProvider.codingPlan.purchaseLoginRequired": "계정을 다시 연결한 후 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.productsEmpty": "사용 가능한 요금제가 없습니다",
-  "settings.modelProvider.codingPlan.productsEmptyDescription": "{provider}에서 이 계정에 대해 구매 가능한 Coding Plan 상품을 반환하지 않았습니다.",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedTitle": "동적 요금제를 사용할 수 없습니다",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedDescription": "앱 내 구독은 현재 Z.ai / BigModel Coding Plan에만 연결되어 있습니다.",
+  "settings.modelProvider.codingPlan.productsLoginRequired":
+    "가격과 구매 가능한 Coding Plan 상품을 새로고침하려면 {provider} 계정을 다시 연결하세요.",
+  "settings.modelProvider.codingPlan.purchaseLoginRequired":
+    "계정을 다시 연결한 후 다시 시도하세요.",
+  "settings.modelProvider.codingPlan.productsEmpty":
+    "사용 가능한 요금제가 없습니다",
+  "settings.modelProvider.codingPlan.productsEmptyDescription":
+    "{provider}에서 이 계정에 대해 구매 가능한 Coding Plan 상품을 반환하지 않았습니다.",
+  "settings.modelProvider.codingPlan.dynamicUnsupportedTitle":
+    "동적 요금제를 사용할 수 없습니다",
+  "settings.modelProvider.codingPlan.dynamicUnsupportedDescription":
+    "앱 내 구독은 현재 Z.ai / BigModel Coding Plan에만 연결되어 있습니다.",
   "settings.modelProvider.codingPlan.priceUnavailable": "가격 정보 없음",
-  "settings.modelProvider.codingPlan.systemBusy": "시스템이 혼잡합니다. 잠시 후 다시 시도하세요.",
+  "settings.modelProvider.codingPlan.systemBusy":
+    "시스템이 혼잡합니다. 잠시 후 다시 시도하세요.",
   "settings.modelProvider.codingPlan.subscriptionBusy": "구독 혼잡",
   "settings.modelProvider.codingPlan.subscriptionBusyButton": "시스템 혼잡",
-  "settings.modelProvider.codingPlan.pendingOrder": "완료되지 않은 주문이 있습니다. 새로 구매하기 전에 해당 주문을 완료하거나 취소하세요.",
-  "settings.modelProvider.codingPlan.paymentTimeout": "결제가 아직 진행 중입니다. 결제 페이지가 완료되면 Coding Plan 상태를 다시 확인하세요.",
-  "settings.modelProvider.codingPlan.zaiOverseasPaymentRequired": "Z.ai 글로벌 요금제는 Alipay 서명 절차가 아닌 PayPal 또는 Z.ai 공식 결제 페이지를 통해 결제해야 합니다.",
-  "settings.modelProvider.codingPlan.paypalSetupRequired": "결제를 계속하기 전에 PayPal을 승인하세요.",
-  "settings.modelProvider.codingPlan.paypalApproveUrlMissing": "PayPal에서 승인 링크를 반환하지 않았습니다. 잠시 후 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.paypalUnsupported": "이 계정 또는 지역에서는 PayPal을 지원하지 않습니다.",
-  "settings.modelProvider.codingPlan.paypalCancelled": "PayPal 승인이 취소되었습니다. 다시 시도하려면 PayPal을 다시 선택하세요.",
-  "settings.modelProvider.codingPlan.paypalSubscribeFailed": "PayPal 구독을 생성할 수 없습니다. PayPal 승인이 완료되었는지 확인한 후 다시 시도하거나 카드로 결제하세요.",
-  "settings.modelProvider.codingPlan.securityVerificationRequired": "구매를 계속하기 전에 보안 인증을 완료하세요.",
-  "settings.modelProvider.codingPlan.securityVerificationCancelled": "보안 인증이 취소되었습니다.",
-  "settings.modelProvider.codingPlan.securityVerificationFailed": "보안 인증에 실패했습니다. 잠시 후 다시 시도하세요.",
+  "settings.modelProvider.codingPlan.pendingOrder":
+    "완료되지 않은 주문이 있습니다. 새로 구매하기 전에 해당 주문을 완료하거나 취소하세요.",
+  "settings.modelProvider.codingPlan.paymentTimeout":
+    "결제가 아직 진행 중입니다. 결제 페이지가 완료되면 Coding Plan 상태를 다시 확인하세요.",
+  "settings.modelProvider.codingPlan.zaiOverseasPaymentRequired":
+    "Z.ai 글로벌 요금제는 Alipay 서명 절차가 아닌 PayPal 또는 Z.ai 공식 결제 페이지를 통해 결제해야 합니다.",
+  "settings.modelProvider.codingPlan.paypalSetupRequired":
+    "결제를 계속하기 전에 PayPal을 승인하세요.",
+  "settings.modelProvider.codingPlan.paypalApproveUrlMissing":
+    "PayPal에서 승인 링크를 반환하지 않았습니다. 잠시 후 다시 시도하세요.",
+  "settings.modelProvider.codingPlan.paypalUnsupported":
+    "이 계정 또는 지역에서는 PayPal을 지원하지 않습니다.",
+  "settings.modelProvider.codingPlan.paypalCancelled":
+    "PayPal 승인이 취소되었습니다. 다시 시도하려면 PayPal을 다시 선택하세요.",
+  "settings.modelProvider.codingPlan.paypalSubscribeFailed":
+    "PayPal 구독을 생성할 수 없습니다. PayPal 승인이 완료되었는지 확인한 후 다시 시도하거나 카드로 결제하세요.",
+  "settings.modelProvider.codingPlan.securityVerificationRequired":
+    "구매를 계속하기 전에 보안 인증을 완료하세요.",
+  "settings.modelProvider.codingPlan.securityVerificationCancelled":
+    "보안 인증이 취소되었습니다.",
+  "settings.modelProvider.codingPlan.securityVerificationFailed":
+    "보안 인증에 실패했습니다. 잠시 후 다시 시도하세요.",
   "settings.modelProvider.codingPlan.start.loginEnable": "연결하여 사용",
   "settings.modelProvider.codingPlan.start.loginTrial": "Z.ai 연결",
   "settings.modelProvider.codingPlan.start.enabled": "사용 중",
   "settings.modelProvider.codingPlan.start.freeBadge": "무료",
   "settings.modelProvider.codingPlan.start.freeEquityTitle": "무료 플랜 시작",
-  "settings.modelProvider.codingPlan.start.freeEquityDetails": "로그인하면 기본 코딩 기능을 사용할 수 있습니다.",
-  "settings.modelProvider.codingPlan.paymentDialog.title": "{product} 자동 갱신 요금제",
+  "settings.modelProvider.codingPlan.start.freeEquityDetails":
+    "로그인하면 기본 코딩 기능을 사용할 수 있습니다.",
+  "settings.modelProvider.codingPlan.paymentDialog.title":
+    "{product} 자동 갱신 요금제",
   "settings.modelProvider.codingPlan.paymentDialog.close": "결제 대화상자 닫기",
-  "settings.modelProvider.codingPlan.paymentDialog.originalAmount": "요금제 가격",
+  "settings.modelProvider.codingPlan.paymentDialog.originalAmount":
+    "요금제 가격",
   "settings.modelProvider.codingPlan.paymentDialog.discountActivity": "할인",
-  "settings.modelProvider.codingPlan.paymentDialog.currentPlanCredit": "현재 요금제 잔여 가치",
+  "settings.modelProvider.codingPlan.paymentDialog.currentPlanCredit":
+    "현재 요금제 잔여 가치",
   "settings.modelProvider.codingPlan.paymentDialog.payAmount": "결제 금액",
   "settings.modelProvider.codingPlan.paymentDialog.deductions": "차감",
-  "settings.modelProvider.codingPlan.paymentDialog.alipayScan": "Alipay로 스캔하여 결제",
-  "settings.modelProvider.codingPlan.paymentDialog.polling": "결제 확인 대기 중",
+  "settings.modelProvider.codingPlan.paymentDialog.alipayScan":
+    "Alipay로 스캔하여 결제",
+  "settings.modelProvider.codingPlan.paymentDialog.polling":
+    "결제 확인 대기 중",
   "settings.modelProvider.codingPlan.paymentDialog.qrAlt": "결제 QR 코드",
-  "settings.modelProvider.codingPlan.paymentDialog.qrLoading": "QR 코드 생성 중",
-  "settings.modelProvider.codingPlan.paymentDialog.qrError": "QR 코드를 생성할 수 없습니다. 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.paymentDialog.qrExpired": "QR 코드가 만료되었습니다",
-  "settings.modelProvider.codingPlan.paymentDialog.refreshQr": "QR 코드 새로고침",
-  "settings.modelProvider.codingPlan.paymentDialog.tipAutoRenew": "구독은 월 {price}(으)로 자동 갱신됩니다.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipDeduction": "차감 순서: 크레딧, 잔액, Alipay 순입니다.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipPeriodic": "서비스 약관에 따라 취소할 때까지 요금제가 매월 갱신됩니다.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancel": "갱신일 최소 3일 전에 요금제 개요에서 자동 갱신을 해제할 수 있습니다.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelPrefix": "갱신일 최소 3일 전에 다음에서 자동 갱신을 해제할 수 있습니다: ",
-  "settings.modelProvider.codingPlan.paymentDialog.planOverviewLink": "요금제 개요",
+  "settings.modelProvider.codingPlan.paymentDialog.qrLoading":
+    "QR 코드 생성 중",
+  "settings.modelProvider.codingPlan.paymentDialog.qrError":
+    "QR 코드를 생성할 수 없습니다. 다시 시도하세요.",
+  "settings.modelProvider.codingPlan.paymentDialog.qrExpired":
+    "QR 코드가 만료되었습니다",
+  "settings.modelProvider.codingPlan.paymentDialog.refreshQr":
+    "QR 코드 새로고침",
+  "settings.modelProvider.codingPlan.paymentDialog.tipAutoRenew":
+    "구독은 월 {price}(으)로 자동 갱신됩니다.",
+  "settings.modelProvider.codingPlan.paymentDialog.tipDeduction":
+    "차감 순서: 크레딧, 잔액, Alipay 순입니다.",
+  "settings.modelProvider.codingPlan.paymentDialog.tipPeriodic":
+    "서비스 약관에 따라 취소할 때까지 요금제가 매월 갱신됩니다.",
+  "settings.modelProvider.codingPlan.paymentDialog.tipCancel":
+    "갱신일 최소 3일 전에 요금제 개요에서 자동 갱신을 해제할 수 있습니다.",
+  "settings.modelProvider.codingPlan.paymentDialog.tipCancelPrefix":
+    "갱신일 최소 3일 전에 다음에서 자동 갱신을 해제할 수 있습니다: ",
+  "settings.modelProvider.codingPlan.paymentDialog.planOverviewLink":
+    "요금제 개요",
   "settings.modelProvider.codingPlan.paymentDialog.tipCancelSuffix": ".",
   "settings.modelProvider.codingPlan.paymentDialog.ruleTitle": "계정 사용 정책",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleDescription": "구독한 계정은 공식적으로 허용된 제품 범위 내에서만 사용하세요. 제3자에게 대여, 양도 또는 제공하지 말고, 부적절하거나 규칙을 위반하는 행위에 사용하지 마세요. 위반이 확인되면 플랫폼은 환불 없이 계정을 제한하거나 정지할 수 있습니다.",
-  "settings.modelProvider.codingPlan.paymentDialog.agreement": "결제 시 서비스 및 구독 자동 갱신 약관에 동의한 것으로 간주됩니다. 가상 상품은 결제 후 환불되지 않습니다.",
+  "settings.modelProvider.codingPlan.paymentDialog.ruleDescription":
+    "구독한 계정은 공식적으로 허용된 제품 범위 내에서만 사용하세요. 제3자에게 대여, 양도 또는 제공하지 말고, 부적절하거나 규칙을 위반하는 행위에 사용하지 마세요. 위반이 확인되면 플랫폼은 환불 없이 계정을 제한하거나 정지할 수 있습니다.",
+  "settings.modelProvider.codingPlan.paymentDialog.agreement":
+    "결제 시 서비스 및 구독 자동 갱신 약관에 동의한 것으로 간주됩니다. 가상 상품은 결제 후 환불되지 않습니다.",
   "settings.modelProvider.codingPlan.enterprise.purchaseMethod": "서비스 방식",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipTitle": "서비스 방식 상세",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipDescription": "1. 월 단위 일회성 구매는 1, 3, 6, 12개월만 지원합니다. 12개월 구매 시 10% 할인됩니다.\n2. 연속 구독: 자동 갱신 시 증정 잔액 > 잔액 > Alipay 순서로 차감됩니다.",
+  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipTitle":
+    "서비스 방식 상세",
+  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipDescription":
+    "1. 월 단위 일회성 구매는 1, 3, 6, 12개월만 지원합니다. 12개월 구매 시 10% 할인됩니다.\n2. 연속 구독: 자동 갱신 시 증정 잔액 > 잔액 > Alipay 순서로 차감됩니다.",
   "settings.modelProvider.codingPlan.enterprise.tier.lite": "Lite",
   "settings.modelProvider.codingPlan.enterprise.tier.pro": "Pro",
   "settings.modelProvider.codingPlan.enterprise.tier.max": "Max",
   "settings.modelProvider.codingPlan.enterprise.configTitle": "팀 플랜 구성",
   "settings.modelProvider.codingPlan.enterprise.packageType": "요금제 유형",
   "settings.modelProvider.codingPlan.enterprise.packageSeats": "요금제 좌석 수",
-  "settings.modelProvider.codingPlan.enterprise.autoRenewAuthorization": "자동 갱신 활성화를 승인합니다",
-  "settings.modelProvider.codingPlan.enterprise.seatMonthlyPrice": "{price} / 좌석 / 월",
+  "settings.modelProvider.codingPlan.enterprise.autoRenewAuthorization":
+    "자동 갱신 활성화를 승인합니다",
+  "settings.modelProvider.codingPlan.enterprise.seatMonthlyPrice":
+    "{price} / 좌석 / 월",
   "settings.modelProvider.codingPlan.enterprise.refresh": "새로고침",
   "settings.modelProvider.codingPlan.enterprise.singleSeatPrice": "좌석당 가격",
   "settings.modelProvider.codingPlan.enterprise.singleSeatFrom": "좌석당 가격",
@@ -2844,171 +3991,285 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.codingPlan.enterprise.durationUnit.month": "개월",
   "settings.modelProvider.codingPlan.enterprise.durationUnit.quarter": "분기",
   "settings.modelProvider.codingPlan.enterprise.durationUnit.year": "년",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.month": "개월",
+  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.month":
+    "개월",
   "settings.modelProvider.codingPlan.enterprise.durationInputUnit.year": "년",
-  "settings.modelProvider.codingPlan.enterprise.durationDiscountOption": "10% 할인",
+  "settings.modelProvider.codingPlan.enterprise.durationDiscountOption":
+    "10% 할인",
   "settings.modelProvider.codingPlan.enterprise.calculating": "계산 중",
-  "settings.modelProvider.codingPlan.enterprise.productsLoadingDescription": "BigModel에서 팀 요금제 가격을 불러오는 중입니다.",
-  "settings.modelProvider.codingPlan.enterprise.productsEmptyDescription": "현재 이용 가능한 팀 요금제 상품이 없습니다.",
-  "settings.modelProvider.codingPlan.enterprise.productsError": "팀 요금제를 불러올 수 없습니다",
-  "settings.modelProvider.codingPlan.enterprise.choosePurchaseMethod": "서비스 방식",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodDescription": "자동 갱신 활성화를 승인합니다. 결제를 확인하기 전에 서비스 방식, 좌석 수, 일회성 구매 기간을 선택하세요.",
-  "settings.modelProvider.codingPlan.enterprise.continuousDescription": "선택한 결제 주기로 자동 갱신됩니다.",
-  "settings.modelProvider.codingPlan.enterprise.oneTimeDescription": "선택한 기간에 대한 일회성 구매입니다.",
+  "settings.modelProvider.codingPlan.enterprise.productsLoadingDescription":
+    "BigModel에서 팀 요금제 가격을 불러오는 중입니다.",
+  "settings.modelProvider.codingPlan.enterprise.productsEmptyDescription":
+    "현재 이용 가능한 팀 요금제 상품이 없습니다.",
+  "settings.modelProvider.codingPlan.enterprise.productsError":
+    "팀 요금제를 불러올 수 없습니다",
+  "settings.modelProvider.codingPlan.enterprise.choosePurchaseMethod":
+    "서비스 방식",
+  "settings.modelProvider.codingPlan.enterprise.purchaseMethodDescription":
+    "자동 갱신 활성화를 승인합니다. 결제를 확인하기 전에 서비스 방식, 좌석 수, 일회성 구매 기간을 선택하세요.",
+  "settings.modelProvider.codingPlan.enterprise.continuousDescription":
+    "선택한 결제 주기로 자동 갱신됩니다.",
+  "settings.modelProvider.codingPlan.enterprise.oneTimeDescription":
+    "선택한 기간에 대한 일회성 구매입니다.",
   "settings.modelProvider.codingPlan.enterprise.unit.monthly": "/ 좌석 / 월",
-  "settings.modelProvider.codingPlan.enterprise.unit.quarterly": "/ 좌석 / 분기",
+  "settings.modelProvider.codingPlan.enterprise.unit.quarterly":
+    "/ 좌석 / 분기",
   "settings.modelProvider.codingPlan.enterprise.unit.yearly": "/ 좌석 / 년",
-  "settings.modelProvider.codingPlan.enterprise.benefitSeats": "좌석 기반 팀 이용 권한",
-  "settings.modelProvider.codingPlan.enterprise.benefitBilling": "통합 청구 및 결제",
+  "settings.modelProvider.codingPlan.enterprise.benefitSeats":
+    "좌석 기반 팀 이용 권한",
+  "settings.modelProvider.codingPlan.enterprise.benefitBilling":
+    "통합 청구 및 결제",
   "settings.modelProvider.codingPlan.enterprise.benefitQuota": "팀 코딩 할당량",
   "settings.modelProvider.codingPlan.enterprise.balanceTitle": "잔액 차감",
-  "settings.modelProvider.codingPlan.enterprise.useGiftBalance": "증정 잔액 사용",
+  "settings.modelProvider.codingPlan.enterprise.useGiftBalance":
+    "증정 잔액 사용",
   "settings.modelProvider.codingPlan.enterprise.useCashBalance": "잔액 사용",
-  "settings.modelProvider.codingPlan.enterprise.currentGiftBalance": "현재 증정 잔액 {amount}",
-  "settings.modelProvider.codingPlan.enterprise.currentCashBalance": "현재 계정 잔액 {amount}",
+  "settings.modelProvider.codingPlan.enterprise.currentGiftBalance":
+    "현재 증정 잔액 {amount}",
+  "settings.modelProvider.codingPlan.enterprise.currentCashBalance":
+    "현재 계정 잔액 {amount}",
   "settings.modelProvider.codingPlan.enterprise.recharge": "충전",
   "settings.modelProvider.codingPlan.enterprise.giftBalance": "증정 잔액",
   "settings.modelProvider.codingPlan.enterprise.cashBalance": "현금 잔액",
-  "settings.modelProvider.codingPlan.enterprise.balanceAvailable": "사용 가능 {amount}",
-  "settings.modelProvider.codingPlan.enterprise.giftBalanceDeduction": "증정 잔액 차감",
-  "settings.modelProvider.codingPlan.enterprise.cashBalanceDeduction": "현금 잔액 차감",
-  "settings.modelProvider.codingPlan.enterprise.calculateDescription": "주문 견적이 준비되면 결제 금액이 업데이트됩니다.",
+  "settings.modelProvider.codingPlan.enterprise.balanceAvailable":
+    "사용 가능 {amount}",
+  "settings.modelProvider.codingPlan.enterprise.giftBalanceDeduction":
+    "증정 잔액 차감",
+  "settings.modelProvider.codingPlan.enterprise.cashBalanceDeduction":
+    "현금 잔액 차감",
+  "settings.modelProvider.codingPlan.enterprise.calculateDescription":
+    "주문 견적이 준비되면 결제 금액이 업데이트됩니다.",
   "settings.modelProvider.codingPlan.enterprise.paymentNotesTitle": "결제 안내",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesDescription": "잔액 및 증정 차감액은 BigModel에서 산정합니다. 연속 구독은 필요한 최소 제3자 결제 금액을 유지해야 합니다.",
+  "settings.modelProvider.codingPlan.enterprise.paymentNotesDescription":
+    "잔액 및 증정 차감액은 BigModel에서 산정합니다. 연속 구독은 필요한 최소 제3자 결제 금액을 유지해야 합니다.",
   "settings.modelProvider.codingPlan.enterprise.amountDetails": "금액 상세",
   "settings.modelProvider.codingPlan.enterprise.seatQuantity": "좌석 수",
   "settings.modelProvider.codingPlan.enterprise.seatCountValue": "{count}석",
-  "settings.modelProvider.codingPlan.enterprise.orderOriginalAmount": "원래 주문 금액",
-  "settings.modelProvider.codingPlan.enterprise.orderDiscount": "{discount} 할인",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementPrefix": "다음에 동의합니다: ",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementLink": "팀 요금제 구매 약관",
+  "settings.modelProvider.codingPlan.enterprise.orderOriginalAmount":
+    "원래 주문 금액",
+  "settings.modelProvider.codingPlan.enterprise.orderDiscount":
+    "{discount} 할인",
+  "settings.modelProvider.codingPlan.enterprise.teamAgreementPrefix":
+    "다음에 동의합니다: ",
+  "settings.modelProvider.codingPlan.enterprise.teamAgreementLink":
+    "팀 요금제 구매 약관",
   "settings.modelProvider.codingPlan.enterprise.cancel": "취소",
   "settings.modelProvider.codingPlan.enterprise.confirmPay": "확인 및 결제",
-  "settings.modelProvider.codingPlan.enterprise.confirmTitle": "{product} 기업 요금제 구매",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.title": "{product} 기업 요금제 결제",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipTotal": "QR 금액은 좌석 수와 구매 기간에 따라 계산된 총액입니다.",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipDeduction": "잔액 및 증정 차감은 결제 확인 페이지에서 확정된 견적을 따릅니다.",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipComplete": "결제가 완료되면 기업 가격과 Coding Plan 이용 권한이 자동으로 새로고침됩니다.",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle": "미결제 주문이 있습니다",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription": "계속 진행하시겠습니까? 이 주문을 취소하고 새 요금제를 선택하거나, 원래 주문의 결제를 계속할 수 있습니다.",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel": "주문 취소",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue": "결제 계속",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing": "이 미결제 주문의 요금제를 찾을 수 없습니다. 요금제를 새로고침한 후 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.overseasPayment.title": "{product} 글로벌 결제",
-  "settings.modelProvider.codingPlan.overseasPayment.description": "결제 금액: {price}. PayPal을 선택하거나 Z.ai 공식 결제 페이지에서 계속하세요.",
+  "settings.modelProvider.codingPlan.enterprise.confirmTitle":
+    "{product} 기업 요금제 구매",
+  "settings.modelProvider.codingPlan.enterprise.paymentDialog.title":
+    "{product} 기업 요금제 결제",
+  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipTotal":
+    "QR 금액은 좌석 수와 구매 기간에 따라 계산된 총액입니다.",
+  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipDeduction":
+    "잔액 및 증정 차감은 결제 확인 페이지에서 확정된 견적을 따릅니다.",
+  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipComplete":
+    "결제가 완료되면 기업 가격과 Coding Plan 이용 권한이 자동으로 새로고침됩니다.",
+  "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle":
+    "미결제 주문이 있습니다",
+  "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription":
+    "계속 진행하시겠습니까? 이 주문을 취소하고 새 요금제를 선택하거나, 원래 주문의 결제를 계속할 수 있습니다.",
+  "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel":
+    "주문 취소",
+  "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue":
+    "결제 계속",
+  "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing":
+    "이 미결제 주문의 요금제를 찾을 수 없습니다. 요금제를 새로고침한 후 다시 시도하세요.",
+  "settings.modelProvider.codingPlan.overseasPayment.title":
+    "{product} 글로벌 결제",
+  "settings.modelProvider.codingPlan.overseasPayment.description":
+    "결제 금액: {price}. PayPal을 선택하거나 Z.ai 공식 결제 페이지에서 계속하세요.",
   "settings.modelProvider.codingPlan.overseasPayment.paypal": "PayPal",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalDescription": "PayPal 승인을 연 다음 이곳으로 돌아와 계속하세요.",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalAuthorize": "PayPal로 계속",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalContinue": "PayPal 승인 완료, 결제 계속",
-  "settings.modelProvider.codingPlan.overseasPayment.selectPaymentMethod": "결제 수단",
-  "settings.modelProvider.codingPlan.overseasPayment.cardPayment": "신용카드 / 체크카드",
+  "settings.modelProvider.codingPlan.overseasPayment.paypalDescription":
+    "PayPal 승인을 연 다음 이곳으로 돌아와 계속하세요.",
+  "settings.modelProvider.codingPlan.overseasPayment.paypalAuthorize":
+    "PayPal로 계속",
+  "settings.modelProvider.codingPlan.overseasPayment.paypalContinue":
+    "PayPal 승인 완료, 결제 계속",
+  "settings.modelProvider.codingPlan.overseasPayment.selectPaymentMethod":
+    "결제 수단",
+  "settings.modelProvider.codingPlan.overseasPayment.cardPayment":
+    "신용카드 / 체크카드",
   "settings.modelProvider.codingPlan.overseasPayment.savedCards": "저장된 카드",
-  "settings.modelProvider.codingPlan.overseasPayment.refreshCards": "카드 새로고침",
+  "settings.modelProvider.codingPlan.overseasPayment.refreshCards":
+    "카드 새로고침",
   "settings.modelProvider.codingPlan.overseasPayment.deleteCard": "카드 삭제",
-  "settings.modelProvider.codingPlan.overseasPayment.cardsLoading": "저장된 카드 불러오는 중...",
-  "settings.modelProvider.codingPlan.overseasPayment.noSavedCards": "저장된 카드가 없습니다.",
+  "settings.modelProvider.codingPlan.overseasPayment.cardsLoading":
+    "저장된 카드 불러오는 중...",
+  "settings.modelProvider.codingPlan.overseasPayment.noSavedCards":
+    "저장된 카드가 없습니다.",
   "settings.modelProvider.codingPlan.overseasPayment.addCard": "카드 추가",
   "settings.modelProvider.codingPlan.overseasPayment.changeCard": "카드 변경",
-  "settings.modelProvider.codingPlan.overseasPayment.cardExpires": "만료 {month}/{year}",
-  "settings.modelProvider.codingPlan.overseasPayment.cardInformation": "카드 정보",
-  "settings.modelProvider.codingPlan.overseasPayment.nameOnCard": "카드 소유자 이름",
-  "settings.modelProvider.codingPlan.overseasPayment.billingAddress": "청구지 주소",
+  "settings.modelProvider.codingPlan.overseasPayment.cardExpires":
+    "만료 {month}/{year}",
+  "settings.modelProvider.codingPlan.overseasPayment.cardInformation":
+    "카드 정보",
+  "settings.modelProvider.codingPlan.overseasPayment.nameOnCard":
+    "카드 소유자 이름",
+  "settings.modelProvider.codingPlan.overseasPayment.billingAddress":
+    "청구지 주소",
   "settings.modelProvider.codingPlan.overseasPayment.country": "국가",
-  "settings.modelProvider.codingPlan.overseasPayment.countryRequired": "청구 국가 또는 지역을 선택하세요.",
+  "settings.modelProvider.codingPlan.overseasPayment.countryRequired":
+    "청구 국가 또는 지역을 선택하세요.",
   "settings.modelProvider.codingPlan.overseasPayment.addressLine1": "주소 1",
   "settings.modelProvider.codingPlan.overseasPayment.city": "도시",
   "settings.modelProvider.codingPlan.overseasPayment.postalCode": "우편번호",
-  "settings.modelProvider.codingPlan.overseasPayment.payWithCard": "카드로 결제",
+  "settings.modelProvider.codingPlan.overseasPayment.payWithCard":
+    "카드로 결제",
   "settings.modelProvider.codingPlan.overseasPayment.saveCard": "카드 저장",
   "settings.modelProvider.codingPlan.overseasPayment.confirm": "확인",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.originalAmount": "정가",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.discountActivity": "할인",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.currentPlanCredit": "현재 요금제 크레딧",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.payAmount": "결제 금액",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.originalAmount":
+    "정가",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.discountActivity":
+    "할인",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.currentPlanCredit":
+    "현재 요금제 크레딧",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.payAmount":
+    "결제 금액",
   "settings.modelProvider.codingPlan.overseasPayment.amount.deductions": "차감",
-  "settings.modelProvider.codingPlan.overseasPayment.addCardBeforeConfirm": "확인하기 전에 카드를 추가하세요.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripeNotReady": "Stripe를 아직 불러오는 중입니다. 잠시 후 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.overseasPayment.cardElementMissing": "카드 입력란이 준비되지 않았습니다. 새로고침한 후 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripe3dsFailed": "Stripe 3DS 인증에 실패했습니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePaymentMethodFailed": "Stripe 결제 수단 처리에 실패했습니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePublishableKeyMissing": "이 빌드에는 Stripe 카드 입력이 구성되어 있지 않습니다.",
+  "settings.modelProvider.codingPlan.overseasPayment.addCardBeforeConfirm":
+    "확인하기 전에 카드를 추가하세요.",
+  "settings.modelProvider.codingPlan.overseasPayment.stripeNotReady":
+    "Stripe를 아직 불러오는 중입니다. 잠시 후 다시 시도하세요.",
+  "settings.modelProvider.codingPlan.overseasPayment.cardElementMissing":
+    "카드 입력란이 준비되지 않았습니다. 새로고침한 후 다시 시도하세요.",
+  "settings.modelProvider.codingPlan.overseasPayment.stripe3dsFailed":
+    "Stripe 3DS 인증에 실패했습니다.",
+  "settings.modelProvider.codingPlan.overseasPayment.stripePaymentMethodFailed":
+    "Stripe 결제 수단 처리에 실패했습니다.",
+  "settings.modelProvider.codingPlan.overseasPayment.stripePublishableKeyMissing":
+    "이 빌드에는 Stripe 카드 입력이 구성되어 있지 않습니다.",
   "settings.modelProvider.codingPlan.overseasPayment.close": "나중에",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalPolicyTitle": "갱신 정책",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyTitle": "계정 사용 정책",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalPolicyTitle":
+    "갱신 정책",
+  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyTitle":
+    "계정 사용 정책",
   "settings.modelProvider.codingPlan.overseasPayment.period.month": "월",
   "settings.modelProvider.codingPlan.overseasPayment.period.quarter": "분기",
   "settings.modelProvider.codingPlan.overseasPayment.period.year": "년",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.month": "매월",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.quarter": "매 분기",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.year": "매년",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCharge": "{period}마다 {price}이(가) 자동으로 청구됩니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalChargeFallback": "이후 갱신은 선택한 구독 주기를 따릅니다. 실제 갱신 금액은 갱신 청구서를 기준으로 합니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalDeduction": "결제 금액은 보너스 크레딧, 계정 잔액, 신용카드 순으로 차감됩니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalMinimum": "신용카드 청구 시 소액의 최소 금액이 적용됩니다. 남은 금액이 이보다 적으면 최소 금액에 맞게 올림하여 차감합니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalRecurring": "서비스 약관에 따라 취소할 때까지 {period} 요금이 반복 청구됩니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelPrefix": "갱신일 최소 1일 전에 다음에서 자동 갱신을 해제할 수 있습니다: ",
-  "settings.modelProvider.codingPlan.overseasPayment.subscriptionSettingLink": "구독 설정",
+  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.month":
+    "매월",
+  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.quarter":
+    "매 분기",
+  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.year":
+    "매년",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalCharge":
+    "{period}마다 {price}이(가) 자동으로 청구됩니다.",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalChargeFallback":
+    "이후 갱신은 선택한 구독 주기를 따릅니다. 실제 갱신 금액은 갱신 청구서를 기준으로 합니다.",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalDeduction":
+    "결제 금액은 보너스 크레딧, 계정 잔액, 신용카드 순으로 차감됩니다.",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalMinimum":
+    "신용카드 청구 시 소액의 최소 금액이 적용됩니다. 남은 금액이 이보다 적으면 최소 금액에 맞게 올림하여 차감합니다.",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalRecurring":
+    "서비스 약관에 따라 취소할 때까지 {period} 요금이 반복 청구됩니다.",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelPrefix":
+    "갱신일 최소 1일 전에 다음에서 자동 갱신을 해제할 수 있습니다: ",
+  "settings.modelProvider.codingPlan.overseasPayment.subscriptionSettingLink":
+    "구독 설정",
   "settings.modelProvider.codingPlan.overseasPayment.renewalCancelSuffix": ".",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyPrefix": "GLM Coding Plan은 구독자 본인이 다음 범위 내에서만 사용할 수 있습니다: ",
-  "settings.modelProvider.codingPlan.overseasPayment.supportedProductsLink": "공식 지원 제품",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyAfterSupportedProducts": ". 공유, 재판매, 양도 또는 제3자 접근은 엄격히 금지됩니다. 부적절하거나 승인되지 않았거나 정책을 위반하는 사용은 환불 없이 즉시 계정 제한 또는 정지로 이어질 수 있습니다. 다음을 준수하세요: ",
+  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyPrefix":
+    "GLM Coding Plan은 구독자 본인이 다음 범위 내에서만 사용할 수 있습니다: ",
+  "settings.modelProvider.codingPlan.overseasPayment.supportedProductsLink":
+    "공식 지원 제품",
+  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyAfterSupportedProducts":
+    ". 공유, 재판매, 양도 또는 제3자 접근은 엄격히 금지됩니다. 부적절하거나 승인되지 않았거나 정책을 위반하는 사용은 환불 없이 즉시 계정 제한 또는 정지로 이어질 수 있습니다. 다음을 준수하세요: ",
   "settings.modelProvider.codingPlan.overseasPayment.termsLink": "약관",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyBetween": " 및 ",
+  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyBetween":
+    " 및 ",
   "settings.modelProvider.codingPlan.overseasPayment.policyLink": "정책",
   "settings.modelProvider.codingPlan.overseasPayment.accountPolicySuffix": ".",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationPrefix": "귀하는 다음에 따라 취소할 때까지 Z.ai가 위 금액을 지금 그리고 구독 요금제에 따라 반복적으로 카드에 청구하는 데 동의합니다: ",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationTermsLink": "약관",
+  "settings.modelProvider.codingPlan.overseasPayment.authorizationPrefix":
+    "귀하는 다음에 따라 취소할 때까지 Z.ai가 위 금액을 지금 그리고 구독 요금제에 따라 반복적으로 카드에 청구하는 데 동의합니다: ",
+  "settings.modelProvider.codingPlan.overseasPayment.authorizationTermsLink":
+    "약관",
   "settings.modelProvider.codingPlan.overseasPayment.authorizationSuffix": ".",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementPrefix": "결제 시 다음에 동의한 것으로 간주됩니다: ",
-  "settings.modelProvider.codingPlan.paymentDialog.serviceAgreementLink": "서비스 약관",
+  "settings.modelProvider.codingPlan.paymentDialog.agreementPrefix":
+    "결제 시 다음에 동의한 것으로 간주됩니다: ",
+  "settings.modelProvider.codingPlan.paymentDialog.serviceAgreementLink":
+    "서비스 약관",
   "settings.modelProvider.codingPlan.paymentDialog.agreementBetween": " 및 ",
-  "settings.modelProvider.codingPlan.paymentDialog.subscriptionAgreementLink": "구독 및 자동 갱신 약관",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementSuffix": ". 가상 상품은 결제 후 환불되지 않습니다.",
+  "settings.modelProvider.codingPlan.paymentDialog.subscriptionAgreementLink":
+    "구독 및 자동 갱신 약관",
+  "settings.modelProvider.codingPlan.paymentDialog.agreementSuffix":
+    ". 가상 상품은 결제 후 환불되지 않습니다.",
   "settings.modelProvider.codingPlan.product.soldOut": "품절",
-  "settings.modelProvider.codingPlan.product.forbidden": "이 계정에서 사용할 수 없음",
+  "settings.modelProvider.codingPlan.product.forbidden":
+    "이 계정에서 사용할 수 없음",
   "settings.modelProvider.codingPlan.product.unavailable": "사용할 수 없음",
   "settings.modelProvider.codingPlan.product.subscribeNow": "지금 구독",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipPrefix": "이 요금제는 구매할 수 없습니다. ",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipLink": "자세히 보기",
+  "settings.modelProvider.codingPlan.product.unavailableTooltipPrefix":
+    "이 요금제는 구매할 수 없습니다. ",
+  "settings.modelProvider.codingPlan.product.unavailableTooltipLink":
+    "자세히 보기",
   "settings.modelProvider.codingPlan.product.included": "포함됨",
   "settings.modelProvider.codingPlan.product.firstPromo": "첫 구독 할인",
   "settings.modelProvider.codingPlan.product.delay": "적용 시점: {time}",
   "settings.modelProvider.codingPlan.zai.plan.lite.name": "Lite",
   "settings.modelProvider.codingPlan.zai.plan.lite.summary": "기본 사용 한도",
   "settings.modelProvider.codingPlan.zai.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.zai.plan.pro.summary": "Lite의 모든 기능 + Lite 대비 5배 사용량",
+  "settings.modelProvider.codingPlan.zai.plan.pro.summary":
+    "Lite의 모든 기능 + Lite 대비 5배 사용량",
   "settings.modelProvider.codingPlan.zai.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.zai.plan.max.summary": "Pro의 모든 기능 + Lite 대비 20배 사용량",
+  "settings.modelProvider.codingPlan.zai.plan.max.summary":
+    "Pro의 모든 기능 + Lite 대비 20배 사용량",
   "settings.modelProvider.codingPlan.bigmodel.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.summary": "기본 사용 할당량",
+  "settings.modelProvider.codingPlan.bigmodel.plan.lite.summary":
+    "기본 사용 할당량",
   "settings.modelProvider.codingPlan.bigmodel.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.bigmodel.plan.pro.summary": "Lite 대비 5배 사용 할당량 + Lite의 모든 혜택",
+  "settings.modelProvider.codingPlan.bigmodel.plan.pro.summary":
+    "Lite 대비 5배 사용 할당량 + Lite의 모든 혜택",
   "settings.modelProvider.codingPlan.bigmodel.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.bigmodel.plan.max.summary": "Lite 대비 20배 사용 할당량 + Pro의 모든 혜택",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail0": "기본 사용량 제공",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail1": "소규모 저장소의 가벼운 반복 작업",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail2": "최신 모델 순차 제공",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail3": "20개 이상의 코딩 도구",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail0": "Lite 대비 5배 사용량",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail1": "중간 규모 저장소의 일상 개발",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail2": "최신 모델 우선 이용",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail3": "엄선된 MCP 도구",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail0": "Lite 대비 20배 사용량",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail1": "중대형 저장소의 심층 작업",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail2": "최신 모델 최우선 이용",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail3": "피크 시간대 리소스 우선 배정",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail0": "기본 사용량 포함",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail1": "소규모 저장소 반복 작업",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail2": "최신 모델 순차 제공",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail3": "20개 이상의 코딩 도구",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail0": "Lite 대비 5배 사용량",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail1": "중간 규모 저장소 개발",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail2": "모델 우선 이용",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail3": "엄선된 MCP 도구",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail0": "Lite 대비 20배 사용량",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail1": "중대형 저장소 작업",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail2": "모델 최우선 이용",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail3": "피크 시간대 우선 배정",
+  "settings.modelProvider.codingPlan.bigmodel.plan.max.summary":
+    "Lite 대비 20배 사용 할당량 + Pro의 모든 혜택",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail0":
+    "기본 사용량 제공",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail1":
+    "소규모 저장소의 가벼운 반복 작업",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail2":
+    "최신 모델 순차 제공",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail3":
+    "20개 이상의 코딩 도구",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail0":
+    "Lite 대비 5배 사용량",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail1":
+    "중간 규모 저장소의 일상 개발",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail2":
+    "최신 모델 우선 이용",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail3":
+    "엄선된 MCP 도구",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail0":
+    "Lite 대비 20배 사용량",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail1":
+    "중대형 저장소의 심층 작업",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail2":
+    "최신 모델 최우선 이용",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail3":
+    "피크 시간대 리소스 우선 배정",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail0":
+    "기본 사용량 포함",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail1":
+    "소규모 저장소 반복 작업",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail2":
+    "최신 모델 순차 제공",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail3":
+    "20개 이상의 코딩 도구",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail0":
+    "Lite 대비 5배 사용량",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail1":
+    "중간 규모 저장소 개발",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail2":
+    "모델 우선 이용",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail3":
+    "엄선된 MCP 도구",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail0":
+    "Lite 대비 20배 사용량",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail1":
+    "중대형 저장소 작업",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail2":
+    "모델 최우선 이용",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail3":
+    "피크 시간대 우선 배정",
   "settings.modelProvider.enabledStatus": "사용 중",
   "settings.modelProvider.enableModel": "사용",
   "settings.modelProvider.disabledStatus": "사용 안 함",
@@ -3025,19 +4286,31 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.restoreConfig": "복원",
   "settings.modelProvider.resetForm": "양식 초기화",
   "settings.modelProvider.fieldHelp": "{field} 정보",
-  "settings.modelProvider.help.contextWindow": "모델이 한 번에 처리할 수 있는 컨텍스트 용량(토큰 단위)입니다. Quin는 이 값으로 컨텍스트를 관리합니다.\n모델의 실제 한도를 초과하지 마세요.",
-  "settings.modelProvider.help.maxOutputTokens": "단일 모델 요청이 생성할 수 있는 최대 토큰 수입니다.\n모델의 실제 한도를 초과하지 마세요.",
-  "settings.modelProvider.help.inputModalities": "모델이 받을 수 있는 콘텐츠 유형을 설정합니다.\n\n- **텍스트**: 텍스트 콘텐츠를 받습니다. 필수입니다.\n- **이미지**: 이미지 콘텐츠를 받습니다.\n- **동영상**: 동영상 콘텐츠를 받습니다.\n- **PDF**: PDF 문서를 직접 받습니다.",
-  "settings.modelProvider.help.outputModalities": "모델 응답의 콘텐츠 유형입니다. 현재는 텍스트만 지원합니다.",
-  "settings.modelProvider.help.capabilities": "- **구조화된 출력**: 출력 필드, 유형, 구조에 대한 JSON Schema 제약을 지원합니다.\n- **기본 웹 검색**: 모델 API에 내장된 웹 검색 기능을 지원합니다.\n- **대화 중 시스템 메시지**: 대화 도중 시스템 지시를 삽입하는 기능을 지원합니다.\n\n모델이 지원하지 않는 기능은 사용하지 마세요.",
-  "settings.modelProvider.help.reasoningLevelsOrdered": "채팅에서 사용할 수 있는 추론 수준을 설정합니다. **추론 강도가 낮은 순서에서 높은 순서로 정렬해야 합니다**.\n모델이 지원하지 않는 추론 수준은 구성하지 마세요.",
-  "settings.modelProvider.help.reasoningLevelMapping": "CEL 표현식을 사용하여 현재 추론 수준 `reasoningLevel`을 모델 API 요청 필드에 매핑합니다. 표현식이 반환한 JSON 객체는 전송되는 요청 본문에 병합됩니다.",
-  "settings.modelProvider.help.advanced": "**MFJS 도구 스키마**: Moonshot Flavored JSON Schema 호환성을 사용합니다. 주로 Moonshot의 Kimi 모델 API에서 사용됩니다. 모델 API가 이 형식을 요구할 때만 사용하세요.",
-  "settings.modelProvider.help.followRecommendedConfig": "모델 ID, Base URL, API 형식을 기준으로 권장 구성을 매칭합니다. Quin는 권장 구성을 지속적으로 업데이트하고 자동으로 동기화합니다.\n설정을 직접 변경하면 해당 설정은 수동 관리로 전환되어 권장 구성 업데이트를 더 이상 따르지 않으며, 나머지 설정은 계속 스마트 구성으로 관리됩니다.",
-  "settings.modelProvider.modelDefaultsLoaded": "이 모델에 대한 스마트 구성이 매칭되었습니다",
-  "settings.modelProvider.modelConfigIncomplete": "모델 구성이 완전하지 않습니다",
+  "settings.modelProvider.help.contextWindow":
+    "모델이 한 번에 처리할 수 있는 컨텍스트 용량(토큰 단위)입니다. Quin는 이 값으로 컨텍스트를 관리합니다.\n모델의 실제 한도를 초과하지 마세요.",
+  "settings.modelProvider.help.maxOutputTokens":
+    "단일 모델 요청이 생성할 수 있는 최대 토큰 수입니다.\n모델의 실제 한도를 초과하지 마세요.",
+  "settings.modelProvider.help.inputModalities":
+    "모델이 받을 수 있는 콘텐츠 유형을 설정합니다.\n\n- **텍스트**: 텍스트 콘텐츠를 받습니다. 필수입니다.\n- **이미지**: 이미지 콘텐츠를 받습니다.\n- **동영상**: 동영상 콘텐츠를 받습니다.\n- **PDF**: PDF 문서를 직접 받습니다.",
+  "settings.modelProvider.help.outputModalities":
+    "모델 응답의 콘텐츠 유형입니다. 현재는 텍스트만 지원합니다.",
+  "settings.modelProvider.help.capabilities":
+    "- **구조화된 출력**: 출력 필드, 유형, 구조에 대한 JSON Schema 제약을 지원합니다.\n- **기본 웹 검색**: 모델 API에 내장된 웹 검색 기능을 지원합니다.\n- **대화 중 시스템 메시지**: 대화 도중 시스템 지시를 삽입하는 기능을 지원합니다.\n\n모델이 지원하지 않는 기능은 사용하지 마세요.",
+  "settings.modelProvider.help.reasoningLevelsOrdered":
+    "채팅에서 사용할 수 있는 추론 수준을 설정합니다. **추론 강도가 낮은 순서에서 높은 순서로 정렬해야 합니다**.\n모델이 지원하지 않는 추론 수준은 구성하지 마세요.",
+  "settings.modelProvider.help.reasoningLevelMapping":
+    "CEL 표현식을 사용하여 현재 추론 수준 `reasoningLevel`을 모델 API 요청 필드에 매핑합니다. 표현식이 반환한 JSON 객체는 전송되는 요청 본문에 병합됩니다.",
+  "settings.modelProvider.help.advanced":
+    "**MFJS 도구 스키마**: Moonshot Flavored JSON Schema 호환성을 사용합니다. 주로 Moonshot의 Kimi 모델 API에서 사용됩니다. 모델 API가 이 형식을 요구할 때만 사용하세요.",
+  "settings.modelProvider.help.followRecommendedConfig":
+    "모델 ID, Base URL, API 형식을 기준으로 권장 구성을 매칭합니다. Quin는 권장 구성을 지속적으로 업데이트하고 자동으로 동기화합니다.\n설정을 직접 변경하면 해당 설정은 수동 관리로 전환되어 권장 구성 업데이트를 더 이상 따르지 않으며, 나머지 설정은 계속 스마트 구성으로 관리됩니다.",
+  "settings.modelProvider.modelDefaultsLoaded":
+    "이 모델에 대한 스마트 구성이 매칭되었습니다",
+  "settings.modelProvider.modelConfigIncomplete":
+    "모델 구성이 완전하지 않습니다",
   "settings.modelProvider.models": "모델 목록",
-  "settings.modelProvider.modelsEmpty": "구성된 모델이 없습니다. 채팅에서 사용하려면 모델을 추가하세요.",
+  "settings.modelProvider.modelsEmpty":
+    "구성된 모델이 없습니다. 채팅에서 사용하려면 모델을 추가하세요.",
   "settings.modelProvider.addModel": "모델 추가",
   "settings.modelProvider.modelId": "모델 ID",
   "settings.modelProvider.modelDisplayName": "표시 이름",
@@ -3050,43 +4323,58 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.capability.image": "이미지 생성",
   "settings.modelProvider.capability.video": "동영상 생성",
   "settings.modelProvider.capability.embedding": "임베딩",
-  "settings.modelProvider.capability.stt": "음성-텍스트 변환",
-  "settings.modelProvider.capability.tts": "텍스트-음성 변환",
-  "settings.modelProvider.capabilityHint": "선택하지 않은 기능은 이 제공자로 라우팅되지 않습니다. 텍스트는 기본값이며 끌 수 없습니다.",
+  "settings.modelProvider.capability.stt": "음성 인식(ASR)",
+  "settings.modelProvider.capability.tts": "음성 합성(TTS)",
+  "settings.modelProvider.capability.ocr": "OCR",
+  "settings.modelProvider.capabilityHint":
+    "선택하지 않은 기능은 이 제공자로 라우팅되지 않습니다. 텍스트는 기본값이며 끌 수 없습니다.",
   "settings.modelProvider.supportsToolCall": "도구 호출",
   "settings.modelProvider.supportsJsonSchemaOutput": "구조화된 출력",
   "settings.modelProvider.supportsNativeWebSearch": "기본 웹 검색",
-  "settings.modelProvider.supportsMidConversationSystem": "대화 중 시스템 메시지",
+  "settings.modelProvider.supportsMidConversationSystem":
+    "대화 중 시스템 메시지",
   "settings.modelProvider.requiresMfjsToolSchema": "MFJS 도구 스키마",
   "settings.modelProvider.otherSettings": "기타 설정",
-  "settings.modelProvider.reasoningLevelOptionSpecJson": "추론 수준 옵션 사양 JSON",
-  "settings.modelProvider.reasoningLevelsOrdered": "추론 수준(낮음에서 높음 순)",
+  "settings.modelProvider.reasoningLevelOptionSpecJson":
+    "추론 수준 옵션 사양 JSON",
+  "settings.modelProvider.reasoningLevelsOrdered":
+    "추론 수준(낮음에서 높음 순)",
   "settings.modelProvider.reasoningLevelAdd": "추론 수준 추가",
   "settings.modelProvider.reasoningLevelMapping": "추론 매개변수 매핑",
   "settings.modelProvider.reasoningLevelDelete": "추론 수준 삭제",
-  "settings.modelProvider.modelMetadata.invalid.reasoningLevelValues": "추론 수준은 비어 있거나 중복될 수 없습니다",
-  "settings.modelProvider.modelMetadata.invalid.reasoningLevelMap": "추론 매개변수 매핑이 올바르지 않습니다",
+  "settings.modelProvider.modelMetadata.invalid.reasoningLevelValues":
+    "추론 수준은 비어 있거나 중복될 수 없습니다",
+  "settings.modelProvider.modelMetadata.invalid.reasoningLevelMap":
+    "추론 매개변수 매핑이 올바르지 않습니다",
   "settings.modelProvider.pricing": "요금(비용 산정)",
-  "settings.modelProvider.help.pricing": "기능별 단가를 입력하세요: 텍스트는 100만 token당, 이미지는 장당, 동영상은 초당, 음성은 분당 또는 1,000자당입니다. 항목을 비워 두면 미설정으로 간주되어 비용이 0이 아니라 알 수 없음으로 보고되며, 0을 명시하면 무료를 뜻합니다.",
-  "settings.modelProvider.pricing.hint": "가격은 로컬 비용 산정에만 사용되며 제공자에게 전송되지 않습니다. 사용하지 않으려면 비워 두세요.",
-  "settings.modelProvider.pricing.currency": "숫자만 입력하며, 통화는 배포 환경에서 청구하는 통화를 따릅니다.",
+  "settings.modelProvider.help.pricing":
+    "기능별 단가를 입력하세요: 텍스트는 100만 token당, 이미지는 장당, 동영상은 초당, 음성은 분당 또는 1,000자당입니다. 항목을 비워 두면 미설정으로 간주되어 비용이 0이 아니라 알 수 없음으로 보고되며, 0을 명시하면 무료를 뜻합니다.",
+  "settings.modelProvider.pricing.hint":
+    "가격은 로컬 비용 산정에만 사용되며 제공자에게 전송되지 않습니다. 사용하지 않으려면 비워 두세요.",
+  "settings.modelProvider.pricing.currency":
+    "숫자만 입력하며, 통화는 배포 환경에서 청구하는 통화를 따릅니다.",
   "settings.modelProvider.pricing.group.text": "텍스트",
   "settings.modelProvider.pricing.group.image": "이미지 생성",
   "settings.modelProvider.pricing.group.video": "동영상 생성",
   "settings.modelProvider.pricing.group.embedding": "임베딩",
   "settings.modelProvider.pricing.group.tts": "텍스트-음성 변환(TTS)",
   "settings.modelProvider.pricing.group.stt": "음성-텍스트 변환(STT)",
-  "settings.modelProvider.pricing.field.text.inputPerMillionTokens": "입력(100만 token당)",
-  "settings.modelProvider.pricing.field.text.outputPerMillionTokens": "출력(100만 token당)",
-  "settings.modelProvider.pricing.field.text.cachedInputPerMillionTokens": "캐시된 입력(100만 token당, 선택)",
+  "settings.modelProvider.pricing.field.text.inputPerMillionTokens":
+    "입력(100만 token당)",
+  "settings.modelProvider.pricing.field.text.outputPerMillionTokens":
+    "출력(100만 token당)",
+  "settings.modelProvider.pricing.field.text.cachedInputPerMillionTokens":
+    "캐시된 입력(100만 token당, 선택)",
   "settings.modelProvider.pricing.field.image.perImage": "장당",
   "settings.modelProvider.pricing.field.video.perSecond": "초당",
-  "settings.modelProvider.pricing.field.embedding.inputPerMillionTokens": "입력(100만 token당)",
+  "settings.modelProvider.pricing.field.embedding.inputPerMillionTokens":
+    "입력(100만 token당)",
   "settings.modelProvider.pricing.field.tts.perMinute": "분당(둘 중 최소 하나)",
   "settings.modelProvider.pricing.field.tts.perThousandChars": "1,000자당",
   "settings.modelProvider.pricing.field.stt.perMinute": "분당(둘 중 최소 하나)",
   "settings.modelProvider.pricing.field.stt.perThousandChars": "1,000자당",
-  "settings.modelProvider.modelMetadata.invalid.pricing": "가격은 음수가 아닌 숫자여야 하며, 텍스트 요금은 입력과 출력 가격을 모두 입력해야 합니다",
+  "settings.modelProvider.modelMetadata.invalid.pricing":
+    "가격은 음수가 아닌 숫자여야 하며, 텍스트 요금은 입력과 출력 가격을 모두 입력해야 합니다",
   "settings.modelProvider.contextWindowBadgeLabel": "컨텍스트 창: {value}",
   "settings.modelProvider.advanced": "고급 설정",
   "settings.modelProvider.advancedConfig": "고급 설정",
@@ -3101,45 +4389,58 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.modality.audio": "오디오",
   "settings.modelProvider.modality.pdf": "PDF",
   "settings.modelProvider.modelMetadata.invalid.id": "모델 ID는 필수입니다",
-  "settings.modelProvider.modelMetadata.invalid.kinds": "API 형식을 하나 이상 선택하세요",
-  "settings.modelProvider.modelMetadata.invalid.contextWindow": "컨텍스트 창은 양의 정수여야 합니다",
-  "settings.modelProvider.modelMetadata.invalid.maxOutputTokens": "최대 출력 토큰은 양의 정수여야 합니다",
-  "settings.modelProvider.modelMetadata.invalid.inputModalities": "텍스트 입력 유형은 필수입니다",
+  "settings.modelProvider.modelMetadata.invalid.kinds":
+    "API 형식을 하나 이상 선택하세요",
+  "settings.modelProvider.modelMetadata.invalid.contextWindow":
+    "컨텍스트 창은 양의 정수여야 합니다",
+  "settings.modelProvider.modelMetadata.invalid.maxOutputTokens":
+    "최대 출력 토큰은 양의 정수여야 합니다",
+  "settings.modelProvider.modelMetadata.invalid.inputModalities":
+    "텍스트 입력 유형은 필수입니다",
   "settings.modelProvider.newProviderName": "새 공급자",
   "settings.modelProvider.modelsPlaceholder": "한 줄에 모델 이름 하나씩",
   "settings.modelProvider.modelsCount": "모델 {count}개",
   "settings.modelProvider.claudeMapping": "Claude 모델 매핑",
-  "settings.modelProvider.claudeMappingDescription": "각 Claude 모델 슬롯에 맞는 모델을 선택하세요",
+  "settings.modelProvider.claudeMappingDescription":
+    "각 Claude 모델 슬롯에 맞는 모델을 선택하세요",
   "settings.modelProvider.slot.haiku": "Haiku(가벼운 작업)",
   "settings.modelProvider.slot.sonnet": "Sonnet(일반 작업)",
   "settings.modelProvider.slot.opus": "Opus(복잡한 작업)",
   "settings.modelProvider.slot.reasoning": "Reasoning(추론 작업)",
   "settings.modelProvider.mappingNotSet": "설정 안 됨",
   "settings.modelProvider.presetTitle": "공급자",
-  "settings.modelProvider.presetDescription": "OAuth 지원 구성을 제공하는 Z.ai 및 BigModel 내장 공급자입니다.",
+  "settings.modelProvider.presetDescription":
+    "OAuth 지원 구성을 제공하는 Z.ai 및 BigModel 내장 공급자입니다.",
   "settings.usage.sectionTitle": "사용량 통계",
   "settings.usage.sectionDescription": "로컬 앱 세션 기록을 기반으로 합니다.",
-  "settings.usage.sectionDescriptionRemote": "실제 토큰 및 도구 사용량을 위해 선택한 공급자의 모니터링 API에서 동기화합니다.",
+  "settings.usage.sectionDescriptionRemote":
+    "실제 토큰 및 도구 사용량을 위해 선택한 공급자의 모니터링 API에서 동기화합니다.",
   "settings.usage.remoteTokenHint": "선택한 공급자의 모델 사용량 API 기준",
   "settings.usage.calls": "호출",
   "settings.usage.toolCallsTotal": "도구 호출",
   "settings.usage.toolCallsEmpty": "이 기간에 도구 호출이 없습니다",
   "settings.usage.toolCallsUnit": "회",
   "settings.usage.toolChartTitle": "도구 사용량 분석",
-  "settings.usage.toolChartDescription": "선택한 공급자의 도구 사용량 API 기준: Network Search / Web Reader / Zread 호출 횟수입니다.",
+  "settings.usage.toolChartDescription":
+    "선택한 공급자의 도구 사용량 API 기준: Network Search / Web Reader / Zread 호출 횟수입니다.",
   "settings.usage.sourceProvider": "출처: {provider}",
   "settings.usage.billingBanner.title": "{provider} Coding Plan",
-  "settings.usage.billingBanner.description": "{provider} 계정을 연결하여 Coding Plan 이용 권한을 조회한 다음, 구매 또는 설정 후 Quin에서 계속 코딩하세요.",
-  "settings.usage.billingBanner.compactDescription": "사용량을 동기화하려면 {provider} 계정을 연결하세요.",
+  "settings.usage.billingBanner.description":
+    "{provider} 계정을 연결하여 Coding Plan 이용 권한을 조회한 다음, 구매 또는 설정 후 Quin에서 계속 코딩하세요.",
+  "settings.usage.billingBanner.compactDescription":
+    "사용량을 동기화하려면 {provider} 계정을 연결하세요.",
   "settings.usage.billingBanner.buy": "Coding Plan 구매",
   "settings.usage.billingBanner.apiKeys": "API Key",
   "settings.usage.billingBanner.usageDetails": "사용량 상세",
   "settings.usage.entitlementTitle": "Coding Plan 이용 권한",
-  "settings.usage.entitlementDescription": "연결된 Coding Plan 계정에서 정확한 플랜 등급, 5시간 프롬프트 풀, 주간 할당량, 월간 도구 할당량을 동기화합니다.",
-  "settings.usage.entitlementError": "Coding Plan 이용 권한을 불러올 수 없습니다. 잠시 후 다시 시도하거나 공급자 구성을 확인하세요.",
+  "settings.usage.entitlementDescription":
+    "연결된 Coding Plan 계정에서 정확한 플랜 등급, 5시간 프롬프트 풀, 주간 할당량, 월간 도구 할당량을 동기화합니다.",
+  "settings.usage.entitlementError":
+    "Coding Plan 이용 권한을 불러올 수 없습니다. 잠시 후 다시 시도하거나 공급자 구성을 확인하세요.",
   "settings.usage.entitlementRemaining": "도구 사용량",
   "settings.usage.entitlementRealtime": "공급자 할당량 API에서 동기화됨",
-  "settings.usage.entitlementHidden": "공급자가 이 잔액을 숨김으로 표시했습니다",
+  "settings.usage.entitlementHidden":
+    "공급자가 이 잔액을 숨김으로 표시했습니다",
   "settings.usage.entitlementPlan": "활성 플랜",
   "settings.usage.entitlementPlanLevel": "플랜 등급",
   "settings.usage.entitlementNoPlan": "활성 Coding Plan 없음",
@@ -3160,9 +4461,11 @@ const koKR: Record<string, string> = {
   "settings.usage.entitlementToolCapValue": "{value}/월",
   "settings.usage.entitlementConcurrency": "동시 실행 우선순위",
   "settings.usage.entitlementConcurrencyValue": "{value}",
-  "settings.usage.entitlementPolicyHint": "할당량 값은 현재 사용 가이드를 따르며 플랫폼 정책에 따라 변경될 수 있습니다.",
+  "settings.usage.entitlementPolicyHint":
+    "할당량 값은 현재 사용 가이드를 따르며 플랫폼 정책에 따라 변경될 수 있습니다.",
   "settings.usage.entitlementLoginRequired": "로그인 필요",
-  "settings.usage.entitlementNotConfigured": "할당량 조회에 사용할 수 있는 Z.ai 또는 BigModel Coding Plan 계정이 연결되어 있지 않습니다. 먼저 Coding Plan 계정을 연결하세요.",
+  "settings.usage.entitlementNotConfigured":
+    "할당량 조회에 사용할 수 있는 Z.ai 또는 BigModel Coding Plan 계정이 연결되어 있지 않습니다. 먼저 Coding Plan 계정을 연결하세요.",
   "settings.usage.entitlementStatusActive": "활성",
   "settings.usage.entitlementStatusError": "오류",
   "settings.usage.entitlementStatusLoading": "불러오는 중",
@@ -3175,12 +4478,15 @@ const koKR: Record<string, string> = {
   "settings.usage.appUsageRangeTitle": "기간",
   "settings.usage.refresh": "새로고침",
   "settings.usage.loadingTitle": "사용량 계산 중",
-  "settings.usage.appUsageLoadingDescription": "로컬 앱 세션 기록을 읽는 중이므로 잠시 시간이 걸릴 수 있습니다.",
+  "settings.usage.appUsageLoadingDescription":
+    "로컬 앱 세션 기록을 읽는 중이므로 잠시 시간이 걸릴 수 있습니다.",
   "settings.usage.lastRefreshTime": "마지막 새로고침: {time}",
-  "settings.usage.error": "사용량 통계를 불러올 수 없습니다. 잠시 후 다시 시도하거나 네트워크 및 공급자 구성을 확인하세요.",
+  "settings.usage.error":
+    "사용량 통계를 불러올 수 없습니다. 잠시 후 다시 시도하거나 네트워크 및 공급자 구성을 확인하세요.",
   "settings.usage.checkApiKey": "계정 확인",
   "settings.usage.emptyTitle": "아직 사용량 데이터가 없습니다",
-  "settings.usage.emptyDescription": "선택한 기간에 아직 사용량 데이터가 없습니다.",
+  "settings.usage.emptyDescription":
+    "선택한 기간에 아직 사용량 데이터가 없습니다.",
   "settings.usage.estimationHint": "로컬 세션 기록 기반 추정치",
   "settings.usage.totalTokens": "토큰 사용량",
   "settings.usage.tokenUnit": "토큰",
@@ -3206,11 +4512,16 @@ const koKR: Record<string, string> = {
   "settings.usage.heatmapTitle": "토큰 활동",
   "settings.usage.heatmapCell": "{date}\n{tokens} 토큰 · 메시지 {turns}개",
   "settings.usage.heatmapToolCell": "{date}\n{tokens} 토큰 · 도구 {tools}개",
-  "settings.usage.heatmapWeeklyCell": "{date} 주\n{tokens} 토큰 · 메시지 {turns}개",
-  "settings.usage.heatmapWeeklyToolCell": "{date} 주\n{tokens} 토큰 · 도구 {tools}개",
-  "settings.usage.heatmapCumulativeCell": "{date} 주까지 누적\n{tokens} 토큰 · 메시지 {turns}개",
-  "settings.usage.heatmapCumulativeToolCell": "{date} 주까지 누적\n{tokens} 토큰 · 도구 {tools}개",
-  "settings.usage.heatmapDescription": "가장 바빴던 날은 {day}이며, 약 {tokens} 토큰을 사용했습니다.",
+  "settings.usage.heatmapWeeklyCell":
+    "{date} 주\n{tokens} 토큰 · 메시지 {turns}개",
+  "settings.usage.heatmapWeeklyToolCell":
+    "{date} 주\n{tokens} 토큰 · 도구 {tools}개",
+  "settings.usage.heatmapCumulativeCell":
+    "{date} 주까지 누적\n{tokens} 토큰 · 메시지 {turns}개",
+  "settings.usage.heatmapCumulativeToolCell":
+    "{date} 주까지 누적\n{tokens} 토큰 · 도구 {tools}개",
+  "settings.usage.heatmapDescription":
+    "가장 바빴던 날은 {day}이며, 약 {tokens} 토큰을 사용했습니다.",
   "settings.usage.heatmap.intensity": "최대 강도",
   "settings.usage.heatmap.less": "적음",
   "settings.usage.heatmap.more": "많음",
@@ -3218,7 +4529,8 @@ const koKR: Record<string, string> = {
   "settings.usage.heatmap.range.weekly": "주별",
   "settings.usage.heatmap.range.cumulative": "누적",
   "settings.usage.dailyChartTitle": "일별 토큰 추이 차트",
-  "settings.usage.dailyChartDescription": "{days}일 동안의 일별 토큰 사용량 추이입니다.",
+  "settings.usage.dailyChartDescription":
+    "{days}일 동안의 일별 토큰 사용량 추이입니다.",
   "settings.usage.dailyChart.peak": "최대 사용일",
   "settings.usage.dailyChart.max": "최대",
   "settings.usage.modelChartTitle": "모델 사용량",
@@ -3226,7 +4538,8 @@ const koKR: Record<string, string> = {
   "settings.usage.toolUsageTitle": "도구 사용량",
   "settings.usage.tokenTotal": "총 토큰 사용량",
   "settings.usage.timesUnit": "회",
-  "settings.usage.modelChartDescription": "현재 {model}의 점유율이 약 {share}(으)로 가장 높습니다.",
+  "settings.usage.modelChartDescription":
+    "현재 {model}의 점유율이 약 {share}(으)로 가장 높습니다.",
   "settings.usage.modelChart.other": "기타 모델",
   "settings.usage.modelChart.input": "입력",
   "settings.usage.modelChart.cachedInput": "캐시됨",
@@ -3240,34 +4553,46 @@ const koKR: Record<string, string> = {
   "settings.usage.dayLabel.mon": "월",
   "settings.usage.dayLabel.wed": "수",
   "settings.usage.dayLabel.fri": "금",
-  "settings.modelProvider.presetEmpty": "아직 동기화되지 않았습니다. 먼저 OAuth 로그인을 완료하세요.",
+  "settings.modelProvider.presetEmpty":
+    "아직 동기화되지 않았습니다. 먼저 OAuth 로그인을 완료하세요.",
   "settings.modelProvider.customTitle": "사용자 지정 공급자",
   "settings.modelProvider.refresh": "새로고침",
   "settings.modelProvider.reorderProvider": "드래그하여 공급자 순서 변경",
   "settings.modelProvider.reorderModel": "드래그하여 모델 순서 변경",
   "settings.modelProvider.empty": "아직 사용자 지정 모델 공급자가 없습니다",
   "settings.modelProvider.deleteConfirm": "“{name}”을(를) 삭제할까요?",
-  "settings.modelProvider.deleteConfirmTitle": "제공자 “{name}”을(를) 삭제할까요?",
-  "settings.modelProvider.deleteConfirmDescription": "사용자 지정 공급자 구성이 삭제됩니다. 현재 설정 페이지에서 변경한 관련 내용은 자동으로 복원되지 않습니다.",
+  "settings.modelProvider.deleteConfirmTitle":
+    "제공자 “{name}”을(를) 삭제할까요?",
+  "settings.modelProvider.deleteConfirmDescription":
+    "사용자 지정 공급자 구성이 삭제됩니다. 현재 설정 페이지에서 변경한 관련 내용은 자동으로 복원되지 않습니다.",
   "settings.modelProvider.deleteConfirmAction": "공급자 삭제",
   "settings.modelProvider.testModel": "모델 테스트",
-  "settings.modelProvider.testModel.enableProviderFirst": "먼저 공급자를 사용하도록 설정하세요",
-  "settings.modelProvider.testModel.providerUnavailable": "현재 이 공급자는 연결 테스트에 사용할 수 없습니다.",
-  "settings.modelProvider.testModel.modelUnavailable": "현재 이 모델은 연결 테스트에 사용할 수 없습니다.",
-  "settings.modelProvider.testModel.connectingWithIdentity": "{provider} / {model} 테스트 중",
-  "settings.modelProvider.testModel.successWithIdentity": "{provider} / {model} 연결됨",
+  "settings.modelProvider.testModel.enableProviderFirst":
+    "먼저 공급자를 사용하도록 설정하세요",
+  "settings.modelProvider.testModel.providerUnavailable":
+    "현재 이 공급자는 연결 테스트에 사용할 수 없습니다.",
+  "settings.modelProvider.testModel.modelUnavailable":
+    "현재 이 모델은 연결 테스트에 사용할 수 없습니다.",
+  "settings.modelProvider.testModel.connectingWithIdentity":
+    "{provider} / {model} 테스트 중",
+  "settings.modelProvider.testModel.successWithIdentity":
+    "{provider} / {model} 연결됨",
   "settings.modelProvider.testModel.failed": "연결 실패",
-  "settings.modelProvider.testModel.failedWithIdentity": "{provider} / {model} 연결 실패: {reason}",
-  "settings.modelProvider.testModel.localWorkspaceUnavailable": "연결 테스트에 사용할 로컬 워크스페이스가 없습니다.",
+  "settings.modelProvider.testModel.failedWithIdentity":
+    "{provider} / {model} 연결 실패: {reason}",
+  "settings.modelProvider.testModel.localWorkspaceUnavailable":
+    "연결 테스트에 사용할 로컬 워크스페이스가 없습니다.",
   "settings.modelProvider.testModel.error.auth": "인증 실패",
-  "settings.modelProvider.testModel.error.model_not_found": "모델을 찾을 수 없음",
+  "settings.modelProvider.testModel.error.model_not_found":
+    "모델을 찾을 수 없음",
   "settings.modelProvider.testModel.error.rate_limit": "요청 한도 초과",
   "settings.modelProvider.testModel.error.network": "네트워크 오류",
   "settings.modelProvider.testModel.error.server": "서버 오류",
   "settings.modelProvider.testModel.error.unknown": "테스트 실패",
   "settings.modelProvider.testModel.error.noEndpoint": "구성된 엔드포인트 없음",
   "settings.skills.title": "스킬",
-  "settings.skills.description": "워크스페이스 및 사용자 스킬을 관리합니다. 사용 중인 스킬은 채팅에서 $skill-name으로 참조할 수 있습니다.",
+  "settings.skills.description":
+    "워크스페이스 및 사용자 스킬을 관리합니다. 사용 중인 스킬은 채팅에서 $skill-name으로 참조할 수 있습니다.",
   "settings.skills.searchPlaceholder": "스킬 검색...",
   "settings.skills.refresh": "새로고침",
   "settings.skills.refreshing": "새로고침 중...",
@@ -3292,18 +4617,23 @@ const koKR: Record<string, string> = {
   "settings.skills.copyFailed": "스킬을 복사하지 못했습니다.",
   "settings.skills.removeFailed": "스킬을 제거하지 못했습니다.",
   "settings.skills.delete.title": "스킬 삭제",
-  "settings.skills.delete.description": "“{name}”을(를) 삭제할까요? 디스크에서 skill 폴더가 제거되며 되돌릴 수 없습니다.",
+  "settings.skills.delete.description":
+    "“{name}”을(를) 삭제할까요? 디스크에서 skill 폴더가 제거되며 되돌릴 수 없습니다.",
   "settings.skills.agent.glm": "Quin Agent",
   "settings.skills.agent.unknown": "알 수 없는 출처",
   "settings.skills.create.open": "새 스킬",
-  "settings.skills.create.taskCreateFailed": "선택한 에이전트로 새 작업을 만들 수 없습니다. 사용 가능 여부를 확인한 후 다시 시도하세요.",
+  "settings.skills.create.taskCreateFailed":
+    "선택한 에이전트로 새 작업을 만들 수 없습니다. 사용 가능 여부를 확인한 후 다시 시도하세요.",
   "settings.skills.import.open": "외부 에이전트에서 스킬 가져오기",
   "settings.skills.import.action": "가져오기",
   "settings.skills.import.title": "외부 에이전트 스킬 가져오기",
-  "settings.skills.import.description": "Claude Code, Codex CLI, OpenCode에서 재사용 가능한 스킬을 검색합니다. 없는 스킬만 가져옵니다.",
+  "settings.skills.import.description":
+    "Claude Code, Codex CLI, OpenCode에서 재사용 가능한 스킬을 검색합니다. 없는 스킬만 가져옵니다.",
   "settings.skills.import.scanning": "가져올 수 있는 스킬 검색 중...",
-  "settings.skills.import.empty": "가져올 수 있는 스킬이 없습니다. 외부 에이전트의 스킬 디렉터리를 확인한 후 다시 검색하세요.",
-  "settings.skills.import.summary": "가져올 수 있는 스킬 {count}개를 찾았습니다",
+  "settings.skills.import.empty":
+    "가져올 수 있는 스킬이 없습니다. 외부 에이전트의 스킬 디렉터리를 확인한 후 다시 검색하세요.",
+  "settings.skills.import.summary":
+    "가져올 수 있는 스킬 {count}개를 찾았습니다",
   "settings.skills.import.scopeLabel": "범위",
   "settings.skills.import.scope.global": "전역",
   "settings.skills.import.scope.project": "프로젝트",
@@ -3316,7 +4646,8 @@ const koKR: Record<string, string> = {
   "settings.skills.import.selectSource": "이 출처의 모든 스킬 선택",
   "settings.skills.import.deselectSource": "이 출처의 모든 스킬 선택 해제",
   "settings.skills.import.skillCount": "스킬 {count}개",
-  "settings.skills.import.skillDetailsEmpty": "사용 가능한 스킬 상세 정보가 없습니다. 앱 서비스가 새로고침된 후 다시 검색하세요.",
+  "settings.skills.import.skillDetailsEmpty":
+    "사용 가능한 스킬 상세 정보가 없습니다. 앱 서비스가 새로고침된 후 다시 검색하세요.",
   "settings.skills.import.itemCount": "스킬 {count}개",
   "settings.skills.import.importable": "가져오기 가능",
   "settings.skills.import.skipReason.targetExists": "디렉터리가 이미 있음",
@@ -3329,24 +4660,29 @@ const koKR: Record<string, string> = {
   "settings.skills.import.modeHelp": "가져오기 방식 도움말",
   "settings.skills.import.mode.copy": "복사",
   "settings.skills.import.mode.symlink": "심볼릭 링크",
-  "settings.skills.import.mode.copy.description": "전체 스킬 디렉터리를 Quin로 복사합니다. 이후 외부 에이전트 디렉터리의 변경 사항은 자동으로 동기화되지 않습니다.",
-  "settings.skills.import.mode.symlink.description": "외부 에이전트 스킬에 대한 디렉터리 링크를 만듭니다. Quin는 이후 원본 변경 사항을 따르지만, 스킬은 해당 원본 경로가 계속 존재해야 사용할 수 있습니다.",
+  "settings.skills.import.mode.copy.description":
+    "전체 스킬 디렉터리를 Quin로 복사합니다. 이후 외부 에이전트 디렉터리의 변경 사항은 자동으로 동기화되지 않습니다.",
+  "settings.skills.import.mode.symlink.description":
+    "외부 에이전트 스킬에 대한 디렉터리 링크를 만듭니다. Quin는 이후 원본 변경 사항을 따르지만, 스킬은 해당 원본 경로가 계속 존재해야 사용할 수 있습니다.",
   "settings.skills.import.importing": "Quin로 스킬 가져오는 중",
   "settings.skills.import.imported": "가져옴",
   "settings.skills.import.skipped": "건너뜀",
   "settings.skills.import.failed": "실패",
   "settings.skills.import.resultList": "스킬 결과",
   "settings.skills.import.resultEmpty": "반환된 스킬 결과가 없습니다.",
-  "settings.skills.import.completeDescription": "스킬 목록이 새로고침되었습니다. 이름이 같은 기존 스킬은 유지되었습니다.",
+  "settings.skills.import.completeDescription":
+    "스킬 목록이 새로고침되었습니다. 이름이 같은 기존 스킬은 유지되었습니다.",
   "settings.skills.import.finish": "완료",
   "settings.skills.remoteSync.open": "스킬 동기화",
   "settings.skills.remoteSync.title": "skill을 원격 대상에 동기화",
   "settings.skills.remoteSync.warningTitle": "skill 데이터 및 환경 가용성",
-  "settings.skills.remoteSync.warningDescription": "동기화는 로컬 사용자 수준 skill을 원격 호스트로 이전하지만, 모든 종속 데이터와 시스템 환경 기능을 보장할 수는 없습니다. 원격 환경, 권한, 누락된 종속성 때문에 skill을 사용할 수 없다면 원격 서버에 해당 skill을 설치하거나 종속성을 추가하세요.",
+  "settings.skills.remoteSync.warningDescription":
+    "동기화는 로컬 사용자 수준 skill을 원격 호스트로 이전하지만, 모든 종속 데이터와 시스템 환경 기능을 보장할 수는 없습니다. 원격 환경, 권한, 누락된 종속성 때문에 skill을 사용할 수 없다면 원격 서버에 해당 skill을 설치하거나 종속성을 추가하세요.",
   "settings.skills.remoteSync.target": "대상: {target}",
   "settings.skills.remoteSync.loading": "로컬 skill을 불러오는 중...",
   "settings.skills.remoteSync.empty": "로컬 사용자 skill을 찾지 못했습니다.",
-  "settings.skills.remoteSync.filteredEmpty": "원격에 이미 있는 skill만 있습니다. “원격에 이미 있는 skill 표시”를 켜면 볼 수 있습니다.",
+  "settings.skills.remoteSync.filteredEmpty":
+    "원격에 이미 있는 skill만 있습니다. “원격에 이미 있는 skill 표시”를 켜면 볼 수 있습니다.",
   "settings.skills.remoteSync.showExisting": "원격에 이미 있는 skill 표시",
   "settings.skills.remoteSync.selectAll": "모두 선택",
   "settings.skills.remoteSync.clearAll": "모두 해제",
@@ -3360,11 +4696,16 @@ const koKR: Record<string, string> = {
   "settings.skills.remoteSync.failed": "실패",
   "settings.skills.remoteSync.complete": "skill 동기화가 완료되었습니다.",
   "settings.skills.remoteSync.selectionCount": "{selected}/{total}개 선택됨",
-  "settings.skills.remoteSync.noSelection": "누락된 skill을 하나 이상 선택하세요.",
-  "settings.skills.remoteSync.sizeLimit.selectedContent": "동기화 실패: 선택한 skill의 내용이 약 {actualSize}로 1회 동기화 한도 {maxSize}를 초과합니다. 일부 skill을 선택 해제한 후 다시 시도하세요. 원격 호스트에는 아무것도 기록되지 않았습니다.",
-  "settings.skills.remoteSync.sizeLimit.archive": "동기화 실패: 생성된 동기화 압축 파일이 약 {actualSize}로 1회 동기화 한도 {maxSize}를 초과합니다. 일부 skill을 선택 해제한 후 다시 시도하세요. 원격 호스트에는 아무것도 기록되지 않았습니다.",
-  "settings.skills.remoteSync.sizeLimit.extractedContent": "동기화 실패: 압축을 푼 skill 내용이 약 {actualSize}로 원격 한도 {maxSize}를 초과합니다. 일부 skill을 선택 해제한 후 다시 시도하세요.",
-  "settings.skills.userScopeDesktopOnly": "사용자 수준 스킬은 현재 단계에서 데스크톱에서만 사용할 수 있습니다.",
+  "settings.skills.remoteSync.noSelection":
+    "누락된 skill을 하나 이상 선택하세요.",
+  "settings.skills.remoteSync.sizeLimit.selectedContent":
+    "동기화 실패: 선택한 skill의 내용이 약 {actualSize}로 1회 동기화 한도 {maxSize}를 초과합니다. 일부 skill을 선택 해제한 후 다시 시도하세요. 원격 호스트에는 아무것도 기록되지 않았습니다.",
+  "settings.skills.remoteSync.sizeLimit.archive":
+    "동기화 실패: 생성된 동기화 압축 파일이 약 {actualSize}로 1회 동기화 한도 {maxSize}를 초과합니다. 일부 skill을 선택 해제한 후 다시 시도하세요. 원격 호스트에는 아무것도 기록되지 않았습니다.",
+  "settings.skills.remoteSync.sizeLimit.extractedContent":
+    "동기화 실패: 압축을 푼 skill 내용이 약 {actualSize}로 원격 한도 {maxSize}를 초과합니다. 일부 skill을 선택 해제한 후 다시 시도하세요.",
+  "settings.skills.userScopeDesktopOnly":
+    "사용자 수준 스킬은 현재 단계에서 데스크톱에서만 사용할 수 있습니다.",
   "settings.skills.detail.description": "설명",
   "settings.skills.detail.path": "파일 경로",
   "settings.skills.detail.openPath": "열기",
@@ -3379,40 +4720,60 @@ const koKR: Record<string, string> = {
   "settings.skills.scope.personal": "개인",
   "settings.skills.scope.plugin": "플러그인",
   "settings.skills.scope.workspaceFallback": "프로젝트",
-  "settings.skills.diagnostics.summary": "스킬 진단: 오류 {errorCount}개, 경고 {warningCount}개",
+  "settings.skills.diagnostics.summary":
+    "스킬 진단: 오류 {errorCount}개, 경고 {warningCount}개",
   "settings.skills.diagnostics.expand": "진단 펼치기",
   "settings.skills.diagnostics.collapse": "진단 접기",
-  "settings.skills.diagnostics.code.skill_root_not_found": "스킬 루트 디렉터리를 찾을 수 없습니다",
-  "settings.skills.diagnostics.code.skill_scan_failed": "스킬 디렉터리를 검색하지 못했습니다",
-  "settings.skills.diagnostics.code.skill_read_failed": "SKILL.md를 읽지 못했습니다",
-  "settings.skills.diagnostics.code.skill_missing_frontmatter": "YAML frontmatter가 없습니다",
-  "settings.skills.diagnostics.code.skill_invalid_frontmatter": "frontmatter 형식이 올바르지 않습니다",
-  "settings.skills.diagnostics.code.skill_missing_name": "frontmatter에 `name` 필드가 없습니다",
-  "settings.skills.diagnostics.code.skill_invalid_name": "`name`은 소문자 / 숫자 / 하이픈만 사용할 수 있습니다",
-  "settings.skills.diagnostics.code.skill_missing_description": "frontmatter에 `description` 필드가 없습니다",
-  "settings.skills.diagnostics.code.skill_description_too_long": "`description`이 1024자를 초과합니다",
-  "settings.skills.diagnostics.code.skill_unknown_frontmatter": "인식할 수 없는 frontmatter 키입니다",
-  "settings.skills.diagnostics.code.skill_duplicate_name": "중복된 스킬 이름은 무시되었습니다",
-  "settings.skills.diagnostics.code.skill_too_large": "SKILL.md가 너무 커서 내용이 잘렸습니다",
+  "settings.skills.diagnostics.code.skill_root_not_found":
+    "스킬 루트 디렉터리를 찾을 수 없습니다",
+  "settings.skills.diagnostics.code.skill_scan_failed":
+    "스킬 디렉터리를 검색하지 못했습니다",
+  "settings.skills.diagnostics.code.skill_read_failed":
+    "SKILL.md를 읽지 못했습니다",
+  "settings.skills.diagnostics.code.skill_missing_frontmatter":
+    "YAML frontmatter가 없습니다",
+  "settings.skills.diagnostics.code.skill_invalid_frontmatter":
+    "frontmatter 형식이 올바르지 않습니다",
+  "settings.skills.diagnostics.code.skill_missing_name":
+    "frontmatter에 `name` 필드가 없습니다",
+  "settings.skills.diagnostics.code.skill_invalid_name":
+    "`name`은 소문자 / 숫자 / 하이픈만 사용할 수 있습니다",
+  "settings.skills.diagnostics.code.skill_missing_description":
+    "frontmatter에 `description` 필드가 없습니다",
+  "settings.skills.diagnostics.code.skill_description_too_long":
+    "`description`이 1024자를 초과합니다",
+  "settings.skills.diagnostics.code.skill_unknown_frontmatter":
+    "인식할 수 없는 frontmatter 키입니다",
+  "settings.skills.diagnostics.code.skill_duplicate_name":
+    "중복된 스킬 이름은 무시되었습니다",
+  "settings.skills.diagnostics.code.skill_too_large":
+    "SKILL.md가 너무 커서 내용이 잘렸습니다",
   "settings.skills.diagnostics.code.skill_not_found": "스킬을 찾을 수 없습니다",
   "settings.subagents.title": "하위 에이전트",
-  "settings.subagents.description": "Quin Agent가 사용하는 사용자 수준 하위 에이전트 Markdown 파일을 관리합니다.",
-  "settings.subagents.workspaceScopeUnsupported": "워크스페이스 수준의 생성 또는 편집은 지원되지 않습니다",
+  "settings.subagents.description":
+    "Quin Agent가 사용하는 사용자 수준 하위 에이전트 Markdown 파일을 관리합니다.",
+  "settings.subagents.workspaceScopeUnsupported":
+    "워크스페이스 수준의 생성 또는 편집은 지원되지 않습니다",
   "settings.subagents.searchPlaceholder": "하위 에이전트 검색...",
   "settings.subagents.empty": "하위 에이전트를 찾을 수 없습니다",
   "settings.subagents.addNew": "새 하위 에이전트",
-  "settings.subagents.addDescription": "하위 에이전트 이름, 도구, 시스템 프롬프트를 입력한 후 저장하면 목록으로 돌아갑니다.",
+  "settings.subagents.addDescription":
+    "하위 에이전트 이름, 도구, 시스템 프롬프트를 입력한 후 저장하면 목록으로 돌아갑니다.",
   "settings.subagents.edit": "하위 에이전트 편집",
-  "settings.subagents.editDescription": "하위 에이전트 구성을 수정한 후 저장하면 목록으로 돌아갑니다.",
+  "settings.subagents.editDescription":
+    "하위 에이전트 구성을 수정한 후 저장하면 목록으로 돌아갑니다.",
   "settings.subagents.backToList": "뒤로",
   "settings.subagents.openUserAgentsFolder": "사용자 하위 에이전트 폴더 열기",
   "settings.subagents.noDescription": "설명 없음",
-  "settings.subagents.userScopeDesktopOnly": "사용자 수준 하위 에이전트는 현재 데스크톱에서만 사용할 수 있습니다.",
+  "settings.subagents.userScopeDesktopOnly":
+    "사용자 수준 하위 에이전트는 현재 데스크톱에서만 사용할 수 있습니다.",
   "settings.subagents.group.user": "설치됨",
   "settings.subagents.group.plugin": "플러그인 하위 에이전트",
-  "settings.subagents.group.plugin.hint": "플러그인 프로필은 사용 중인 플러그인에서 불러옵니다. 여기서는 모델과 추론 강도만 재정의할 수 있습니다.",
+  "settings.subagents.group.plugin.hint":
+    "플러그인 프로필은 사용 중인 플러그인에서 불러옵니다. 여기서는 모델과 추론 강도만 재정의할 수 있습니다.",
   "settings.subagents.group.builtIn": "기본 제공 하위 에이전트",
-  "settings.subagents.group.builtIn.hint": "기본 제공 프로필은 런타임 기본값이며 여기서 편집할 수 없습니다.",
+  "settings.subagents.group.builtIn.hint":
+    "기본 제공 프로필은 런타임 기본값이며 여기서 편집할 수 없습니다.",
   "settings.subagents.scope.builtIn": "기본 제공",
   "settings.subagents.scope.plugin": "플러그인",
   "settings.subagents.scope.workspace": "워크스페이스",
@@ -3425,18 +4786,22 @@ const koKR: Record<string, string> = {
   "settings.subagents.table.model": "모델",
   "settings.subagents.table.tools": "도구",
   "settings.subagents.table.enabled": "사용",
-  "settings.subagents.footerSummary": "하위 에이전트 {total}개 · {enabled}개 사용 중",
+  "settings.subagents.footerSummary":
+    "하위 에이전트 {total}개 · {enabled}개 사용 중",
   "settings.subagents.toolsCount": "도구 {count}개",
   "settings.subagents.tools.inherit": "도구 상속",
   "settings.subagents.tools.all": "모든 도구",
   "settings.subagents.toggleAria": "{name} 전환",
   "settings.subagents.delete.title": "하위 에이전트 삭제",
-  "settings.subagents.delete.description": "subagent “{name}”을(를) 삭제할까요? 이 작업은 되돌릴 수 없습니다.",
-  "settings.subagents.form.description": "저장하면 런타임이 사용하는 것과 같은 저장소 루트에 사용자 수준 Markdown 프로필이 기록됩니다.",
+  "settings.subagents.delete.description":
+    "subagent “{name}”을(를) 삭제할까요? 이 작업은 되돌릴 수 없습니다.",
+  "settings.subagents.form.description":
+    "저장하면 런타임이 사용하는 것과 같은 저장소 루트에 사용자 수준 Markdown 프로필이 기록됩니다.",
   "settings.subagents.form.name.label": "이름",
   "settings.subagents.form.name.placeholder": "code-reviewer",
   "settings.subagents.form.description.label": "설명",
-  "settings.subagents.form.description.placeholder": "모델에 표시되는 짧은 설명",
+  "settings.subagents.form.description.placeholder":
+    "모델에 표시되는 짧은 설명",
   "settings.subagents.form.model.label": "모델",
   "settings.subagents.form.permissionMode.label": "권한 모드",
   "settings.subagents.form.maxTurns.label": "최대 턴 수",
@@ -3444,24 +4809,36 @@ const koKR: Record<string, string> = {
   "settings.subagents.form.color.label": "색상",
   "settings.subagents.form.tools.label": "허용된 도구",
   "settings.subagents.form.tools.inheritAll": "모두 상속",
-  "settings.subagents.form.tools.card.title": "이 하위 에이전트가 사용할 수 있는 도구를 제어합니다.",
+  "settings.subagents.form.tools.card.title":
+    "이 하위 에이전트가 사용할 수 있는 도구를 제어합니다.",
   "settings.subagents.form.tools.mode.all": "기본 전체 권한",
   "settings.subagents.form.tools.mode.custom": "허용 도구 사용자 지정",
   "settings.subagents.form.disallowedTools.label": "허용되지 않는 도구",
   "settings.subagents.form.skills.label": "스킬",
   "settings.subagents.form.background.label": "백그라운드에서 실행",
-  "settings.subagents.form.background.description": "모델이 요청하면 하위 에이전트가 백그라운드 작업으로 실행되도록 허용합니다.",
+  "settings.subagents.form.background.description":
+    "모델이 요청하면 하위 에이전트가 백그라운드 작업으로 실행되도록 허용합니다.",
   "settings.subagents.form.injectAgentsMd.label": "AGENTS.md 주입",
   "settings.subagents.form.systemPrompt.label": "시스템 프롬프트",
-  "settings.subagents.form.systemPrompt.placeholder": "이 하위 에이전트의 역할과 규칙을 설명하세요...",
-  "settings.subagents.form.validation.nameLength": "길이는 {min}에서 {max} 사이여야 합니다",
-  "settings.subagents.form.validation.nameCharacters": "문자, 숫자, 하이픈만 사용할 수 있습니다",
+  "settings.subagents.form.systemPrompt.placeholder":
+    "이 하위 에이전트의 역할과 규칙을 설명하세요...",
+  "settings.subagents.form.validation.nameLength":
+    "길이는 {min}에서 {max} 사이여야 합니다",
+  "settings.subagents.form.validation.nameCharacters":
+    "문자, 숫자, 하이픈만 사용할 수 있습니다",
   "settings.subagents.form.validation.descriptionRequired": "설명은 필수입니다",
-  "settings.subagents.form.validation.promptRequired": "시스템 프롬프트는 필수입니다",
-  "settings.subagents.form.validation.modelUnavailable": "저장하기 전에 사용 가능한 모델을 선택하세요",
-  "settings.subagents.form.validation.thoughtLevelUnavailable": "이 모델이 지원하는 추론 강도를 선택하세요",
+  "settings.subagents.form.validation.promptRequired":
+    "시스템 프롬프트는 필수입니다",
+  "settings.subagents.form.validation.modelUnavailable":
+    "저장하기 전에 사용 가능한 모델을 선택하세요",
+  "settings.subagents.form.validation.thoughtLevelUnavailable":
+    "이 모델이 지원하는 추론 강도를 선택하세요",
   "settings.subagents.reasoningUnavailable": "추론 강도를 사용할 수 없음",
   "settings.subagents.model.inherit": "상속",
+  "settings.subagents.model.defaultBuiltIn": "기본값",
+  "settings.subagents.model.defaultBuiltIn.tooltip":
+    "세션이 GLM-5.4 / GLM-5.3이면 같은 프로바이더의 GLM-5.3-Flash, 그 외에는 메인 모델을 따름",
+  "settings.subagents.model.followMain": "메인 모델 따르기",
   "settings.subagents.model.defaultMain": "기본값 상속",
   "settings.subagents.model.select": "모델 선택",
   "settings.subagents.model.main": "메인 모델",
@@ -3481,7 +4858,8 @@ const koKR: Record<string, string> = {
   "settings.subagents.color.red": "빨간색",
   "settings.subagents.color.yellow": "노란색",
   "settings.pluginManaged.badge": "플러그인",
-  "settings.pluginManaged.modifyInPlugin": "플러그인에서 등록했습니다. 플러그인에서 편집하세요.",
+  "settings.pluginManaged.modifyInPlugin":
+    "플러그인에서 등록했습니다. 플러그인에서 편집하세요.",
   "settings.plugins.title": "플러그인",
   "settings.plugin.scope.user": "사용자",
   "settings.plugin.scope.workspaces": "워크스페이스",
@@ -3501,32 +4879,40 @@ const koKR: Record<string, string> = {
   "settings.plugin.plugins.searchPlaceholder": "플러그인 검색…",
   "settings.plugin.plugins.empty": "이 범위에 설치된 플러그인이 없습니다.",
   "settings.plugin.plugins.emptyInstalledTitle": "설치된 플러그인이 없습니다",
-  "settings.plugin.plugins.emptyInstalledDescription": "플러그인을 찾아 설치하여 MCP, 스킬 등을 추가하세요.",
+  "settings.plugin.plugins.emptyInstalledDescription":
+    "플러그인을 찾아 설치하여 MCP, 스킬 등을 추가하세요.",
   "settings.plugin.plugins.browse": "plugin 둘러보기",
   "settings.plugin.mcp.emptyInstalledTitle": "설치된 MCP 서버가 없습니다",
-  "settings.plugin.mcp.emptyInstalledDescription": "서버를 직접 추가하거나 기존 구성을 가져오세요.",
+  "settings.plugin.mcp.emptyInstalledDescription":
+    "서버를 직접 추가하거나 기존 구성을 가져오세요.",
   "settings.plugin.mcp.newServer": "새 MCP 서버",
   "settings.plugin.mcp.searchEmpty": "검색과 일치하는 MCP 서버가 없습니다",
   "settings.plugin.skills.emptyInstalledTitle": "설치된 스킬이 없습니다",
   "settings.plugin.skills.installed": "설치됨",
-  "settings.plugin.skills.emptyInstalledDescription": "스킬을 만들거나 외부 에이전트에서 가져오세요.",
+  "settings.plugin.skills.emptyInstalledDescription":
+    "스킬을 만들거나 외부 에이전트에서 가져오세요.",
   "settings.plugin.skills.newSkill": "새 스킬",
   "settings.plugin.skills.searchEmpty": "검색과 일치하는 스킬이 없습니다",
   "settings.plugin.commands.installed": "설치됨",
   "settings.plugin.commands.emptyInstalledTitle": "설치된 명령이 없습니다",
-  "settings.plugin.commands.emptyInstalledDescription": "명령을 만들거나 외부 에이전트에서 가져오세요.",
+  "settings.plugin.commands.emptyInstalledDescription":
+    "명령을 만들거나 외부 에이전트에서 가져오세요.",
   "settings.plugin.commands.searchEmpty": "검색과 일치하는 명령이 없습니다",
   "settings.plugin.hooks.emptyInstalledTitle": "설치된 훅이 없습니다",
-  "settings.plugin.hooks.emptyInstalledDescription": "작업 수명 주기 이벤트 중에 명령을 실행하는 훅을 만드세요.",
+  "settings.plugin.hooks.emptyInstalledDescription":
+    "작업 수명 주기 이벤트 중에 명령을 실행하는 훅을 만드세요.",
   "settings.plugin.noWorkspace": "기능을 관리하려면 워크스페이스를 여세요.",
-  "settings.plugin.scopeUnavailableFallback": "해당 워크스페이스를 더 이상 사용할 수 없습니다. 대신 사용자 플러그인 설정을 표시합니다.",
+  "settings.plugin.scopeUnavailableFallback":
+    "해당 워크스페이스를 더 이상 사용할 수 없습니다. 대신 사용자 플러그인 설정을 표시합니다.",
   "settings.plugin.edit": "편집",
   "settings.plugin.done": "완료",
   "settings.plugin.add": "추가",
   "settings.plugin.new": "새로 만들기",
   "settings.plugin.source.plugin": "플러그인",
-  "settings.plugins.description": "설치된 플러그인을 사용하거나 사용 중지합니다. 플러그인은 스킬, 명령, 훅, MCP 서버를 묶어 제공합니다.",
-  "settings.plugins.store.subtitle": "plugin의 skill, command, MCP 서버로 Quin Work를 확장하세요",
+  "settings.plugins.description":
+    "설치된 플러그인을 사용하거나 사용 중지합니다. 플러그인은 스킬, 명령, 훅, MCP 서버를 묶어 제공합니다.",
+  "settings.plugins.store.subtitle":
+    "plugin의 skill, command, MCP 서버로 Quin Work를 확장하세요",
   "settings.plugins.store.searchPlaceholder": "플러그인 검색",
   "settings.plugins.store.searchResults": "검색 결과({count})",
   "settings.plugins.store.searchEmpty": "검색과 일치하는 플러그인이 없습니다",
@@ -3549,9 +4935,11 @@ const koKR: Record<string, string> = {
   "settings.plugins.store.showLess": "간단히 보기",
   "settings.plugins.store.install": "설치",
   "settings.plugins.store.paidPlanBadge": "Coding Plan",
-  "settings.plugins.store.requiresPaidPlan": "이 플러그인은 Coding Plan과 함께 사용할 때 더 잘 작동합니다",
+  "settings.plugins.store.requiresPaidPlan":
+    "이 플러그인은 Coding Plan과 함께 사용할 때 더 잘 작동합니다",
   "settings.plugins.store.tryNow": "지금 사용해 보기",
-  "settings.plugins.store.sourceMissing": "마켓플레이스 출처가 없습니다. 이 플러그인은 계속 사용할 수 있지만 업데이트는 사용할 수 없습니다.",
+  "settings.plugins.store.sourceMissing":
+    "마켓플레이스 출처가 없습니다. 이 플러그인은 계속 사용할 수 있지만 업데이트는 사용할 수 없습니다.",
   "settings.plugins.store.menu.label": "추가 작업",
   "settings.plugins.store.menu.enable": "사용",
   "settings.plugins.store.menu.disable": "사용 중지",
@@ -3559,7 +4947,8 @@ const koKR: Record<string, string> = {
   "settings.plugins.store.back": "뒤로",
   "settings.plugins.store.create": "만들기",
   "settings.plugins.store.sources.title": "마켓플레이스 출처",
-  "settings.plugins.store.sources.empty": "등록된 마켓플레이스 출처가 아직 없습니다",
+  "settings.plugins.store.sources.empty":
+    "등록된 마켓플레이스 출처가 아직 없습니다",
   "settings.plugins.store.sources.pluginCount": "플러그인 {count}개",
   "settings.plugins.store.sources.lastUpdated": "업데이트: {time}",
   "settings.plugins.store.sources.refreshFailed": "{time}에 새로고침 실패",
@@ -3577,25 +4966,30 @@ const koKR: Record<string, string> = {
   "settings.plugins.store.info.website": "웹사이트",
   "settings.plugins.store.info.privacyPolicy": "개인정보 처리방침",
   "settings.plugins.store.info.termsOfService": "서비스 약관",
-  "settings.plugins.store.personalEmpty": "아직 개인 출처의 플러그인이 없습니다. 만들기를 사용하여 마켓플레이스 출처를 추가하세요.",
+  "settings.plugins.store.personalEmpty":
+    "아직 개인 출처의 플러그인이 없습니다. 만들기를 사용하여 마켓플레이스 출처를 추가하세요.",
   "settings.plugins.filter.label": "상태 필터",
   "settings.plugins.footerSummary": "플러그인 {total}개 · {enabled}개 사용 중",
   "settings.plugins.searchPlaceholder": "플러그인 검색...",
   "settings.plugins.refresh": "새로고침",
   "settings.plugins.refreshing": "새로고침 중...",
   "settings.plugins.empty": "플러그인을 찾을 수 없습니다",
-  "settings.plugins.noWorkspace": "플러그인을 관리하려면 워크스페이스를 여세요.",
+  "settings.plugins.noWorkspace":
+    "플러그인을 관리하려면 워크스페이스를 여세요.",
   "settings.plugins.source.builtin": "기본 제공",
   "settings.plugins.source.fromMarketplace": "출처: {marketplace}",
-  "settings.plugins.capability": "스킬 {skills}개 · 명령 {commands}개 · 훅 {hooks}개 · MCP {mcp}개",
+  "settings.plugins.capability":
+    "스킬 {skills}개 · 명령 {commands}개 · 훅 {hooks}개 · MCP {mcp}개",
   "settings.plugins.tab.installed": "설치됨",
   "settings.plugins.tab.marketplace": "둘러보기",
   "settings.plugins.installed.title": "설치됨",
   "settings.plugins.marketplaces.title": "마켓플레이스",
   "settings.plugins.marketplaces.count": "마켓플레이스 {count}개",
-  "settings.plugins.marketplaces.source": "GitHub 저장소, git URL, 파일 또는 디렉터리",
+  "settings.plugins.marketplaces.source":
+    "GitHub 저장소, git URL, 파일 또는 디렉터리",
   "settings.plugins.marketplaces.chooseDirectory": "디렉터리 선택",
-  "settings.plugins.marketplaces.dropHint": "파일이나 폴더를 여기로 끌어오거나 디렉터리를 선택하세요.",
+  "settings.plugins.marketplaces.dropHint":
+    "파일이나 폴더를 여기로 끌어오거나 디렉터리를 선택하세요.",
   "settings.plugins.marketplaces.validate": "마켓플레이스 검증",
   "settings.plugins.marketplaces.add": "마켓플레이스 추가",
   "settings.plugins.marketplaces.update": "마켓플레이스 업데이트",
@@ -3603,17 +4997,22 @@ const koKR: Record<string, string> = {
   "settings.plugins.marketplaces.empty": "추가된 마켓플레이스가 없습니다",
   "settings.plugins.marketplaces.official": "공식",
   "settings.plugins.marketplaces.plugins": "플러그인 {count}개",
-  "settings.plugins.marketplaces.refreshCatalogHint": "새로고침하여 공식 카탈로그를 불러오세요.",
+  "settings.plugins.marketplaces.refreshCatalogHint":
+    "새로고침하여 공식 카탈로그를 불러오세요.",
   "settings.plugins.marketplacePlugins.title": "마켓플레이스 플러그인",
-  "settings.plugins.marketplacePlugins.empty": "마켓플레이스 플러그인을 찾을 수 없습니다",
+  "settings.plugins.marketplacePlugins.empty":
+    "마켓플레이스 플러그인을 찾을 수 없습니다",
   "settings.plugins.marketplacePlugins.install": "설치",
   "settings.plugins.marketplacePlugins.installed": "설치됨",
-  "settings.plugins.marketplace.searchPlaceholder": "플러그인, 스킬, MCP 검색...",
+  "settings.plugins.marketplace.searchPlaceholder":
+    "플러그인, 스킬, MCP 검색...",
   "settings.plugins.marketplace.claudeCodePlugins": "Claude Code 플러그인",
   "settings.plugins.marketplace.catalogLoading": "플러그인 불러오는 중…",
   "settings.plugins.marketplace.sourceInfo.label": "둘러보기 출처 정보",
-  "settings.plugins.marketplace.sourceInfo.title": "둘러보기는 GitHub 마켓플레이스를 사용합니다",
-  "settings.plugins.marketplace.sourceInfo.description": "이 워크스페이스가 GitHub에 연결할 수 있는지 확인하세요. GitHub를 사용할 수 없으면 플러그인 카탈로그, 상세 정보, 설치가 실패할 수 있습니다.",
+  "settings.plugins.marketplace.sourceInfo.title":
+    "둘러보기는 GitHub 마켓플레이스를 사용합니다",
+  "settings.plugins.marketplace.sourceInfo.description":
+    "이 워크스페이스가 GitHub에 연결할 수 있는지 확인하세요. GitHub를 사용할 수 없으면 플러그인 카탈로그, 상세 정보, 설치가 실패할 수 있습니다.",
   "settings.plugins.marketplace.searchResults": "일치하는 플러그인 {count}개",
   "settings.plugins.marketplace.groupCount": "플러그인 {count}개",
   "settings.plugins.marketplace.expandGroup": "{count}개 더 보기",
@@ -3627,32 +5026,46 @@ const koKR: Record<string, string> = {
   "settings.plugins.detail.versionChanged": "다른 버전을 사용할 수 있습니다",
   "settings.plugins.detail.updateNewSessionsNote": "새 세션에서 적용됩니다",
   "settings.plugins.checkForUpdates": "업데이트 확인",
-  "settings.plugins.checkForUpdates.found": "플러그인 업데이트 {count}개를 사용할 수 있습니다",
-  "settings.plugins.checkForUpdates.none": "설치된 모든 플러그인이 최신 상태입니다",
+  "settings.plugins.checkForUpdates.found":
+    "플러그인 업데이트 {count}개를 사용할 수 있습니다",
+  "settings.plugins.checkForUpdates.none":
+    "설치된 모든 플러그인이 최신 상태입니다",
   "settings.plugins.list.updateAvailable": "업데이트",
   "settings.plugins.workspaceTrust.pending": "신뢰 대기",
-  "settings.plugins.workspaceTrust.pendingHint": "이 플러그인은 프로젝트 설정에서 왔으며 신뢰하기 전에는 로드되지 않습니다. 신뢰하면 새 세션에서 훅, MCP, 스킬, 명령, 에이전트가 실행됩니다.",
-  "settings.plugins.workspaceTrust.pendingReason": "프로젝트 플러그인, 아직 신뢰하지 않음",
+  "settings.plugins.workspaceTrust.pendingHint":
+    "이 플러그인은 프로젝트 설정에서 왔으며 신뢰하기 전에는 로드되지 않습니다. 신뢰하면 새 세션에서 훅, MCP, 스킬, 명령, 에이전트가 실행됩니다.",
+  "settings.plugins.workspaceTrust.pendingReason":
+    "프로젝트 플러그인, 아직 신뢰하지 않음",
   "settings.plugins.workspaceTrust.pendingRemote": "데스크톱에서 신뢰 필요",
-  "settings.plugins.workspaceTrust.remoteReadOnly": "프로젝트 플러그인 신뢰는 데스크톱에서만 결정할 수 있습니다",
+  "settings.plugins.workspaceTrust.remoteReadOnly":
+    "프로젝트 플러그인 신뢰는 데스크톱에서만 결정할 수 있습니다",
   "settings.plugins.workspaceTrust.trust": "신뢰",
   "settings.plugins.workspaceTrust.revoke": "신뢰 취소",
-  "settings.plugins.workspaceTrust.trusted": "{plugin}을(를) 신뢰했습니다. 새 세션에서 적용됩니다.",
-  "settings.plugins.workspaceTrust.revoked": "{plugin} 의 신뢰를 취소했습니다. 새 세션부터 로드되지 않습니다",
-  "settings.plugins.workspaceTrust.changed": "{plugin}의 선언이 변경되었습니다. 확인한 후 다시 신뢰하세요.",
+  "settings.plugins.workspaceTrust.trusted":
+    "{plugin}을(를) 신뢰했습니다. 새 세션에서 적용됩니다.",
+  "settings.plugins.workspaceTrust.revoked":
+    "{plugin} 의 신뢰를 취소했습니다. 새 세션부터 로드되지 않습니다",
+  "settings.plugins.workspaceTrust.changed":
+    "{plugin}의 선언이 변경되었습니다. 확인한 후 다시 신뢰하세요.",
   "settings.plugins.workspaceTrust.changedCount": "{count} 개",
   "settings.plugins.workspaceTrust.failed": "{plugin}을(를) 신뢰할 수 없습니다",
-  "settings.plugins.workspaceTrust.partialFailed": "{failed} 개를 신뢰할 수 없습니다",
+  "settings.plugins.workspaceTrust.partialFailed":
+    "{failed} 개를 신뢰할 수 없습니다",
   "settings.plugins.workspaceTrust.trustAll": "모두 신뢰",
-  "settings.plugins.workspaceTrust.trustAllDone": "{count} 개 플러그인을 신뢰했습니다. 새 세션부터 적용됩니다",
-  "settings.plugins.workspaceTrust.inventory": "{count} 개의 프로젝트 플러그인이 신뢰를 기다리고 있습니다",
-  "settings.plugins.workspaceTrust.revokeConfirmTitle": "{plugin} 의 신뢰를 취소할까요?",
-  "settings.plugins.workspaceTrust.revokeConfirmDescription": "취소하면 이 플러그인은 새 세션에서 로드되지 않으며, 훅, MCP, 스킬, 명령, Agent 가 실행되지 않습니다. 나중에 다시 신뢰할 수 있습니다.",
+  "settings.plugins.workspaceTrust.trustAllDone":
+    "{count} 개 플러그인을 신뢰했습니다. 새 세션부터 적용됩니다",
+  "settings.plugins.workspaceTrust.inventory":
+    "{count} 개의 프로젝트 플러그인이 신뢰를 기다리고 있습니다",
+  "settings.plugins.workspaceTrust.revokeConfirmTitle":
+    "{plugin} 의 신뢰를 취소할까요?",
+  "settings.plugins.workspaceTrust.revokeConfirmDescription":
+    "취소하면 이 플러그인은 새 세션에서 로드되지 않으며, 훅, MCP, 스킬, 명령, Agent 가 실행되지 않습니다. 나중에 다시 신뢰할 수 있습니다.",
   "settings.plugins.list.versionChanged": "변경됨",
   "settings.plugins.restore": "복원",
   "settings.plugins.restorableBuiltins.title": "기본 제공 플러그인 복원",
   "settings.plugins.uninstall.confirmTitle": "{name}을(를) 제거하시겠습니까?",
-  "settings.plugins.uninstall.confirmDescription": "플러그인의 캐시 파일, 데이터 디렉터리, 저장된 구성이 모두 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+  "settings.plugins.uninstall.confirmDescription":
+    "플러그인의 캐시 파일, 데이터 디렉터리, 저장된 구성이 모두 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
   "settings.plugins.uninstall.confirm": "제거",
   "settings.plugins.detail.empty": "상세 정보를 보려면 플러그인을 선택하세요.",
   "settings.plugins.detail.enabled": "사용 중",
@@ -3669,7 +5082,8 @@ const koKR: Record<string, string> = {
   "settings.plugins.detail.status": "상태",
   "settings.plugins.detail.moreDetails": "고급 상세 정보",
   "settings.plugins.detail.componentsEmpty": "구성 요소 없음",
-  "settings.plugins.detail.componentsWhenEnabled": "구성 요소를 보려면 플러그인을 사용하도록 설정하세요.",
+  "settings.plugins.detail.componentsWhenEnabled":
+    "구성 요소를 보려면 플러그인을 사용하도록 설정하세요.",
   "settings.plugins.detail.component.agent": "에이전트",
   "settings.plugins.detail.component.command": "명령",
   "settings.plugins.detail.component.skill": "스킬",
@@ -3691,22 +5105,27 @@ const koKR: Record<string, string> = {
   "settings.plugins.detail.hook.timeoutMs": "시간 제한",
   "settings.plugins.detail.mcpServers": "MCP 서버",
   "settings.plugins.detail.uiContributions": "UI 제공 항목",
-  "settings.plugins.detail.uiContributions.description": "plugin이 매니페스트(plugin.json → ui.settingsSections)에 선언한 읽기 전용 항목입니다. 호스트가 내장 구성 요소로 렌더링하며, plugin은 스크립트, 스타일, HTML을 주입할 수 없습니다.",
+  "settings.plugins.detail.uiContributions.description":
+    "plugin이 매니페스트(plugin.json → ui.settingsSections)에 선언한 읽기 전용 항목입니다. 호스트가 내장 구성 요소로 렌더링하며, plugin은 스크립트, 스타일, HTML을 주입할 수 없습니다.",
   "settings.plugins.detail.rootPath": "루트 경로",
   "settings.plugins.detail.installPath": "설치 경로",
   "settings.plugins.detail.installedAt": "설치일",
   "settings.plugins.detail.none": "없음",
-  "settings.plugins.detail.hooksUnavailable": "현재 플러그인 프로토콜에서는 훅 상세 정보를 제공하지 않습니다.",
-  "settings.plugins.detail.installForFullDetails": "런타임이 제공하는 경우 전체 구성 요소 목록을 보려면 플러그인을 설치하세요.",
+  "settings.plugins.detail.hooksUnavailable":
+    "현재 플러그인 프로토콜에서는 훅 상세 정보를 제공하지 않습니다.",
+  "settings.plugins.detail.installForFullDetails":
+    "런타임이 제공하는 경우 전체 구성 요소 목록을 보려면 플러그인을 설치하세요.",
   "settings.plugins.marketplace.allMarketplaces": "모든 마켓플레이스",
   "settings.plugins.marketplace.sectionTitle": "플러그인 둘러보기",
   "settings.plugins.marketplace.back": "뒤로",
   "settings.plugins.marketplace.get": "받기",
   "settings.plugins.marketplace.installing": "설치 중…",
   "settings.plugins.marketplace.componentsLoading": "구성 요소 불러오는 중…",
-  "settings.plugins.marketplace.componentsError": "구성 요소 목록을 불러올 수 없습니다. 사용 가능한 정보만 표시합니다.",
+  "settings.plugins.marketplace.componentsError":
+    "구성 요소 목록을 불러올 수 없습니다. 사용 가능한 정보만 표시합니다.",
   "settings.plugins.marketplace.componentsRetry": "다시 시도",
-  "settings.plugins.marketplace.componentsEmpty": "이 플러그인은 구성 요소를 선언하지 않았거나 읽을 수 없습니다.",
+  "settings.plugins.marketplace.componentsEmpty":
+    "이 플러그인은 구성 요소를 선언하지 않았거나 읽을 수 없습니다.",
   "settings.plugins.config.title": "구성",
   "settings.plugins.config.required": "필수",
   "settings.plugins.config.save": "구성 저장",
@@ -3716,16 +5135,20 @@ const koKR: Record<string, string> = {
   "settings.plugins.config.undoClearSecret": "저장된 비밀 값 유지",
   "settings.plugins.config.restoreOption": "상속된 값 복원",
   "settings.plugins.config.undoRestoreOption": "워크스페이스 재정의 유지",
-  "settings.plugins.config.sensitiveUnavailable": "이 값을 구성하려면 보안 저장소가 필요합니다.",
+  "settings.plugins.config.sensitiveUnavailable":
+    "이 값을 구성하려면 보안 저장소가 필요합니다.",
   "settings.plugins.import.open": "외부 에이전트에서 플러그인 가져오기",
   "settings.plugins.import.title": "외부 에이전트 플러그인 가져오기",
   "settings.plugins.import.scanning": "가져올 수 있는 플러그인 검색 중...",
-  "settings.plugins.import.empty": "가져올 수 있는 플러그인이 없습니다. 외부 에이전트의 플러그인 디렉터리를 확인한 후 다시 검색하세요.",
-  "settings.plugins.import.summary": "가져올 수 있는 플러그인 {count}개를 찾았습니다",
+  "settings.plugins.import.empty":
+    "가져올 수 있는 플러그인이 없습니다. 외부 에이전트의 플러그인 디렉터리를 확인한 후 다시 검색하세요.",
+  "settings.plugins.import.summary":
+    "가져올 수 있는 플러그인 {count}개를 찾았습니다",
   "settings.plugins.import.scopeLabel": "범위",
   "settings.plugins.import.scope.global": "전역",
   "settings.plugins.import.scope.project": "프로젝트",
-  "settings.plugins.import.scopeEmpty": "이 범위에서 플러그인을 찾을 수 없습니다.",
+  "settings.plugins.import.scopeEmpty":
+    "이 범위에서 플러그인을 찾을 수 없습니다.",
   "settings.plugins.import.selectAll": "모두 선택",
   "settings.plugins.import.clearAll": "모두 해제",
   "settings.plugins.import.selectionCount": "{selected}/{total}개 선택됨",
@@ -3744,8 +5167,10 @@ const koKR: Record<string, string> = {
   "settings.plugins.import.modeHelp": "가져오기 방식 도움말",
   "settings.plugins.import.mode.copy": "복사",
   "settings.plugins.import.mode.symlink": "심볼릭 링크",
-  "settings.plugins.import.mode.copy.description": "전체 플러그인 디렉터리를 Quin로 복사하고 plugins.dirs에 등록합니다. 이후 외부 에이전트 디렉터리의 변경 사항은 자동으로 동기화되지 않습니다.",
-  "settings.plugins.import.mode.symlink.description": "외부 에이전트 플러그인에 대한 디렉터리 링크를 만들고 plugins.dirs에 등록합니다. Quin는 이후 원본 변경 사항을 따르지만, 플러그인은 해당 원본 경로가 계속 존재해야 사용할 수 있습니다.",
+  "settings.plugins.import.mode.copy.description":
+    "전체 플러그인 디렉터리를 Quin로 복사하고 plugins.dirs에 등록합니다. 이후 외부 에이전트 디렉터리의 변경 사항은 자동으로 동기화되지 않습니다.",
+  "settings.plugins.import.mode.symlink.description":
+    "외부 에이전트 플러그인에 대한 디렉터리 링크를 만들고 plugins.dirs에 등록합니다. Quin는 이후 원본 변경 사항을 따르지만, 플러그인은 해당 원본 경로가 계속 존재해야 사용할 수 있습니다.",
   "settings.plugins.import.importing": "Quin로 플러그인 가져오는 중",
   "settings.plugins.import.imported": "가져옴",
   "settings.plugins.import.skipped": "건너뜀",
@@ -3754,17 +5179,21 @@ const koKR: Record<string, string> = {
   "settings.plugins.import.resultEmpty": "반환된 플러그인 결과가 없습니다.",
   "settings.plugins.import.finish": "완료",
   "settings.commands.title": "명령",
-  "settings.commands.description": "Quin Agent의 .md 명령 파일을 관리합니다. 채팅에서 /command-name으로 명령을 호출할 수 있습니다.",
+  "settings.commands.description":
+    "Quin Agent의 .md 명령 파일을 관리합니다. 채팅에서 /command-name으로 명령을 호출할 수 있습니다.",
   "settings.commands.sourceFilterLabel": "출처 필터",
   "settings.commands.source.quinAgent": "Quin Work Agent",
   "settings.commands.add": "새로 만들기",
   "settings.commands.addNew": "새 명령",
-  "settings.commands.addDescription": "명령 이름과 프롬프트를 입력한 후 저장하면 목록으로 돌아갑니다.",
+  "settings.commands.addDescription":
+    "명령 이름과 프롬프트를 입력한 후 저장하면 목록으로 돌아갑니다.",
   "settings.commands.edit": "명령 편집",
-  "settings.commands.editDescription": "명령을 수정한 후 저장하면 목록으로 돌아갑니다.",
+  "settings.commands.editDescription":
+    "명령을 수정한 후 저장하면 목록으로 돌아갑니다.",
   "settings.commands.backToList": "뒤로",
   "settings.commands.delete.title": "명령 삭제",
-  "settings.commands.delete.description": "command “{name}”을(를) 삭제할까요? 이 작업은 되돌릴 수 없습니다.",
+  "settings.commands.delete.description":
+    "command “{name}”을(를) 삭제할까요? 이 작업은 되돌릴 수 없습니다.",
   "settings.commands.empty": "사용자 명령이 없습니다",
   "settings.commands.searchPlaceholder": "명령 검색...",
   "settings.commands.group.local": "사용자 명령",
@@ -3774,20 +5203,26 @@ const koKR: Record<string, string> = {
   "settings.commands.form.name.label": "이름",
   "settings.commands.form.name.placeholder": "my-command",
   "settings.commands.form.description.label": "설명(선택 사항)",
-  "settings.commands.form.description.placeholder": "명령 선택기에 표시되는 짧은 설명",
+  "settings.commands.form.description.placeholder":
+    "명령 선택기에 표시되는 짧은 설명",
   "settings.commands.form.argumentHint.label": "인수 힌트(선택 사항)",
   "settings.commands.form.argumentHint.placeholder": "예: <file-path>",
   "settings.commands.form.prompt.label": "프롬프트",
-  "settings.commands.form.prompt.placeholder": "이 명령을 호출할 때 전송될 프롬프트를 작성하세요...",
-  "settings.commands.form.validation.nameLength": "길이는 {min}에서 {max} 사이여야 합니다",
-  "settings.commands.form.validation.nameCharacters": "문자, 숫자, 하이픈, 밑줄만 사용할 수 있습니다",
+  "settings.commands.form.prompt.placeholder":
+    "이 명령을 호출할 때 전송될 프롬프트를 작성하세요...",
+  "settings.commands.form.validation.nameLength":
+    "길이는 {min}에서 {max} 사이여야 합니다",
+  "settings.commands.form.validation.nameCharacters":
+    "문자, 숫자, 하이픈, 밑줄만 사용할 수 있습니다",
   "settings.commands.form.validation.promptRequired": "프롬프트는 필수입니다",
   "settings.commands.import.open": "외부 에이전트에서 명령 가져오기",
   "settings.commands.import.action": "가져오기",
   "settings.commands.import.title": "외부 에이전트 명령 가져오기",
   "settings.commands.import.scanning": "가져올 수 있는 명령 검색 중...",
-  "settings.commands.import.empty": "가져올 수 있는 명령이 없습니다. 외부 에이전트의 명령 디렉터리를 확인한 후 다시 검색하세요.",
-  "settings.commands.import.summary": "가져올 수 있는 명령 {count}개를 찾았습니다",
+  "settings.commands.import.empty":
+    "가져올 수 있는 명령이 없습니다. 외부 에이전트의 명령 디렉터리를 확인한 후 다시 검색하세요.",
+  "settings.commands.import.summary":
+    "가져올 수 있는 명령 {count}개를 찾았습니다",
   "settings.commands.import.scopeLabel": "범위",
   "settings.commands.import.scope.global": "전역",
   "settings.commands.import.scope.project": "프로젝트",
@@ -3810,8 +5245,10 @@ const koKR: Record<string, string> = {
   "settings.commands.import.modeHelp": "가져오기 방식 도움말",
   "settings.commands.import.mode.copy": "복사",
   "settings.commands.import.mode.symlink": "심볼릭 링크",
-  "settings.commands.import.mode.copy.description": "명령 파일을 Quin로 복사합니다. 이후 외부 에이전트 파일의 변경 사항은 자동으로 동기화되지 않습니다.",
-  "settings.commands.import.mode.symlink.description": "외부 에이전트 명령에 대한 파일 링크를 만듭니다. Quin는 이후 원본 변경 사항을 따르지만, 명령은 해당 원본 경로가 계속 존재해야 사용할 수 있습니다.",
+  "settings.commands.import.mode.copy.description":
+    "명령 파일을 Quin로 복사합니다. 이후 외부 에이전트 파일의 변경 사항은 자동으로 동기화되지 않습니다.",
+  "settings.commands.import.mode.symlink.description":
+    "외부 에이전트 명령에 대한 파일 링크를 만듭니다. Quin는 이후 원본 변경 사항을 따르지만, 명령은 해당 원본 경로가 계속 존재해야 사용할 수 있습니다.",
   "settings.commands.import.importing": "Quin로 명령 가져오는 중",
   "settings.commands.import.imported": "가져옴",
   "settings.commands.import.skipped": "건너뜀",
@@ -3820,40 +5257,62 @@ const koKR: Record<string, string> = {
   "settings.commands.import.resultEmpty": "반환된 명령 결과가 없습니다.",
   "settings.commands.import.finish": "완료",
   "settings.hooks.review.trust": "신뢰",
-  "settings.hooks.review.notice": "훅은 샌드박스 밖에서 실행될 수 있으므로 최근에 설치되거나 수정된 훅을 검토해 주세요",
+  "settings.hooks.review.notice":
+    "훅은 샌드박스 밖에서 실행될 수 있으므로 최근에 설치되거나 수정된 훅을 검토해 주세요",
   "settings.hooks.review.worktreeNotice":
     "신뢰는 소스 저장소 {path} 및 해당 worktree에 함께 적용됩니다",
-  "settings.hooks.review.unavailable": "이 연결에서는 이 훅을 신뢰할 수 없습니다.",
-  "settings.hooks.review.reason.review_superseded": "검토가 업데이트되었습니다. 다시 확인하세요",
-  "settings.hooks.review.reason.snapshot_mismatch": "훅 구성이 변경되었습니다. 검토가 필요합니다",
-  "settings.hooks.review.reason.bundle_changed": "훅 구성이 변경되었습니다. 검토가 필요합니다",
+  "settings.hooks.review.unavailable":
+    "이 연결에서는 이 훅을 신뢰할 수 없습니다.",
+  "settings.hooks.review.reason.review_superseded":
+    "검토가 업데이트되었습니다. 다시 확인하세요",
+  "settings.hooks.review.reason.snapshot_mismatch":
+    "훅 구성이 변경되었습니다. 검토가 필요합니다",
+  "settings.hooks.review.reason.bundle_changed":
+    "훅 구성이 변경되었습니다. 검토가 필요합니다",
   "settings.hooks.review.scriptUnavailable": "스크립트가 없거나 읽을 수 없음",
-  "settings.hooks.review.reason.config_unreadable": "훅 구성을 읽을 수 없습니다",
-  "settings.hooks.review.reason.config_write_failed": "훅 구성을 쓰지 못했습니다",
-  "settings.hooks.review.reason.config_rebuild_failed": "훅 구성을 다시 빌드하지 못했습니다",
-  "settings.hooks.review.reason.trust_store_corrupt": "신뢰 저장소가 손상되었습니다. 검토가 필요합니다",
+  "settings.hooks.review.reason.config_unreadable":
+    "훅 구성을 읽을 수 없습니다",
+  "settings.hooks.review.reason.config_write_failed":
+    "훅 구성을 쓰지 못했습니다",
+  "settings.hooks.review.reason.config_rebuild_failed":
+    "훅 구성을 다시 빌드하지 못했습니다",
+  "settings.hooks.review.reason.trust_store_corrupt":
+    "신뢰 저장소가 손상되었습니다. 검토가 필요합니다",
   "settings.hooks.review.reason.blocked_by_policy": "정책에 의해 차단됨",
-  "settings.hooks.review.reason.policy_requires_pretrust": "정책상 사전 신뢰가 필요합니다",
-  "settings.hooks.review.reason.interaction_timeout": "검토 시간이 초과되었습니다",
-  "settings.hooks.review.reason.host_unavailable": "이 연결에서는 이 훅을 검토할 수 없습니다",
+  "settings.hooks.review.reason.policy_requires_pretrust":
+    "정책상 사전 신뢰가 필요합니다",
+  "settings.hooks.review.reason.interaction_timeout":
+    "검토 시간이 초과되었습니다",
+  "settings.hooks.review.reason.host_unavailable":
+    "이 연결에서는 이 훅을 검토할 수 없습니다",
   "settings.hooks.review.reason.rejected": "요청이 거부되었습니다",
   "settings.hooks.title": "훅",
   "settings.workspaceFileSearch.title": "워크스페이스 검색 범위",
-  "settings.workspaceFileSearch.description": "워크스페이스 파일 검색 범위를 정하는 .quinignore 규칙(gitignore 구문)을 편집합니다. 저장 후 다음 검색부터 적용됩니다.",
-  "settings.workspaceFileSearch.templateHint": ".quinignore가 아직 없습니다. 아래 내용은 초기 미리 보기(.gitignore 복사본 + 기본 제외 항목)이며, 저장한 후에만 워크스페이스에 기록됩니다.",
-  "settings.workspaceFileSearch.editorLabel": "워크스페이스 검색 무시 규칙 편집기",
+  "settings.workspaceFileSearch.description":
+    "워크스페이스 파일 검색 범위를 정하는 .quinignore 규칙(gitignore 구문)을 편집합니다. 저장 후 다음 검색부터 적용됩니다.",
+  "settings.workspaceFileSearch.templateHint":
+    ".quinignore가 아직 없습니다. 아래 내용은 초기 미리 보기(.gitignore 복사본 + 기본 제외 항목)이며, 저장한 후에만 워크스페이스에 기록됩니다.",
+  "settings.workspaceFileSearch.editorLabel":
+    "워크스페이스 검색 무시 규칙 편집기",
   "settings.workspaceFileSearch.save": "저장",
-  "settings.workspaceFileSearch.saved": "저장되었습니다. 다음 검색부터 적용됩니다",
-  "settings.workspaceFileSearch.saveFailed": "저장하지 못했습니다. 로그를 확인하세요",
-  "settings.workspaceFileSearch.loadFailed": "무시 규칙을 불러오지 못했습니다. 로그를 확인하세요",
+  "settings.workspaceFileSearch.saved":
+    "저장되었습니다. 다음 검색부터 적용됩니다",
+  "settings.workspaceFileSearch.saveFailed":
+    "저장하지 못했습니다. 로그를 확인하세요",
+  "settings.workspaceFileSearch.loadFailed":
+    "무시 규칙을 불러오지 못했습니다. 로그를 확인하세요",
   "settings.workspaceFileSearch.resync": ".gitignore에서 동기화",
   "settings.workspaceFileSearch.restoreDefaults": "기본 규칙 복원",
-  "settings.workspaceFileSearch.transformFailed": "섹션 작업을 적용하지 못했습니다. 로그를 확인하세요",
+  "settings.workspaceFileSearch.transformFailed":
+    "섹션 작업을 적용하지 못했습니다. 로그를 확인하세요",
   "settings.workspaceFileSearch.reveal": "파일 위치 표시",
-  "settings.workspaceFileSearch.revealHint": "먼저 저장하세요. .quinignore는 워크스페이스 루트에 있습니다",
+  "settings.workspaceFileSearch.revealHint":
+    "먼저 저장하세요. .quinignore는 워크스페이스 루트에 있습니다",
   "settings.workspaceFileSearch.unsaved": "저장되지 않은 변경 사항",
-  "settings.workspaceFileSearch.noWorkspace": "열린 워크스페이스가 없어 검색 무시 규칙을 구성할 수 없습니다.",
-  "settings.hooks.description": "특정 이벤트에서 명령을 자동으로 실행하는 작업 수명 주기 훅을 관리합니다.",
+  "settings.workspaceFileSearch.noWorkspace":
+    "열린 워크스페이스가 없어 검색 무시 규칙을 구성할 수 없습니다.",
+  "settings.hooks.description":
+    "특정 이벤트에서 명령을 자동으로 실행하는 작업 수명 주기 훅을 관리합니다.",
   "settings.hooks.enabled": "사용 중",
   "settings.hooks.disabled": "사용 안 함",
   "settings.hooks.scopeUnknown": "범위 알 수 없음",
@@ -3861,12 +5320,16 @@ const koKR: Record<string, string> = {
   "settings.hooks.plugin.authorize": "Hook 승인",
   "settings.hooks.plugin.revoke": "승인 해지",
   "settings.hooks.plugin.authorized": "이 plugin의 Hook 실행을 승인했습니다",
-  "settings.hooks.plugin.revoked": "이 plugin의 Hook 승인을 해지했습니다(공식 plugin도 중지됩니다)",
-  "settings.hooks.plugin.trustFailed": "승인을 기록하지 못했습니다. 사용자 구성 파일의 쓰기 권한을 확인하세요",
+  "settings.hooks.plugin.revoked":
+    "이 plugin의 Hook 승인을 해지했습니다(공식 plugin도 중지됩니다)",
+  "settings.hooks.plugin.trustFailed":
+    "승인을 기록하지 못했습니다. 사용자 구성 파일의 쓰기 권한을 확인하세요",
   "settings.hooks.plugin.trustedRemote": "승인됨",
   "settings.hooks.plugin.trustRequiredRemote": "데스크톱 승인 대기",
-  "settings.hooks.plugin.remoteReadOnly": "플러그인 훅 신뢰는 데스크톱에서만 결정할 수 있습니다",
-  "settings.hooks.plugin.trustFailedRemote": "플러그인 훅 신뢰는 데스크톱에서만 결정할 수 있습니다. 데스크톱에서 작업하세요",
+  "settings.hooks.plugin.remoteReadOnly":
+    "플러그인 훅 신뢰는 데스크톱에서만 결정할 수 있습니다",
+  "settings.hooks.plugin.trustFailedRemote":
+    "플러그인 훅 신뢰는 데스크톱에서만 결정할 수 있습니다. 데스크톱에서 작업하세요",
   "settings.hooks.add": "새 훅",
   "settings.hooks.edit": "훅 편집",
   "settings.hooks.delete": "훅 삭제",
@@ -3892,7 +5355,8 @@ const koKR: Record<string, string> = {
   "settings.hooks.searchEmpty": "검색과 일치하는 훅이 없습니다.",
   "settings.hooks.backToList": "뒤로",
   "settings.hooks.matcherPlaceholder": "예: Write, Edit, Bash",
-  "settings.hooks.matcherHint": "이 이벤트의 모든 입력과 일치시키려면 비워 두세요.",
+  "settings.hooks.matcherHint":
+    "이 이벤트의 모든 입력과 일치시키려면 비워 두세요.",
   "settings.hooks.commandPlaceholder": "예: echo 'Hello from hook'",
   "settings.hooks.args": "인수",
   "settings.hooks.argsPlaceholder": "한 줄에 argv 인수 하나씩",
@@ -3904,45 +5368,62 @@ const koKR: Record<string, string> = {
   "settings.hooks.statusMessagePlaceholder": "예: 워크스페이스 확인 중",
   "settings.hooks.timeoutHint": "시간 제한(초)",
   "settings.hooks.customJson": "사용자 지정 필드 JSON",
-  "settings.hooks.customJsonObjectError": "사용자 지정 필드는 JSON 객체여야 합니다.",
-  "settings.hooks.customJsonParseError": "사용자 지정 필드 JSON을 구문 분석하지 못했습니다.",
+  "settings.hooks.customJsonObjectError":
+    "사용자 지정 필드는 JSON 객체여야 합니다.",
+  "settings.hooks.customJsonParseError":
+    "사용자 지정 필드 JSON을 구문 분석하지 못했습니다.",
   "settings.plugins.quinOnly": "Quin Work Agent 전용",
   "settings.automations.title": "자동화",
   "settings.automations.betaBadge": "Beta",
   "settings.computerUse.title": "Computer Use",
   "settings.computerUse.toggleLabel": "Computer Use 사용",
-  "settings.computerUse.toggleDescription": "켜면 Computer Use와 해당 MCP 서버 및 스킬이 사용 설정됩니다.",
+  "settings.computerUse.toggleDescription":
+    "켜면 Computer Use와 해당 MCP 서버 및 스킬이 사용 설정됩니다.",
   "settings.computerUse.composerEntry.label": "입력창에 Computer Use 버튼 표시",
-  "settings.computerUse.composerEntry.description": "끄면 입력창의 버튼이 숨겨집니다.",
-  "settings.computerUse.composerEntry.requiresEnabled": "입력창에 이 버튼을 표시하려면 먼저 Computer Use를 켜세요.",
-  "settings.computerUse.composerEntry.saveFailed": "저장하지 못했습니다: {error}",
-  "settings.computerUse.pluginDisabledHint": "Computer Use 플러그인이 사용 설정되어 있지 않습니다. Computer Use를 사용하려면 플러그인에서 사용 설정하세요.",
-  "settings.computerUse.unsupported.title": "여기서는 Computer Use를 사용할 수 없습니다",
-  "settings.computerUse.unsupported.remoteDescription": "Computer Use는 아직 SSH, WSL, Docker 또는 기타 원격 환경을 지원하지 않습니다. 로컬 macOS 또는 Windows 워크스페이스로 전환하세요.",
-  "settings.computerUse.unsupported.linuxDescription": "Computer Use는 아직 Linux 데스크톱을 지원하지 않습니다. 로컬 macOS 또는 Windows 워크스페이스로 전환하세요.",
+  "settings.computerUse.composerEntry.description":
+    "끄면 입력창의 버튼이 숨겨집니다.",
+  "settings.computerUse.composerEntry.requiresEnabled":
+    "입력창에 이 버튼을 표시하려면 먼저 Computer Use를 켜세요.",
+  "settings.computerUse.composerEntry.saveFailed":
+    "저장하지 못했습니다: {error}",
+  "settings.computerUse.pluginDisabledHint":
+    "Computer Use 플러그인이 사용 설정되어 있지 않습니다. Computer Use를 사용하려면 플러그인에서 사용 설정하세요.",
+  "settings.computerUse.unsupported.title":
+    "여기서는 Computer Use를 사용할 수 없습니다",
+  "settings.computerUse.unsupported.remoteDescription":
+    "Computer Use는 아직 SSH, WSL, Docker 또는 기타 원격 환경을 지원하지 않습니다. 로컬 macOS 또는 Windows 워크스페이스로 전환하세요.",
+  "settings.computerUse.unsupported.linuxDescription":
+    "Computer Use는 아직 Linux 데스크톱을 지원하지 않습니다. 로컬 macOS 또는 Windows 워크스페이스로 전환하세요.",
   "settings.computerUse.unsupported.badge": "여기서 사용할 수 없음",
   "settings.computerUse.unsupported.group": "사용할 수 없는 기본 제공 기능",
   "settings.identity.title": "이름 및 정체성",
-  "settings.identity.description": "정체성 파일(~/.quin/identity/*.md)입니다. 어시스턴트의 이름, 사용자 호칭, persona, 업무 관계가 담겨 있습니다. 어떤 편집기에서든 수정할 수 있으며 변경 사항은 즉시 적용됩니다. 설정에서 직접 지정한 값이 우선합니다.",
+  "settings.identity.description":
+    "정체성 파일(~/.quin/identity/*.md)입니다. 어시스턴트의 이름, 사용자 호칭, persona, 업무 관계가 담겨 있습니다. 어떤 편집기에서든 수정할 수 있으며 변경 사항은 즉시 적용됩니다. 설정에서 직접 지정한 값이 우선합니다.",
   "settings.identity.loading": "정체성 파일을 불러오는 중…",
   "settings.identity.effective": "현재 적용 중",
-  "settings.identity.effectiveHint": "이름과 호칭은 항목별로 설정 > 정체성 파일 > 기본값 순서로 결정되므로, 파일의 값이 항상 적용되는 것은 아닙니다.",
-  "settings.identity.effectiveValue": "{name}(출처: {source}) · 호칭: {address}",
+  "settings.identity.effectiveHint":
+    "이름과 호칭은 항목별로 설정 > 정체성 파일 > 기본값 순서로 결정되므로, 파일의 값이 항상 적용되는 것은 아닙니다.",
+  "settings.identity.effectiveValue":
+    "{name}(출처: {source}) · 호칭: {address}",
   "settings.identity.source.setting": "설정",
   "settings.identity.source.file": "정체성 파일",
   "settings.identity.source.default": "기본값",
   "settings.identity.source.unset": "설정 안 됨",
   "settings.identity.addressUnset": "설정 안 됨 — 임의로 만들지 않습니다",
   "settings.identity.settingsOverride": "설정에 직접 지정한 값이 있습니다",
-  "settings.identity.settingsOverrideHint": "위 섹션에 입력한 이름이나 호칭은 정체성 파일의 같은 항목을 덮어씁니다. 파일만 사용하려면 해당 섹션을 비우세요.",
+  "settings.identity.settingsOverrideHint":
+    "위 섹션에 입력한 이름이나 호칭은 정체성 파일의 같은 항목을 덮어씁니다. 파일만 사용하려면 해당 섹션을 비우세요.",
   "settings.identity.assistantName": "어시스턴트 이름",
-  "settings.identity.assistantNameHint": "IDENTITY.md의 name에 기록됩니다. 비워 두면 내장 기본값인 Quin을 사용합니다.",
+  "settings.identity.assistantNameHint":
+    "IDENTITY.md의 name에 기록됩니다. 비워 두면 내장 기본값인 Quin을 사용합니다.",
   "settings.identity.assistantNamePlaceholder": "예: Quin Work",
   "settings.identity.userAddress": "사용자 호칭",
-  "settings.identity.userAddressHint": "USER.md의 address에 기록됩니다. 비워 두면 호칭을 사용하지 않으며 임의로 만들지 않습니다.",
+  "settings.identity.userAddressHint":
+    "USER.md의 address에 기록됩니다. 비워 두면 호칭을 사용하지 않으며 임의로 만들지 않습니다.",
   "settings.identity.userAddressPlaceholder": "예: 사장님",
   "settings.identity.relationship": "업무 관계",
-  "settings.identity.relationshipHint": "USER.md의 relationship에 기록되며, 기본 말투와 호칭 방식을 제공합니다.",
+  "settings.identity.relationshipHint":
+    "USER.md의 relationship에 기록되며, 기본 말투와 호칭 방식을 제공합니다.",
   "settings.identity.relationshipNone": "지정 안 됨",
   "settings.identity.relationship.colleague": "동료",
   "settings.identity.relationship.partner": "파트너",
@@ -3956,65 +5437,98 @@ const koKR: Record<string, string> = {
   "settings.identity.addressStyle.casual": "편한 말투",
   "settings.identity.addressStyle.brief": "간략",
   "settings.identity.soulName": "persona 이름",
-  "settings.identity.soulNameHint": "SOUL.md의 name에 기록되며, 출력 스타일 이름으로도 사용됩니다.",
+  "settings.identity.soulNameHint":
+    "SOUL.md의 name에 기록되며, 출력 스타일 이름으로도 사용됩니다.",
   "settings.identity.soulNamePlaceholder": "예: Deep focus",
   "settings.identity.soulPrompt": "persona 텍스트",
-  "settings.identity.soulPromptHint": "SOUL.md 본문에 기록되고 출력 스타일로 주입됩니다. 말투, 스타일, 작업 방식이 담깁니다.",
-  "settings.identity.soulPromptPlaceholder": "예: 인사말은 생략하고 결론부터 말하며, 추측하지 말고 물어보세요.",
+  "settings.identity.soulPromptHint":
+    "SOUL.md 본문에 기록되고 출력 스타일로 주입됩니다. 말투, 스타일, 작업 방식이 담깁니다.",
+  "settings.identity.soulPromptPlaceholder":
+    "예: 인사말은 생략하고 결론부터 말하며, 추측하지 말고 물어보세요.",
   "settings.identity.behavior.title": "persona가 선언한 동작",
-  "settings.identity.behavior.description": "SOUL.md의 behavior 필드에서 읽습니다. 실제로 적용되는 항목을 먼저 표시하고, 조정되거나 제외된 항목을 그 뒤에 표시합니다. 안전 정책은 협상 대상이 아닙니다.",
+  "settings.identity.behavior.description":
+    "SOUL.md의 behavior 필드에서 읽습니다. 실제로 적용되는 항목을 먼저 표시하고, 조정되거나 제외된 항목을 그 뒤에 표시합니다. 안전 정책은 협상 대상이 아닙니다.",
   "settings.identity.behavior.empty": "persona가 선언한 동작 항목이 없습니다.",
   "settings.identity.behavior.clampedTitle": "조정됨",
   "settings.identity.behavior.clampedItem": "{knob}: {from} → {to}",
-  "settings.identity.behavior.droppedTitle": "제외됨(안전하지 않거나 유효하지 않아 적용되지 않음)",
+  "settings.identity.behavior.droppedTitle":
+    "제외됨(안전하지 않거나 유효하지 않아 적용되지 않음)",
   "settings.identity.behavior.droppedReason.hard_bottom_line": "강제 한도",
   "settings.identity.behavior.droppedReason.unknown_knob": "알 수 없는 항목",
   "settings.identity.behavior.droppedReason.invalid_value": "유효하지 않은 값",
-  "settings.identity.behavior.droppedReason.unauthorized_tool": "승인되지 않은 도구",
+  "settings.identity.behavior.droppedReason.unauthorized_tool":
+    "승인되지 않은 도구",
   "settings.identity.behavior.knob.proactiveness": "능동성",
   "settings.identity.behavior.knob.verbosity": "설명 상세도",
-  "settings.identity.behavior.knob.askBeforeNonDestructiveEdit": "비파괴적 편집 전에 확인",
+  "settings.identity.behavior.knob.askBeforeNonDestructiveEdit":
+    "비파괴적 편집 전에 확인",
   "settings.identity.behavior.knob.autoRunTests": "테스트 자동 실행",
   "settings.identity.behavior.knob.planFirst": "계획 먼저",
   "settings.identity.behavior.knob.optionsCount": "선택지 개수",
   "settings.identity.behavior.knob.languageStyle": "표현 선호",
   "settings.identity.behavior.knob.preferredToolOrder": "도구 순서",
   "settings.identity.scan.title": "확인이 필요한 persona 텍스트",
-  "settings.identity.scan.hint": "경고일 뿐 저장을 막지 않습니다. persona는 동작에 영향을 줄 수 있지만, 안전 정책은 서술문이 아니라 구조화된 필드만 읽습니다.",
+  "settings.identity.scan.hint":
+    "경고일 뿐 저장을 막지 않습니다. persona는 동작에 영향을 줄 수 있지만, 안전 정책은 서술문이 아니라 구조화된 필드만 읽습니다.",
   "settings.identity.scan.item": "{source} {line}행 · {label}: {excerpt}",
   "settings.identity.directory": "정체성 디렉터리",
-  "settings.identity.directoryHint": "세 파일이 모두 이곳에 있으며 직접 편집할 수 있습니다.",
+  "settings.identity.directoryHint":
+    "세 파일이 모두 이곳에 있으며 직접 편집할 수 있습니다.",
   "settings.identity.openDirectory": "폴더 열기",
   "settings.identity.export": "내보내기",
   "settings.identity.exportDone": "{directory}에 파일 {count}개를 내보냈습니다",
   "settings.identity.import": "가져오기",
-  "settings.identity.importConfirm": "{directory}에서 가져오면 현재 파일을 교체합니다(해당 위치에 없는 파일은 건너뜁니다). 계속할까요?",
+  "settings.identity.importConfirm":
+    "{directory}에서 가져오면 현재 파일을 교체합니다(해당 위치에 없는 파일은 건너뜁니다). 계속할까요?",
   "settings.identity.importDone": "정체성 파일을 가져왔습니다",
   "settings.identity.save": "정체성 파일에 저장",
   "settings.identity.saving": "저장 중…",
   "settings.identity.saved": "저장됨",
   "settings.identity.dirtyHint": "저장되지 않은 변경 사항",
   "settings.identity.reload": "다시 불러오기",
-  "settings.identity.externalChanged": "디스크에서 정체성 파일이 변경되었습니다. 저장되지 않은 편집 내용은 유지되며, 준비되면 다시 불러오세요.",
+  "settings.identity.externalChanged":
+    "디스크에서 정체성 파일이 변경되었습니다. 저장되지 않은 편집 내용은 유지되며, 준비되면 다시 불러오세요.",
   "settings.identity.localOnly": "이 호스트는 정체성 설정을 제공하지 않습니다",
   "settings.plugins.detail.component.outputStyle": "Persona",
   "settings.identity.outputStyle": "plugin persona",
-  "settings.identity.outputStyleHint": "plugin이 제공하는 persona를 선택하면 정체성 파일의 SOUL.md보다 우선합니다(다만 session별로 직접 지정한 스타일이 있으면 그것이 우선). 사용 가능 {count}개.",
+  "settings.identity.outputStyleHint":
+    "plugin이 제공하는 persona를 선택하면 정체성 파일의 SOUL.md보다 우선합니다(다만 session별로 직접 지정한 스타일이 있으면 그것이 우선). 사용 가능 {count}개.",
   "settings.identity.outputStyle.followSoul": "정체성 파일 따르기(SOUL.md)",
-  "settings.identity.outputStyle.dangling": "선택한 persona를 제공한 plugin이 없어졌으므로(제거 또는 이름 변경) 대신 정체성 파일이 적용됩니다.",
+  "settings.identity.outputStyle.dangling":
+    "선택한 persona를 제공한 plugin이 없어졌으므로(제거 또는 이름 변경) 대신 정체성 파일이 적용됩니다.",
   "settings.modelProvider.discovery.detail.tools": "도구",
   "settings.modelProvider.discovery.detail.vision": "비전",
   "settings.modelProvider.discovery.detail.context": "컨텍스트 {tokens}k",
-  "settings.modelProvider.discovery.button": "모델 찾기",
-  "settings.modelProvider.discovery.found": "이 엔드포인트에서 모델 {count}개를 제공합니다. 클릭하면 추가됩니다",
+  "settings.modelProvider.discovery.button": "모델 목록 가져오기",
+  "settings.modelProvider.picker.title": "모델 선택",
+  "settings.modelProvider.picker.lead":
+    "추가할 모델을 선택하세요. 이미 목록에 있는 모델은 중복 추가되지 않습니다.",
+  "settings.modelProvider.picker.search": "모델 검색",
+  "settings.modelProvider.picker.selectAll": "전체 선택",
+  "settings.modelProvider.picker.selectNone": "전체 해제",
+  "settings.modelProvider.picker.selectedCount": "{selected}/{total}개 선택됨",
+  "settings.modelProvider.picker.onlySelected": "선택된 항목만 표시",
+  "settings.modelProvider.picker.notInProvider": "제공자가 반환하지 않은 모델",
+  "settings.modelProvider.picker.fromProvider": "제공자에서 가져옴",
+  "settings.modelProvider.picker.apply": "적용",
+  "settings.modelProvider.picker.refresh": "새로고침",
+  "settings.modelProvider.picker.loading": "모델을 가져오는 중…",
+  "settings.modelProvider.picker.empty": "일치하는 모델이 없습니다",
+  "settings.modelProvider.discovery.found":
+    "이 엔드포인트에서 모델 {count}개를 제공합니다. 클릭하면 추가됩니다",
   "settings.modelProvider.discovery.already": "{model}(이미 추가됨)",
-  "settings.modelProvider.modelPricingMissing": "아직 가격이 없습니다. 이 모델의 비용은 0이 아니라 알 수 없음으로 기록됩니다. 금액을 보려면 모델 설정에서 가격을 입력하세요.",
+  "settings.modelProvider.modelPricingMissing":
+    "아직 가격이 없습니다. 이 모델의 비용은 0이 아니라 알 수 없음으로 기록됩니다. 금액을 보려면 모델 설정에서 가격을 입력하세요.",
   "settings.teams.title": "팀",
-  "settings.teams.description": "이 셀프 호스팅 인스턴스에서 팀을 만들고 멤버와 초대를 관리합니다. 주소와 token은 셀프 호스팅 인스턴스 설정과 공유됩니다.",
-  "settings.teams.unconfigured.title": "아직 셀프 호스팅 인스턴스에 연결되지 않았습니다",
-  "settings.teams.unconfigured.description": "팀 관리에는 인스턴스가 필요합니다. 셀프 호스팅 인스턴스에서 서비스 주소와 액세스 token을 입력하거나 연결을 사용해 한 번 로그인한 후 이곳으로 돌아오면 이 섹션이 자동으로 읽어 옵니다.",
+  "settings.teams.description":
+    "이 셀프 호스팅 인스턴스에서 팀을 만들고 멤버와 초대를 관리합니다. 주소와 token은 셀프 호스팅 인스턴스 설정과 공유됩니다.",
+  "settings.teams.unconfigured.title":
+    "아직 셀프 호스팅 인스턴스에 연결되지 않았습니다",
+  "settings.teams.unconfigured.description":
+    "팀 관리에는 인스턴스가 필요합니다. 셀프 호스팅 인스턴스에서 서비스 주소와 액세스 token을 입력하거나 연결을 사용해 한 번 로그인한 후 이곳으로 돌아오면 이 섹션이 자동으로 읽어 옵니다.",
   "settings.teams.list.label": "팀",
-  "settings.teams.list.description": "아래에서 멤버, 초대, 프로젝트를 관리할 팀을 선택하세요.",
+  "settings.teams.list.description":
+    "아래에서 멤버, 초대, 프로젝트를 관리할 팀을 선택하세요.",
   "settings.teams.list.loading": "팀을 불러오는 중…",
   "settings.teams.list.empty": "이 인스턴스에서 아직 볼 수 있는 팀이 없습니다.",
   "settings.teams.list.error": "팀을 읽지 못했습니다: {reason}",
@@ -4024,21 +5538,26 @@ const koKR: Record<string, string> = {
   "settings.teams.list.selectHint": "먼저 위에서 팀을 선택하세요.",
   "settings.teams.archived.badge": "보관됨",
   "settings.teams.archived.noticeTitle": "이 팀은 보관되었습니다",
-  "settings.teams.archived.notice": "보관된 팀은 새 멤버, 초대, 프로젝트를 받을 수 없습니다. 계속 관리하려면 먼저 위의 복원을 사용하세요.",
+  "settings.teams.archived.notice":
+    "보관된 팀은 새 멤버, 초대, 프로젝트를 받을 수 없습니다. 계속 관리하려면 먼저 위의 복원을 사용하세요.",
   "settings.teams.archive.action": "보관",
   "settings.teams.archive.confirmTitle": "“{team}” 팀을 보관할까요?",
-  "settings.teams.archive.confirmDescription": "보관된 팀은 일반 목록에서 빠지고 멤버, 초대, 프로젝트가 동결됩니다. 언제든 되돌릴 수 있습니다.",
+  "settings.teams.archive.confirmDescription":
+    "보관된 팀은 일반 목록에서 빠지고 멤버, 초대, 프로젝트가 동결됩니다. 언제든 되돌릴 수 있습니다.",
   "settings.teams.archive.confirmAction": "보관",
   "settings.teams.restore.action": "복원",
   "settings.teams.restore.confirmTitle": "“{team}” 팀을 복원할까요?",
-  "settings.teams.restore.confirmDescription": "팀 목록으로 돌아오며 멤버, 초대, 프로젝트는 그대로입니다.",
+  "settings.teams.restore.confirmDescription":
+    "팀 목록으로 돌아오며 멤버, 초대, 프로젝트는 그대로입니다.",
   "settings.teams.restore.confirmAction": "복원",
   "settings.teams.delete.action": "팀 삭제",
   "settings.teams.delete.confirmTitle": "“{team}” 팀을 영구 삭제할까요?",
-  "settings.teams.delete.confirmDescription": "되돌릴 수 없습니다. 팀의 멤버십, 초대, 프로젝트가 함께 삭제되어 복구할 수 없습니다. 영구 삭제할까요?",
+  "settings.teams.delete.confirmDescription":
+    "되돌릴 수 없습니다. 팀의 멤버십, 초대, 프로젝트가 함께 삭제되어 복구할 수 없습니다. 영구 삭제할까요?",
   "settings.teams.delete.confirmAction": "영구 삭제",
   "settings.teams.create.label": "새 팀",
-  "settings.teams.create.description": "만든 사람이 팀 소유자가 되며, 계정 session으로만 팀을 만들 수 있습니다.",
+  "settings.teams.create.description":
+    "만든 사람이 팀 소유자가 되며, 계정 session으로만 팀을 만들 수 있습니다.",
   "settings.teams.create.placeholder": "팀 이름",
   "settings.teams.create.action": "만들기",
   "settings.teams.role.owner": "소유자",
@@ -4046,8 +5565,10 @@ const koKR: Record<string, string> = {
   "settings.teams.role.member": "멤버",
   "settings.teams.role.viewer": "뷰어",
   "settings.teams.members.title": "멤버",
-  "settings.teams.members.description": "멤버를 추가할 때는 이메일이 아니라 이 인스턴스의 계정 ID를 사용합니다.",
-  "settings.teams.members.readOnly": "귀하의 역할({role})은 멤버를 변경할 수 없어 이 페이지는 읽기 전용입니다.",
+  "settings.teams.members.description":
+    "멤버를 추가할 때는 이메일이 아니라 이 인스턴스의 계정 ID를 사용합니다.",
+  "settings.teams.members.readOnly":
+    "귀하의 역할({role})은 멤버를 변경할 수 없어 이 페이지는 읽기 전용입니다.",
   "settings.teams.members.refresh": "새로 고침",
   "settings.teams.members.loading": "멤버를 불러오는 중…",
   "settings.teams.members.empty": "이 팀에는 아직 멤버가 없습니다.",
@@ -4057,22 +5578,28 @@ const koKR: Record<string, string> = {
   "settings.teams.members.save": "저장",
   "settings.teams.members.remove": "제거",
   "settings.teams.members.transfer": "소유권 이전",
-  "settings.teams.members.ownerHint": "소유자 행은 변경하거나 제거할 수 없습니다. 소유자가 먼저 소유권을 이전해야 합니다.",
+  "settings.teams.members.ownerHint":
+    "소유자 행은 변경하거나 제거할 수 없습니다. 소유자가 먼저 소유권을 이전해야 합니다.",
   "settings.teams.members.add.label": "멤버 추가",
-  "settings.teams.members.add.description": "계정이 이 인스턴스에 이미 있어야 하며, 소유자는 소유권 이전으로만 지정할 수 있습니다.",
+  "settings.teams.members.add.description":
+    "계정이 이 인스턴스에 이미 있어야 하며, 소유자는 소유권 이전으로만 지정할 수 있습니다.",
   "settings.teams.members.add.userIdLabel": "계정 ID",
   "settings.teams.members.add.userIdPlaceholder": "상대방 계정 ID",
   "settings.teams.members.add.action": "추가",
   "settings.teams.members.remove.confirmTitle": "이 멤버를 제거할까요?",
-  "settings.teams.members.remove.confirmDescription": "{userId}은(는) 즉시 이 팀에 대한 접근 권한을 잃습니다. 되돌릴 수 없습니다.",
+  "settings.teams.members.remove.confirmDescription":
+    "{userId}은(는) 즉시 이 팀에 대한 접근 권한을 잃습니다. 되돌릴 수 없습니다.",
   "settings.teams.members.remove.confirmAction": "제거",
   "settings.teams.members.transfer.confirmTitle": "소유권을 이전할까요?",
-  "settings.teams.members.transfer.confirmDescription": "이전 후 이 팀에서 귀하의 역할은 관리자로 내려가며, {userId}만 다시 이전할 수 있습니다.",
+  "settings.teams.members.transfer.confirmDescription":
+    "이전 후 이 팀에서 귀하의 역할은 관리자로 내려가며, {userId}만 다시 이전할 수 있습니다.",
   "settings.teams.members.transfer.confirmAction": "이전",
   "settings.teams.invites.title": "초대",
-  "settings.teams.invites.description": "초대 코드를 생성해 전달하면, 상대방이 로그인 후 설정에서 코드를 등록합니다.",
+  "settings.teams.invites.description":
+    "초대 코드를 생성해 전달하면, 상대방이 로그인 후 설정에서 코드를 등록합니다.",
   "settings.teams.invites.create": "초대 코드 생성",
-  "settings.teams.invites.createDescription": "사용 횟수와 일 수를 비워 두면 인스턴스 기본값을 사용합니다.",
+  "settings.teams.invites.createDescription":
+    "사용 횟수와 일 수를 비워 두면 인스턴스 기본값을 사용합니다.",
   "settings.teams.invites.refresh": "새로 고침",
   "settings.teams.invites.loading": "초대를 불러오는 중…",
   "settings.teams.invites.empty": "아직 초대가 없습니다.",
@@ -4086,25 +5613,30 @@ const koKR: Record<string, string> = {
   "settings.teams.invites.maxUsesPlaceholder": "사용 횟수",
   "settings.teams.invites.expiresLabel": "유효 일수(선택)",
   "settings.teams.invites.expiresPlaceholder": "일수",
-  "settings.teams.invites.draftInvalid": "사용 횟수와 일 수는 양의 정수여야 하며, 최대 {maxDays}일, {maxUses}회까지 가능합니다.",
+  "settings.teams.invites.draftInvalid":
+    "사용 횟수와 일 수는 양의 정수여야 하며, 최대 {maxDays}일, {maxUses}회까지 가능합니다.",
   "settings.teams.invites.remaining": "{count}회 남음",
   "settings.teams.invites.revoke": "해지",
   "settings.teams.invites.revoke.confirmTitle": "이 초대를 해지할까요?",
-  "settings.teams.invites.revoke.confirmDescription": "코드가 즉시 작동을 멈추지만, 이미 참여한 사람에게는 영향이 없습니다.",
+  "settings.teams.invites.revoke.confirmDescription":
+    "코드가 즉시 작동을 멈추지만, 이미 참여한 사람에게는 영향이 없습니다.",
   "settings.teams.invites.revoke.confirmAction": "해지",
   "settings.teams.invites.code.title": "평문 코드는 한 번만 표시됩니다",
-  "settings.teams.invites.code.description": "이 창을 닫으면 상태만 남습니다. 인스턴스에는 다이제스트가 저장되고 링크에 코드가 담기므로, 둘 다 한 번만 전달할 수 있습니다.",
+  "settings.teams.invites.code.description":
+    "이 창을 닫으면 상태만 남습니다. 인스턴스에는 다이제스트가 저장되고 링크에 코드가 담기므로, 둘 다 한 번만 전달할 수 있습니다.",
   "settings.teams.invites.code.copy": "코드 복사",
   "settings.teams.invites.link.copy": "링크 복사",
   "settings.teams.invites.code.copied": "복사했습니다.",
-  "settings.teams.invites.code.copyFailed": "복사하지 못했습니다. 이 환경에서는 클립보드 접근이 허용되지 않습니다.",
+  "settings.teams.invites.code.copyFailed":
+    "복사하지 못했습니다. 이 환경에서는 클립보드 접근이 허용되지 않습니다.",
   "settings.teams.invites.code.dismiss": "확인",
   "settings.teams.inviteStatus.pending": "대기 중",
   "settings.teams.inviteStatus.accepted": "사용 완료",
   "settings.teams.inviteStatus.expired": "만료됨",
   "settings.teams.inviteStatus.revoked": "해지됨",
   "settings.teams.projects.title": "프로젝트",
-  "settings.teams.projects.description": "프로젝트는 서버 측 경로가 있어야 클라이언트의 워크스페이스 목록에 나타납니다.",
+  "settings.teams.projects.description":
+    "프로젝트는 서버 측 경로가 있어야 클라이언트의 워크스페이스 목록에 나타납니다.",
   "settings.teams.projects.refresh": "새로 고침",
   "settings.teams.projects.loading": "프로젝트를 불러오는 중…",
   "settings.teams.projects.empty": "이 팀에는 아직 프로젝트가 없습니다.",
@@ -4117,7 +5649,8 @@ const koKR: Record<string, string> = {
   "settings.teams.projects.pathPlaceholder": "/srv/team/site",
   "settings.teams.projects.readOnly": "소유자만 프로젝트를 만들 수 있습니다.",
   "settings.teams.redeem.title": "초대 코드 등록",
-  "settings.teams.redeem.description": "초대를 받으셨나요? 코드를 여기에 붙여넣으세요. 등록에 성공하면 해당 팀으로 바로 이동합니다.",
+  "settings.teams.redeem.description":
+    "초대를 받으셨나요? 코드를 여기에 붙여넣으세요. 등록에 성공하면 해당 팀으로 바로 이동합니다.",
   "settings.teams.redeem.placeholder": "초대 코드",
   "settings.teams.redeem.action": "등록",
   "settings.source.currentProfile": "현재",
@@ -4127,66 +5660,99 @@ const koKR: Record<string, string> = {
   "settings.source.info.deviceId": "기기 ID",
   "settings.source.unfinishedConnections": "완료되지 않은 연결",
   "settings.source.clearUnfinished": "모두 지우기",
-  "settings.source.clearUnfinishedDescription": "완료되지 않은 모든 연결 기록을 삭제합니다. 이전에 연결된 기기는 유지됩니다.",
-  "settings.source.error.source-server-remove-callback-missing.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "settings.source.error.source-server-remove-callback-failed.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "settings.source.error.source-server-remove-persist-failed.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "settings.source.clearUnfinishedDescription":
+    "완료되지 않은 모든 연결 기록을 삭제합니다. 이전에 연결된 기기는 유지됩니다.",
+  "settings.source.error.source-server-remove-callback-missing.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "settings.source.error.source-server-remove-callback-failed.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "settings.source.error.source-server-remove-persist-failed.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
   "settings.source.pending": "연결되지 않음",
-  "settings.source.pendingDescription": "연결 후 기기 세부 정보가 자동으로 업데이트됩니다",
+  "settings.source.pendingDescription":
+    "연결 후 기기 세부 정보가 자동으로 업데이트됩니다",
   "settings.source.recentLog": "최근 로그 보기",
   "settings.source.label": "소스",
   "settings.source.offline": "연결되지 않음",
   "settings.source.uninstalled": "제거됨",
-  "settings.source.operationFailed": "작업에 실패했습니다. 나중에 다시 시도하세요.",
-  "settings.source.versionDetails": "현재 v{current} · 최소 호환 버전 v{minimum} · 업데이트 중 원격 작업이 잠시 일시 중지됩니다",
+  "settings.source.operationFailed":
+    "작업에 실패했습니다. 나중에 다시 시도하세요.",
+  "settings.source.versionDetails":
+    "현재 v{current} · 최소 호환 버전 v{minimum} · 업데이트 중 원격 작업이 잠시 일시 중지됩니다",
   "settings.source.managementTitle": "원격 연결",
-  "settings.remoteDevicesDescription": "서버, WSL 배포판, Docker 컨테이너를 관리합니다.",
+  "settings.remoteDevicesDescription":
+    "서버, WSL 배포판, Docker 컨테이너를 관리합니다.",
   "settings.source.newConnection": "새 연결",
   "settings.source.addRoute": "연결 추가 — 이 기기에 다른 SSH 대상 사용",
   "settings.source.archivedAt": "{time} 보관됨",
-  "settings.source.retiredReason.reinstalled": "연결 대상 ID가 변경된 후 보관되었으며 기록용으로 유지됩니다",
-  "settings.source.retiredEntryNote": "연결 대상이 변경되었으며 새 ID가 확인되었습니다",
+  "settings.source.retiredReason.reinstalled":
+    "연결 대상 ID가 변경된 후 보관되었으며 기록용으로 유지됩니다",
+  "settings.source.retiredEntryNote":
+    "연결 대상이 변경되었으며 새 ID가 확인되었습니다",
   "settings.source.retiredNameSuffix": " (이전)",
-  "settings.source.reinstallRequired": "원격에서 Quin Server가 제거되었습니다. 연결 및 작업 기록은 이 기기에 남아 있습니다.",
+  "settings.source.reinstallRequired":
+    "원격에서 Quin Server가 제거되었습니다. 연결 및 작업 기록은 이 기기에 남아 있습니다.",
   "settings.source.reinstallAndConnect": "다시 설치 후 연결",
   "settings.source.copyDeviceId": "기기 ID 복사",
   "settings.source.profileName": "연결 이름",
   "settings.source.linesTitle": "연결",
   "settings.source.editConnection": "편집",
   "settings.source.editConnectionTitle": "연결 편집",
-  "settings.source.editConnectionDescription": "연결 변경 사항은 다음 연결 시 적용됩니다. 기존 프로젝트와 작업은 변경되지 않습니다.",
+  "settings.source.editConnectionDescription":
+    "연결 변경 사항은 다음 연결 시 적용됩니다. 기존 프로젝트와 작업은 변경되지 않습니다.",
   "settings.source.deviceName": "기기 이름",
   "settings.source.removeSourceServer": "기기 제거",
   "settings.source.restartRemoteService": "원격 서비스 다시 시작",
-  "settings.source.restartRemoteServiceTitle": "원격 서비스를 다시 시작하시겠습니까?",
+  "settings.source.restartRemoteServiceTitle":
+    "원격 서비스를 다시 시작하시겠습니까?",
   "settings.source.reinstallRemoteService": "원격 서비스 다시 설치",
-  "settings.source.reinstallRemoteServiceHint": "이 컴퓨터의 버전을 사용합니다. 프로젝트와 작업은 유지됩니다.",
-  "settings.source.reinstallRemoteServiceTitle": "원격 서비스를 다시 설치하시겠습니까?",
-  "settings.source.reinstallRemoteServiceDescription": "{source}에 Quin Server {version}이(가) 다시 설치됩니다. 손상된 프로그램 파일이 교체됩니다. 프로젝트, 작업, 설정, 로그인 정보는 유지됩니다.",
+  "settings.source.reinstallRemoteServiceHint":
+    "이 컴퓨터의 버전을 사용합니다. 프로젝트와 작업은 유지됩니다.",
+  "settings.source.reinstallRemoteServiceTitle":
+    "원격 서비스를 다시 설치하시겠습니까?",
+  "settings.source.reinstallRemoteServiceDescription":
+    "{source}에 Quin Server {version}이(가) 다시 설치됩니다. 손상된 프로그램 파일이 교체됩니다. 프로젝트, 작업, 설정, 로그인 정보는 유지됩니다.",
   "settings.source.reinstallRemoteServiceConfirm": "다시 설치",
   "settings.source.stopRemoteService": "원격 서비스 중지",
   "settings.source.stopRemoteServiceTitle": "원격 서비스를 중지하시겠습니까?",
-  "settings.source.remoteServiceInterruptionDescription": "이 기기에서 실행 중인 모든 작업이 중단되며 자동으로 재개되지 않습니다.",
-  "settings.source.remoteServiceRunningTasksUnavailable": "기기에서 작업 목록을 제공하지 않았습니다.",
-  "settings.source.remoteServiceNoRunningTasks": "현재 이 기기에서 실행 중인 작업이 없습니다.",
-  "settings.source.remoteServiceOtherClientsNotice": "다른 컴퓨터의 Quin가 이 기기에 연결되어 있다면 원격 서비스가 다시 시작될 수 있습니다.",
-  "settings.source.stopRemoteServiceStartupReconnectNotice": "“시작 시 자동으로 다시 연결”이 켜져 있어 다음에 Quin를 열 때 원격 서비스가 다시 시작됩니다.",
-  "settings.source.remoteServiceUpdateRequired": "원격 서비스를 업데이트한 후 사용할 수 있습니다",
-  "settings.source.removeOpenProjects": "열려 있는 다음 프로젝트의 연결이 끊어집니다:\n{projects}",
-  "settings.source.noOpenProjects": "이 기기에는 열려 있는 프로젝트가 없습니다.",
-  "settings.source.disconnectHint": "연결을 해제해도 원격 작업은 계속 실행됩니다.",
+  "settings.source.remoteServiceInterruptionDescription":
+    "이 기기에서 실행 중인 모든 작업이 중단되며 자동으로 재개되지 않습니다.",
+  "settings.source.remoteServiceRunningTasksUnavailable":
+    "기기에서 작업 목록을 제공하지 않았습니다.",
+  "settings.source.remoteServiceNoRunningTasks":
+    "현재 이 기기에서 실행 중인 작업이 없습니다.",
+  "settings.source.remoteServiceOtherClientsNotice":
+    "다른 컴퓨터의 Quin가 이 기기에 연결되어 있다면 원격 서비스가 다시 시작될 수 있습니다.",
+  "settings.source.stopRemoteServiceStartupReconnectNotice":
+    "“시작 시 자동으로 다시 연결”이 켜져 있어 다음에 Quin를 열 때 원격 서비스가 다시 시작됩니다.",
+  "settings.source.remoteServiceUpdateRequired":
+    "원격 서비스를 업데이트한 후 사용할 수 있습니다",
+  "settings.source.removeOpenProjects":
+    "열려 있는 다음 프로젝트의 연결이 끊어집니다:\n{projects}",
+  "settings.source.noOpenProjects":
+    "이 기기에는 열려 있는 프로젝트가 없습니다.",
+  "settings.source.disconnectHint":
+    "연결을 해제해도 원격 작업은 계속 실행됩니다.",
   "settings.source.connectionName": "연결 이름",
   "settings.source.connectionAddress": "주소",
-  "settings.source.connectionNameHint": "Quin에서 이 연결을 구분하는 데만 사용됩니다.",
+  "settings.source.connectionNameHint":
+    "Quin에서 이 연결을 구분하는 데만 사용됩니다.",
   "settings.source.deviceNameRequired": "기기 이름은 필수입니다.",
-  "settings.source.error.connection-profile-unavailable": "이 연결을 더 이상 사용할 수 없습니다. 새로고침한 후 다시 시도하세요.",
-  "settings.source.error.recent-project-unresolved": "원래 프로젝트를 식별할 수 없습니다. 사이드바에서 프로젝트를 선택하세요.",
-  "settings.source.error.credentials-required": "SSH 자격 증명을 자동으로 가져올 수 없습니다. 먼저 이 기기에 한 번 연결하세요.",
-  "settings.source.error.source-server-stop-failed": "원격 서비스가 중지되지 않았습니다. 나중에 다시 시도하거나 기기에 로그인하여 확인하세요.",
-  "settings.source.error.source-server-control-unresponsive": "원격 서비스가 응답하지 않습니다. 기기에 로그인하여 확인한 후 다시 시도하세요.",
-  "settings.source.error.source-server-operation-in-progress": "이 기기에서 다른 작업이 진행 중입니다. 나중에 다시 시도하세요.",
+  "settings.source.error.connection-profile-unavailable":
+    "이 연결을 더 이상 사용할 수 없습니다. 새로고침한 후 다시 시도하세요.",
+  "settings.source.error.recent-project-unresolved":
+    "원래 프로젝트를 식별할 수 없습니다. 사이드바에서 프로젝트를 선택하세요.",
+  "settings.source.error.credentials-required":
+    "SSH 자격 증명을 자동으로 가져올 수 없습니다. 먼저 이 기기에 한 번 연결하세요.",
+  "settings.source.error.source-server-stop-failed":
+    "원격 서비스가 중지되지 않았습니다. 나중에 다시 시도하거나 기기에 로그인하여 확인하세요.",
+  "settings.source.error.source-server-control-unresponsive":
+    "원격 서비스가 응답하지 않습니다. 기기에 로그인하여 확인한 후 다시 시도하세요.",
+  "settings.source.error.source-server-operation-in-progress":
+    "이 기기에서 다른 작업이 진행 중입니다. 나중에 다시 시도하세요.",
   "settings.source.connectionNameRequired": "연결 이름은 필수입니다.",
-  "settings.source.keepSavedSecret": "저장된 자격 증명을 유지하려면 비워 두세요",
+  "settings.source.keepSavedSecret":
+    "저장된 자격 증명을 유지하려면 비워 두세요",
   "settings.source.otherSavedConnections": "기타 저장된 연결",
   "settings.source.otherSavedConnectionsCount": "기타 저장된 연결({count})",
   "settings.source.retry": "다시 시도",
@@ -4204,13 +5770,16 @@ const koKR: Record<string, string> = {
   "settings.source.lastOnlineNow": "방금 온라인",
   "settings.source.neverOnline": "온라인 기록 없음",
   "settings.source.migrationConnectRequired": "연결 후 사용할 수 있습니다",
-  "settings.source.connectionHistoryNeedsAttention": "연결 기록 확인이 필요합니다",
+  "settings.source.connectionHistoryNeedsAttention":
+    "연결 기록 확인이 필요합니다",
   "settings.source.showMigrationReport": "마이그레이션 보고서",
   "settings.source.hideMigrationReport": "마이그레이션 보고서 숨기기",
   "settings.source.online": "연결됨",
   "settings.source.unknownDevice": "원격 기기",
-  "settings.source.updateAvailable": "원격 구성 요소 업데이트를 사용할 수 있습니다.",
-  "settings.source.updateRequired": "연결하기 전에 원격 구성 요소를 업데이트하세요.",
+  "settings.source.updateAvailable":
+    "원격 구성 요소 업데이트를 사용할 수 있습니다.",
+  "settings.source.updateRequired":
+    "연결하기 전에 원격 구성 요소를 업데이트하세요.",
   "settings.source.updateInProgress": "원격 구성 요소 업데이트 중…",
   "settings.source.updateProgress": "원격 구성 요소 업데이트 진행률",
   "settings.source.updatePhase.preparing": "업데이트 준비 중",
@@ -4238,21 +5807,29 @@ const koKR: Record<string, string> = {
   "settings.source.pendingMigrationCount": "{count}개 대기 중",
   "settings.source.removeAllLines": "모든 연결 제거",
   "settings.source.removeSourceServerTitle": "이 기기를 제거하시겠습니까?",
-  "settings.source.removeSourceServerDescription": "모든 로컬 연결, 자격 증명, 프로젝트 기록이 제거됩니다. 원격 서비스와 데이터에는 영향을 주지 않습니다.",
+  "settings.source.removeSourceServerDescription":
+    "모든 로컬 연결, 자격 증명, 프로젝트 기록이 제거됩니다. 원격 서비스와 데이터에는 영향을 주지 않습니다.",
   "settings.source.preferences": "환경설정",
   "settings.source.hideProjectDeviceNames": "프로젝트 행에서 기기 이름 숨기기",
-  "settings.source.hideProjectDeviceNamesDescription": "작업 목록의 프로젝트 행에서 원격 기기 이름을 숨깁니다. 마우스를 올리면 볼 수 있습니다.",
+  "settings.source.hideProjectDeviceNamesDescription":
+    "작업 목록의 프로젝트 행에서 원격 기기 이름을 숨깁니다. 마우스를 올리면 볼 수 있습니다.",
   "settings.source.startupAutoReconnect": "시작 시 자동으로 다시 연결",
-  "settings.source.startupAutoReconnectDescription": "최근 7일 이내에 온라인이었던 기기를 시작 시 다시 연결합니다. 변경 사항은 다음 시작 시 적용됩니다.",
+  "settings.source.startupAutoReconnectDescription":
+    "최근 7일 이내에 온라인이었던 기기를 시작 시 다시 연결합니다. 변경 사항은 다음 시작 시 적용됩니다.",
   "settings.source.updateAvailableVersion": "v{version}(으)로 업데이트",
-  "settings.source.error.source-server-remove-callback-missing": "데스크톱 연결 정리가 준비되지 않아 기기를 제거할 수 없습니다.",
-  "settings.source.error.source-server-remove-callback-failed": "연결 정리에 실패하여 기기를 제거할 수 없습니다. 아무것도 삭제되지 않았습니다.",
-  "settings.source.error.source-server-remove-persist-failed": "기기 연결은 해제되었지만 로컬 기록을 완전히 삭제하지 못했습니다. 나중에 다시 시도하세요.",
+  "settings.source.error.source-server-remove-callback-missing":
+    "데스크톱 연결 정리가 준비되지 않아 기기를 제거할 수 없습니다.",
+  "settings.source.error.source-server-remove-callback-failed":
+    "연결 정리에 실패하여 기기를 제거할 수 없습니다. 아무것도 삭제되지 않았습니다.",
+  "settings.source.error.source-server-remove-persist-failed":
+    "기기 연결은 해제되었지만 로컬 기록을 완전히 삭제하지 못했습니다. 나중에 다시 시도하세요.",
   "settings.source.identityChangeTitle": "연결 대상 ID가 변경되었습니다",
-  "settings.source.identityChangeDescription": "확인하면 새 기기 기록과 별도의 연결 기록이 생성됩니다. 기존 작업 기록은 이전 기기에 남습니다.",
+  "settings.source.identityChangeDescription":
+    "확인하면 새 기기 기록과 별도의 연결 기록이 생성됩니다. 기존 작업 기록은 이전 기기에 남습니다.",
   "settings.source.identityChangeConfirm": "새 기기로 사용",
   "settings.source.removeProfileTitle": "이 연결을 제거하시겠습니까?",
-  "settings.source.removeProfileDescription": "{name} 및 저장된 자격 증명이 이 기기에서 제거됩니다.",
+  "settings.source.removeProfileDescription":
+    "{name} 및 저장된 자격 증명이 이 기기에서 제거됩니다.",
   "settings.source.connect": "연결",
   "settings.source.reconnect": "다시 연결",
   "settings.source.disconnect": "연결 해제",
@@ -4264,34 +5841,44 @@ const koKR: Record<string, string> = {
   "sourceServer.updateRequiredToast":
     "{source}은(는) 연결하기 전에 업데이트해야 합니다\n현재 {current}, 필요 {available}.",
   "sourceServer.updateStartedToast": "{source} 업데이트 중…",
-  "sourceServer.updateCompletedToast": "{source}이(가) 업데이트되고 다시 연결되었습니다.",
+  "sourceServer.updateCompletedToast":
+    "{source}이(가) 업데이트되고 다시 연결되었습니다.",
   "sourceServer.updateFailedToast":
     "{source}을(를) 업데이트할 수 없습니다. 원격 기기에서 로그를 확인하고 다시 시도하세요.",
   "sourceServer.controllerUpdateAvailableToast":
     "Quin Work에 {source}용 업데이트가 있습니다\n데스크톱 {current} → {available}, 이 Source에 맞게 Quin Work를 업데이트하세요.",
   "settings.source.forceUpdate": "강제 업데이트",
   "settings.source.forceUpdateTitle": "이 기기를 강제로 업데이트하시겠습니까?",
-  "settings.source.forceUpdateDescription": "강제 업데이트하면 이 기기에서 아직 실행 중인 작업이 중지됩니다. 해당 작업이 중단되어도 괜찮은지 확인하세요.",
-  "settings.source.controllerUpdateRequired": "먼저 이 Quin Desktop을 업데이트하세요. 여기에서는 Server를 업데이트할 수 없습니다.",
+  "settings.source.forceUpdateDescription":
+    "강제 업데이트하면 이 기기에서 아직 실행 중인 작업이 중지됩니다. 해당 작업이 중단되어도 괜찮은지 확인하세요.",
+  "settings.source.controllerUpdateRequired":
+    "먼저 이 Quin Desktop을 업데이트하세요. 여기에서는 Server를 업데이트할 수 없습니다.",
   "settings.source.neverConnected": "연결되지 않음",
   "settings.source.unidentifiedProfiles": "연결되지 않음",
-  "settings.source.unidentifiedProfilesDescription": "이전 버전에서 저장되었거나 아직 연결에 성공하지 않은 기록입니다. 연결에 성공하면 기기 세부 정보가 업데이트됩니다.",
+  "settings.source.unidentifiedProfilesDescription":
+    "이전 버전에서 저장되었거나 아직 연결에 성공하지 않은 기록입니다. 연결에 성공하면 기기 세부 정보가 업데이트됩니다.",
   "settings.source.retiredProfiles": "보관된 연결",
   "settings.source.retiredProfilesWithCount": "보관된 연결({count})",
-  "settings.source.retiredProfilesDescription": "연결 대상 ID가 변경된 후 보관되었으며 기록용으로 유지됩니다",
+  "settings.source.retiredProfilesDescription":
+    "연결 대상 ID가 변경된 후 보관되었으며 기록용으로 유지됩니다",
   "settings.source.empty": "아직 원격 기기 연결이 없습니다.",
-  "settings.source.migrationCountsRequireConnection": "마이그레이션 수를 확인하려면 이 기기에 연결하세요.",
+  "settings.source.migrationCountsRequireConnection":
+    "마이그레이션 수를 확인하려면 이 기기에 연결하세요.",
   "settings.source.migrationReport": "마이그레이션 보고서",
-  "settings.source.loginUnavailable": "계정 로그인은 이 기기에서 완료해야 하며 설정에서는 사용할 수 없습니다.",
+  "settings.source.loginUnavailable":
+    "계정 로그인은 이 기기에서 완료해야 하며 설정에서는 사용할 수 없습니다.",
   "settings.source.exportMigrationReport": "JSON 내보내기",
   "settings.source.exportMigrationJson": "마이그레이션 세부 정보 JSON 내보내기",
   "settings.source.noMigrationIssues": "마이그레이션 문제가 없습니다.",
   "settings.source.abandonMigration": "병합 포기",
-  "settings.source.abandonMigrationTitle": "현재 기록을 유지하고 자동 병합을 중지하시겠습니까?",
-  "settings.source.abandonMigrationDescription": "다른 기록은 보관됩니다. 이 디렉터리는 현재 기록을 유지하며, 나중에 병합을 다시 시도할 수 있습니다.",
+  "settings.source.abandonMigrationTitle":
+    "현재 기록을 유지하고 자동 병합을 중지하시겠습니까?",
+  "settings.source.abandonMigrationDescription":
+    "다른 기록은 보관됩니다. 이 디렉터리는 현재 기록을 유지하며, 나중에 병합을 다시 시도할 수 있습니다.",
   "settings.source.retryMigration": "병합 다시 시도",
   "settings.source.migrationConflictCount": "충돌 {count}개",
-  "settings.source.migrationMergedHistory": "연결 {count}개의 기록을 병합했습니다",
+  "settings.source.migrationMergedHistory":
+    "연결 {count}개의 기록을 병합했습니다",
   "settings.source.migrationDetailUnavailable": "세부 정보를 사용할 수 없음",
   "settings.source.state.absent": "구성되지 않음",
   "settings.source.state.bootstrapping": "시작 중",
@@ -4315,37 +5902,60 @@ const koKR: Record<string, string> = {
   "settings.source.migrationPhase.configDirsMerged": "구성 디렉터리 병합됨",
   "settings.source.migrationPhase.aliasPublished": "워크스페이스 별칭 게시됨",
   "settings.source.migrationPhase.completed": "마이그레이션 완료",
-  "settings.mcp.failureAdvice.config_invalid": "MCP 명령, 인수, 서버 주소, 환경 변수를 확인하세요. 설정을 수정한 뒤 상태를 새로고침하세요.",
-  "settings.mcp.failureAdvice.runtime_unavailable": "이 MCP를 실행하는 기기에서 필요한 런타임을 설치하거나 설정하고, Quin가 시작 명령을 찾을 수 있는지 확인하세요.",
-  "settings.mcp.failureAdvice.process_start_failed": "이 MCP를 실행하는 기기에서 시작 명령, 작업 디렉터리, 스크립트 경로, 실행 권한을 확인하세요. Python 종속성은 해당 명령의 인터프리터 또는 가상 환경으로 플러그인의 requirements 파일(예: requirements.txt)에서 설치하세요. Node MCP는 Node.js와 패키지 종속성을 확인하세요. 환경을 고친 뒤 새로고침하세요.",
-  "settings.mcp.failureAdvice.network_unreachable": "MCP를 실행하는 기기에서 서버 주소에 접속할 수 있는지 확인하세요. 프록시, VPN, 방화벽, 포트 설정도 점검하세요.",
-  "settings.mcp.failureAdvice.connection_timeout": "서버가 실행 중인지 확인하고, 네트워크와 프록시, 서버 로그를 점검하세요. 시작이 느리다면 연결 시간 제한 설정을 확인하세요.",
-  "settings.mcp.failureAdvice.protocol_negotiation_failed": "서버가 지원하는 MCP 버전을 확인하세요. 오래된 서버라면 설정에서 Legacy 모드를 시도하세요. 일반 로그가 프로토콜 출력에 기록되지 않도록 하세요.",
-  "settings.mcp.failureAdvice.tool_list_failed": "서버 로그를 확인하고 tools/list가 올바른 MCP 도구 목록을 반환하는지 확인한 뒤 상태를 새로고침하세요.",
-  "settings.mcp.failureAdvice.unexpected_disconnect": "아래 오류와 서버 로그를 확인하세요. 프로세스 종료, 종속성 누락, 연결 중단 여부를 점검한 뒤 상태를 새로고침하세요.",
-  "settings.mcp.failureAdvice.oauth_authorization_failed": "이 MCP 서버의 인증 링크를 다시 여세요. 브라우저에서 인증을 완료한 뒤 Quin로 돌아와 상태를 새로고침하세요.",
-  "settings.mcp.failureAdvice.server_not_found": "서버 주소, 경로, 플러그인 버전을 확인하세요. 주소가 플러그인에서 온 경우 업데이트를 확인하거나 플러그인 제공자에게 문의하세요.",
-  "settings.mcp.failureAdvice.server_unavailable": "잠시 후 상태를 새로고침하세요. 문제가 계속되면 아래 오류와 요청 ID(있는 경우)를 서비스 제공자에게 전달하세요.",
-  "settings.mcp.failureAdvice.rate_limited": "반복 재시도를 멈추세요. 요청 제한이 해제된 뒤 새로고침하고 계정의 요청 한도를 확인하세요.",
-  "settings.mcp.failureAdvice.server_internal_error": "잠시 후 다시 시도하세요. 문제가 계속되면 아래 오류와 요청 ID(있는 경우)를 서비스 제공자에게 전달하세요.",
-  "settings.mcp.failureAdvice.protocol_error": "클라이언트와 서버의 MCP 버전을 확인하고 서버 로그의 프로토콜 오류를 점검하세요. 필요하면 플러그인 또는 서버를 업데이트하세요.",
-  "settings.mcp.failureAdvice.status_unavailable": "상태를 새로고침하세요. 계속 확인할 수 없으면 Agent를 다시 시작하고 해당 기기의 로그를 확인하세요.",
-  "settings.mcp.failureAdvice.connection_failed": "아래 오류를 참고해 서버가 실행 중인지, 설정과 네트워크가 올바른지 확인하세요. 문제를 해결한 뒤 상태를 새로고침하세요.",
+  "settings.mcp.failureAdvice.config_invalid":
+    "MCP 명령, 인수, 서버 주소, 환경 변수를 확인하세요. 설정을 수정한 뒤 상태를 새로고침하세요.",
+  "settings.mcp.failureAdvice.runtime_unavailable":
+    "이 MCP를 실행하는 기기에서 필요한 런타임을 설치하거나 설정하고, Quin가 시작 명령을 찾을 수 있는지 확인하세요.",
+  "settings.mcp.failureAdvice.process_start_failed":
+    "이 MCP를 실행하는 기기에서 시작 명령, 작업 디렉터리, 스크립트 경로, 실행 권한을 확인하세요. Python 종속성은 해당 명령의 인터프리터 또는 가상 환경으로 플러그인의 requirements 파일(예: requirements.txt)에서 설치하세요. Node MCP는 Node.js와 패키지 종속성을 확인하세요. 환경을 고친 뒤 새로고침하세요.",
+  "settings.mcp.failureAdvice.network_unreachable":
+    "MCP를 실행하는 기기에서 서버 주소에 접속할 수 있는지 확인하세요. 프록시, VPN, 방화벽, 포트 설정도 점검하세요.",
+  "settings.mcp.failureAdvice.connection_timeout":
+    "서버가 실행 중인지 확인하고, 네트워크와 프록시, 서버 로그를 점검하세요. 시작이 느리다면 연결 시간 제한 설정을 확인하세요.",
+  "settings.mcp.failureAdvice.protocol_negotiation_failed":
+    "서버가 지원하는 MCP 버전을 확인하세요. 오래된 서버라면 설정에서 Legacy 모드를 시도하세요. 일반 로그가 프로토콜 출력에 기록되지 않도록 하세요.",
+  "settings.mcp.failureAdvice.tool_list_failed":
+    "서버 로그를 확인하고 tools/list가 올바른 MCP 도구 목록을 반환하는지 확인한 뒤 상태를 새로고침하세요.",
+  "settings.mcp.failureAdvice.unexpected_disconnect":
+    "아래 오류와 서버 로그를 확인하세요. 프로세스 종료, 종속성 누락, 연결 중단 여부를 점검한 뒤 상태를 새로고침하세요.",
+  "settings.mcp.failureAdvice.oauth_authorization_failed":
+    "이 MCP 서버의 인증 링크를 다시 여세요. 브라우저에서 인증을 완료한 뒤 Quin로 돌아와 상태를 새로고침하세요.",
+  "settings.mcp.failureAdvice.server_not_found":
+    "서버 주소, 경로, 플러그인 버전을 확인하세요. 주소가 플러그인에서 온 경우 업데이트를 확인하거나 플러그인 제공자에게 문의하세요.",
+  "settings.mcp.failureAdvice.server_unavailable":
+    "잠시 후 상태를 새로고침하세요. 문제가 계속되면 아래 오류와 요청 ID(있는 경우)를 서비스 제공자에게 전달하세요.",
+  "settings.mcp.failureAdvice.rate_limited":
+    "반복 재시도를 멈추세요. 요청 제한이 해제된 뒤 새로고침하고 계정의 요청 한도를 확인하세요.",
+  "settings.mcp.failureAdvice.server_internal_error":
+    "잠시 후 다시 시도하세요. 문제가 계속되면 아래 오류와 요청 ID(있는 경우)를 서비스 제공자에게 전달하세요.",
+  "settings.mcp.failureAdvice.protocol_error":
+    "클라이언트와 서버의 MCP 버전을 확인하고 서버 로그의 프로토콜 오류를 점검하세요. 필요하면 플러그인 또는 서버를 업데이트하세요.",
+  "settings.mcp.failureAdvice.status_unavailable":
+    "상태를 새로고침하세요. 계속 확인할 수 없으면 Agent를 다시 시작하고 해당 기기의 로그를 확인하세요.",
+  "settings.mcp.failureAdvice.connection_failed":
+    "아래 오류를 참고해 서버가 실행 중인지, 설정과 네트워크가 올바른지 확인하세요. 문제를 해결한 뒤 상태를 새로고침하세요.",
   "settings.mcp.failure.adviceTitle": "권장 조치",
   "settings.mcp.failure.errorDetails": "오류 세부 정보",
   "settings.plugins.store.ui.open": "열기",
-  "settings.plugins.store.ui.unsupported": "플러그인 UI는 로컬 데스크톱 프로젝트에서만 사용할 수 있습니다.",
-  "settings.plugins.store.ui.needsSession": "현재 프로젝트의 사용 가능한 세션에서 이 플러그인을 여세요.",
-  "settings.plugins.store.ui.unavailable": "이 프로젝트에서 사용할 수 있는 플러그인 UI가 없습니다. 플러그인이 사용 중인지 확인하세요.",
+  "settings.plugins.store.ui.unsupported":
+    "플러그인 UI는 로컬 데스크톱 프로젝트에서만 사용할 수 있습니다.",
+  "settings.plugins.store.ui.needsSession":
+    "현재 프로젝트의 사용 가능한 세션에서 이 플러그인을 여세요.",
+  "settings.plugins.store.ui.unavailable":
+    "이 프로젝트에서 사용할 수 있는 플러그인 UI가 없습니다. 플러그인이 사용 중인지 확인하세요.",
   "settings.plugins.store.ui.chooseSurface": "플러그인 인터페이스 선택",
   "settings.plugins.store.ui.preview": "미리 보기 확대",
-  "settings.plugins.store.ui.capability": "사이드 패널에서 열리는 대화형 인터페이스를 제공합니다.",
+  "settings.plugins.store.ui.capability":
+    "사이드 패널에서 열리는 대화형 인터페이스를 제공합니다.",
   "settings.plugins.store.ui.title": "앱 플러그인",
   "project.switchDevice": "기기를 전환하시겠습니까?",
-  "project.switchDeviceDescription": "선택한 폴더가 지워집니다. 프로젝트 이름은 유지됩니다.",
+  "project.switchDeviceDescription":
+    "선택한 폴더가 지워집니다. 프로젝트 이름은 유지됩니다.",
   "project.connectAndBrowse": "연결하고 폴더 선택",
-  "project.hostRemoved": "이 기기가 프로젝트 목록에서 제거되었습니다. 기기를 다시 선택하세요.",
-  "project.connectionUnavailable": "이 기기를 사용할 수 없습니다. 설정에서 다시 연결하세요.",
+  "project.hostRemoved":
+    "이 기기가 프로젝트 목록에서 제거되었습니다. 기기를 다시 선택하세요.",
+  "project.connectionUnavailable":
+    "이 기기를 사용할 수 없습니다. 설정에서 다시 연결하세요.",
   "project.addRemoteDevice": "원격 기기 추가…",
   "project.deviceStatus.online": "온라인",
   "project.deviceStatus.offline": "오프라인",
@@ -4358,13 +5968,16 @@ const koKR: Record<string, string> = {
   "projectManagement.intro":
     "프로젝트를 제거하면 사이드바와 프로젝트 선택기에서 사라집니다. 세션은 최근 항목과 검색에 그대로 남으며, 디스크의 파일은 변경되지 않습니다.",
   "projectManagement.manage": "프로젝트 관리…",
-  "projectManagement.suggestion.title": "프로젝트 {count}개가 사용되지 않는 것 같습니다",
-  "projectManagement.suggestion.titleOne": "프로젝트 1개가 사용되지 않는 것 같습니다",
+  "projectManagement.suggestion.title":
+    "프로젝트 {count}개가 사용되지 않는 것 같습니다",
+  "projectManagement.suggestion.titleOne":
+    "프로젝트 1개가 사용되지 않는 것 같습니다",
   "projectManagement.suggestion.missing": "{count}개는 폴더가 없습니다",
   "projectManagement.suggestion.missingOne": "1개는 폴더가 없습니다",
   "projectManagement.suggestion.empty": "{count}개는 세션이 없습니다",
   "projectManagement.suggestion.emptyOne": "1개는 세션이 없습니다",
-  "projectManagement.suggestion.idle": "{count}개는 90일 이상 사용되지 않았습니다",
+  "projectManagement.suggestion.idle":
+    "{count}개는 90일 이상 사용되지 않았습니다",
   "projectManagement.suggestion.idleOne": "1개는 90일 이상 사용되지 않았습니다",
   "projectManagement.review": "{count}개 검토",
   "projectManagement.search": "프로젝트, 폴더 또는 기기 검색",
@@ -4428,12 +6041,14 @@ const koKR: Record<string, string> = {
   "projectManagement.confirm.data.sessionsOne": "세션 1개 및 관련 파일",
   "projectManagement.confirm.data.checkpoints": "파일 체크포인트",
   "projectManagement.confirm.data.memory": "메모리",
-  "projectManagement.confirm.data.notDeleted": "삭제되지 않는 항목: 사용자 폴더 및 앱 로그.",
+  "projectManagement.confirm.data.notDeleted":
+    "삭제되지 않는 항목: 사용자 폴더 및 앱 로그.",
   "projectManagement.confirm.data.notDeletedRemote":
     "삭제되지 않는 항목: 사용자 폴더, 앱 로그, {devices}의 데이터.",
   "projectManagement.confirm.data.title":
     "프로젝트 {count}개를 제거하고 데이터를 삭제하시겠습니까?",
-  "projectManagement.confirm.data.titleOne": "프로젝트 1개를 제거하고 데이터를 삭제하시겠습니까?",
+  "projectManagement.confirm.data.titleOne":
+    "프로젝트 1개를 제거하고 데이터를 삭제하시겠습니까?",
   "projectManagement.confirm.data.description":
     "사이드바와 프로젝트 선택기에서 사라집니다. 이 컴퓨터에 있는 프로젝트 {count}개의 {sessions}가 관련 파일과 함께 삭제됩니다. 디스크의 폴더는 변경되지 않습니다.",
   "projectManagement.confirm.data.descriptionOne":
@@ -4448,22 +6063,31 @@ const koKR: Record<string, string> = {
   "projectManagement.data.progress": "프로젝트 {count}개의 데이터 삭제 중…",
   "projectManagement.data.progressOne": "프로젝트 1개의 데이터 삭제 중…",
   "projectManagement.data.progressAmount": "{done} / {total}",
-  "projectManagement.data.removedToast": "프로젝트 {count}개 제거됨 · {size} 확보",
+  "projectManagement.data.removedToast":
+    "프로젝트 {count}개 제거됨 · {size} 확보",
   "projectManagement.data.removedToastOne": "프로젝트 1개 제거됨 · {size} 확보",
-  "projectManagement.data.deletedToast": "프로젝트 {count}개의 데이터 삭제됨 · {size} 확보",
-  "projectManagement.data.deletedToastOne": "프로젝트 1개의 데이터 삭제됨 · {size} 확보",
+  "projectManagement.data.deletedToast":
+    "프로젝트 {count}개의 데이터 삭제됨 · {size} 확보",
+  "projectManagement.data.deletedToastOne":
+    "프로젝트 1개의 데이터 삭제됨 · {size} 확보",
   "projectManagement.confirm.cancel": "취소",
   "projectManagement.removedToast": "프로젝트 {count}개를 제거했습니다",
   "projectManagement.removedToastOne": "프로젝트 1개를 제거했습니다",
   "projectManagement.restoredToast": "프로젝트 {count}개를 복원했습니다",
   "projectManagement.restoredToastOne": "프로젝트 1개를 복원했습니다",
   "projectManagement.undo": "실행 취소",
-  "projectManagement.failure.remove": "프로젝트 {count}개를 제거하지 못했습니다: {name} — {reason}",
-  "projectManagement.failure.removeOne": "프로젝트 1개를 제거하지 못했습니다: {name} — {reason}",
-  "projectManagement.failure.undo": "프로젝트 {count}개를 복원하지 못했습니다: {name} — {reason}",
-  "projectManagement.failure.undoOne": "프로젝트 1개를 복원하지 못했습니다: {name} — {reason}",
-  "projectManagement.failure.restore": "{name}을(를) 복원하지 못했습니다 — {reason}",
-  "projectManagement.failure.restoreOne": "{name}을(를) 복원하지 못했습니다 — {reason}",
+  "projectManagement.failure.remove":
+    "프로젝트 {count}개를 제거하지 못했습니다: {name} — {reason}",
+  "projectManagement.failure.removeOne":
+    "프로젝트 1개를 제거하지 못했습니다: {name} — {reason}",
+  "projectManagement.failure.undo":
+    "프로젝트 {count}개를 복원하지 못했습니다: {name} — {reason}",
+  "projectManagement.failure.undoOne":
+    "프로젝트 1개를 복원하지 못했습니다: {name} — {reason}",
+  "projectManagement.failure.restore":
+    "{name}을(를) 복원하지 못했습니다 — {reason}",
+  "projectManagement.failure.restoreOne":
+    "{name}을(를) 복원하지 못했습니다 — {reason}",
   "projectManagement.failure.purge":
     "프로젝트 {count}개의 데이터를 삭제하지 못했습니다: {name} — {reason}",
   "projectManagement.failure.purgeOne":
@@ -4477,12 +6101,14 @@ const koKR: Record<string, string> = {
   "projectManagement.loadFailed": "프로젝트를 불러올 수 없습니다",
   "projectManagement.empty": "아직 프로젝트가 없습니다",
   "projectManagement.noResults": "일치하는 프로젝트가 없습니다",
-  "projectManagement.noUnused": "현재 사용되지 않는 것으로 보이는 프로젝트가 없습니다",
+  "projectManagement.noUnused":
+    "현재 사용되지 않는 것으로 보이는 프로젝트가 없습니다",
   "project.hasUnread": "프로젝트에 읽지 않은 작업이 있습니다",
   "project.projectOrder": "프로젝트 순서",
   "project.taskOrder": "작업 순서",
   "project.browseHint": "Quin가 이 폴더를 읽고 편집할 수 있습니다",
-  "project.connectAndBrowseHint": "기기 상태: {status}. Quin가 먼저 연결합니다.",
+  "project.connectAndBrowseHint":
+    "기기 상태: {status}. Quin가 먼저 연결합니다.",
   "project.selectHost": "원격 연결 선택",
   "project.back": "뒤로",
   "project.next": "다음",
@@ -4494,7 +6120,8 @@ const koKR: Record<string, string> = {
   "project.create": "프로젝트 만들기",
   "project.trustFolderTitle": "이 폴더를 신뢰하시겠습니까?",
   "project.trustFoldersTitle": "이 폴더들을 신뢰하시겠습니까?",
-  "project.trustFoldersDescription": "Quin는 현재 권한 설정 범위 안에서 이 폴더의 파일을 읽고 편집하며 명령을 실행할 수 있습니다. 나열된 모든 폴더를 신뢰하는 경우에만 계속하세요.",
+  "project.trustFoldersDescription":
+    "Quin는 현재 권한 설정 범위 안에서 이 폴더의 파일을 읽고 편집하며 명령을 실행할 수 있습니다. 나열된 모든 폴더를 신뢰하는 경우에만 계속하세요.",
   "project.trustFoldersAndCreate": "폴더 신뢰 후 만들기",
   "project.trustFoldersAndRestore": "폴더 신뢰 후 복원",
   "project.existingOnDeviceHint": "이 기기에 이미 프로젝트가 있나요?",
@@ -4507,7 +6134,8 @@ const koKR: Record<string, string> = {
   "project.addHost": "연결 추가",
   "project.offline": "오프라인",
   "project.legacySingleRoot": "단일 폴더",
-  "project.legacyUpgradeRequired": "프로젝트를 만들고 편집하려면 서버를 업그레이드하세요",
+  "project.legacyUpgradeRequired":
+    "프로젝트를 만들고 편집하려면 서버를 업그레이드하세요",
   "project.unresolved": "프로젝트 선택",
   "project.removeEntry": "이 기기에서 제거",
   "project.addFolder": "프로젝트에 폴더 추가",
@@ -4547,8 +6175,10 @@ const koKR: Record<string, string> = {
   "project.showMore": "더 보기",
   "project.restore": "프로젝트 복원",
   "project.edit": "프로젝트 편집",
+  "project.gitChanges": "변경 사항",
   "project.deviceSettings": "원격 기기 설정",
-  "project.description": "같은 호스트의 폴더를 묶습니다. 기존 작업은 작업 디렉터리를 그대로 유지합니다.",
+  "project.description":
+    "같은 호스트의 폴더를 묶습니다. 기존 작업은 작업 디렉터리를 그대로 유지합니다.",
   "project.name": "프로젝트 이름",
   "project.folders": "소스 폴더",
   "project.primary": "기본 폴더",
@@ -4558,39 +6188,50 @@ const koKR: Record<string, string> = {
   "project.removeFolder": "폴더 제거",
   "project.folderPath": "폴더 경로",
   "project.add": "추가",
-  "project.sidebarDataSourceMissing": "프로젝트 데이터 플레인이 아직 연결되지 않았습니다",
+  "project.sidebarDataSourceMissing":
+    "프로젝트 데이터 플레인이 아직 연결되지 않았습니다",
   "project.browse": "폴더 선택",
   "project.noFolders": "이 프로젝트에 소스 폴더가 없습니다",
-  "project.primaryRootMissing": "이 프로젝트의 기본 폴더가 삭제되었거나 이동되었습니다",
-  "project.primaryRootUnavailable": "이 프로젝트의 기본 폴더에 액세스할 수 없습니다",
+  "project.primaryRootMissing":
+    "이 프로젝트의 기본 폴더가 삭제되었거나 이동되었습니다",
+  "project.primaryRootUnavailable":
+    "이 프로젝트의 기본 폴더에 액세스할 수 없습니다",
   "project.cancel": "취소",
   "project.save": "저장",
-  "project.restoreDescription": "삭제된 프로젝트 {name}이(가) 같은 폴더를 사용합니다. 복원하시겠습니까?",
+  "project.restoreDescription":
+    "삭제된 프로젝트 {name}이(가) 같은 폴더를 사용합니다. 복원하시겠습니까?",
   "project.actions": "프로젝트 동작",
   "project.unpin": "고정 해제",
   "project.pin": "고정",
   "project.delete": "프로젝트 삭제",
   "workspaceSidebar.remoteProject": "원격 프로젝트",
   "taskList.title": "작업 목록",
-  "startPlan.recommendation.subagentDescription": "Start Plan에 {model}에 사용할 수 있는 할당량이 있습니다. 이 하위 에이전트의 모델을 Start Plan으로 전환하시겠습니까?",
-  "startPlan.recommendation.preferenceSaveFailed": "“다시 묻지 않기”를 저장할 수 없습니다. 이번 작업은 선택한 대로 계속합니다.",
+  "startPlan.recommendation.subagentDescription":
+    "Start Plan에 {model}에 사용할 수 있는 할당량이 있습니다. 이 하위 에이전트의 모델을 Start Plan으로 전환하시겠습니까?",
+  "startPlan.recommendation.preferenceSaveFailed":
+    "“다시 묻지 않기”를 저장할 수 없습니다. 이번 작업은 선택한 대로 계속합니다.",
   "startPlan.recommendation.title": "Start Plan 할당량 사용 가능",
-  "startPlan.recommendation.description": "Start Plan에 아직 {model} 할당량이 남아 있습니다. 사용하시겠습니까?",
+  "startPlan.recommendation.description":
+    "Start Plan에 아직 {model} 할당량이 남아 있습니다. 사용하시겠습니까?",
   "startPlan.recommendation.switch": "플랜 전환",
   "startPlan.recommendation.decline": "나중에",
   "startPlan.recommendation.dismiss": "다시 표시하지 않기",
   "occupationOnboarding.stepMode": "UI 모드",
   "occupationOnboarding.modeTitle": "UI 모드 선택",
-  "occupationOnboarding.modeDescription": "Quin가 작업을 어떻게 보여 주길 원하시나요?",
+  "occupationOnboarding.modeDescription":
+    "Quin가 작업을 어떻게 보여 주길 원하시나요?",
   "occupationOnboarding.coding": "코딩 모드",
-  "occupationOnboarding.codingDescription": "개발 과정 전반에서 코드, 명령 출력, 변경 세부 정보를 보고 싶습니다.",
+  "occupationOnboarding.codingDescription":
+    "개발 과정 전반에서 코드, 명령 출력, 변경 세부 정보를 보고 싶습니다.",
   "occupationOnboarding.officeMode": "오피스 모드",
-  "occupationOnboarding.officeModeDescription": "코드, 명령 출력 등 기술적인 세부 정보 없이 작업 진행 상황과 결과에 집중합니다.",
+  "occupationOnboarding.officeModeDescription":
+    "코드, 명령 출력 등 기술적인 세부 정보 없이 작업 진행 상황과 결과에 집중합니다.",
   "collab.presence.unavailable": "협업 꺼짐",
   "collab.presence.onlySelf": "나만 있음",
   "collab.presence.online": "{count}명 온라인",
   "collab.presence.reconnecting": "다시 연결 중",
-  "collab.presence.hint": "협업이 연결되어 있으며, 편집 내용이 다른 구성원과 실시간으로 동기화됩니다.",
+  "collab.presence.hint":
+    "협업이 연결되어 있으며, 편집 내용이 다른 구성원과 실시간으로 동기화됩니다.",
   "collab.presence.tooltip": "온라인: {names}",
   "occupationOnboarding.suggestionsHeading": "추천 작업",
   "occupationOnboarding.infrastructure": "QA / 운영 / 보안",
@@ -4612,9 +6253,11 @@ const koKR: Record<string, string> = {
   "occupationOnboarding.stepRole": "직무",
   "occupationOnboarding.stepPreferences": "환경설정",
   "occupationOnboarding.heroTitle": "간단하고, 빠르게, Vibe 준비 완료!",
-  "occupationOnboarding.heroDescription": "여러 에이전트로 복잡한 목표를 해결하세요.\n어디에 있든 주도권을 유지하세요.",
+  "occupationOnboarding.heroDescription":
+    "여러 에이전트로 복잡한 목표를 해결하세요.\n어디에 있든 주도권을 유지하세요.",
   "occupationOnboarding.title": "어떤 일을 하시나요?",
-  "occupationOnboarding.description": "평소 업무와 가장 가까운 항목을 선택하세요.",
+  "occupationOnboarding.description":
+    "평소 업무와 가장 가까운 항목을 선택하세요.",
   "occupationOnboarding.office": "사무직",
   "occupationOnboarding.developer": "소프트웨어 / 데이터 / AI",
   "occupationOnboarding.student": "학생 / 교육 / 연구",
@@ -4622,52 +6265,73 @@ const koKR: Record<string, string> = {
   "occupationOnboarding.preferences": "업무 어시스턴트 개인화",
   "occupationOnboarding.preferencesDescription": "사용할 기능을 선택하세요.",
   "occupationOnboarding.migration": "대화 마이그레이션",
-  "occupationOnboarding.migrationDescription": "Claude Code의 대화 기록을 마이그레이션합니다",
+  "occupationOnboarding.migrationDescription":
+    "Claude Code의 대화 기록을 마이그레이션합니다",
   "occupationOnboarding.memory": "워크스페이스 메모리 사용",
-  "occupationOnboarding.memoryDescription": "Quin가 사용자의 선호와 작업 컨텍스트를 기억하도록 합니다.",
+  "occupationOnboarding.memoryDescription":
+    "Quin가 사용자의 선호와 작업 컨텍스트를 기억하도록 합니다.",
   "occupationOnboarding.suggestions": "능동적 작업 제안 사용",
-  "occupationOnboarding.suggestionsDescription": "새 대화에 제안을 표시합니다. 클릭하면 입력창에 채워집니다.",
+  "occupationOnboarding.suggestionsDescription":
+    "새 대화에 제안을 표시합니다. 클릭하면 입력창에 채워집니다.",
   "startup.global.silent": "Quin 시작 중",
   "startup.global.upgrading": "로컬 데이터 업그레이드 중",
   "startup.global.initializing": "로컬 데이터 초기화 중",
   "startup.global.waiting": "데이터베이스 준비 대기 중",
   "startup.global.saving": "업데이트 저장 중",
   "startup.global.finishing": "시작 마무리 중",
-  "startup.global.servicesFailed": "로컬 데이터는 준비되었지만 앱 서비스를 시작하지 못했습니다. 진단 정보를 복사한 후 Quin를 종료하고 다시 여세요.",
+  "startup.global.servicesFailed":
+    "로컬 데이터는 준비되었지만 앱 서비스를 시작하지 못했습니다. 진단 정보를 복사한 후 Quin를 종료하고 다시 여세요.",
   "startup.global.starting": "로컬 데이터 준비 중",
   "startup.global.preparing_host_storage": "작업 인덱스 준비 중",
   "startup.global.preparing_session_storage": "채팅 기록 준비 중",
   "startup.global.starting_services": "Quin 시작 중",
   "startup.global.ready": "로컬 데이터 준비 완료",
   "startup.global.failed": "시작 준비 실패",
-  "startup.global.help": "준비가 끝나면 Quin가 열립니다. 기록이 많으면 시간이 더 걸릴 수 있습니다. 앱을 계속 실행해 두세요.",
+  "startup.global.help":
+    "준비가 끝나면 Quin가 열립니다. 기록이 많으면 시간이 더 걸릴 수 있습니다. 앱을 계속 실행해 두세요.",
   "startup.global.diagnostic": "진단 ID",
   "startup.global.copy": "진단 정보 복사",
   "startup.global.exit": "종료",
   "startup.global.copied": "복사됨",
   "startup.global.copyFailed": "복사하지 못했습니다. 진단 ID를 기록해 두세요.",
-  "startup.global.error.storage_full": "저장 공간이 가득 찼거나 용량 한도에 도달했습니다. 데이터와 시스템 임시 디렉터리가 있는 드라이브를 확인하세요. 공간을 확보하거나 할당량을 조정한 후 다시 시도하세요.",
-  "startup.global.error.permission_denied": "데이터베이스에 쓸 수 없습니다. 데이터 및 임시 디렉터리의 권한을 확인한 후 다시 시도하세요.",
-  "startup.global.error.io_error": "데이터베이스 I/O에 실패했습니다. 디스크 또는 스토리지 연결을 확인한 후 다시 시도하세요.",
-  "startup.global.error.out_of_memory": "데이터를 준비하는 중 메모리 할당에 실패했습니다. 다른 앱을 닫아 메모리를 확보한 후 다시 시도하세요.",
-  "startup.global.error.corrupt": "데이터베이스가 손상된 것 같습니다. 데이터와 진단 정보를 보존하고 지원팀에 문의하세요. 데이터베이스를 삭제하지 마세요.",
-  "startup.global.error.checksum_mismatch": "마이그레이션 기록이 이 앱 버전과 일치하지 않습니다. 데이터와 진단 정보를 보존하고 지원팀에 문의하세요.",
-  "startup.global.error.open_failed": "데이터베이스를 열 수 없습니다. 데이터 디렉터리가 존재하고 액세스할 수 있는지 확인한 후 다시 시도하세요.",
-  "startup.global.error.lock_timeout": "데이터베이스 쓰기 잠금 대기 시간이 초과되었습니다. 다른 Quin 또는 CLI 프로세스가 데이터를 업데이트하는 중일 수 있습니다. 완료된 후 다시 시도하세요.",
-  "startup.global.error.sql_failed": "준비가 완료되지 않았습니다. 진단 정보를 복사하고 로그를 확인하세요. 문제를 해결한 후 직접 다시 시도하세요. 앱은 자동으로 다시 시도하지 않습니다.",
-  "startup.global.error.startup_status_timeout": "시작 상태를 받지 못했습니다. Quin를 종료하고 다시 여세요. 다시 실패하면 진단 정보를 지원팀에 제공하세요.",
-  "startup.global.error.transport_closed": "준비 프로세스가 종료되었거나 연결이 끊어졌습니다. Quin를 종료하고 다시 열어 마이그레이션 기록을 다시 확인하세요.",
-  "startup.global.error.unsupported_runtime": "구성된 에이전트가 스토리지 준비를 지원하지 않습니다. 번들 에이전트를 복원한 후 Quin를 다시 여세요.",
+  "startup.global.error.storage_full":
+    "저장 공간이 가득 찼거나 용량 한도에 도달했습니다. 데이터와 시스템 임시 디렉터리가 있는 드라이브를 확인하세요. 공간을 확보하거나 할당량을 조정한 후 다시 시도하세요.",
+  "startup.global.error.permission_denied":
+    "데이터베이스에 쓸 수 없습니다. 데이터 및 임시 디렉터리의 권한을 확인한 후 다시 시도하세요.",
+  "startup.global.error.io_error":
+    "데이터베이스 I/O에 실패했습니다. 디스크 또는 스토리지 연결을 확인한 후 다시 시도하세요.",
+  "startup.global.error.out_of_memory":
+    "데이터를 준비하는 중 메모리 할당에 실패했습니다. 다른 앱을 닫아 메모리를 확보한 후 다시 시도하세요.",
+  "startup.global.error.corrupt":
+    "데이터베이스가 손상된 것 같습니다. 데이터와 진단 정보를 보존하고 지원팀에 문의하세요. 데이터베이스를 삭제하지 마세요.",
+  "startup.global.error.checksum_mismatch":
+    "마이그레이션 기록이 이 앱 버전과 일치하지 않습니다. 데이터와 진단 정보를 보존하고 지원팀에 문의하세요.",
+  "startup.global.error.open_failed":
+    "데이터베이스를 열 수 없습니다. 데이터 디렉터리가 존재하고 액세스할 수 있는지 확인한 후 다시 시도하세요.",
+  "startup.global.error.lock_timeout":
+    "데이터베이스 쓰기 잠금 대기 시간이 초과되었습니다. 다른 Quin 또는 CLI 프로세스가 데이터를 업데이트하는 중일 수 있습니다. 완료된 후 다시 시도하세요.",
+  "startup.global.error.sql_failed":
+    "준비가 완료되지 않았습니다. 진단 정보를 복사하고 로그를 확인하세요. 문제를 해결한 후 직접 다시 시도하세요. 앱은 자동으로 다시 시도하지 않습니다.",
+  "startup.global.error.startup_status_timeout":
+    "시작 상태를 받지 못했습니다. Quin를 종료하고 다시 여세요. 다시 실패하면 진단 정보를 지원팀에 제공하세요.",
+  "startup.global.error.transport_closed":
+    "준비 프로세스가 종료되었거나 연결이 끊어졌습니다. Quin를 종료하고 다시 열어 마이그레이션 기록을 다시 확인하세요.",
+  "startup.global.error.unsupported_runtime":
+    "구성된 에이전트가 스토리지 준비를 지원하지 않습니다. 번들 에이전트를 복원한 후 Quin를 다시 여세요.",
   "startup.database.checking": "기록 확인 중",
-  "startup.database.waiting_for_lock": "다른 창에서 데이터를 준비하기를 기다리는 중",
+  "startup.database.waiting_for_lock":
+    "다른 창에서 데이터를 준비하기를 기다리는 중",
   "startup.database.migrating": "기록 업그레이드 중",
   "startup.database.committing": "업그레이드 저장 중",
   "startup.database.ready": "기록 준비 완료",
   "startup.database.failed": "기록을 준비할 수 없습니다",
-  "startup.database.help": "준비가 끝나면 워크스페이스가 열립니다. 앱을 계속 실행해 두세요.",
-  "startup.database.failedHelp": "원본 데이터베이스는 보존되었습니다. 진단 로그를 확인하고 문제를 해결한 후 다시 시도하세요.",
+  "startup.database.help":
+    "준비가 끝나면 워크스페이스가 열립니다. 앱을 계속 실행해 두세요.",
+  "startup.database.failedHelp":
+    "원본 데이터베이스는 보존되었습니다. 진단 로그를 확인하고 문제를 해결한 후 다시 시도하세요.",
   "startup.database.elapsed": "경과 시간: {minutes}분 {seconds}초",
-  "startup.database.longRunning": "기록이 많으면 시간이 더 걸릴 수 있습니다. 앱이 아직 데이터베이스 작업이 끝나기를 기다리고 있습니다.",
+  "startup.database.longRunning":
+    "기록이 많으면 시간이 더 걸릴 수 있습니다. 앱이 아직 데이터베이스 작업이 끝나기를 기다리고 있습니다.",
   "rewards.title": "리워드",
   "rewards.menuTitle": "친구 추천",
   "rewards.menuBadge": "리워드",
@@ -4679,13 +6343,15 @@ const koKR: Record<string, string> = {
   "bashOutput.empty": "아직 출력이 없습니다",
   "bashOutput.status.running": "실행 중",
   "bashOutput.error.unavailable": "작업 또는 세션을 사용할 수 없습니다",
-  "bashOutput.error.unsupported": "이 런타임은 백그라운드 출력을 지원하지 않습니다",
+  "bashOutput.error.unsupported":
+    "이 런타임은 백그라운드 출력을 지원하지 않습니다",
   "bashOutput.error.read_failed": "출력 파일을 읽을 수 없습니다",
   "bashOutput.error.query_failed": "작업 런타임에 연결할 수 없습니다",
   "purchase.entry.loading": "요금제 로드 중…",
   "purchase.entry.retry": "요금제를 불러올 수 없습니다. 다시 시도",
   "bots.runtime.deliveryFailed": "봇 응답 전송 실패",
-  "bots.runtime.deliveryFailedDescription": "메시지를 전송할 수 없습니다. 문제 해결을 위해 아래 세부 정보를 공유하세요. 다음 전송에 성공하면 이 알림은 사라집니다.",
+  "bots.runtime.deliveryFailedDescription":
+    "메시지를 전송할 수 없습니다. 문제 해결을 위해 아래 세부 정보를 공유하세요. 다음 전송에 성공하면 이 알림은 사라집니다.",
   "usageStatusBar.speed": "속도",
   "usageStatusBar.turn": "턴",
   "usageStatusBar.session": "Session",
@@ -4705,10 +6371,13 @@ const koKR: Record<string, string> = {
   "usageStatusBar.quotaScale.blue": "파랑",
   "usageStatusBar.quotaScale.green": "초록",
   "usageStatusBar.quotaReason.no_plan": "구독 중인 플랜 없음",
-  "usageStatusBar.quotaReason.auth_failed": "자격 증명이 유효하지 않거나 만료되었습니다",
+  "usageStatusBar.quotaReason.auth_failed":
+    "자격 증명이 유효하지 않거나 만료되었습니다",
   "usageStatusBar.quotaReason.unsupported": "할당량 조회가 지원되지 않습니다",
-  "usageStatusBar.quotaReason.parse_error": "할당량 데이터를 해석하지 못했습니다",
-  "usageStatusBar.quotaReason.network": "네트워크 오류로 할당량을 조회하지 못했습니다",
+  "usageStatusBar.quotaReason.parse_error":
+    "할당량 데이터를 해석하지 못했습니다",
+  "usageStatusBar.quotaReason.network":
+    "네트워크 오류로 할당량을 조회하지 못했습니다",
   "usageStatusBar.count.requests": "{count}회",
   "usageStatusBar.count.turns": "{count}턴",
   "usageStatusBar.subagentRunning": "{running}개 실행 중",
@@ -4728,7 +6397,8 @@ const koKR: Record<string, string> = {
   "usageStatusBar.detail.speedRecent": "최근 구간",
   "usageStatusBar.detail.speedTier": "등급",
   "usageStatusBar.detail.speedScope": "범위",
-  "usageStatusBar.detail.speedScopeText": "이 session의 모든 완료된 요청: Σ 출력(사고 포함) ÷ Σ 생성 시간, 도구 대기 제외, subagent 제외",
+  "usageStatusBar.detail.speedScopeText":
+    "이 session의 모든 완료된 요청: Σ 출력(사고 포함) ÷ Σ 생성 시간, 도구 대기 제외, subagent 제외",
   "usageStatusBar.speedTier.0": "매우 느림",
   "usageStatusBar.speedTier.1": "느린 편",
   "usageStatusBar.speedTier.2": "원활",
@@ -4742,7 +6412,8 @@ const koKR: Record<string, string> = {
   "usageStatusBar.detail.speedSource": "추정 출처",
   "usageStatusBar.detail.speedSourceCompleted": "완료됨",
   "usageStatusBar.detail.speedSourceStream": "스트리밍 추정",
-  "usageStatusBar.detail.speedNote": "완료된 턴은 실제 생성 시간을 사용하고, 스트리밍 중인 턴은 문자 증가량으로 추정합니다.",
+  "usageStatusBar.detail.speedNote":
+    "완료된 턴은 실제 생성 시간을 사용하고, 스트리밍 중인 턴은 문자 증가량으로 추정합니다.",
   "usageStatusBar.detail.speedScale.title": "속도 기준: ",
   "usageStatusBar.detail.speedScale.lt40": "<40",
   "usageStatusBar.detail.speedScale.40to70": "40-70",
@@ -4759,7 +6430,8 @@ const koKR: Record<string, string> = {
   "usageStatusBar.detail.toolCallCount": "{calls}회 호출",
   "usageStatusBar.detail.toolsEmpty": "기록된 도구 호출이 없습니다",
   "usageStatusBar.detail.subagentPanelTitle": "Subagent · 현재 session",
-  "usageStatusBar.detail.subagentSeparateNote": "별도로 집계되며 session 합계에는 포함되지 않습니다.",
+  "usageStatusBar.detail.subagentSeparateNote":
+    "별도로 집계되며 session 합계에는 포함되지 않습니다.",
   "usageStatusBar.detail.todayTitle": "오늘 · 전체 session",
   "usageStatusBar.detail.todayInput": "입력",
   "usageStatusBar.detail.todayOutput": "출력",
@@ -4786,8 +6458,10 @@ const koKR: Record<string, string> = {
   "usageStatusBar.detail.subagentRunningCount": "{count}개 실행 중",
   "usageStatusBar.detail.status": "상태",
   "usageStatusBar.detail.balance": "잔액",
-  "usageStatusBar.detail.turnNote": "속도 = Σ 실효 출력 ÷ Σ 실효 구간 생성 시간, 구간 사이의 도구 대기는 제외됩니다.",
-  "usageStatusBar.detail.sessionNote": "이 대화의 모든 요청에 대한 누적 사용량입니다.",
+  "usageStatusBar.detail.turnNote":
+    "속도 = Σ 실효 출력 ÷ Σ 실효 구간 생성 시간, 구간 사이의 도구 대기는 제외됩니다.",
+  "usageStatusBar.detail.sessionNote":
+    "이 대화의 모든 요청에 대한 누적 사용량입니다.",
   "usageStatusBar.detail.contextNote": "임계값에 가까워지면 압축을 고려하세요.",
   "usageStatusBar.detail.toolsNote": "현재 표시된 행을 기준으로 합니다.",
   "usageStatusBar.detail.subagentNote": "현재 표시된 행을 기준으로 합니다.",
@@ -4797,17 +6471,20 @@ const koKR: Record<string, string> = {
   "offPeak.chatCreated.open": "유휴 시간 작업으로 이동",
   "cua.confirmation.title": "Quin Work가 컴퓨터를 제어하려고 합니다",
   "cua.confirmation.unknownAction": "(이 작업은 한 줄로 설명할 수 없습니다)",
-  "cua.confirmation.hint": "한 번 허용은 이 작업에만 적용됩니다. 항상 허용은 설정의 허용 목록에 앱을 추가하며, 언제든지 취소할 수 있습니다.",
+  "cua.confirmation.hint":
+    "한 번 허용은 이 작업에만 적용됩니다. 항상 허용은 설정의 허용 목록에 앱을 추가하며, 언제든지 취소할 수 있습니다.",
   "cua.confirmation.allowOnce": "한 번 허용",
   "cua.confirmation.allowAlways": "항상 허용",
   "cua.confirmation.deny": "거부",
   "pwa.install.title": "Quin Work 설치",
-  "pwa.install.description": "앱으로 설치하면 데스크톱에서 바로 열 수 있고, 오프라인에서도 이미 불러온 내용을 읽을 수 있습니다.",
+  "pwa.install.description":
+    "앱으로 설치하면 데스크톱에서 바로 열 수 있고, 오프라인에서도 이미 불러온 내용을 읽을 수 있습니다.",
   "pwa.install.action": "설치",
   "pwa.install.dismiss": "나중에",
   "pwa.install.iosHint": "Safari에서 공유 → 홈 화면에 추가를 눌러 설치하세요.",
   "pwa.update.title": "새 버전이 있습니다",
-  "pwa.update.description": "새로 고침하면 적용됩니다. 현재 session은 유지됩니다.",
+  "pwa.update.description":
+    "새로 고침하면 적용됩니다. 현재 session은 유지됩니다.",
   "pwa.update.action": "새로 고침",
   "pwa.update.dismiss": "나중에",
   "marketingTouch.idle": "준비됨",
@@ -4815,32 +6492,44 @@ const koKR: Record<string, string> = {
   "marketingTouch.submitting": "처리 중…",
   "marketingTouch.preparing": "성공했습니다. 결과를 준비하는 중…",
   "marketingTouch.failed": "작업에 실패했습니다. 나중에 다시 시도하세요.",
-  "marketingTouch.uncertain": "결과를 확인할 수 없습니다. 나중에 혜택을 확인하세요. 중복 제출을 막기 위해 이번 세션에서는 이 작업을 다시 시도하지 않습니다.",
+  "marketingTouch.uncertain":
+    "결과를 확인할 수 없습니다. 나중에 혜택을 확인하세요. 중복 제출을 막기 위해 이번 세션에서는 이 작업을 다시 시도하지 않습니다.",
   "marketingTouch.succeeded": "작업 성공",
   "workspace.context.lastActivity": "마지막 활동 {time}",
   "bots.privateDelivery.retry": "응답 다시 보내기",
-  "bots.privateDelivery.retryHint": "전체 응답을 텍스트로 다시 보냅니다. 이미 받은 내용이 중복될 수 있습니다.",
-  "bots.privateDelivery.retryFailed": "전송에 실패했습니다. 다시 시도하기 전에 오류 세부 정보를 확인하세요.",
+  "bots.privateDelivery.retryHint":
+    "전체 응답을 텍스트로 다시 보냅니다. 이미 받은 내용이 중복될 수 있습니다.",
+  "bots.privateDelivery.retryFailed":
+    "전송에 실패했습니다. 다시 시도하기 전에 오류 세부 정보를 확인하세요.",
   "bots.boundGroups.title": "바인딩된 그룹",
   "bots.boundGroups.count": "주제 {count}개",
   "bots.boundGroups.countOne": "주제 {count}개",
   "bots.boundGroups.toggle": "그룹 사용: {name}",
   "bots.boundGroups.loading": "그룹 로드 중…",
-  "bots.boundGroups.empty": "바인딩된 그룹이 없습니다. 그룹에서 봇을 멘션하고 /enable을 보내면 여기에 추가됩니다.",
-  "bots.boundGroups.botOff": "봇이 꺼져 있습니다. 그룹 스위치를 변경하려면 봇을 켜세요.",
-  "bots.boundGroups.loadFailed": "그룹을 불러올 수 없습니다. 새로고침하여 다시 시도하세요.",
-  "bots.boundGroups.saveFailed": "그룹 변경을 확인할 수 없습니다. 새로고침한 후 다시 시도하세요.",
+  "bots.boundGroups.empty":
+    "바인딩된 그룹이 없습니다. 그룹에서 봇을 멘션하고 /enable을 보내면 여기에 추가됩니다.",
+  "bots.boundGroups.botOff":
+    "봇이 꺼져 있습니다. 그룹 스위치를 변경하려면 봇을 켜세요.",
+  "bots.boundGroups.loadFailed":
+    "그룹을 불러올 수 없습니다. 새로고침하여 다시 시도하세요.",
+  "bots.boundGroups.saveFailed":
+    "그룹 변경을 확인할 수 없습니다. 새로고침한 후 다시 시도하세요.",
   "bots.boundGroups.refresh": "새로고침",
   "bots.topic.open": "Feishu / Lark에서 주제 열기",
   "bots.topic.details": "주제 세부 정보",
   "bots.topic.loading": "컨텍스트 로드 중…",
-  "bots.topic.unavailable": "컨텍스트를 사용할 수 없습니다. 나중에 다시 시도하세요.",
-  "bots.topic.coverage": "토론 메시지 {count}개가 보관되었으며, 읽은 범위만 포함됩니다.",
-  "bots.topic.gap": "토론 메시지 {count}개가 보관되었으며, 일부 기록은 포함되지 않았습니다.",
+  "bots.topic.unavailable":
+    "컨텍스트를 사용할 수 없습니다. 나중에 다시 시도하세요.",
+  "bots.topic.coverage":
+    "토론 메시지 {count}개가 보관되었으며, 읽은 범위만 포함됩니다.",
+  "bots.topic.gap":
+    "토론 메시지 {count}개가 보관되었으며, 일부 기록은 포함되지 않았습니다.",
   "bots.topic.historyOn": "다음 멘션 시 새 주제 토론을 읽습니다.",
-  "bots.topic.historyOff": "주제 기록이 꺼져 있어 현재 요청과 명시적인 참조만 제출됩니다.",
+  "bots.topic.historyOff":
+    "주제 기록이 꺼져 있어 현재 요청과 명시적인 참조만 제출됩니다.",
   "bots.topic.context": "턴 배경 및 요약",
-  "bots.topic.correction": "수정 사항은 새 요청으로 제출하세요. 원본 기록은 유지됩니다.",
+  "bots.topic.correction":
+    "수정 사항은 새 요청으로 제출하세요. 원본 기록은 유지됩니다.",
   "bots.group.syncing": "응답이 Feishu/Lark 그룹에 동기화됩니다",
   "bots.group.paused": "그룹 동기화 일시 중지됨",
   "bots.group.sharedWorkspace": "멤버가 워크스페이스 파일을 공유합니다.",
@@ -4863,28 +6552,41 @@ const koKR: Record<string, string> = {
   "manualClaimPlan.banner.close": "혜택 닫기",
   "manualClaimPlan.banner.claim": "받기",
   "manualClaimPlan.banner.dismissConfirm.title": "받을 기회를 놓치게 됩니다",
-  "manualClaimPlan.banner.dismissConfirm.description": "이 혜택을 받을 수 있는 기회는 한정되어 있습니다. 닫으면 이번 기회를 놓칠 수 있습니다. 지금 받으시겠습니까?",
+  "manualClaimPlan.banner.dismissConfirm.description":
+    "이 혜택을 받을 수 있는 기회는 한정되어 있습니다. 닫으면 이번 기회를 놓칠 수 있습니다. 지금 받으시겠습니까?",
   "manualClaimPlan.banner.dismissConfirm.claim": "지금 받기",
   "manualClaimPlan.banner.dismissConfirm.close": "그래도 닫기",
   "manualClaimPlan.claim.success.title": "이제 {plan}을(를) 사용할 수 있습니다",
-  "manualClaimPlan.claim.success.description": "Start Plan을 사용할 준비가 되었습니다.",
+  "manualClaimPlan.claim.success.description":
+    "Start Plan을 사용할 준비가 되었습니다.",
   "manualClaimPlan.claim.success.description.prefix": "",
-  "manualClaimPlan.claim.success.description.suffix": " 사용 준비가 완료되었습니다.",
+  "manualClaimPlan.claim.success.description.suffix":
+    " 사용 준비가 완료되었습니다.",
   "manualClaimPlan.claim.success.pending.description.prefix": "",
   "manualClaimPlan.claim.success.pending.description.beforeTime": "은(는) ",
-  "manualClaimPlan.claim.success.pending.description.afterTime": "부터 사용할 수 있습니다.",
+  "manualClaimPlan.claim.success.pending.description.afterTime":
+    "부터 사용할 수 있습니다.",
   "manualClaimPlan.claim.failure.title": "받기 실패",
   "manualClaimPlan.claim.failure.notFound": "이 플랜은 존재하지 않습니다.",
-  "manualClaimPlan.claim.failure.unavailable": "이 혜택은 종료되었거나 사용할 수 없습니다.",
+  "manualClaimPlan.claim.failure.unavailable":
+    "이 혜택은 종료되었거나 사용할 수 없습니다.",
   "manualClaimPlan.claim.failure.alreadyClaimed": "이미 이 플랜을 받았습니다.",
-  "manualClaimPlan.claim.failure.ineligible": "계정 또는 앱 버전이 이 혜택의 대상이 아닙니다.",
-  "manualClaimPlan.claim.failure.quotaExhausted": "오늘 받을 수 있는 수량이 모두 소진되었습니다.",
-  "manualClaimPlan.claim.failure.quotaExhausted.nextTime": "오늘 받을 수 있는 수량이 모두 소진되었습니다. 다음 기회에 다시 확인하세요.",
-  "manualClaimPlan.claim.failure.quotaExhausted.tomorrow": "오늘 받을 수 있는 수량이 모두 소진되었습니다. 내일 다시 시도하세요.",
-  "manualClaimPlan.claim.failure.invalidRequest": "잘못된 요청입니다. 새로고침한 후 다시 시도하세요.",
-  "manualClaimPlan.claim.failure.loginRequired": "이 플랜을 받으려면 먼저 로그인하세요.",
-  "manualClaimPlan.claim.failure.generic": "받기에 실패했습니다. 나중에 다시 시도하세요.",
-  "manualClaimPlan.claim.startUsingUnavailable": "Start Plan이 아직 준비되지 않았습니다. 모델 설정은 변경되지 않았습니다. 나중에 새로고침한 후 다시 시도하세요.",
+  "manualClaimPlan.claim.failure.ineligible":
+    "계정 또는 앱 버전이 이 혜택의 대상이 아닙니다.",
+  "manualClaimPlan.claim.failure.quotaExhausted":
+    "오늘 받을 수 있는 수량이 모두 소진되었습니다.",
+  "manualClaimPlan.claim.failure.quotaExhausted.nextTime":
+    "오늘 받을 수 있는 수량이 모두 소진되었습니다. 다음 기회에 다시 확인하세요.",
+  "manualClaimPlan.claim.failure.quotaExhausted.tomorrow":
+    "오늘 받을 수 있는 수량이 모두 소진되었습니다. 내일 다시 시도하세요.",
+  "manualClaimPlan.claim.failure.invalidRequest":
+    "잘못된 요청입니다. 새로고침한 후 다시 시도하세요.",
+  "manualClaimPlan.claim.failure.loginRequired":
+    "이 플랜을 받으려면 먼저 로그인하세요.",
+  "manualClaimPlan.claim.failure.generic":
+    "받기에 실패했습니다. 나중에 다시 시도하세요.",
+  "manualClaimPlan.claim.startUsingUnavailable":
+    "Start Plan이 아직 준비되지 않았습니다. 모델 설정은 변경되지 않았습니다. 나중에 새로고침한 후 다시 시도하세요.",
   "manualClaimPlan.claim.dialog.confirm": "사용 시작",
   "manualClaimPlan.claim.dialog.modelSettings": "플랜 보기",
   "manualClaimPlan.claim.dialog.acknowledge": "확인",
@@ -4899,14 +6601,19 @@ const koKR: Record<string, string> = {
   "manualClaimPlan.claim.share.copyText": "텍스트 복사",
   "manualClaimPlan.claim.share.copyTextSucceeded": "텍스트가 복사되었습니다",
   "manualClaimPlan.claim.share.copyImageSucceeded": "이미지가 복사되었습니다",
-  "manualClaimPlan.claim.share.actionFailed": "공유 작업에 실패했습니다. 다시 시도하세요.",
-  "manualClaimPlan.claim.share.twitterText": "Quin에서 {subtitle}을(를) 받았어요. Quin를 다운로드하고 설치해서 받아 보세요. https://quin.z.ai",
+  "manualClaimPlan.claim.share.actionFailed":
+    "공유 작업에 실패했습니다. 다시 시도하세요.",
+  "manualClaimPlan.claim.share.twitterText":
+    "Quin에서 {subtitle}을(를) 받았어요. Quin를 다운로드하고 설치해서 받아 보세요. https://www.quinwork.com",
   "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X 게시물 텍스트",
-  "browser.design.contextUnavailable": "받을 수 있는 입력창이 없습니다. 편집 가능한 대화를 먼저 여세요",
+  "browser.design.contextUnavailable":
+    "받을 수 있는 입력창이 없습니다. 편집 가능한 대화를 먼저 여세요",
   "browser.design.panel": "조정 패널",
-  "browser.design.pluginCheckFailed": "Design 플러그인 상태를 불러오지 못했습니다. 다시 시도해 주세요.",
+  "browser.design.pluginCheckFailed":
+    "Design 플러그인 상태를 불러오지 못했습니다. 다시 시도해 주세요.",
   "browser.design.pluginRequired.action": "플러그인 페이지 열기",
-  "browser.design.pluginRequired.description": "요소를 선택하려면 Design 플러그인을 설치하고 활성화해야 합니다. 플러그인 페이지에서 설정해 주세요.",
+  "browser.design.pluginRequired.description":
+    "요소를 선택하려면 Design 플러그인을 설치하고 활성화해야 합니다. 플러그인 페이지에서 설정해 주세요.",
   "browser.design.pluginRequired.title": "Design 플러그인이 필요합니다",
   "browser.design.slideNext": "다음 페이지",
   "browser.design.slidePrev": "이전 페이지",
@@ -4929,13 +6636,15 @@ const koKR: Record<string, string> = {
   "fileManager.empty": "탐색에서 파일을 선택하세요",
   "conversationShare.manage.nav": "공유 관리",
   "conversationShare.manage.loginTitle": "로그인하여 공유 관리",
-  "conversationShare.manage.loginDescription": "공유를 만들 때 사용한 계정으로 로그인하면 공유를 확인하고 관리할 수 있습니다.",
+  "conversationShare.manage.loginDescription":
+    "공유를 만들 때 사용한 계정으로 로그인하면 공유를 확인하고 관리할 수 있습니다.",
   "conversationShare.manage.login": "로그인",
   "conversationShare.manage.loading": "불러오는 중…",
   "conversationShare.manage.loadFailed": "공유 목록을 불러오지 못했습니다.",
   "conversationShare.manage.retry": "다시 시도",
   "conversationShare.manage.emptyTitle": "활성 공유가 없습니다",
-  "conversationShare.manage.emptyDescription": "세션에서 공유하면 여기에 표시됩니다. 만료된 공유는 표시되지 않습니다.",
+  "conversationShare.manage.emptyDescription":
+    "세션에서 공유하면 여기에 표시됩니다. 만료된 공유는 표시되지 않습니다.",
   "conversationShare.manage.statusActive": "활성",
   "conversationShare.manage.statusRevoked": "중지됨",
   "conversationShare.manage.visibilityPrivate": "나만 보기",
@@ -4958,15 +6667,20 @@ const koKR: Record<string, string> = {
   "conversationShare.manage.remove": "삭제",
   "conversationShare.manage.loadMore": "더 불러오기",
   "conversationShare.manage.loadingMore": "불러오는 중…",
-  "conversationShare.manage.loadMoreFailed": "더 불러오지 못했습니다. 다시 시도하세요.",
+  "conversationShare.manage.loadMoreFailed":
+    "더 불러오지 못했습니다. 다시 시도하세요.",
   "conversationShare.manage.cancel": "취소",
   "conversationShare.manage.revokeTitle": "이 공유를 중지할까요?",
-  "conversationShare.manage.revokeDescription": "링크가 즉시 작동을 멈추며, 나중에 재개할 수 있습니다. 이미 열린 페이지의 다운로드 링크는 곧 만료되지만, 가져온 사본은 영향을 받지 않습니다.",
+  "conversationShare.manage.revokeDescription":
+    "링크가 즉시 작동을 멈추며, 나중에 재개할 수 있습니다. 이미 열린 페이지의 다운로드 링크는 곧 만료되지만, 가져온 사본은 영향을 받지 않습니다.",
   "conversationShare.manage.removeTitle": "이 공유를 삭제할까요?",
-  "conversationShare.manage.removeDescription": "링크가 영구적으로 작동을 멈추고 공유 내용이 삭제됩니다. 되돌릴 수 없습니다.",
+  "conversationShare.manage.removeDescription":
+    "링크가 영구적으로 작동을 멈추고 공유 내용이 삭제됩니다. 되돌릴 수 없습니다.",
   "conversationShare.manage.rowFailed": "작업에 실패했습니다. 다시 시도하세요.",
-  "conversationShare.manage.rowRateLimited": "요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
-  "conversationShare.manage.rowRemovedNotice": "더 이상 사용할 수 없는 공유를 목록에서 제거했습니다.",
+  "conversationShare.manage.rowRateLimited":
+    "요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
+  "conversationShare.manage.rowRemovedNotice":
+    "더 이상 사용할 수 없는 공유를 목록에서 제거했습니다.",
   "conversationShare.trigger": "공유",
   "conversationShare.shareTitle": "공유 제목",
   "conversationShare.permissionLabel": "액세스",
@@ -4980,7 +6694,8 @@ const koKR: Record<string, string> = {
   "conversationShare.permission.linkViewer": "링크: 보기 전용",
   "conversationShare.permission.linkViewerSummary": "링크: 보기 전용",
   "conversationShare.permission.linkEditor": "링크: 가져오기 및 이어서 작업",
-  "conversationShare.permission.linkEditorSummary": "링크: 가져오기 및 이어서 작업",
+  "conversationShare.permission.linkEditorSummary":
+    "링크: 가져오기 및 이어서 작업",
   "conversationShare.permission.privateSummary": "나만",
   "conversationShare.openLink": "공유 페이지 열기",
   "conversationShare.result.title": "공유가 생성되었습니다",
@@ -4990,73 +6705,135 @@ const koKR: Record<string, string> = {
   "conversationShare.copyLink": "링크 복사",
   "conversationShare.copySucceeded": "공유 링크가 복사되었습니다",
   "conversationShare.publishSucceeded": "공유 링크가 생성되었습니다",
-  "conversationShare.publishSucceededWithSkips": "공유 링크가 생성되었습니다. 파일 {count}개를 건너뛰었습니다",
+  "conversationShare.publishSucceededWithSkips":
+    "공유 링크가 생성되었습니다. 파일 {count}개를 건너뛰었습니다",
   "conversationShare.copyFailed": "공유 링크를 복사할 수 없습니다",
-  "conversationShare.publishFailed": "공유 링크를 생성할 수 없습니다. 다시 시도하세요.",
-  "conversationShare.error.authenticationRequired": "공유하기 전에 Quin에 로그인하세요. 이미 로그인되어 있다면 다시 로그인한 후 시도하세요.",
-  "conversationShare.error.featureDisabled": "현재 공유를 사용할 수 없습니다. 나중에 다시 시도하세요.",
-  "conversationShare.error.artifactNotAllowed": "미리 본 파일 유형 중 공유가 지원되지 않는 것이 있습니다. 해당 대화를 선택 해제하고 다시 시도하세요.",
-  "conversationShare.error.limitExceeded": "선택한 대화 또는 파일이 공유 한도를 초과합니다. 대화를 더 적게 선택하세요.",
-  "conversationShare.error.rateLimited": "공유 시도가 너무 많습니다. 잠시 기다린 후 다시 시도하세요.",
-  "conversationShare.error.invalidContractHttp": "공유 서비스가 HTTP {status}을(를) 반환했습니다. 다시 시도하고, 문제가 계속되면 오류 세부 정보를 제공하세요.",
-  "conversationShare.error.invalidContract": "Quin가 공유 서비스의 응답을 읽을 수 없어 공유를 완료하지 못했습니다. 나중에 다시 시도하세요. 계속 실패하면 오류 세부 정보에서 요청 ID를 복사하여 지원팀에 문의하세요.",
+  "conversationShare.publishFailed":
+    "공유 링크를 생성할 수 없습니다. 다시 시도하세요.",
+  "conversationShare.error.authenticationRequired":
+    "공유하기 전에 Quin에 로그인하세요. 이미 로그인되어 있다면 다시 로그인한 후 시도하세요.",
+  "conversationShare.error.featureDisabled":
+    "현재 공유를 사용할 수 없습니다. 나중에 다시 시도하세요.",
+  "conversationShare.error.artifactNotAllowed":
+    "미리 본 파일 유형 중 공유가 지원되지 않는 것이 있습니다. 해당 대화를 선택 해제하고 다시 시도하세요.",
+  "conversationShare.error.limitExceeded":
+    "선택한 대화 또는 파일이 공유 한도를 초과합니다. 대화를 더 적게 선택하세요.",
+  "conversationShare.error.rateLimited":
+    "공유 시도가 너무 많습니다. 잠시 기다린 후 다시 시도하세요.",
+  "conversationShare.error.invalidContractHttp":
+    "공유 서비스가 HTTP {status}을(를) 반환했습니다. 다시 시도하고, 문제가 계속되면 오류 세부 정보를 제공하세요.",
+  "conversationShare.error.invalidContract":
+    "Quin가 공유 서비스의 응답을 읽을 수 없어 공유를 완료하지 못했습니다. 나중에 다시 시도하세요. 계속 실패하면 오류 세부 정보에서 요청 ID를 복사하여 지원팀에 문의하세요.",
   "conversationShare.issue.clientRequestIdLabel": "클라이언트 요청 ID",
   "conversationShare.issue.codeLabel": "오류 코드",
-  "conversationShare.error.network": "공유 연결이 끊어졌거나 시간이 초과되었습니다. 네트워크를 확인하고 다시 시도하세요.",
-  "conversationShare.error.safetyCheckTimeout": "공유 안전 검사가 너무 오래 걸렸습니다. 나중에 다시 시도하세요.",
-  "conversationShare.error.invalidSelection": "선택한 대화가 변경되었습니다. 공유 패널을 다시 열고 다시 선택하세요.",
-  "conversationShare.error.invalidConversation": "선택한 대화를 게시할 수 없습니다. 구체적인 문제를 확인하고 다시 시도하세요.",
-  "conversationShare.error.runningTurn": "선택한 턴이 아직 실행 중입니다. 선택을 해제하고 완료될 때까지 기다린 후 공유하세요.",
-  "conversationShare.error.streamingRow": "선택한 응답이 아직 스트리밍 중입니다. 턴이 끝날 때까지 기다린 후 공유하세요.",
-  "conversationShare.error.activeToolCall": "선택한 도구 호출이 아직 진행 중입니다. 완료될 때까지 기다린 후 공유하세요.",
-  "conversationShare.error.activeSubagent": "선택한 하위 작업이 아직 실행 중입니다. 완료될 때까지 기다린 후 공유하세요.",
-  "conversationShare.error.inputAttachment": "사용자 입력 첨부 파일을 공유할 수 없습니다. 파일이 아직 존재하는지 확인하고 다시 시도하세요.",
-  "conversationShare.error.inlineToolImage": "선택한 턴에 지원되지 않는 인라인 도구 이미지가 있습니다. 해당 턴을 선택 해제하고 다시 시도하세요.",
-  "conversationShare.error.unsupportedTimeline": "선택한 턴에 지원되지 않는 분기 또는 복원 기록이 있습니다. 해당 턴을 선택 해제하고 다시 시도하세요.",
-  "conversationShare.error.unsafeUrl": "선택한 콘텐츠에 로컬 또는 인라인 파일 URL이 있습니다. 공유하기 전에 제거하세요.",
-  "conversationShare.error.missingProductTurn": "선택한 대화가 불완전합니다. 공유 패널을 다시 열고 턴을 다시 선택하세요.",
-  "conversationShare.error.artifactTypeNotAllowed": "미리 본 파일 유형 중 공유가 허용되지 않는 것이 있습니다. 해당 턴을 선택 해제하고 다시 시도하세요.",
-  "conversationShare.error.artifactExtensionMissing": "미리 본 파일에 올바른 확장자가 없습니다. 파일을 확인하고 다시 시도하세요.",
-  "conversationShare.error.artifactOutsideWorkspace": "미리 본 파일이 현재 워크스페이스 밖에 있습니다. 다시 생성하거나 이동한 후 다시 시도하세요.",
-  "conversationShare.error.artifactChanged": "공유 전에 미리 본 파일이 변경되었습니다. 미리 보기 파일을 다시 생성하고 다시 시도하세요.",
-  "conversationShare.error.artifactReadFailed": "미리 본 파일을 읽을 수 없습니다. 파일이 아직 존재하고 액세스할 수 있는지 확인한 후 다시 시도하세요.",
-  "conversationShare.error.artifactSizeLimit": "파일이 파일당 크기 한도를 초과합니다. 해당 턴을 선택 해제하거나 더 작은 파일을 사용한 후 다시 시도하세요.",
-  "conversationShare.error.artifactManifest": "미리 보기 파일 매니페스트가 불완전합니다. 파일을 다시 생성하고 공유 패널을 새로고침하세요.",
-  "conversationShare.error.payloadLimit": "선택한 대화 또는 파일이 공유 한도를 초과합니다. 더 적게 선택하고 다시 시도하세요.",
-  "conversationShare.error.disclosureRequired": "링크를 만들기 전에 공유 콘텐츠를 검토하고 확인하세요.",
-  "conversationShare.error.uploadFailed": "업로드가 완료되지 않았거나 공유 상태가 변경되었습니다. 다시 시도하세요.",
-  "conversationShare.error.connectionUnavailable": "데스크톱 연결이 준비되지 않았습니다. 공유 패널을 다시 열고 다시 시도하세요.",
-  "conversationShare.error.noShareableContent": "현재 선택 항목에 공유할 수 있는 콘텐츠가 없습니다. 다른 턴을 선택하세요.",
-  "conversationShare.error.summary": "공유 실패: 문제 {count}개가 발견되었습니다. 자세한 내용은 공유 패널을 확인하세요.",
-  "conversationShare.issue.artifactTypeNotAllowed": "{turnOrdinal}번째 턴: {artifactDisplayName}({artifactType})은(는) 공유할 수 없어 건너뜁니다. 지원 유형: {allowedFormats}.",
-  "conversationShare.issue.artifactExtensionMissing": "{turnOrdinal}번째 턴: 미리 보기 파일에 올바른 확장자가 없습니다. 파일 이름을 확인하고 다시 시도하세요.",
-  "conversationShare.issue.artifactOutsideWorkspace": "{turnOrdinal}번째 턴: 미리 보기 파일이 현재 워크스페이스 밖에 있습니다. 이동하거나 다시 생성한 후 다시 시도하세요.",
-  "conversationShare.issue.artifactChanged": "{turnOrdinal}번째 턴: {artifactDisplayName}이(가) 읽는 도중 변경되었습니다. 파일을 다시 생성하고 다시 시도하세요.",
+  "conversationShare.error.network":
+    "공유 연결이 끊어졌거나 시간이 초과되었습니다. 네트워크를 확인하고 다시 시도하세요.",
+  "conversationShare.error.safetyCheckTimeout":
+    "공유 안전 검사가 너무 오래 걸렸습니다. 나중에 다시 시도하세요.",
+  "conversationShare.error.invalidSelection":
+    "선택한 대화가 변경되었습니다. 공유 패널을 다시 열고 다시 선택하세요.",
+  "conversationShare.error.invalidConversation":
+    "선택한 대화를 게시할 수 없습니다. 구체적인 문제를 확인하고 다시 시도하세요.",
+  "conversationShare.error.runningTurn":
+    "선택한 턴이 아직 실행 중입니다. 선택을 해제하고 완료될 때까지 기다린 후 공유하세요.",
+  "conversationShare.error.streamingRow":
+    "선택한 응답이 아직 스트리밍 중입니다. 턴이 끝날 때까지 기다린 후 공유하세요.",
+  "conversationShare.error.activeToolCall":
+    "선택한 도구 호출이 아직 진행 중입니다. 완료될 때까지 기다린 후 공유하세요.",
+  "conversationShare.error.activeSubagent":
+    "선택한 하위 작업이 아직 실행 중입니다. 완료될 때까지 기다린 후 공유하세요.",
+  "conversationShare.error.inputAttachment":
+    "사용자 입력 첨부 파일을 공유할 수 없습니다. 파일이 아직 존재하는지 확인하고 다시 시도하세요.",
+  "conversationShare.error.inlineToolImage":
+    "선택한 턴에 지원되지 않는 인라인 도구 이미지가 있습니다. 해당 턴을 선택 해제하고 다시 시도하세요.",
+  "conversationShare.error.unsupportedTimeline":
+    "선택한 턴에 지원되지 않는 분기 또는 복원 기록이 있습니다. 해당 턴을 선택 해제하고 다시 시도하세요.",
+  "conversationShare.error.unsafeUrl":
+    "선택한 콘텐츠에 로컬 또는 인라인 파일 URL이 있습니다. 공유하기 전에 제거하세요.",
+  "conversationShare.error.missingProductTurn":
+    "선택한 대화가 불완전합니다. 공유 패널을 다시 열고 턴을 다시 선택하세요.",
+  "conversationShare.error.artifactTypeNotAllowed":
+    "미리 본 파일 유형 중 공유가 허용되지 않는 것이 있습니다. 해당 턴을 선택 해제하고 다시 시도하세요.",
+  "conversationShare.error.artifactExtensionMissing":
+    "미리 본 파일에 올바른 확장자가 없습니다. 파일을 확인하고 다시 시도하세요.",
+  "conversationShare.error.artifactOutsideWorkspace":
+    "미리 본 파일이 현재 워크스페이스 밖에 있습니다. 다시 생성하거나 이동한 후 다시 시도하세요.",
+  "conversationShare.error.artifactChanged":
+    "공유 전에 미리 본 파일이 변경되었습니다. 미리 보기 파일을 다시 생성하고 다시 시도하세요.",
+  "conversationShare.error.artifactReadFailed":
+    "미리 본 파일을 읽을 수 없습니다. 파일이 아직 존재하고 액세스할 수 있는지 확인한 후 다시 시도하세요.",
+  "conversationShare.error.artifactSizeLimit":
+    "파일이 파일당 크기 한도를 초과합니다. 해당 턴을 선택 해제하거나 더 작은 파일을 사용한 후 다시 시도하세요.",
+  "conversationShare.error.artifactManifest":
+    "미리 보기 파일 매니페스트가 불완전합니다. 파일을 다시 생성하고 공유 패널을 새로고침하세요.",
+  "conversationShare.error.payloadLimit":
+    "선택한 대화 또는 파일이 공유 한도를 초과합니다. 더 적게 선택하고 다시 시도하세요.",
+  "conversationShare.error.disclosureRequired":
+    "링크를 만들기 전에 공유 콘텐츠를 검토하고 확인하세요.",
+  "conversationShare.error.uploadFailed":
+    "업로드가 완료되지 않았거나 공유 상태가 변경되었습니다. 다시 시도하세요.",
+  "conversationShare.error.connectionUnavailable":
+    "데스크톱 연결이 준비되지 않았습니다. 공유 패널을 다시 열고 다시 시도하세요.",
+  "conversationShare.error.noShareableContent":
+    "현재 선택 항목에 공유할 수 있는 콘텐츠가 없습니다. 다른 턴을 선택하세요.",
+  "conversationShare.error.summary":
+    "공유 실패: 문제 {count}개가 발견되었습니다. 자세한 내용은 공유 패널을 확인하세요.",
+  "conversationShare.issue.artifactTypeNotAllowed":
+    "{turnOrdinal}번째 턴: {artifactDisplayName}({artifactType})은(는) 공유할 수 없어 건너뜁니다. 지원 유형: {allowedFormats}.",
+  "conversationShare.issue.artifactExtensionMissing":
+    "{turnOrdinal}번째 턴: 미리 보기 파일에 올바른 확장자가 없습니다. 파일 이름을 확인하고 다시 시도하세요.",
+  "conversationShare.issue.artifactOutsideWorkspace":
+    "{turnOrdinal}번째 턴: 미리 보기 파일이 현재 워크스페이스 밖에 있습니다. 이동하거나 다시 생성한 후 다시 시도하세요.",
+  "conversationShare.issue.artifactChanged":
+    "{turnOrdinal}번째 턴: {artifactDisplayName}이(가) 읽는 도중 변경되었습니다. 파일을 다시 생성하고 다시 시도하세요.",
   "conversationShare.issue.contentUnavailable":
     "일부 워크플로 콘텐츠는 요약으로 공유됩니다. 공유의 사용 가능 여부 안내를 확인하세요.",
-  "conversationShare.issue.artifactReadFailed": "{turnOrdinal}번째 턴: {artifactDisplayName}을(를) 읽을 수 없습니다. 파일이 아직 존재하고 액세스할 수 있는지 확인하세요.",
-  "conversationShare.issue.inputAttachment": "{turnOrdinal}번째 턴에 이 버전에서 지원되지 않는 사용자 입력 첨부 파일이 있습니다. 이 턴을 선택 해제하세요.",
-  "conversationShare.issue.inputAttachmentUnavailable": "{turnOrdinal}번째 턴에 더 이상 존재하지 않거나 읽을 수 없는 사용자 입력 첨부 파일이 있습니다.",
-  "conversationShare.issue.inlineToolImage": "{turnOrdinal}번째 턴에 공개 공유에 포함할 수 없는 인라인 도구 이미지가 있습니다.",
-  "conversationShare.issue.runningTurn": "{turnOrdinal}번째 턴이 아직 실행 중입니다. 완료될 때까지 기다리거나 선택을 해제하세요.",
-  "conversationShare.issue.streamingRow": "{turnOrdinal}번째 턴이 아직 생성 중입니다. 완료될 때까지 기다리거나 선택을 해제하세요.",
-  "conversationShare.issue.activeToolCall": "{turnOrdinal}번째 턴에 완료되지 않은 도구 호출이 있습니다. 이 턴을 선택 해제하세요.",
-  "conversationShare.issue.activeSubagent": "{turnOrdinal}번째 턴에 실행 중인 하위 작업이 있습니다. 완료될 때까지 기다리거나 선택을 해제하세요.",
-  "conversationShare.issue.unsupportedTimeline": "{turnOrdinal}번째 턴에 공개 공유에 포함할 수 없는 타임라인 기록이 있습니다.",
-  "conversationShare.issue.noShareableContent": "현재 선택 항목에 공유할 수 있는 콘텐츠가 없습니다. 다른 턴을 선택하세요.",
-  "conversationShare.issue.unsafeUrl": "{turnOrdinal}번째 턴에 지원되지 않는 로컬 또는 인라인 파일 주소가 있습니다. 제거한 후 다시 시도하세요.",
-  "conversationShare.issue.missingProductTurn": "선택 항목에 완전한 턴 ID가 없습니다. 대화를 다시 선택하세요.",
-  "conversationShare.issue.invalidSelection": "선택한 턴이 변경되었습니다. 선택 화면으로 돌아가 다시 선택하세요.",
-  "conversationShare.issue.invalidConversation": "선택한 대화가 불완전합니다. 영향을 받는 턴을 선택 해제하고 다시 시도하세요.",
-  "conversationShare.issue.staleConversation": "공유를 준비하는 동안 대화가 변경되었습니다. 선택 화면으로 돌아가 다시 시도하세요.",
-  "conversationShare.issue.rowsLimit": "대화가 {actual}행으로 한도 {limit}행을 초과합니다. 선택한 턴을 줄이세요.",
-  "conversationShare.issue.artifactCountLimit": "대화의 산출물이 {actual}개로 한도 {limit}개를 초과합니다. 선택한 턴을 줄이세요.",
-  "conversationShare.issue.artifactSizeLimit": "{artifactDisplayName}의 크기가 {actual}(으)로 파일당 한도 {limit}을(를) 초과합니다. 해당 턴을 선택 해제하거나 더 작은 파일을 다시 생성하세요.",
-  "conversationShare.issue.artifactTotalSizeLimit": "산출물 총 크기가 {actual}(으)로 한도 {limit}을(를) 초과합니다. 산출물을 줄이거나 영향을 받는 턴을 선택 해제하세요.",
-  "conversationShare.issue.payloadSizeLimit": "공유 요청 크기가 {actual}(으)로 한도 {limit}을(를) 초과합니다. 선택한 턴이나 산출물을 줄이세요.",
-  "conversationShare.issue.artifactManifest": "미리 보기 산출물 매니페스트가 중복되었거나 불완전합니다. 파일을 다시 생성하고 공유 패널을 새로고침하세요.",
-  "conversationShare.issue.uploadIncomplete": "{artifactDisplayName}의 업로드 확인 정보가 파일과 일치하지 않습니다. 파일이 변경되지 않았는지 확인하고 다시 시도하세요.",
-  "conversationShare.issue.unknown": "{phase} 단계에서 공유에 실패했으며 원인을 확인할 수 없습니다. 다시 시도하고, 계속 실패하면 오류 세부 정보를 제공하세요.",
+  "conversationShare.issue.artifactReadFailed":
+    "{turnOrdinal}번째 턴: {artifactDisplayName}을(를) 읽을 수 없습니다. 파일이 아직 존재하고 액세스할 수 있는지 확인하세요.",
+  "conversationShare.issue.inputAttachment":
+    "{turnOrdinal}번째 턴에 이 버전에서 지원되지 않는 사용자 입력 첨부 파일이 있습니다. 이 턴을 선택 해제하세요.",
+  "conversationShare.issue.inputAttachmentUnavailable":
+    "{turnOrdinal}번째 턴에 더 이상 존재하지 않거나 읽을 수 없는 사용자 입력 첨부 파일이 있습니다.",
+  "conversationShare.issue.inlineToolImage":
+    "{turnOrdinal}번째 턴에 공개 공유에 포함할 수 없는 인라인 도구 이미지가 있습니다.",
+  "conversationShare.issue.runningTurn":
+    "{turnOrdinal}번째 턴이 아직 실행 중입니다. 완료될 때까지 기다리거나 선택을 해제하세요.",
+  "conversationShare.issue.streamingRow":
+    "{turnOrdinal}번째 턴이 아직 생성 중입니다. 완료될 때까지 기다리거나 선택을 해제하세요.",
+  "conversationShare.issue.activeToolCall":
+    "{turnOrdinal}번째 턴에 완료되지 않은 도구 호출이 있습니다. 이 턴을 선택 해제하세요.",
+  "conversationShare.issue.activeSubagent":
+    "{turnOrdinal}번째 턴에 실행 중인 하위 작업이 있습니다. 완료될 때까지 기다리거나 선택을 해제하세요.",
+  "conversationShare.issue.unsupportedTimeline":
+    "{turnOrdinal}번째 턴에 공개 공유에 포함할 수 없는 타임라인 기록이 있습니다.",
+  "conversationShare.issue.noShareableContent":
+    "현재 선택 항목에 공유할 수 있는 콘텐츠가 없습니다. 다른 턴을 선택하세요.",
+  "conversationShare.issue.unsafeUrl":
+    "{turnOrdinal}번째 턴에 지원되지 않는 로컬 또는 인라인 파일 주소가 있습니다. 제거한 후 다시 시도하세요.",
+  "conversationShare.issue.missingProductTurn":
+    "선택 항목에 완전한 턴 ID가 없습니다. 대화를 다시 선택하세요.",
+  "conversationShare.issue.invalidSelection":
+    "선택한 턴이 변경되었습니다. 선택 화면으로 돌아가 다시 선택하세요.",
+  "conversationShare.issue.invalidConversation":
+    "선택한 대화가 불완전합니다. 영향을 받는 턴을 선택 해제하고 다시 시도하세요.",
+  "conversationShare.issue.staleConversation":
+    "공유를 준비하는 동안 대화가 변경되었습니다. 선택 화면으로 돌아가 다시 시도하세요.",
+  "conversationShare.issue.rowsLimit":
+    "대화가 {actual}행으로 한도 {limit}행을 초과합니다. 선택한 턴을 줄이세요.",
+  "conversationShare.issue.artifactCountLimit":
+    "대화의 산출물이 {actual}개로 한도 {limit}개를 초과합니다. 선택한 턴을 줄이세요.",
+  "conversationShare.issue.artifactSizeLimit":
+    "{artifactDisplayName}의 크기가 {actual}(으)로 파일당 한도 {limit}을(를) 초과합니다. 해당 턴을 선택 해제하거나 더 작은 파일을 다시 생성하세요.",
+  "conversationShare.issue.artifactTotalSizeLimit":
+    "산출물 총 크기가 {actual}(으)로 한도 {limit}을(를) 초과합니다. 산출물을 줄이거나 영향을 받는 턴을 선택 해제하세요.",
+  "conversationShare.issue.payloadSizeLimit":
+    "공유 요청 크기가 {actual}(으)로 한도 {limit}을(를) 초과합니다. 선택한 턴이나 산출물을 줄이세요.",
+  "conversationShare.issue.artifactManifest":
+    "미리 보기 산출물 매니페스트가 중복되었거나 불완전합니다. 파일을 다시 생성하고 공유 패널을 새로고침하세요.",
+  "conversationShare.issue.uploadIncomplete":
+    "{artifactDisplayName}의 업로드 확인 정보가 파일과 일치하지 않습니다. 파일이 변경되지 않았는지 확인하고 다시 시도하세요.",
+  "conversationShare.issue.unknown":
+    "{phase} 단계에서 공유에 실패했으며 원인을 확인할 수 없습니다. 다시 시도하고, 계속 실패하면 오류 세부 정보를 제공하세요.",
   "conversationShare.issue.details": "오류 세부 정보",
   "conversationShare.issue.requestIdLabel": "서버 요청 ID",
   "conversationShare.issue.requestIdMissing": "서버 요청 ID를 받지 못했습니다.",
@@ -5064,23 +6841,34 @@ const koKR: Record<string, string> = {
   "conversationShare.issue.deselectTurn": "이 턴 선택 해제",
   "conversationShare.issue.retryPreflight": "다시 확인",
   "conversationShare.issue.more": "표시되지 않은 문제 {count}개가 더 있습니다.",
-  "conversationShare.warning.summary": "공유되었습니다. 파일 {count}개를 건너뛰어 링크에 포함되지 않았습니다.",
-  "conversationShare.warning.artifactSkipped": "{turnOrdinal}번째 턴: {artifactDisplayName}을(를) 읽을 수 없어 건너뛰었습니다. 공유해야 하는 파일이라면 파일을 다시 생성하고 다시 공유하세요.",
-  "conversationShare.warning.inputAttachmentSkipped": "{turnOrdinal}번째 턴: 입력 첨부 파일은 공유에 포함되지 않으며, 턴의 텍스트는 그대로 공유됩니다.",
-  "conversationShare.warning.inputAttachmentUnavailable": "{turnOrdinal}번째 턴: {artifactDisplayName}이(가) 더 이상 존재하지 않거나 읽을 수 없어 건너뛰었습니다.",
-  "conversationShare.warning.artifactTypeSkipped": "{turnOrdinal}번째 턴: {artifactDisplayName}({artifactType})은(는) 지원되지 않아 건너뛰었습니다. 지원 유형: {allowedFormats}.",
-  "conversationShare.warning.artifactChangedSkipped": "{turnOrdinal}번째 턴: {artifactDisplayName}이(가) 공유 전에 변경되어 건너뛰었습니다.",
+  "conversationShare.warning.summary":
+    "공유되었습니다. 파일 {count}개를 건너뛰어 링크에 포함되지 않았습니다.",
+  "conversationShare.warning.artifactSkipped":
+    "{turnOrdinal}번째 턴: {artifactDisplayName}을(를) 읽을 수 없어 건너뛰었습니다. 공유해야 하는 파일이라면 파일을 다시 생성하고 다시 공유하세요.",
+  "conversationShare.warning.inputAttachmentSkipped":
+    "{turnOrdinal}번째 턴: 입력 첨부 파일은 공유에 포함되지 않으며, 턴의 텍스트는 그대로 공유됩니다.",
+  "conversationShare.warning.inputAttachmentUnavailable":
+    "{turnOrdinal}번째 턴: {artifactDisplayName}이(가) 더 이상 존재하지 않거나 읽을 수 없어 건너뛰었습니다.",
+  "conversationShare.warning.artifactTypeSkipped":
+    "{turnOrdinal}번째 턴: {artifactDisplayName}({artifactType})은(는) 지원되지 않아 건너뛰었습니다. 지원 유형: {allowedFormats}.",
+  "conversationShare.warning.artifactChangedSkipped":
+    "{turnOrdinal}번째 턴: {artifactDisplayName}이(가) 공유 전에 변경되어 건너뛰었습니다.",
   "conversationShare.partial.panelLabel": "공유할 대화 선택",
   "conversationShare.partial.empty": "공유할 완료된 대화가 없습니다",
   "conversationShare.partial.preflightChecking": "공유 콘텐츠 확인 중…",
-  "conversationShare.partial.preflightBlocked": "일부 콘텐츠를 공유할 수 없습니다. 먼저 아래 문제를 해결하세요.",
-  "conversationShare.partial.preflightSkipped": "파일 {count}개가 공유에 포함되지 않습니다. 계속하면 건너뜁니다.",
-  "conversationShare.partial.preflightDeferred": "일부 파일은 아직 확인할 수 없습니다. 게시할 때 다시 검증합니다.",
+  "conversationShare.partial.preflightBlocked":
+    "일부 콘텐츠를 공유할 수 없습니다. 먼저 아래 문제를 해결하세요.",
+  "conversationShare.partial.preflightSkipped":
+    "파일 {count}개가 공유에 포함되지 않습니다. 계속하면 건너뜁니다.",
+  "conversationShare.partial.preflightDeferred":
+    "일부 파일은 아직 확인할 수 없습니다. 게시할 때 다시 검증합니다.",
   "conversationShare.publish.failedTitle": "공유 게시 실패",
-  "conversationShare.publish.failedDescription": "아래 실패 원인과 오류 세부 정보를 확인하세요.",
+  "conversationShare.publish.failedDescription":
+    "아래 실패 원인과 오류 세부 정보를 확인하세요.",
   "conversationShare.publish.retry": "다시 생성",
   "conversationShare.publish.footerMeta": "대화 턴 {selected}개 공유, {access}",
-  "conversationShare.publish.failedFooter": "선택 항목은 유지됩니다. 오류를 확인하고 다시 시도하세요.",
+  "conversationShare.publish.failedFooter":
+    "선택 항목은 유지됩니다. 오류를 확인하고 다시 시도하세요.",
   "conversationShare.partial.selectAll": "모두 선택",
   "conversationShare.partial.selectionCount": "{selected}/{total}",
   "conversationShare.partial.cancel": "취소",
@@ -5102,30 +6890,44 @@ const koKR: Record<string, string> = {
   "conversationShare.phase.uploadingPending": "준비 대기 중",
   "conversationShare.phase.checkingPending": "업로드 대기 중",
   "conversationShare.phase.failed": "실패",
-  "conversationShare.publicWarning": "대화, 도구 입력과 출력, artifact에 민감한 정보가 있는지 확인하세요.",
+  "conversationShare.publicWarning":
+    "대화, 도구 입력과 출력, artifact에 민감한 정보가 있는지 확인하세요.",
   "conversationShare.disclosure.description": "자동 검사는 없습니다.",
   "conversationShare.disclosure.checkbox": "민감한 정보가 없음을 확인했습니다.",
   "conversationShare.disclosure.scope.trigger": "확인할 항목",
   "conversationShare.disclosure.scope.title": "검토 범위",
   "conversationShare.disclosure.scope.reviewLabel": "다음 항목을 검토하세요",
-  "conversationShare.disclosure.scope.conversation": "대화 내용: 사용자 메시지, 어시스턴트 응답, 작업 제목",
+  "conversationShare.disclosure.scope.conversation":
+    "대화 내용: 사용자 메시지, 어시스턴트 응답, 작업 제목",
   "conversationShare.disclosure.scope.sensitiveLabel": "주의 깊게 확인",
-  "conversationShare.disclosure.scope.sensitive": "자격 증명, 토큰, 비밀번호, 개인 키, 내부 주소, 개인 정보",
-  "conversationShare.disclosure.scope.note": "시스템은 이 콘텐츠를 자동으로 검사하거나 가리지 않습니다. 공유하기 전에 각 항목을 검토하세요.",
+  "conversationShare.disclosure.scope.sensitive":
+    "자격 증명, 토큰, 비밀번호, 개인 키, 내부 주소, 개인 정보",
+  "conversationShare.disclosure.scope.note":
+    "시스템은 이 콘텐츠를 자동으로 검사하거나 가리지 않습니다. 공유하기 전에 각 항목을 검토하세요.",
   "conversationShare.import.source": "공유에서 가져옴: {title}",
   "conversationShare.import.dividerLabel": "공유에서 가져옴",
-  "conversationShare.import.fallbackRemoteWorkspace": "공유에서 가져옴: {title}. 현재 워크스페이스는 원격이며 아직 가져오기를 지원하지 않아 로컬 워크스페이스 {workspacePath}에 세션을 만들었습니다.",
-  "conversationShare.import.fallbackDefaultWorkspace": "공유에서 가져옴: {title}. 사용할 수 있는 대상 워크스페이스가 없어 기본 워크스페이스 {workspacePath}에 세션을 만들었습니다.",
-  "conversationShare.import.downloading": "공유 파일 다운로드 중: {completed}/{total}",
+  "conversationShare.import.fallbackRemoteWorkspace":
+    "공유에서 가져옴: {title}. 현재 워크스페이스는 원격이며 아직 가져오기를 지원하지 않아 로컬 워크스페이스 {workspacePath}에 세션을 만들었습니다.",
+  "conversationShare.import.fallbackDefaultWorkspace":
+    "공유에서 가져옴: {title}. 사용할 수 있는 대상 워크스페이스가 없어 기본 워크스페이스 {workspacePath}에 세션을 만들었습니다.",
+  "conversationShare.import.downloading":
+    "공유 파일 다운로드 중: {completed}/{total}",
   "conversationShare.import.installing": "공유 파일 설치 중",
   "conversationShare.import.committing": "공유된 대화 생성 중",
-  "conversationShare.import.loginRequired": "이 공유는 익명으로 가져올 수 없습니다. Quin에 로그인한 후 다시 시도하세요",
-  "conversationShare.import.notFound": "공유를 찾을 수 없거나 액세스가 거부되었습니다. 링크와 계정을 확인하세요.",
-  "conversationShare.import.expired": "공유가 만료되었습니다. 작성자에게 새로 만들어 달라고 요청하세요",
-  "conversationShare.import.integrityFailed": "공유 검증에 실패했습니다. 작성자에게 새 링크를 만들어 달라고 요청하세요.",
-  "conversationShare.import.failed": "공유를 가져오지 못했습니다. 나중에 다시 시도하고, 문제가 계속되면 지원팀에 문의하세요.",
-  "conversationShare.import.integrityFailedWithArtifact": "공유 파일 {artifactDisplayName}의 검증에 실패하여 가져오기가 중지되었습니다. 작성자에게 새 링크를 만들어 달라고 요청하세요.",
-  "conversationShare.import.failedWithArtifact": "공유 파일 {artifactDisplayName}을(를) 다운로드하지 못했습니다. 네트워크를 확인하고 다시 시도하세요.",
+  "conversationShare.import.loginRequired":
+    "이 공유는 익명으로 가져올 수 없습니다. Quin에 로그인한 후 다시 시도하세요",
+  "conversationShare.import.notFound":
+    "공유를 찾을 수 없거나 액세스가 거부되었습니다. 링크와 계정을 확인하세요.",
+  "conversationShare.import.expired":
+    "공유가 만료되었습니다. 작성자에게 새로 만들어 달라고 요청하세요",
+  "conversationShare.import.integrityFailed":
+    "공유 검증에 실패했습니다. 작성자에게 새 링크를 만들어 달라고 요청하세요.",
+  "conversationShare.import.failed":
+    "공유를 가져오지 못했습니다. 나중에 다시 시도하고, 문제가 계속되면 지원팀에 문의하세요.",
+  "conversationShare.import.integrityFailedWithArtifact":
+    "공유 파일 {artifactDisplayName}의 검증에 실패하여 가져오기가 중지되었습니다. 작성자에게 새 링크를 만들어 달라고 요청하세요.",
+  "conversationShare.import.failedWithArtifact":
+    "공유 파일 {artifactDisplayName}을(를) 다운로드하지 못했습니다. 네트워크를 확인하고 다시 시도하세요.",
   "conversationShare.import.retry": "다시 시도",
   "conversationShare.range.adjust": "조정",
   "conversationShare.range.confirm": "확인",
@@ -5135,22 +6937,26 @@ const koKR: Record<string, string> = {
   "conversationShare.range.selected": "{count}개 선택됨",
   "conversationShare.preflight.reviewIssues": "공유 문제 검토",
   "conversationShare.preflight.reviewSkipped": "건너뛸 파일 있음 · 세부 정보",
-  "conversationShare.preflight.reviewDeferred": "확인이 필요한 파일 있음 · 세부 정보",
+  "conversationShare.preflight.reviewDeferred":
+    "확인이 필요한 파일 있음 · 세부 정보",
   "conversationShare.popover.title": "대화 공유",
   "conversationShare.range.all": "완료된 모든 턴 · {count}",
   "conversationShare.artifact.dashboardInvalid": "대시보드를 표시할 수 없음",
-  "conversationShare.artifact.dashboardUnavailable": "대시보드를 사용할 수 없음",
+  "conversationShare.artifact.dashboardUnavailable":
+    "대시보드를 사용할 수 없음",
   "conversationShare.artifact.limitExceeded": "공유 크기 한도 초과",
   "conversationShare.artifact.loading": "로드 중…",
   "conversationShare.artifact.notIncluded": "이 산출물은 포함되지 않았습니다",
   "conversationShare.artifact.openDownload": "열기 / 다운로드",
   "conversationShare.artifact.openFile": "파일 열기",
-  "conversationShare.artifact.previewFailed": "미리 보기에 실패했습니다. 파일을 열어 보세요",
+  "conversationShare.artifact.previewFailed":
+    "미리 보기에 실패했습니다. 파일을 열어 보세요",
   "conversationShare.artifact.resourceUnavailable": "리소스를 사용할 수 없음",
   "conversationShare.artifact.sourceUnavailable": "소스를 사용할 수 없음",
   "conversationShare.artifact.unsupported": "이 공유에서 지원되지 않음",
   "conversationShare.capturedSnapshot": "공유 시점의 스냅샷",
-  "conversationShare.workflowPartial": "이 스냅샷에서는 일부 워크플로 데이터를 사용할 수 없습니다",
+  "conversationShare.workflowPartial":
+    "이 스냅샷에서는 일부 워크플로 데이터를 사용할 수 없습니다",
   "conversationShare.workflowSnapshot":
     "도구 실행 시점의 스냅샷이며 실시간으로 업데이트되지 않습니다",
   "conversationShare.workflowUnavailable": "워크플로 스냅샷을 사용할 수 없음",
@@ -5159,16 +6965,19 @@ const koKR: Record<string, string> = {
   "pluginCreator.addMarketplace": "플러그인 마켓플레이스 추가",
   "plugins.startupTimeout.notice":
     "플러그인 로딩이 시간 초과되었습니다. 이번 실행에서는 플러그인을 사용할 수 없습니다. Quin Work를 다시 시작하면 재시도합니다.",
-  "pluginCreator.unavailable": "Plugin Creator를 사용할 수 없습니다. 연결을 확인한 다음, 마켓플레이스에서 Plugin Creator를 활성화하거나 복원하고 다시 시도하세요.",
+  "pluginCreator.unavailable":
+    "Plugin Creator를 사용할 수 없습니다. 연결을 확인한 다음, 마켓플레이스에서 Plugin Creator를 활성화하거나 복원하고 다시 시도하세요.",
   "carousel.previousSlide": "이전 슬라이드",
   "carousel.nextSlide": "다음 슬라이드",
   "quickPick.title": "명령 팔레트",
-  "quickPick.description": "이 워크스페이스에서 사용할 수 있는 명령을 검색하고 실행합니다.",
+  "quickPick.description":
+    "이 워크스페이스에서 사용할 수 있는 명령을 검색하고 실행합니다.",
   "quickPick.placeholder": "명령 입력",
   "quickPick.empty": "일치하는 명령이 없습니다.",
   "quickPick.commandFailed": "명령 실패: {error}",
   "quickPick.find.title": "작업에서 찾기",
-  "quickPick.find.description": "현재 작업의 메시지와 파일 변경 사항을 검색합니다.",
+  "quickPick.find.description":
+    "현재 작업의 메시지와 파일 변경 사항을 검색합니다.",
   "quickPick.find.results": "{current} / {total}개 결과",
   "quickPick.find.placeholder.conversation": "메시지 검색...",
   "quickPick.find.placeholder.changes": "파일 변경 사항 검색...",
@@ -5240,23 +7049,31 @@ const koKR: Record<string, string> = {
   "commandCenter.empty.recentTasks": "최근 작업이 없습니다",
   "commandCenter.moreResults": "결과 더 보기",
   "confirmDialog.taskDeleteTitle": "이 작업을 삭제하시겠습니까?",
-  "confirmDialog.taskDeleteDescription": "이 작업은 이 기기에서 완전히 삭제되며 이후 Quin Work 에서 복구할 수 없습니다. 신중하게 진행하세요.",
+  "confirmDialog.taskDeleteDescription":
+    "이 작업은 이 기기에서 완전히 삭제되며 이후 Quin Work 에서 복구할 수 없습니다. 신중하게 진행하세요.",
   "confirmDialog.archivedTaskDeleteTitle": "보관된 이 작업을 삭제하시겠습니까?",
-  "confirmDialog.archivedTaskDeleteDescription": "작업이 작업 목록과 보관함에서 제거됩니다.",
+  "confirmDialog.archivedTaskDeleteDescription":
+    "작업이 작업 목록과 보관함에서 제거됩니다.",
   "taskList.deleteAllArchived": "보관된 작업 모두 삭제",
   "taskList.archivedActions": "보관 동작",
   "taskList.archivedTaskCount": "보관된 작업 {count}개",
   "taskList.deleteAllArchivedMenu": "보관된 작업 모두 삭제…",
-  "taskList.deleteAllArchivedTitle": "보관된 작업 {count}개를 삭제하시겠습니까?",
+  "taskList.deleteAllArchivedTitle":
+    "보관된 작업 {count}개를 삭제하시겠습니까?",
   "taskList.deleteAllArchivedBusy": "처리 중…",
-  "taskList.deleteAllArchivedUnavailable": "지금은 다음 프로젝트를 처리할 수 없습니다: {projects}. 다시 연결한 후 시도하세요.",
-  "taskList.deleteAllArchivedResult": "{deleted}개 삭제, {skipped}개 건너뜀, {failed}개 실패.",
-  "taskList.deleteAllArchivedError": "작업 또는 목록 새로고침에 실패했습니다. 새로고침하여 남은 작업을 확인하세요.",
+  "taskList.deleteAllArchivedUnavailable":
+    "지금은 다음 프로젝트를 처리할 수 없습니다: {projects}. 다시 연결한 후 시도하세요.",
+  "taskList.deleteAllArchivedResult":
+    "{deleted}개 삭제, {skipped}개 건너뜀, {failed}개 실패.",
+  "taskList.deleteAllArchivedError":
+    "작업 또는 목록 새로고침에 실패했습니다. 새로고침하여 남은 작업을 확인하세요.",
   "confirmDialog.taskArchiveTitle": "“{taskTitle}”을(를) 보관할까요?",
-  "confirmDialog.taskArchiveDescription": "현재 작업 목록에서 사라지고 설정의 보관된 작업에 남으며, 나중에 영구 삭제할 수 있습니다.",
+  "confirmDialog.taskArchiveDescription":
+    "현재 작업 목록에서 사라지고 설정의 보관된 작업에 남으며, 나중에 영구 삭제할 수 있습니다.",
   "confirmDialog.taskArchiveSkipNextTime": "다시 묻지 않음",
   "confirmDialog.projectRemoveTitle": "이 프로젝트를 제거할까요?",
-  "confirmDialog.projectRemoveDescription": "프로젝트 “{projectName}”이(가) 사이드바에서 제거되지만, 디스크의 파일은 그대로 유지됩니다.",
+  "confirmDialog.projectRemoveDescription":
+    "프로젝트 “{projectName}”이(가) 사이드바에서 제거되지만, 디스크의 파일은 그대로 유지됩니다.",
   "bots.title": "봇",
   "bots.description": "외부 채팅과 Webhook을 Quin 봇에 연결합니다.",
   "bots.listTitle": "봇",
@@ -5269,96 +7086,142 @@ const koKR: Record<string, string> = {
   "bots.setup.setBot": "봇 설정",
   "bots.setup.next": "다음",
   "bots.setup.finish": "완료",
-  "bots.setup.bindDescription": "바인딩 코드를 생성한 다음, 봇 개인 채팅에서 바인딩 명령을 보내세요.",
+  "bots.setup.bindDescription":
+    "바인딩 코드를 생성한 다음, 봇 개인 채팅에서 바인딩 명령을 보내세요.",
   "bots.setup.bindCodeCreating": "바인딩 코드 생성 중...",
   "bots.setup.bindExpiresIn": "바인딩 코드가 {time} 후 만료됩니다",
-  "bots.setup.bindRegenerating": "바인딩 코드가 만료되었습니다. 새 코드를 생성하는 중...",
+  "bots.setup.bindRegenerating":
+    "바인딩 코드가 만료되었습니다. 새 코드를 생성하는 중...",
   "bots.setup.refreshBindCode": "코드 새로고침",
-  "bots.setup.bound": "사용자 {count}명이 바인딩되었습니다. 계속해서 이 봇을 구성하세요.",
+  "bots.setup.bound":
+    "사용자 {count}명이 바인딩되었습니다. 계속해서 이 봇을 구성하세요.",
   "bots.setup.bindAdvanceIn": "{seconds}초 후 계속합니다.",
   "bots.setup.allowedWorkspaces": "허용된 워크스페이스",
   "bots.setup.allowedAll": "모든 워크스페이스 허용(*)",
   "bots.setup.allowedSelected": "선택한 워크스페이스만 허용",
   "bots.setup.allowedAllShort": "전체",
   "bots.setup.allowedSelectedShort": "선택됨",
-  "bots.setup.allowedAllDescription": "이 봇은 구성된 모든 워크스페이스를 사용할 수 있습니다.",
+  "bots.setup.allowedAllDescription":
+    "이 봇은 구성된 모든 워크스페이스를 사용할 수 있습니다.",
   "bots.setupDescription.chooseBot": "연결할 서드파티 채팅 봇을 선택하세요.",
-  "bots.setupDescription.createBot": "봇 또는 Webhook 자격 증명을 입력하세요. 다음 단계에서 먼저 연결을 테스트합니다.",
-  "bots.setupDescription.bindBot": "바인딩 코드를 생성하고 봇 개인 채팅에서 계정을 바인딩하세요.",
-  "bots.setupDescription.setBot": "기본 컨텍스트, 허용된 워크스페이스, 서드파티 응답 상세 수준을 설정하세요.",
+  "bots.setupDescription.createBot":
+    "봇 또는 Webhook 자격 증명을 입력하세요. 다음 단계에서 먼저 연결을 테스트합니다.",
+  "bots.setupDescription.bindBot":
+    "바인딩 코드를 생성하고 봇 개인 채팅에서 계정을 바인딩하세요.",
+  "bots.setupDescription.setBot":
+    "기본 컨텍스트, 허용된 워크스페이스, 서드파티 응답 상세 수준을 설정하세요.",
   "bots.setup.guide.createTitle": "준비 가이드",
   "bots.setup.guide.bindTitle": "바인딩 가이드",
-  "bots.setup.guide.createNote": "먼저 서드파티 쪽을 준비한 다음, 돌아와서 테스트 후 계속을 클릭하세요.",
+  "bots.setup.guide.createNote":
+    "먼저 서드파티 쪽을 준비한 다음, 돌아와서 테스트 후 계속을 클릭하세요.",
   "bots.setup.callbackUrlTitle": "Callback URL",
-  "bots.setup.callbackUrlDescription.webhook": "외부 시스템은 수신 메시지 콜백을 이 주소로 보내야 합니다. 비동기 발신 응답은 여전히 왼쪽에 입력한 Webhook URL을 사용합니다.",
-  "bots.setup.callbackUrlDescription.webhookBind": "Webhook 바인딩은 같은 엔드포인트를 사용합니다. text = /bind <code>로 개인 콜백 요청을 이곳에 보내세요.",
-  "bots.setup.guide.telegram.create.1": "Telegram에서 @BotFather를 열고 새 봇을 만드세요.",
-  "bots.setup.guide.telegram.create.2": "BotFather가 반환한 HTTP API 토큰을 복사하여 이 양식에 붙여 넣으세요.",
-  "bots.setup.guide.telegram.create.3": "바인딩 명령은 봇 개인 채팅에서 보내야 하므로 지금 봇 개인 채팅을 열어 두는 것이 좋습니다.",
-  "bots.setup.guide.telegram.bind.1": "Telegram으로 돌아가 생성한 봇과의 개인 채팅을 여세요.",
-  "bots.setup.guide.telegram.bind.2": "채팅을 시작한 적이 없다면 먼저 Start를 누르거나 아무 메시지나 보낸 다음, {command}을(를) 보내세요.",
-  "bots.setup.guide.telegram.bind.3": "Telegram에서 바인딩 성공을 확인한 후 이곳으로 돌아오세요.",
-  "bots.setup.guide.weixin.create.1": "Weixin QR 로그인을 시작하고 Weixin으로 QR 코드를 스캔한 다음 휴대폰에서 확인하세요.",
-  "bots.setup.guide.weixin.create.2": "Quin는 iLink가 반환한 bot_token을 자동으로 저장합니다. 스캔 후 Weixin에서 봇에게 아무 메시지나 보내 채팅을 활성화하세요.",
-  "bots.setup.guide.weixin.create.3": "Quin는 내장 iLink 클라이언트를 사용합니다. 롱 폴링에는 `/ilink/bot/getupdates`, 응답에는 `/ilink/bot/sendmessage`를 사용합니다.",
+  "bots.setup.callbackUrlDescription.webhook":
+    "외부 시스템은 수신 메시지 콜백을 이 주소로 보내야 합니다. 비동기 발신 응답은 여전히 왼쪽에 입력한 Webhook URL을 사용합니다.",
+  "bots.setup.callbackUrlDescription.webhookBind":
+    "Webhook 바인딩은 같은 엔드포인트를 사용합니다. text = /bind <code>로 개인 콜백 요청을 이곳에 보내세요.",
+  "bots.setup.guide.telegram.create.1":
+    "Telegram에서 @BotFather를 열고 새 봇을 만드세요.",
+  "bots.setup.guide.telegram.create.2":
+    "BotFather가 반환한 HTTP API 토큰을 복사하여 이 양식에 붙여 넣으세요.",
+  "bots.setup.guide.telegram.create.3":
+    "바인딩 명령은 봇 개인 채팅에서 보내야 하므로 지금 봇 개인 채팅을 열어 두는 것이 좋습니다.",
+  "bots.setup.guide.telegram.bind.1":
+    "Telegram으로 돌아가 생성한 봇과의 개인 채팅을 여세요.",
+  "bots.setup.guide.telegram.bind.2":
+    "채팅을 시작한 적이 없다면 먼저 Start를 누르거나 아무 메시지나 보낸 다음, {command}을(를) 보내세요.",
+  "bots.setup.guide.telegram.bind.3":
+    "Telegram에서 바인딩 성공을 확인한 후 이곳으로 돌아오세요.",
+  "bots.setup.guide.weixin.create.1":
+    "Weixin QR 로그인을 시작하고 Weixin으로 QR 코드를 스캔한 다음 휴대폰에서 확인하세요.",
+  "bots.setup.guide.weixin.create.2":
+    "Quin는 iLink가 반환한 bot_token을 자동으로 저장합니다. 스캔 후 Weixin에서 봇에게 아무 메시지나 보내 채팅을 활성화하세요.",
+  "bots.setup.guide.weixin.create.3":
+    "Quin는 내장 iLink 클라이언트를 사용합니다. 롱 폴링에는 `/ilink/bot/getupdates`, 응답에는 `/ilink/bot/sendmessage`를 사용합니다.",
   "bots.setup.guide.weixin.bind.1": "바인딩할 Weixin 개인 채팅을 여세요.",
   "bots.setup.guide.weixin.bind.2": "{command}을(를) 보내세요.",
-  "bots.setup.guide.weixin.bind.3": "바인딩에 성공하면 이곳으로 돌아와 워크스페이스와 CLI 기본값 설정을 마치세요.",
-  "bots.setup.guide.feishu.create.1": "Feishu/Lark 개발자 콘솔에서 자체 개발 앱을 만들고 봇 기능을 활성화하세요.",
-  "bots.setup.guide.feishu.create.2": "App ID와 App Secret을 복사한 다음, `im.message.receive_v1` 및 카드 동작에 대한 영구 연결 이벤트를 활성화하세요.",
-  "bots.setup.guide.feishu.create.3": "여기에서 해당하는 Feishu 또는 Lark 도메인을 선택한 다음, 자격 증명을 양식에 붙여 넣으세요.",
-  "bots.setup.guide.feishu.bind.1": "앱을 테넌트에 설치하고 봇과의 개인 채팅을 여세요.",
-  "bots.setup.guide.feishu.bind.2": "해당 개인 채팅에서 {command}을(를) 보내세요.",
-  "bots.setup.guide.feishu.bind.3": "바인딩에 성공하면 이곳으로 돌아와 워크스페이스와 CLI 기본값 설정을 마치세요.",
-  "bots.setup.guide.webhook.create.1": "Webhook 모드는 서드파티 제품의 네이티브 봇이 필요하지 않습니다. 연동 시스템이 Quin로 메시지를 POST하기만 하면 됩니다.",
-  "bots.setup.guide.webhook.create.2": "먼저 공유 시크릿을 설정하세요. 비동기 응답을 다시 푸시받으려면 발신 Webhook URL도 추가하세요.",
-  "bots.setup.guide.webhook.create.3": "바인딩과 이후 컨텍스트가 같은 사람으로 확인되도록 외부 사용자마다 고정된 userId를 하나씩 유지하세요.",
-  "bots.setup.guide.webhook.bind.1": "Quin의 `/api/bots/webhook` 엔드포인트로 개인 메시지 콜백을 POST하세요.",
-  "bots.setup.guide.webhook.bind.2": "페이로드에는 최소한 이 botId, 안정적인 userId, `chatType: \"private\"`를 포함하고 text를 {command}로 설정해야 합니다.",
-  "bots.setup.guide.webhook.bind.3": "봇이 시크릿을 사용하는 경우 `x-quin-bot-secret`도 함께 보낸 다음, 바인딩에 성공하면 이곳으로 돌아오세요.",
+  "bots.setup.guide.weixin.bind.3":
+    "바인딩에 성공하면 이곳으로 돌아와 워크스페이스와 CLI 기본값 설정을 마치세요.",
+  "bots.setup.guide.feishu.create.1":
+    "Feishu/Lark 개발자 콘솔에서 자체 개발 앱을 만들고 봇 기능을 활성화하세요.",
+  "bots.setup.guide.feishu.create.2":
+    "App ID와 App Secret을 복사한 다음, `im.message.receive_v1` 및 카드 동작에 대한 영구 연결 이벤트를 활성화하세요.",
+  "bots.setup.guide.feishu.create.3":
+    "여기에서 해당하는 Feishu 또는 Lark 도메인을 선택한 다음, 자격 증명을 양식에 붙여 넣으세요.",
+  "bots.setup.guide.feishu.bind.1":
+    "앱을 테넌트에 설치하고 봇과의 개인 채팅을 여세요.",
+  "bots.setup.guide.feishu.bind.2":
+    "해당 개인 채팅에서 {command}을(를) 보내세요.",
+  "bots.setup.guide.feishu.bind.3":
+    "바인딩에 성공하면 이곳으로 돌아와 워크스페이스와 CLI 기본값 설정을 마치세요.",
+  "bots.setup.guide.webhook.create.1":
+    "Webhook 모드는 서드파티 제품의 네이티브 봇이 필요하지 않습니다. 연동 시스템이 Quin로 메시지를 POST하기만 하면 됩니다.",
+  "bots.setup.guide.webhook.create.2":
+    "먼저 공유 시크릿을 설정하세요. 비동기 응답을 다시 푸시받으려면 발신 Webhook URL도 추가하세요.",
+  "bots.setup.guide.webhook.create.3":
+    "바인딩과 이후 컨텍스트가 같은 사람으로 확인되도록 외부 사용자마다 고정된 userId를 하나씩 유지하세요.",
+  "bots.setup.guide.webhook.bind.1":
+    "Quin의 `/api/bots/webhook` 엔드포인트로 개인 메시지 콜백을 POST하세요.",
+  "bots.setup.guide.webhook.bind.2":
+    '페이로드에는 최소한 이 botId, 안정적인 userId, `chatType: "private"`를 포함하고 text를 {command}로 설정해야 합니다.',
+  "bots.setup.guide.webhook.bind.3":
+    "봇이 시크릿을 사용하는 경우 `x-quin-bot-secret`도 함께 보낸 다음, 바인딩에 성공하면 이곳으로 돌아오세요.",
   "bots.setup.footer.choose": "계속하려면 지원되는 봇을 선택하세요.",
   "bots.setup.footer.create": "바인딩 전에 연결 테스트를 통과해야 합니다.",
   "bots.setup.testSuccess": "연결 테스트 통과",
   "bots.setup.testFailed": "연결 테스트 실패",
-  "bots.setup.footer.bind": "바인딩 코드는 처음에 모든 워크스페이스를 허용하며, 최종 범위는 다음 단계에서 저장됩니다.",
-  "bots.setup.footer.set": "완료하면 봇이 활성화되고 추가된 목록으로 돌아갑니다.",
+  "bots.setup.footer.bind":
+    "바인딩 코드는 처음에 모든 워크스페이스를 허용하며, 최종 범위는 다음 단계에서 저장됩니다.",
+  "bots.setup.footer.set":
+    "완료하면 봇이 활성화되고 추가된 목록으로 돌아갑니다.",
   "bots.setup.discardTitle": "이 봇을 취소하시겠습니까?",
-  "bots.setup.discardDescription": "설정 과정이 완료되지 않았습니다. 임시 봇이 삭제됩니다.",
+  "bots.setup.discardDescription":
+    "설정 과정이 완료되지 않았습니다. 임시 봇이 삭제됩니다.",
   "bots.setup.discardConfirm": "설정 취소",
   "bots.refresh": "봇 새로고침",
   "bots.namePlaceholder": "봇 이름",
   "bots.credentialPlaceholder": "봇 연결",
-  "bots.weixinBotTokenPlaceholder": "QR 로그인 후 저장됩니다. bot_token을 직접 붙여 넣을 수도 있습니다",
+  "bots.weixinBotTokenPlaceholder":
+    "QR 로그인 후 저장됩니다. bot_token을 직접 붙여 넣을 수도 있습니다",
   "bots.webhookSecretPlaceholder": "Webhook 시크릿",
   "bots.webhookUrlPlaceholder": "발신 Webhook URL",
   "bots.feishuAppIdPlaceholder": "Feishu App ID",
   "bots.feishuAppSecretPlaceholder": "Feishu App Secret",
   "bots.callbackSecretPlaceholder": "콜백 시크릿",
   "bots.feishuRegistrationTitle": "스캔하여 앱 만들기",
-  "bots.feishuRegistrationDescription": "스캔하여 앱을 만들고 자격 증명을 저장합니다.",
+  "bots.feishuRegistrationDescription":
+    "스캔하여 앱을 만들고 자격 증명을 저장합니다.",
   "bots.feishuRegistrationButton": "스캔",
   "bots.feishuRegistrationQrAlt": "Feishu 앱 등록 QR 코드",
-  "bots.feishuRegistrationScanHint": "Feishu/Lark로 스캔하고 앱 생성을 확인하세요.",
-  "bots.feishuRegistrationScanHint.feishu": "Feishu로 스캔하고 앱 생성을 확인하세요.",
-  "bots.feishuRegistrationScanHint.lark": "Lark로 스캔하고 앱 생성을 확인하세요.",
+  "bots.feishuRegistrationScanHint":
+    "Feishu/Lark로 스캔하고 앱 생성을 확인하세요.",
+  "bots.feishuRegistrationScanHint.feishu":
+    "Feishu로 스캔하고 앱 생성을 확인하세요.",
+  "bots.feishuRegistrationScanHint.lark":
+    "Lark로 스캔하고 앱 생성을 확인하세요.",
   "bots.feishuRegistrationStarted": "Feishu 등록이 시작되었습니다",
   "bots.feishuRegistrationSuccess": "Feishu 앱 자격 증명이 입력되었습니다",
   "bots.feishuRegistrationFailed": "Feishu 등록을 시작하지 못했습니다: {error}",
-  "bots.feishuRegistrationExpired": "QR 코드가 만료되었습니다. 다시 시작하세요.",
+  "bots.feishuRegistrationExpired":
+    "QR 코드가 만료되었습니다. 다시 시작하세요.",
   "bots.feishuRegistration.access_denied": "등록이 거부되었습니다.",
-  "bots.feishuRegistration.expired": "QR 코드가 만료되었습니다. 다시 시작하세요.",
+  "bots.feishuRegistration.expired":
+    "QR 코드가 만료되었습니다. 다시 시작하세요.",
   "bots.feishuRegistration.error": "등록에 실패했습니다.",
   "bots.enabledToggle": "{name} 활성화",
   "bots.replyGranularity": "봇 응답 상세 수준",
   "bots.replyGranularity.description": "메시지 상세 수준입니다.",
   "bots.replyGranularity.assistantChanges": "표준 응답",
-  "bots.replyGranularity.assistantChanges.description": "도구 호출 진행 상황 없이 어시스턴트 텍스트와 파일 변경 사항을 보냅니다.",
+  "bots.replyGranularity.assistantChanges.description":
+    "도구 호출 진행 상황 없이 어시스턴트 텍스트와 파일 변경 사항을 보냅니다.",
   "bots.replyGranularity.assistantToolcallsChanges": "전체 응답",
-  "bots.replyGranularity.assistantToolcallsChanges.description": "어시스턴트 텍스트, 도구 호출 진행 상황, 파일 변경 사항을 보냅니다.",
+  "bots.replyGranularity.assistantToolcallsChanges.description":
+    "어시스턴트 텍스트, 도구 호출 진행 상황, 파일 변경 사항을 보냅니다.",
   "bots.replyGranularity.summaryChanges": "요약 응답",
-  "bots.replyGranularity.summaryChanges.description": "알림을 줄이기 위해 최종 결과와 변경 요약만 보냅니다.",
+  "bots.replyGranularity.summaryChanges.description":
+    "알림을 줄이기 위해 최종 결과와 변경 요약만 보냅니다.",
   "bots.replyGranularity.streamingCard": "스트리밍 카드",
-  "bots.replyGranularity.streamingCard.description": "Feishu/Lark는 Card JSON 2.0 스트리밍 카드만 지원하며, 도구 호출은 접힌 요약으로만 표시됩니다.",
+  "bots.replyGranularity.streamingCard.description":
+    "Feishu/Lark는 Card JSON 2.0 스트리밍 카드만 지원하며, 도구 호출은 접힌 요약으로만 표시됩니다.",
   "bots.add": "추가",
   "bots.channel.telegram": "Telegram",
   "bots.channel.weixin": "Weixin",
@@ -5370,17 +7233,25 @@ const koKR: Record<string, string> = {
   "bots.channel.webhook": "Webhook",
   "bots.newBot.title": "새 봇",
   "bots.newBot.chooseChannel": "채널 선택",
-  "bots.newBot.description": "이 봇이 메시지를 받을 위치를 선택하세요. 채널을 선택한 후 자격 증명, 바인딩, 허용된 워크스페이스, 기본값을 구성합니다.",
+  "bots.newBot.description":
+    "이 봇이 메시지를 받을 위치를 선택하세요. 채널을 선택한 후 자격 증명, 바인딩, 허용된 워크스페이스, 기본값을 구성합니다.",
   "bots.newBot.selectProviderHint": "오른쪽에서 채널을 선택하여 봇을 만드세요.",
   "bots.newBot.fallbackName": "새 봇",
   "bots.newBot.comingSoon": "출시 예정",
-  "bots.newBot.providerDescription.telegram": "봇을 만든 다음 메시지로 바인딩합니다.",
-  "bots.newBot.providerDescription.weixin": "스캔하여 로그인하고, 첫 메시지로 활성화합니다.",
-  "bots.newBot.providerDescription.feishu": "스캔하여 앱을 만든 다음 메시지로 바인딩합니다.",
-  "bots.newBot.providerDescription.lark": "스캔하여 앱을 만든 다음 메시지로 바인딩합니다.",
-  "bots.newBot.providerDescription.dingding": "DingTalk 봇 연동이 예정되어 있습니다.",
-  "bots.newBot.providerDescription.webhook": "자체 시스템에서 콜백을 받고, 선택적으로 응답을 다시 푸시합니다.",
-  "bots.newBot.providerDescription.discord": "Discord 봇 연동이 예정되어 있습니다.",
+  "bots.newBot.providerDescription.telegram":
+    "봇을 만든 다음 메시지로 바인딩합니다.",
+  "bots.newBot.providerDescription.weixin":
+    "스캔하여 로그인하고, 첫 메시지로 활성화합니다.",
+  "bots.newBot.providerDescription.feishu":
+    "스캔하여 앱을 만든 다음 메시지로 바인딩합니다.",
+  "bots.newBot.providerDescription.lark":
+    "스캔하여 앱을 만든 다음 메시지로 바인딩합니다.",
+  "bots.newBot.providerDescription.dingding":
+    "DingTalk 봇 연동이 예정되어 있습니다.",
+  "bots.newBot.providerDescription.webhook":
+    "자체 시스템에서 콜백을 받고, 선택적으로 응답을 다시 푸시합니다.",
+  "bots.newBot.providerDescription.discord":
+    "Discord 봇 연동이 예정되어 있습니다.",
   "bots.newBot.providerDescription.wecom": "WeCom 봇 연동이 예정되어 있습니다.",
   "bots.empty": "구성된 봇이 없습니다.",
   "bots.name": "봇 이름",
@@ -5392,26 +7263,33 @@ const koKR: Record<string, string> = {
   "bots.webhookUrl": "Webhook URL",
   "bots.providerSettings": "채널 설정",
   "bots.providerSettings.telegram": "BotFather 토큰을 저장합니다.",
-  "bots.providerSettings.weixin": "스캔 후 자격 증명이 저장되며, 첫 Weixin 메시지로 채팅이 활성화됩니다.",
+  "bots.providerSettings.weixin":
+    "스캔 후 자격 증명이 저장되며, 첫 Weixin 메시지로 채팅이 활성화됩니다.",
   "bots.providerSettings.feishu": "스캔하여 앱 자격 증명을 가져옵니다.",
   "bots.providerSettings.lark": "스캔하여 앱 자격 증명을 가져옵니다.",
-  "bots.providerSettings.webhook": "Webhook은 수신 요청에 콜백 시크릿을, 응답에 선택적 발신 URL을 사용합니다.",
+  "bots.providerSettings.webhook":
+    "Webhook은 수신 요청에 콜백 시크릿을, 응답에 선택적 발신 URL을 사용합니다.",
   "bots.providerSettings.discord": "Discord는 아직 지원되지 않습니다.",
   "bots.providerSettings.wecom": "WeCom은 아직 지원되지 않습니다.",
   "bots.telegramBotToken": "봇 연결",
   "bots.weixinRegistrationTitle": "Weixin QR 로그인",
-  "bots.weixinRegistrationDescription": "스캔하여 로그인한 다음 Weixin에서 아무 메시지나 보내 채팅을 활성화하세요.",
+  "bots.weixinRegistrationDescription":
+    "스캔하여 로그인한 다음 Weixin에서 아무 메시지나 보내 채팅을 활성화하세요.",
   "bots.weixinRegistrationButton": "스캔",
   "bots.weixinRegistrationQrAlt": "Weixin 로그인 QR 코드",
   "bots.weixinRegistrationScanHint": "Weixin으로 스캔하고 로그인을 확인하세요.",
   "bots.weixinRegistrationStarted": "Weixin QR 로그인이 시작되었습니다",
-  "bots.weixinRegistrationSuccess": "Weixin 봇이 연결되었습니다. Weixin에서 아무 메시지나 보내 활성화하세요.",
-  "bots.weixinActivationHint": "Weixin에서 봇에게 아무 메시지나 보내세요. 첫 메시지에 환영 인사와 명령 안내가 전송됩니다.",
-  "bots.weixinRegistrationFailed": "Weixin QR 로그인을 시작하지 못했습니다: {error}",
+  "bots.weixinRegistrationSuccess":
+    "Weixin 봇이 연결되었습니다. Weixin에서 아무 메시지나 보내 활성화하세요.",
+  "bots.weixinActivationHint":
+    "Weixin에서 봇에게 아무 메시지나 보내세요. 첫 메시지에 환영 인사와 명령 안내가 전송됩니다.",
+  "bots.weixinRegistrationFailed":
+    "Weixin QR 로그인을 시작하지 못했습니다: {error}",
   "bots.weixinRegistration.pending": "스캔 대기 중",
   "bots.weixinRegistration.scanned": "스캔 완료, 확인 대기 중",
   "bots.weixinRegistration.success": "로그인 성공",
-  "bots.weixinRegistration.expired": "QR 코드가 만료되었습니다. 다시 시작하세요.",
+  "bots.weixinRegistration.expired":
+    "QR 코드가 만료되었습니다. 다시 시작하세요.",
   "bots.weixinRegistration.error": "로그인에 실패했습니다.",
   "bots.weixinBotToken": "Weixin bot_token",
   "bots.feishuAppSecret": "Feishu App Secret",
@@ -5430,18 +7308,26 @@ const koKR: Record<string, string> = {
   "bots.botTokenDescription.weixin": "스캔 후 자격 증명이 저장됩니다.",
   "bots.botTokenDescription.webhook": "이 Webhook 봇을 연결하는 데 사용됩니다.",
   "bots.telegramBotFatherQrAlt": "Telegram BotFather QR 코드",
-  "bots.telegramBotFatherScanHint": "스캔하여 BotFather를 열고 봇을 만든 다음 토큰을 붙여 넣으세요.",
+  "bots.telegramBotFatherScanHint":
+    "스캔하여 BotFather를 열고 봇을 만든 다음 토큰을 붙여 넣으세요.",
   "bots.openBotFather": "BotFather 열기",
   "bots.connected": "연결됨",
   "bots.notConnected": "연결되지 않음",
-  "bots.runtime.telegramLongPollingRunning": "Telegram 롱 폴링이 실행 중입니다.",
-  "bots.runtime.telegramLongPollingStarting": "Telegram 롱 폴링을 시작하는 중입니다.",
-  "bots.runtime.telegramLongPollingStopped": "Telegram 롱 폴링이 중지되었습니다.",
-  "bots.runtime.telegramLongPollingHandledElsewhere": "Telegram 롱 폴링을 다른 Quin 창에서 처리하고 있습니다.",
+  "bots.runtime.telegramLongPollingRunning":
+    "Telegram 롱 폴링이 실행 중입니다.",
+  "bots.runtime.telegramLongPollingStarting":
+    "Telegram 롱 폴링을 시작하는 중입니다.",
+  "bots.runtime.telegramLongPollingStopped":
+    "Telegram 롱 폴링이 중지되었습니다.",
+  "bots.runtime.telegramLongPollingHandledElsewhere":
+    "Telegram 롱 폴링을 다른 Quin 창에서 처리하고 있습니다.",
   "bots.runtime.telegramTokenMissing": "Telegram 봇 자격 증명이 없습니다.",
-  "bots.runtime.telegramPollingFailedRetrying": "Telegram 폴링에 실패했습니다. 다시 시도하는 중입니다.",
-  "bots.runtime.feishuWebSocketStarting": "Feishu WebSocket을 시작하는 중입니다.",
-  "bots.runtime.feishuWebSocketConnecting": "Feishu WebSocket에 연결하는 중입니다.",
+  "bots.runtime.telegramPollingFailedRetrying":
+    "Telegram 폴링에 실패했습니다. 다시 시도하는 중입니다.",
+  "bots.runtime.feishuWebSocketStarting":
+    "Feishu WebSocket을 시작하는 중입니다.",
+  "bots.runtime.feishuWebSocketConnecting":
+    "Feishu WebSocket에 연결하는 중입니다.",
   "bots.runtime.feishuWebSocketRunning": "Feishu WebSocket이 실행 중입니다.",
   "bots.runtime.feishuWebSocketStopped": "Feishu WebSocket이 중지되었습니다.",
   "bots.runtime.connectionFailed": "봇 연결 실패",
@@ -5452,16 +7338,22 @@ const koKR: Record<string, string> = {
   "bots.runtime.feishuConnectionInterrupted": "Feishu 연결이 중단되었습니다",
   "bots.runtime.larkConnectionInterrupted": "Lark 연결이 중단되었습니다",
   "bots.runtime.boundConnectionInterrupted": "연결 끊김",
-  "bots.runtime.boundConnectionInterruptedDescription": "봇은 바인딩되었지만 영구 연결이 중단되었습니다.",
-  "bots.runtime.credentialsSavedConnectionFailedDescription": "앱 자격 증명은 저장되었지만 영구 연결에 실패했습니다.",
-  "bots.runtime.connectionBlocksBinding": "봇이 메시지를 받을 수 없어 일시적으로 바인딩할 수 없습니다.",
-  "bots.runtime.feishuConnectionRecoverySuggestion": "롱 커넥션 한도에 도달했거나 Feishu가 혼잡할 수 있습니다. 나중에 다시 시도하고, 문제가 계속되면 새 봇을 바인딩하세요.",
-  "bots.runtime.larkConnectionRecoverySuggestion": "롱 커넥션 한도에 도달했거나 Lark가 혼잡할 수 있습니다. 나중에 다시 시도하고, 문제가 계속되면 새 봇을 바인딩하세요.",
+  "bots.runtime.boundConnectionInterruptedDescription":
+    "봇은 바인딩되었지만 영구 연결이 중단되었습니다.",
+  "bots.runtime.credentialsSavedConnectionFailedDescription":
+    "앱 자격 증명은 저장되었지만 영구 연결에 실패했습니다.",
+  "bots.runtime.connectionBlocksBinding":
+    "봇이 메시지를 받을 수 없어 일시적으로 바인딩할 수 없습니다.",
+  "bots.runtime.feishuConnectionRecoverySuggestion":
+    "롱 커넥션 한도에 도달했거나 Feishu가 혼잡할 수 있습니다. 나중에 다시 시도하고, 문제가 계속되면 새 봇을 바인딩하세요.",
+  "bots.runtime.larkConnectionRecoverySuggestion":
+    "롱 커넥션 한도에 도달했거나 Lark가 혼잡할 수 있습니다. 나중에 다시 시도하고, 문제가 계속되면 새 봇을 바인딩하세요.",
   "bots.runtime.errorCode": "오류 코드",
   "bots.runtime.errorDetail": "세부 정보",
   "bots.runtime.unknownError": "알 수 없는 연결 오류",
   "bots.runtime.weixinLongPollingRunning": "Weixin 롱 폴링이 실행 중입니다.",
-  "bots.runtime.weixinLongPollingStarting": "Weixin 롱 폴링을 시작하는 중입니다.",
+  "bots.runtime.weixinLongPollingStarting":
+    "Weixin 롱 폴링을 시작하는 중입니다.",
   "bots.runtime.weixinLongPollingStopped": "Weixin 롱 폴링이 중지되었습니다.",
   "bots.runtime.botDisabled": "봇이 비활성화되었습니다.",
   "bots.scanQrCode": "QR 코드 스캔",
@@ -5476,38 +7368,62 @@ const koKR: Record<string, string> = {
   "bots.allowedWorkspaces.all": "전체",
   "bots.allowedWorkspaces.mode.all": "모든 프로젝트",
   "bots.allowedWorkspaces.mode.selected": "선택한 프로젝트",
-  "bots.allowedWorkspaces.allDescription": "이 봇은 구성된 모든 프로젝트를 사용할 수 있습니다.",
-  "bots.allowedWorkspaces.selectedDescription": "이 봇은 선택한 프로젝트 {count}개를 사용할 수 있습니다.",
+  "bots.allowedWorkspaces.allDescription":
+    "이 봇은 구성된 모든 프로젝트를 사용할 수 있습니다.",
+  "bots.allowedWorkspaces.selectedDescription":
+    "이 봇은 선택한 프로젝트 {count}개를 사용할 수 있습니다.",
   "bots.botMeta": "바인딩된 사용자 {users}명 · 워크스페이스 {workspace}",
-  "bots.botSummary": "사용자 {users}명 · 워크스페이스 {workspaces}개 · {workspace}",
+  "bots.botSummary":
+    "사용자 {users}명 · 워크스페이스 {workspaces}개 · {workspace}",
   "bots.userCount": "사용자 {count}명",
-  "bots.editDescription": "런타임 상태, 기본 컨텍스트, 응답 상세 수준, 바인딩된 사용자를 확인합니다.",
+  "bots.editDescription":
+    "런타임 상태, 기본 컨텍스트, 응답 상세 수준, 바인딩된 사용자를 확인합니다.",
   "bots.edit.basicSettings": "기본 설정",
   "bots.edit.binding": "바인딩된 사용자",
-  "bots.edit.emptyUsers": "아직 바인딩된 사용자가 없습니다. 바인딩 코드를 생성한 다음, 봇 개인 채팅에서 바인딩 명령을 보내세요.",
+  "bots.edit.emptyUsers":
+    "아직 바인딩된 사용자가 없습니다. 바인딩 코드를 생성한 다음, 봇 개인 채팅에서 바인딩 명령을 보내세요.",
   "bots.edit.userWorkspaces": "워크스페이스 {count}개 허용됨",
   "bots.test": "테스트",
   "bots.bind": "바인딩",
   "bots.unbind": "바인딩 해제",
   "bots.delete": "봇 삭제",
   "bots.delete.description": "이 봇을 제거합니다.",
-  "bots.deleteConfirmTitle": "봇 \"{name}\"을(를) 삭제할까요?",
-  "bots.deleteConfirmDescription": "봇 구성, 자격 증명, 바인딩 상태가 제거됩니다. 이 작업은 되돌릴 수 없습니다.",
+  "bots.deleteConfirmTitle": '봇 "{name}"을(를) 삭제할까요?',
+  "bots.deleteConfirmDescription":
+    "봇 구성, 자격 증명, 바인딩 상태가 제거됩니다. 이 작업은 되돌릴 수 없습니다.",
   "bots.bindCode": "바인딩 코드",
   "bots.bindHint": "봇 개인 채팅에서 {command}을(를) 보내세요.",
   "bots.bindCodeExpires": "바인딩 코드가 {time} 후 만료됩니다",
   "bots.bindCodeExpired": "바인딩 코드가 만료되었습니다. 새 코드를 생성하세요.",
   "bots.bindSuccess": "바인딩 성공",
   "bots.copyBindCommand": "바인딩 명령 복사",
-  "bots.bindCommandGuide": "아래 바인딩 명령을 복사한 다음, 개인 채팅에서 봇에게 보내세요.",
+  "bots.bindCommandGuide":
+    "아래 바인딩 명령을 복사한 다음, 개인 채팅에서 봇에게 보내세요.",
   "bots.bindCommandStep.copy": "바인딩 명령 복사",
   "bots.bindCommandStep.openChat": "봇과의 개인 채팅 열기",
   "bots.bindCommandStep.send": "붙여 넣고 보내서 현재 워크스페이스 바인딩",
-  "bots.bindCommandCopied": "바인딩 명령이 복사되었습니다. 봇 개인 채팅을 열고 붙여 넣어 보내세요.",
+  "bots.bindCommandCopied":
+    "바인딩 명령이 복사되었습니다. 봇 개인 채팅을 열고 붙여 넣어 보내세요.",
   "bots.bindCommandCopyFailed": "바인딩 명령을 복사하지 못했습니다: {error}",
   "bots.loadFailed": "봇을 불러오지 못했습니다: {error}",
   "bots.saveSuccess": "봇이 저장되었습니다",
   "bots.saveFailed": "봇을 저장하지 못했습니다: {error}",
+  "bots.storageRecovery.title": "봇 데이터 복구 필요",
+  "bots.storageRecovery.description":
+    "{files} 파일이 손상되었습니다. 백업 후 재생성하면 봇 추가를 계속할 수 있습니다.",
+  "bots.storageRecovery.action": "백업 후 복구",
+  "bots.storageRecovery.confirmTitle": "봇 데이터를 백업하고 복구할까요?",
+  "bots.storageRecovery.configImpact":
+    "설정 파일이 손상되었습니다. 복구 후 기존 봇을 다시 추가해야 합니다.",
+  "bots.storageRecovery.stateImpact":
+    "상태 파일이 손상되었습니다. 봇 설정은 유지되지만 현재 작업 연결, 그룹 승인, 메시지 커서가 초기화됩니다. 세션을 다시 만들거나 그룹을 다시 승인하세요.",
+  "bots.storageRecovery.backupDescription":
+    "손상된 파일은 원래 디렉터리에 먼저 백업됩니다. 백업에 실패하면 복구하지 않습니다. 자격 증명과 작업 기록은 유지됩니다.",
+  "bots.storageRecovery.confirm": "복구 확인",
+  "bots.storageRecovery.success":
+    "백업 및 복구가 완료되었습니다. 봇을 다시 추가할 수 있습니다. 백업은 원본 파일과 같은 디렉터리에 있습니다.",
+  "bots.storageRecovery.failed":
+    "복구가 완료되지 않았습니다. 디렉터리 권한과 디스크 공간을 확인한 후 다시 시도하세요. 데이터가 변경되었다면 복구를 다시 확인하세요.",
   "bots.testFailed": "봇 테스트 실패: {error}",
   "bots.bindCodeCreated": "바인딩 코드가 생성되었습니다",
   "bots.bindCodeFailed": "바인딩 코드를 생성하지 못했습니다: {error}",
@@ -5522,7 +7438,8 @@ const koKR: Record<string, string> = {
   "welcome.loginFailed": "로그인 실패",
   "login.title": "Quin에 오신 것을 환영합니다",
   "login.description": "계정을 연결하여 Quin 사용을 시작하세요",
-  "login.oauth.activeProviderHint": "현재 활성 공급자: {provider}. 다시 로그인하면 현재 ID가 대체됩니다.",
+  "login.oauth.activeProviderHint":
+    "현재 활성 공급자: {provider}. 다시 로그인하면 현재 ID가 대체됩니다.",
   "login.oauth.loadingProviders": "계정 공급자 로드 중...",
   "login.oauth.button": "{provider}(으)로 계속",
   "login.oauth.button.zai": "Z.ai에 연결",
@@ -5534,11 +7451,13 @@ const koKR: Record<string, string> = {
   "login.oauth.cancel": "취소",
   "login.oauth.retry": "다시 로그인",
   "login.expired.title": "세션이 만료되었습니다",
-  "login.expired.description": "계정을 안전하게 보호하기 위해 다시 로그인하세요.",
+  "login.expired.description":
+    "계정을 안전하게 보호하기 위해 다시 로그인하세요.",
   "login.expired.action": "다시 로그인",
   "login.expired.restart": "확인 후 다시 시작",
   "login.selfHosted.connect": "셀프 호스팅 인스턴스 연결",
-  "login.selfHosted.waiting": "브라우저가 열렸습니다. 브라우저에서 로그인을 마치면 이 인스턴스의 자격 증명이 자동으로 저장됩니다.",
+  "login.selfHosted.waiting":
+    "브라우저가 열렸습니다. 브라우저에서 로그인을 마치면 이 인스턴스의 자격 증명이 자동으로 저장됩니다.",
   "login.useApiKey": "API Key 사용",
   "login.apiKey.title": "API Key",
   "login.apiKey.placeholder": "API Key 입력",
@@ -5548,7 +7467,8 @@ const koKR: Record<string, string> = {
   "login.apiKey.cancel": "취소",
   "login.apiKey.continue": "계속",
   "login.apiKey.emptyError": "API Key를 입력하세요.",
-  "login.apiKey.providerMissingError": "{provider}의 내장 공급자 구성을 찾을 수 없습니다. 잠시 후 다시 시도하세요.",
+  "login.apiKey.providerMissingError":
+    "{provider}의 내장 공급자 구성을 찾을 수 없습니다. 잠시 후 다시 시도하세요.",
   "login.apiKey.saveError": "API Key를 저장하지 못했습니다: {error}",
   "login.apiKey.skipError": "API Key 설정을 건너뛰지 못했습니다: {error}",
   "login.skip": "지금은 건너뛰기",
@@ -5556,8 +7476,10 @@ const koKR: Record<string, string> = {
   "app.login": "연결",
   "app.logout": "연결 해제",
   "logout.confirm.title": "연결을 해제하고 Quin를 다시 시작하시겠습니까?",
-  "logout.confirm.descriptionWithRunningSessions": "현재 세션 {count}개가 실행 중입니다. 연결을 해제하면 세션이 중단되고 앱이 다시 시작됩니다.",
-  "logout.confirm.descriptionDefault": "연결을 해제하면 앱이 다시 시작됩니다. 계정을 다시 연결해야 합니다.",
+  "logout.confirm.descriptionWithRunningSessions":
+    "현재 세션 {count}개가 실행 중입니다. 연결을 해제하면 세션이 중단되고 앱이 다시 시작됩니다.",
+  "logout.confirm.descriptionDefault":
+    "연결을 해제하면 앱이 다시 시작됩니다. 계정을 다시 연결해야 합니다.",
   "logout.confirm.ok": "연결 해제 후 다시 시작",
   "logout.confirm.cancel": "취소",
   "sidebar.profile.accountId": "ID: {id}",
@@ -5574,14 +7496,17 @@ const koKR: Record<string, string> = {
   "browser.permission.siteInfo": "사이트 정보 보기",
   "browser.permission.settings": "사이트 권한",
   "browser.permission.close": "닫기",
-  "browser.permission.saved": "권한이 업데이트되었습니다. 활성 리소스에 변경 사항을 적용하려면 페이지를 다시 로드하세요.",
+  "browser.permission.saved":
+    "권한이 업데이트되었습니다. 활성 리소스에 변경 사항을 적용하려면 페이지를 다시 로드하세요.",
   "browser.permission.readError": "권한을 불러올 수 없습니다.",
   "browser.permission.saveError": "권한 변경 사항을 저장할 수 없습니다.",
   "browser.permission.resetError": "권한 초기화를 완료할 수 없습니다.",
   "browser.permission.retry": "다시 시도",
-  "browser.permission.unsupported": "사이트 권한은 데스크톱 브라우저에서 사용할 수 있습니다.",
+  "browser.permission.unsupported":
+    "사이트 권한은 데스크톱 브라우저에서 사용할 수 있습니다.",
   "browser.permission.reset": "사이트 권한 초기화",
-  "browser.permission.resetDone": "권한이 초기화되었습니다. 다시 액세스를 요청하려면 페이지를 다시 로드하세요.",
+  "browser.permission.resetDone":
+    "권한이 초기화되었습니다. 다시 액세스를 요청하려면 페이지를 다시 로드하세요.",
   "browser.permission.allowOnce": "한 번 허용",
   "browser.permission.denyThisTime": "허용 안 함",
   "browser.permission.allowAlways": "이 사이트에서 허용",
@@ -5608,7 +7533,8 @@ const koKR: Record<string, string> = {
   "browser.permission.deviceBluetooth": "Bluetooth 기기",
   "browser.permission.unknownCapability": "알 수 없는 기능",
   "browser.permission.screenShareTitle": "{origin}에서 화면 공유를 요청합니다",
-  "browser.permission.screenShareDescription": "공유할 화면 또는 창을 선택하세요. 이 선택은 이번 세션에만 적용됩니다.",
+  "browser.permission.screenShareDescription":
+    "공유할 화면 또는 창을 선택하세요. 이 선택은 이번 세션에만 적용됩니다.",
   "browser.permission.deviceTitle": "{origin}에서 기기 연결을 요청합니다",
   "browser.permission.connect": "연결",
   "browser.permission.screenGroup.screen": "전체 화면",
@@ -5631,7 +7557,8 @@ const koKR: Record<string, string> = {
   "browser.responsive.height": "브라우저 뷰포트 높이",
   "browser.responsive.zoom": "브라우저 미리 보기 확대/축소",
   "browser.responsive.fitToWindow": "창에 맞추기",
-  "browser.responsive.dimensionRangeError": "{min}에서 {max} 사이의 정수를 입력하세요",
+  "browser.responsive.dimensionRangeError":
+    "{min}에서 {max} 사이의 정수를 입력하세요",
   "browser.elementPicker.start": "채팅에 사용할 페이지 요소 선택",
   "browser.elementPicker.cancel": "요소 선택 취소",
   "browser.elementPickerFailed": "페이지 요소를 선택하지 못했습니다: {message}",
@@ -5645,16 +7572,20 @@ const koKR: Record<string, string> = {
   "browser.desktopOnly": "브라우저 창은 데스크톱에서만 사용할 수 있습니다",
   "browser.empty": "URL을 붙여 넣거나 입력하여 페이지를 여세요.",
   "browser.guestFailed.title": "내장 브라우저를 시작하지 못했습니다",
-  "browser.guestFailed.description": "페이지를 표시하기 전에 브라우저 프로세스가 종료되었습니다. 시스템 환경을 확인한 후 다시 시도할 수 있습니다.",
+  "browser.guestFailed.description":
+    "페이지를 표시하기 전에 브라우저 프로세스가 종료되었습니다. 시스템 환경을 확인한 후 다시 시도할 수 있습니다.",
   "browser.guestFailed.detail": "렌더러: {reason}(종료 코드 {exitCode})",
   "browser.guestFailed.retry": "브라우저 다시 시도",
   "browser.invalidUrl": "http, https, file, about, data URL만 지원됩니다",
   "browser.loadFailed": "페이지를 불러오지 못했습니다: {message}",
   "browser.loadError.title": "이 페이지를 열 수 없습니다",
-  "browser.loadError.certTitle": "이 사이트의 HTTPS 인증서를 신뢰할 수 없습니다",
-  "browser.loadError.certHint": "이 주소를 신뢰한다면 설정 → 브라우저 → 보안에서 \"인증서 오류 무시\"를 켠 후 앱을 재시작하여 액세스하세요.",
+  "browser.loadError.certTitle":
+    "이 사이트의 HTTPS 인증서를 신뢰할 수 없습니다",
+  "browser.loadError.certHint":
+    '이 주소를 신뢰한다면 설정 → 브라우저 → 보안에서 "인증서 오류 무시"를 켠 후 앱을 재시작하여 액세스하세요.',
   "browser.loadError.retry": "다시 로드",
-  "browser.resizeDuringOperationWarning": "브라우저 크기가 변경되어 현재 자동화 작업에 영향을 줄 수 있습니다",
+  "browser.resizeDuringOperationWarning":
+    "브라우저 크기가 변경되어 현재 자동화 작업에 영향을 줄 수 있습니다",
   "diff.title": "Diff",
   "diff.toggle": "Diff 패널 전환",
   "diff.close": "Diff 패널 닫기",
@@ -5678,12 +7609,31 @@ const koKR: Record<string, string> = {
   "sidePane.maximize": "패널 확장",
   "sidePane.restoreSize": "패널 너비 복원",
   "sidePane.addTab": "탭 추가",
+  "newTab.open": "열기",
+  "newTab.recent": "최근 방문",
+  "newTab.searchPlaceholder": "파일 검색 또는 URL 입력",
+  "newTab.filesPlaceholder": "파일 검색",
+  "newTab.openWebsite": "웹사이트 열기",
+  "newTab.results": "검색 결과",
+  "newTab.loading": "파일을 검색하는 중…",
+  "newTab.searchError": "파일을 검색할 수 없습니다",
+  "newTab.retry": "재시도",
+  "newTab.noResults": "결과 없음",
+  "newTab.noRecent": "최근 방문한 웹사이트가 없습니다",
+  "newTab.remove": "최근 항목에서 제거",
+  "newTab.showMore": "더 보기",
+  "newTab.showLess": "접기",
+  "newTab.unavailable": "이 환경에서는 사용할 수 없습니다",
+  "sidePane.launcher.empty": "아직 사용 가능한 플러그인이 없습니다",
+  "sidePane.launcher.viewAllPlugins": "모든 플러그인 보기",
+  "sidePane.newTab": "새 탭",
   "sidePane.openTab": "새 탭",
   "sidePane.launcher.review": "코드 변경 사항과 Diff를 리뷰합니다.",
   "sidePane.launcher.terminal": "명령을 실행하고 출력을 확인합니다.",
   "sidePane.launcher.browser": "웹사이트를 탐색하고 앱을 미리 봅니다.",
   "sidePane.launcher.canvas": "캔버스에서 대화 artifact를 확인합니다.",
-  "sidePane.launcher.selection-side-conversation": "사이드 패널에서 대화를 이어 갑니다.",
+  "sidePane.launcher.selection-side-conversation":
+    "사이드 패널에서 대화를 이어 갑니다.",
   "sidePane.launcher.developer-tools": "앱을 검사하고 디버그합니다.",
   "sidePane.subagent": "하위 에이전트",
   "sidePane.subagentDirectory": "하위 에이전트",
@@ -5693,6 +7643,7 @@ const koKR: Record<string, string> = {
   "sidePane.workflowActor": "워크플로 하위 에이전트",
   "sidePane.workflowScript": "스크립트 단계",
   "sidePane.workflowArtifact": "산출물",
+  "sidePane.attachmentPreview": "첨부 파일",
   "subagentDirectory.title": "하위 에이전트",
   "subagentDirectory.running": "실행 중",
   "subagentDirectory.runningEmpty": "실행 중인 하위 에이전트가 없습니다",
@@ -5713,10 +7664,12 @@ const koKR: Record<string, string> = {
   "workflowDirectory.endedEmpty": "아직 종료된 워크플로가 없습니다",
   "workflowDirectory.empty": "이 대화에서 아직 실행된 워크플로가 없습니다",
   "workflowDirectory.truncated": "최근 실행 {count}개만 표시합니다",
-  "workflowDirectory.unavailable": "이 대화의 워크플로 실행 목록을 표시할 수 없습니다",
+  "workflowDirectory.unavailable":
+    "이 대화의 워크플로 실행 목록을 표시할 수 없습니다",
   "sidePane.openTabDescription": "사이드 패널에서 열 탭을 선택하세요.",
   "sidePane.openFile": "파일 열기",
-  "sidePane.openFileDescription": "현재 워크스페이스의 파일을 사이드 패널에서 엽니다.",
+  "sidePane.openFileDescription":
+    "현재 워크스페이스의 파일을 사이드 패널에서 엽니다.",
   "sidePane.openFilePlaceholder": "현재 워크스페이스에서 파일 검색...",
   "sidePane.openFileLoading": "파일 로드 중...",
   "sidePane.openFileEmpty": "파일을 찾을 수 없습니다.",
@@ -5745,7 +7698,8 @@ const koKR: Record<string, string> = {
   "genUi.confirm": "인터랙티브 뷰가 메시지를 보내려고 합니다",
   "genUi.cancel": "취소",
   "genUi.send": "보내기",
-  "genUi.incomplete": "이 응답이 완료되지 않아 인터랙티브 뷰를 불러오지 않았습니다.",
+  "genUi.incomplete":
+    "이 응답이 완료되지 않아 인터랙티브 뷰를 불러오지 않았습니다.",
   "genUi.waiting": "생성이 완료되면 인터랙티브 뷰가 표시됩니다",
   "genUi.invalid": "잘못된 인터랙티브 뷰 참조",
   "genUi.reset": "초기화",
@@ -5753,8 +7707,10 @@ const koKR: Record<string, string> = {
   "genUi.submit": "디자인 변경 사항 제출",
   "genUi.from": "인터랙티브 뷰 {name}에서",
   "pluginUi.fromPlugin": "플러그인 {name}에서",
-  "pluginUi.followUp.title": "플러그인이 사용자 이름으로 메시지를 보내려고 합니다",
-  "pluginUi.followUp.description": "플러그인 {name}에서 보낸 내용입니다. 보내기 전에 편집할 수 있습니다.",
+  "pluginUi.followUp.title":
+    "플러그인이 사용자 이름으로 메시지를 보내려고 합니다",
+  "pluginUi.followUp.description":
+    "플러그인 {name}에서 보낸 내용입니다. 보내기 전에 편집할 수 있습니다.",
   "pluginUi.followUp.send": "보내기",
   "pluginUi.followUp.cancel": "취소",
   "pluginUi.modelContext.label": "플러그인 컨텍스트",
@@ -5784,7 +7740,8 @@ const koKR: Record<string, string> = {
   "modelTrajectory.refresh": "새로고침",
   "modelTrajectory.close": "닫기",
   "modelTrajectory.loading": "호출 기록 로드 중…",
-  "modelTrajectory.empty": "기록된 모델 호출이 없습니다(Quin Agent만 model-io를 기록합니다)",
+  "modelTrajectory.empty":
+    "기록된 모델 호출이 없습니다(Quin Agent만 model-io를 기록합니다)",
   "modelTrajectory.error": "호출 기록을 불러오지 못했습니다",
   "modelTrajectory.truncatedNotice": "기록이 너무 많아 최근 호출만 표시합니다",
   "modelTrajectory.summaryCalls": "호출 {count}회",
@@ -5836,16 +7793,46 @@ const koKR: Record<string, string> = {
   "treemapping.summary.diff": "Diff",
   "treemapping.summary.views": "조회",
   "treemapping.empty.title": "아직 파일 활동이 없습니다",
-  "treemapping.empty.description": "이 턴에서 파일을 읽거나, 검색하거나, 편집하거나, 생성하거나, 삭제하면 트리맵이 표시됩니다.",
-  "treemapping.empty.running": "파일 경로가 아직 없는 도구 호출 {count}개가 실행 중입니다.",
+  "treemapping.empty.description":
+    "이 턴에서 파일을 읽거나, 검색하거나, 편집하거나, 생성하거나, 삭제하면 트리맵이 표시됩니다.",
+  "treemapping.empty.running":
+    "파일 경로가 아직 없는 도구 호출 {count}개가 실행 중입니다.",
   "treemapping.change.written": "작성됨",
   "treemapping.change.modified": "수정됨",
   "treemapping.change.deleted": "삭제됨",
   "treemapping.change.viewed": "조회만 함",
   "treemapping.detail.directoryFiles": "파일 {count}개",
   "diff.placeholder.badge": "UI 자리 표시자",
-  "diff.placeholder.description": "이번 단계에서는 오른쪽 Diff 패널 셸에 먼저 집중합니다. 실제 Git 서비스와 명령 실행은 나중에 연결됩니다.",
-  "diff.placeholder.toast": "Git 서비스가 아직 완전히 연결되지 않아 Diff 패널은 당분간 UI 자리 표시자 모드를 사용합니다.",
+  "diff.placeholder.description":
+    "이번 단계에서는 오른쪽 Diff 패널 셸에 먼저 집중합니다. 실제 Git 서비스와 명령 실행은 나중에 연결됩니다.",
+  "diff.placeholder.toast":
+    "Git 서비스가 아직 완전히 연결되지 않아 Diff 패널은 당분간 UI 자리 표시자 모드를 사용합니다.",
+  "workspace.context.commitPush": "커밋 및 푸시",
+  "git.help.open": "자세히 보기",
+  "git.branchComparison.truncated":
+    "변경된 파일이 너무 많습니다. {shown}개만 표시합니다.",
+  "git.branchComparison.truncatedHelp.title": "일부 파일만 표시되는 이유",
+  "git.branchComparison.truncatedHelp.body":
+    "현재 브랜치와 업스트림의 차이가 너무 큽니다. 패널 응답성을 유지하려고 {limit} 이후의 Git 출력을 읽지 않으므로 나머지 파일은 표시되지 않습니다.",
+  "git.branchComparison.truncatedHelp.hint":
+    "업스트림 브랜치가 잘못되었다면 추적 브랜치를 바꾸고 새로 고침하세요. 터미널에서 git diff --stat을 실행해 모든 변경을 확인할 수도 있습니다.",
+  "git.branchComparison.help.shownLabel": "표시됨",
+  "git.branchComparison.help.shownOfTotal": "{shown} / {total}개 파일",
+  "git.branchComparison.help.shownOnly": "{shown}개 파일",
+  "git.branchComparison.help.compareLabel": "비교 기준",
+  "git.branchComparison.noCommonHistory.title":
+    "업스트림 브랜치와 비교할 수 없습니다",
+  "git.branchComparison.noCommonHistory.description":
+    "현재 브랜치는 {upstream}와 공통 커밋 이력이 없습니다.",
+  "git.branchComparison.noCommonHistory.helpTitle": "비교할 수 없는 이유",
+  "git.branchComparison.noCommonHistory.reasonWrongUpstream":
+    "브랜치가 잘못된 업스트림을 추적함",
+  "git.branchComparison.noCommonHistory.reasonForcePush":
+    "업스트림이 다른 이력으로 강제 푸시됨",
+  "git.branchComparison.noCommonHistory.reasonShallow":
+    "얕은 복제(--depth)에는 공통 커밋이 없음",
+  "git.branchComparison.noCommonHistory.helpHint":
+    "추적 브랜치를 바꾸고 새로 고침하세요. 언스테이지·스테이지 변경에는 영향을 주지 않습니다.",
   "git.readonly": "읽기 전용",
   "git.head.detached": "분리된 HEAD",
   "git.summary.aheadBehind": "앞섬 {ahead} / 뒤처짐 {behind}",
@@ -5854,7 +7841,8 @@ const koKR: Record<string, string> = {
   "git.source.staged": "스테이징됨",
   "git.source.branch": "브랜치 전체 변경 사항",
   "git.source.lastTurn": "마지막 턴",
-  "git.source.workspaceScope": "기본적으로 현재 워크스페이스 범위만 표시됩니다.",
+  "git.source.workspaceScope":
+    "기본적으로 현재 워크스페이스 범위만 표시됩니다.",
   "git.source.lastTurnTurn": "{turn}번째 턴의 작업 파일 스냅샷",
   "git.section.staged": "스테이징됨",
   "git.section.unstaged": "스테이징되지 않음",
@@ -5869,15 +7857,19 @@ const koKR: Record<string, string> = {
   "git.kind.conflicted": "충돌",
   "git.diff.title": "Diff 미리 보기",
   "git.diff.selectFile": "Diff를 미리 보려면 파일을 선택하세요",
-  "git.diff.selectFileDescription": "소스를 전환하고 디렉터리를 펼친 다음, 왼쪽에서 파일을 선택하면 여기에서 Diff를 미리 볼 수 있습니다.",
+  "git.diff.selectFileDescription":
+    "소스를 전환하고 디렉터리를 펼친 다음, 왼쪽에서 파일을 선택하면 여기에서 Diff를 미리 볼 수 있습니다.",
   "git.diff.binaryTitle": "바이너리 Diff 미리 보기는 사용할 수 없습니다",
   "git.diff.truncatedTitle": "Diff가 잘렸습니다",
   "git.diff.unavailableTitle": "지금은 이 Diff를 사용할 수 없습니다",
-  "git.diff.unavailableDescription": "자리 표시자 데이터에는 현재 요약 정보만 있습니다. 실제 서비스가 연결되면 전체 결과가 표시됩니다.",
-  "diff.loading.description": "이 워크스페이스를 소유한 환경에서 실제 Diff 데이터를 불러오는 중입니다.",
+  "git.diff.unavailableDescription":
+    "자리 표시자 데이터에는 현재 요약 정보만 있습니다. 실제 서비스가 연결되면 전체 결과가 표시됩니다.",
+  "diff.loading.description":
+    "이 워크스페이스를 소유한 환경에서 실제 Diff 데이터를 불러오는 중입니다.",
   "diff.error.title": "Diff 데이터를 불러오지 못했습니다",
   "diff.error.description": "잠시 후 다시 시도하세요. 현재 오류: {message}",
-  "diff.preview.truncatedLines": "Diff 미리 보기가 잘렸습니다. UI 응답성을 유지하기 위해 {count}줄이 생략되었습니다.",
+  "diff.preview.truncatedLines":
+    "Diff 미리 보기가 잘렸습니다. UI 응답성을 유지하기 위해 {count}줄이 생략되었습니다.",
   "sidePane.tabOverview": "탭 검색",
   "sidePane.searchTabs": "탭 검색...",
   "sidePane.openTabs": "열린 탭",
@@ -5907,72 +7899,101 @@ const koKR: Record<string, string> = {
   "git.tree.searchPlaceholder": "파일 필터...",
   "git.tree.clearSearch": "파일 필터 지우기",
   "git.tree.emptyTitle": "여기에는 사용할 수 있는 디렉터리가 없습니다",
-  "git.tree.emptyDescription": "이 소스는 현재 탐색할 디렉터리 구조를 제공하지 않습니다.",
+  "git.tree.emptyDescription":
+    "이 소스는 현재 탐색할 디렉터리 구조를 제공하지 않습니다.",
   "git.tree.emptySearchTitle": "이 필터와 일치하는 파일이 없습니다",
-  "git.tree.emptySearchDescription": "검색어를 조정하거나 필터를 지워 현재 트리의 모든 파일을 확인하세요.",
+  "git.tree.emptySearchDescription":
+    "검색어를 조정하거나 필터를 지워 현재 트리의 모든 파일을 확인하세요.",
   "git.tree.emptyDirectoryTitle": "이 디렉터리에 변경된 파일이 없습니다",
-  "git.tree.emptyDirectoryDescription": "다른 디렉터리로 전환하거나, 현재 디렉터리를 다시 클릭하여 전체 목록으로 돌아가세요.",
+  "git.tree.emptyDirectoryDescription":
+    "다른 디렉터리로 전환하거나, 현재 디렉터리를 다시 클릭하여 전체 목록으로 돌아가세요.",
   "git.selection.count": "{count}개 선택됨",
   "git.selection.toggle": "{file} 선택 전환",
   "git.empty.title": "이 소스에는 사용할 수 있는 변경 사항이 없습니다",
-  "git.empty.description": "다른 소스로 전환하거나, 이 워크스페이스에 확인할 새 Git 변경 사항이 생길 때까지 기다리세요.",
-  "git.loading.description": "현재 워크스페이스의 Git 상태와 변경된 파일을 읽는 중입니다.",
+  "git.empty.description":
+    "다른 소스로 전환하거나, 이 워크스페이스에 확인할 새 Git 변경 사항이 생길 때까지 기다리세요.",
+  "git.loading.description":
+    "현재 워크스페이스의 Git 상태와 변경된 파일을 읽는 중입니다.",
   "git.error.title": "Git 변경 사항을 불러올 수 없습니다",
   "git.error.description": "Git에서 오류를 반환했습니다: {message}",
   "git.empty.gitUnavailableTitle": "이 환경에서는 Git을 사용할 수 없습니다",
-  "git.empty.gitUnavailableDescription": "먼저 Git을 설치하거나, 현재 런타임 환경에서 git 명령을 실행할 수 있는지 확인하세요.",
-  "git.empty.notRepositoryTitle": "이 워크스페이스는 Git 저장소 안에 있지 않습니다",
-  "git.empty.notRepositoryDescription": "Git 저장소 디렉터리를 열면 이 패널에 현재 워크스페이스 범위의 변경 사항이 표시됩니다.",
-  "git.empty.lastTurnTitle": "현재 작업에 아직 마지막 턴의 파일 변경 사항이 없습니다",
-  "git.empty.lastTurnDescription": "에이전트가 파일을 작성하면 이 보기에서 기존 작업 스냅샷을 읽기 전용 리뷰 화면으로 사용합니다.",
+  "git.empty.gitUnavailableDescription":
+    "먼저 Git을 설치하거나, 현재 런타임 환경에서 git 명령을 실행할 수 있는지 확인하세요.",
+  "git.empty.notRepositoryTitle":
+    "이 워크스페이스는 Git 저장소 안에 있지 않습니다",
+  "git.empty.notRepositoryDescription":
+    "Git 저장소 디렉터리를 열면 이 패널에 현재 워크스페이스 범위의 변경 사항이 표시됩니다.",
+  "git.empty.lastTurnTitle":
+    "현재 작업에 아직 마지막 턴의 파일 변경 사항이 없습니다",
+  "git.empty.lastTurnDescription":
+    "에이전트가 파일을 작성하면 이 보기에서 기존 작업 스냅샷을 읽기 전용 리뷰 화면으로 사용합니다.",
   "git.commit.identityTitle": "커밋 ID",
-  "git.commit.identityMissing": "실제 user.name / user.email 로딩이 아직 연결되지 않아 커밋 버튼이 당분간 비활성화됩니다.",
-  "git.commit.noStagedChanges": "아직 스테이징된 변경 사항이 없습니다. 왼쪽에서 파일을 선택하여 먼저 스테이징하세요.",
+  "git.commit.identityMissing":
+    "실제 user.name / user.email 로딩이 아직 연결되지 않아 커밋 버튼이 당분간 비활성화됩니다.",
+  "git.commit.noStagedChanges":
+    "아직 스테이징된 변경 사항이 없습니다. 왼쪽에서 파일을 선택하여 먼저 스테이징하세요.",
   "git.commit.enterMessage": "커밋 메시지를 입력하세요.",
-  "git.commit.ready": "프런트엔드 검증을 통과했습니다. 서비스 계층이 연결되면 실제 커밋이 동작합니다.",
-  "git.commit.placeholder": "커밋 메시지 입력(UI 자리 표시자 전용, 아직 실제 git commit은 실행되지 않음)",
+  "git.commit.ready":
+    "프런트엔드 검증을 통과했습니다. 서비스 계층이 연결되면 실제 커밋이 동작합니다.",
+  "git.commit.placeholder":
+    "커밋 메시지 입력(UI 자리 표시자 전용, 아직 실제 git commit은 실행되지 않음)",
   "git.actionMenu.trigger": "커밋 또는 푸시",
   "git.actionMenu.trigger.ariaLabel": "커밋 또는 푸시",
   "git.actionMenu.push": "푸시",
   "git.actionMenu.commitDialog.title": "변경 사항 커밋",
-  "git.actionMenu.commitDialog.description": "현재 커밋되지 않은 워크스페이스 변경 사항을 커밋으로 저장합니다.",
+  "git.actionMenu.commitDialog.description":
+    "현재 커밋되지 않은 워크스페이스 변경 사항을 커밋으로 저장합니다.",
   "git.actionMenu.commitDialog.currentBranchLabel": "현재 브랜치",
   "git.actionMenu.commitDialog.changesLabel": "변경 사항",
   "git.actionMenu.commitDialog.changesValue": "파일 {count}개",
   "git.actionMenu.commitDialog.messageLabel": "커밋 메시지",
-  "git.actionMenu.commitDialog.messagePlaceholder": "커밋 메시지(비워 두면 자동 생성)",
-  "git.actionMenu.commitDialog.messageHelper": "생성을 누르면 커밋 전에 메시지가 채워집니다.",
+  "git.actionMenu.commitDialog.messagePlaceholder":
+    "커밋 메시지(비워 두면 자동 생성)",
+  "git.actionMenu.commitDialog.messageHelper":
+    "생성을 누르면 커밋 전에 메시지가 채워집니다.",
   "git.actionMenu.commitDialog.generate": "메시지 생성",
   "git.actionMenu.commitDialog.regenerate": "다시 생성",
-  "git.actionMenu.commitDialog.includeUnstaged": "스테이징되지 않은 변경 사항 포함",
+  "git.actionMenu.commitDialog.includeUnstaged":
+    "스테이징되지 않은 변경 사항 포함",
   "git.actionMenu.commitDialog.action.commit": "커밋",
   "git.actionMenu.commitDialog.action.commitAndPush": "커밋 및 푸시",
   "git.actionMenu.commitDialog.confirm": "커밋",
-  "git.actionMenu.commitDialog.identityMissing": "아직 사용할 수 있는 Git 커밋 ID가 없습니다. 먼저 user.name과 user.email을 구성하세요.",
+  "git.actionMenu.commitDialog.identityMissing":
+    "아직 사용할 수 있는 Git 커밋 ID가 없습니다. 먼저 user.name과 user.email을 구성하세요.",
   "git.actionMenu.commitDialog.error.noChanges": "커밋할 변경 사항이 없습니다.",
-  "git.actionMenu.commitDialog.error.messageRequired": "커밋하기 전에 커밋 메시지를 입력하거나 생성하세요.",
-  "git.actionMenu.commitDialog.error.generateFailed": "커밋 메시지를 생성하지 못했습니다. 다시 시도하거나 직접 입력하세요.",
+  "git.actionMenu.commitDialog.error.messageRequired":
+    "커밋하기 전에 커밋 메시지를 입력하거나 생성하세요.",
+  "git.actionMenu.commitDialog.error.generateFailed":
+    "커밋 메시지를 생성하지 못했습니다. 다시 시도하거나 직접 입력하세요.",
   "git.actionMenu.commitDialog.error.requestFailed": "커밋 실패: {error}",
-  "git.actionMenu.commitDialog.error.pushAfterCommitFailed": "커밋했지만 푸시에 실패했습니다: {error}",
+  "git.actionMenu.commitDialog.error.pushAfterCommitFailed":
+    "커밋했지만 푸시에 실패했습니다: {error}",
   "git.actionMenu.commitDialog.toast.success": "현재 변경 사항을 커밋했습니다",
-  "git.actionMenu.commitDialog.toast.commitAndPushSuccess": "현재 변경 사항을 커밋하고 푸시했습니다",
+  "git.actionMenu.commitDialog.toast.commitAndPushSuccess":
+    "현재 변경 사항을 커밋하고 푸시했습니다",
   "git.actionMenu.pushDialog.title": "변경 사항 푸시",
-  "git.actionMenu.pushDialog.description.tracked": "현재 브랜치의 최신 커밋을 원격 브랜치로 푸시합니다.",
-  "git.actionMenu.pushDialog.description.untracked": "첫 푸시 시 현재 브랜치를 원격에 게시하고 업스트림을 설정합니다.",
+  "git.actionMenu.pushDialog.description.tracked":
+    "현재 브랜치의 최신 커밋을 원격 브랜치로 푸시합니다.",
+  "git.actionMenu.pushDialog.description.untracked":
+    "첫 푸시 시 현재 브랜치를 원격에 게시하고 업스트림을 설정합니다.",
   "git.actionMenu.pushDialog.currentBranchLabel": "브랜치",
   "git.actionMenu.pushDialog.upstreamLabel": "원격 브랜치",
   "git.actionMenu.pushDialog.aheadBehindLabel": "동기화 상태",
-  "git.actionMenu.pushDialog.aheadBehindValue": "앞섬 {ahead} / 뒤처짐 {behind}",
-  "git.actionMenu.pushDialog.upstreamPending": "첫 푸시 시 현재 브랜치의 업스트림 브랜치가 자동으로 생성됩니다.",
+  "git.actionMenu.pushDialog.aheadBehindValue":
+    "앞섬 {ahead} / 뒤처짐 {behind}",
+  "git.actionMenu.pushDialog.upstreamPending":
+    "첫 푸시 시 현재 브랜치의 업스트림 브랜치가 자동으로 생성됩니다.",
   "git.actionMenu.pushDialog.pushLabel": "다음 단계",
   "git.actionMenu.pushDialog.pushValue": "푸시",
   "git.actionMenu.pushDialog.upToDate": "현재 브랜치에 푸시할 커밋이 없습니다.",
   "git.actionMenu.pushDialog.confirm": "푸시",
-  "git.actionMenu.pushDialog.error.summary": "푸시에 실패했습니다. 아래 오류 세부 정보를 확인하세요.",
+  "git.actionMenu.pushDialog.error.summary":
+    "푸시에 실패했습니다. 아래 오류 세부 정보를 확인하세요.",
   "git.actionMenu.pushDialog.error.detailsLabel": "오류 세부 정보",
   "git.actionMenu.pushDialog.error.copy": "오류 복사",
   "git.actionMenu.pushDialog.error.copy.copied": "복사됨",
-  "git.actionMenu.pushDialog.error.copyFailed": "오류 세부 정보를 복사하지 못했습니다: {error}",
+  "git.actionMenu.pushDialog.error.copyFailed":
+    "오류 세부 정보를 복사하지 못했습니다: {error}",
   "git.actionMenu.pushDialog.error.requestFailed": "푸시 실패: {error}",
   "git.actionMenu.pushDialog.toast.success": "{target}(으)로 푸시했습니다",
   "git.branchSwitcher.label": "브랜치",
@@ -5983,75 +8004,184 @@ const koKR: Record<string, string> = {
   "git.branchSwitcher.currentDirty": "커밋되지 않은 변경 사항: 파일 {count}개",
   "git.branchSwitcher.createAction": "새 브랜치 생성 및 전환...",
   "git.branchSwitcher.createDialog.title": "새 브랜치 생성 및 전환",
-  "git.branchSwitcher.createDialog.description": "현재 HEAD에서 새 로컬 브랜치를 만들고, 성공하면 즉시 해당 브랜치로 전환합니다.",
+  "git.branchSwitcher.createDialog.description":
+    "현재 HEAD에서 새 로컬 브랜치를 만들고, 성공하면 즉시 해당 브랜치로 전환합니다.",
   "git.branchSwitcher.createDialog.nameLabel": "브랜치 이름",
-  "git.branchSwitcher.createDialog.placeholder": "예: feature/git-branch-switcher",
-  "git.branchSwitcher.createDialog.helper": "현재 HEAD에서 생성 및 전환만 지원합니다.",
+  "git.branchSwitcher.createDialog.placeholder":
+    "예: feature/git-branch-switcher",
+  "git.branchSwitcher.createDialog.helper":
+    "현재 HEAD에서 생성 및 전환만 지원합니다.",
   "git.branchSwitcher.createDialog.confirm": "생성 및 전환",
-  "git.branchSwitcher.blockedDialog.title": "브랜치를 전환하려면 변경 사항을 커밋하세요",
-  "git.branchSwitcher.blockedDialog.description.tracked": "다음 파일의 변경 사항이 checkout으로 덮어쓰여집니다:",
-  "git.branchSwitcher.blockedDialog.description.untracked": "다음 추적되지 않은 파일이 checkout으로 덮어쓰여집니다:",
+  "git.branchSwitcher.blockedDialog.title":
+    "브랜치를 전환하려면 변경 사항을 커밋하세요",
+  "git.branchSwitcher.blockedDialog.description.tracked":
+    "다음 파일의 변경 사항이 checkout으로 덮어쓰여집니다:",
+  "git.branchSwitcher.blockedDialog.description.untracked":
+    "다음 추적되지 않은 파일이 checkout으로 덮어쓰여집니다:",
   "git.branchSwitcher.blockedDialog.filesLabel": "영향을 받는 파일",
-  "git.branchSwitcher.blockedDialog.helper": "먼저 현재 변경 사항을 커밋한 다음 브랜치 전환을 계속하세요.",
+  "git.branchSwitcher.blockedDialog.helper":
+    "먼저 현재 변경 사항을 커밋한 다음 브랜치 전환을 계속하세요.",
   "git.branchSwitcher.blockedDialog.submitAction": "커밋 후 브랜치 전환...",
   "git.branchSwitcher.commitDialog.title": "변경 사항 커밋",
-  "git.branchSwitcher.commitDialog.description": "커밋이 완료되면 {branchName}(으)로 자동 전환이 계속됩니다.",
+  "git.branchSwitcher.commitDialog.description":
+    "커밋이 완료되면 {branchName}(으)로 자동 전환이 계속됩니다.",
   "git.branchSwitcher.commitDialog.currentBranchLabel": "현재 브랜치",
   "git.branchSwitcher.commitDialog.targetBranchLabel": "대상 브랜치",
   "git.branchSwitcher.commitDialog.changesLabel": "변경 사항",
   "git.branchSwitcher.commitDialog.changesValue": "파일 {count}개",
   "git.branchSwitcher.commitDialog.messageLabel": "커밋 메시지",
-  "git.branchSwitcher.commitDialog.messagePlaceholder": "비워 두면 커밋 메시지가 자동으로 생성됩니다",
-  "git.branchSwitcher.commitDialog.messageHelper": "기본적으로 현재 워크스페이스 안의 커밋되지 않은 모든 변경 사항을 커밋합니다.",
+  "git.branchSwitcher.commitDialog.messagePlaceholder":
+    "비워 두면 커밋 메시지가 자동으로 생성됩니다",
+  "git.branchSwitcher.commitDialog.messageHelper":
+    "기본적으로 현재 워크스페이스 안의 커밋되지 않은 모든 변경 사항을 커밋합니다.",
   "git.branchSwitcher.commitDialog.confirm": "커밋 후 브랜치 전환",
-  "git.branchSwitcher.commitDialog.identityMissing": "아직 사용할 수 있는 Git 커밋 ID가 없습니다. 먼저 user.name과 user.email을 구성하세요.",
+  "git.branchSwitcher.commitDialog.identityMissing":
+    "아직 사용할 수 있는 Git 커밋 ID가 없습니다. 먼저 user.name과 user.email을 구성하세요.",
   "git.branchSwitcher.commitDialog.error.requestFailed": "커밋 실패: {error}",
-  "git.branchSwitcher.toast.switchSuccess": "{branchName} 브랜치로 전환했습니다",
-  "git.branchSwitcher.toast.createSuccess": "{branchName} 브랜치를 만들고 전환했습니다",
-  "git.branchSwitcher.error.invalidBranchName": "브랜치 이름이 올바르지 않습니다. 다른 이름을 입력하세요.",
-  "git.branchSwitcher.error.branchAlreadyExists": "이미 존재하는 브랜치입니다. 다른 이름을 선택하세요.",
-  "git.branchSwitcher.error.targetBranchNotFound": "대상 브랜치가 아직 로컬에 없습니다.",
-  "git.branchSwitcher.error.trackedOverwrite": "추적 중인 파일이 덮어쓰여지므로 전환이 차단되었습니다: {paths}{extraPaths}.",
-  "git.branchSwitcher.error.untrackedOverwrite": "추적되지 않은 파일이 덮어쓰여지므로 전환이 차단되었습니다: {paths}{extraPaths}.",
+  "git.branchSwitcher.toast.switchSuccess":
+    "{branchName} 브랜치로 전환했습니다",
+  "git.branchSwitcher.toast.createSuccess":
+    "{branchName} 브랜치를 만들고 전환했습니다",
+  "git.branchSwitcher.error.invalidBranchName":
+    "브랜치 이름이 올바르지 않습니다. 다른 이름을 입력하세요.",
+  "git.branchSwitcher.error.branchAlreadyExists":
+    "이미 존재하는 브랜치입니다. 다른 이름을 선택하세요.",
+  "git.branchSwitcher.error.targetBranchNotFound":
+    "대상 브랜치가 아직 로컬에 없습니다.",
+  "git.branchSwitcher.error.trackedOverwrite":
+    "추적 중인 파일이 덮어쓰여지므로 전환이 차단되었습니다: {paths}{extraPaths}.",
+  "git.branchSwitcher.error.untrackedOverwrite":
+    "추적되지 않은 파일이 덮어쓰여지므로 전환이 차단되었습니다: {paths}{extraPaths}.",
   "git.branchSwitcher.error.moreFiles": " 외 파일 {count}개",
-  "git.branchSwitcher.error.conflictsPresent": "저장소에 아직 해결되지 않은 충돌이 있습니다. 브랜치를 전환하기 전에 해결하세요.",
-  "git.branchSwitcher.error.operationInProgress": "다른 Git 작업이 아직 진행 중입니다. 브랜치를 전환하기 전에 완료하세요.",
-  "git.branchSwitcher.error.branchInOtherWorktree": "해당 브랜치는 이미 다른 worktree에서 체크아웃되어 있습니다.",
-  "git.branchSwitcher.error.unknown": "브랜치를 전환하지 못했습니다. 다시 시도하세요.",
+  "git.branchSwitcher.error.conflictsPresent":
+    "저장소에 아직 해결되지 않은 충돌이 있습니다. 브랜치를 전환하기 전에 해결하세요.",
+  "git.branchSwitcher.error.operationInProgress":
+    "다른 Git 작업이 아직 진행 중입니다. 브랜치를 전환하기 전에 완료하세요.",
+  "git.branchSwitcher.error.branchInOtherWorktree":
+    "해당 브랜치는 이미 다른 worktree에서 체크아웃되어 있습니다.",
+  "git.branchSwitcher.error.unknown":
+    "브랜치를 전환하지 못했습니다. 다시 시도하세요.",
   "git.branchSwitcher.error.requestFailed": "브랜치 작업 실패: {error}",
   "git.managedWorktree.name": "{repo} · {bucket}",
-  "git.managedWorktree.error.not-repository": "프로젝트 폴더가 Git 저장소가 아닙니다",
-  "git.managedWorktree.error.invalid-start-ref": "선택한 시작 지점이 존재하지 않습니다",
-  "git.managedWorktree.error.start-ref-missing-subdir": "선택한 시작 지점에 프로젝트 폴더가 없습니다",
-  "git.managedWorktree.error.bucket-exhausted": "worktree 폴더를 할당하지 못했습니다",
-  "git.managedWorktree.error.worktree-dirty": "worktree에 commit되지 않은 변경 사항이 있습니다",
-  "git.managedWorktree.error.worktree-in-use": "작업이 이 worktree를 사용 중입니다",
-  "git.managedWorktree.error.not-managed": "이 폴더는 Quin Work가 관리하는 worktree가 아닙니다",
-  "git.managedWorktree.error.local-only": "worktree는 로컬 프로젝트에서만 사용할 수 있습니다",
+  "git.managedWorktree.manage.unsupportedDevice":
+    "이 기기의 Quin 버전에서는 worktree를 관리할 수 없습니다. 먼저 원격 서비스를 업데이트하세요.",
+  "git.managedWorktree.manage.summary.one": "worktree {count}개 · 약 {size}",
+  "git.managedWorktree.manage.summaryCount.one": "worktree {count}개",
+  "git.managedWorktree.manage.nav": "Worktrees",
+  "git.managedWorktree.manage.summary": "worktree {count}개 · 약 {size}",
+  "git.managedWorktree.manage.summaryCount": "worktree {count}개",
+  "git.managedWorktree.manage.allProjects": "모든 프로젝트",
+  "git.managedWorktree.manage.projectFilter": "프로젝트로 필터",
+  "git.managedWorktree.manage.unassigned": "프로젝트 없음",
+  "git.managedWorktree.manage.refresh": "새로 고침",
+  "git.managedWorktree.manage.loadFailed": "worktree를 불러오지 못했습니다",
+  "git.managedWorktree.manage.empty": "아직 worktree가 없습니다",
+  "git.managedWorktree.manage.emptyFiltered":
+    "이 프로젝트에는 worktree가 없습니다",
+  "git.managedWorktree.manage.detached": "detached @ {sha}",
+  "git.managedWorktree.manage.created": "생성됨: {time}",
+  "git.managedWorktree.manage.modified": "수정됨: {time}",
+  "git.managedWorktree.manage.measuring": "계산 중…",
+  "git.managedWorktree.manage.sizeEstimate":
+    "파일 크기로 추정합니다. 하드 링크와 copy-on-write 파일은 두 번 계산될 수 있습니다.",
+  "git.managedWorktree.manage.status.dirty": "수정됨",
+  "git.managedWorktree.manage.status.missing": "디렉터리 없음",
+  "git.managedWorktree.manage.status.sourceMissing": "원본 저장소 없음",
+  "git.managedWorktree.manage.status.removalLeftover": "삭제 미완료",
+  "git.managedWorktree.manage.status.noTasks": "작업 없음",
+  "git.managedWorktree.manage.status.creating": "생성 중",
+  "git.managedWorktree.manage.status.removing": "삭제 중",
+  "git.managedWorktree.manage.status.removeFailed": "삭제 실패",
+  "git.managedWorktree.manage.openTask": "작업 열기",
+  "git.managedWorktree.manage.untitledTask": "제목 없는 작업",
+  "git.managedWorktree.manage.archived": "보관됨",
+  "git.managedWorktree.manage.more": "추가 작업",
+  "git.managedWorktree.manage.delete": "삭제",
+  "git.managedWorktree.manage.prune": "기록 제거",
+  "git.managedWorktree.manage.pruneFailed": "기록을 제거하지 못했습니다",
+  "git.managedWorktree.manage.openInEditorFailed":
+    "{editor}에서 열지 못했습니다",
+  "git.managedWorktree.manage.confirm.title":
+    "worktree {name}을(를) 삭제할까요?",
+  "git.managedWorktree.manage.confirm.directory":
+    "worktree 디렉터리가 삭제됩니다.",
+  "git.managedWorktree.manage.confirm.ignored":
+    "의존성과 빌드 출력처럼 무시된 파일도 함께 삭제됩니다.",
+  "git.managedWorktree.manage.confirm.tasks":
+    "이 worktree를 사용하는 작업은 남지만 읽기 전용이 됩니다.",
+  "git.managedWorktree.manage.confirm.discardChanges":
+    "커밋되지 않은 변경과 추적되지 않은 파일은 영구 삭제되며 Quin에서 복구할 수 없습니다.",
+  "git.managedWorktree.manage.confirm.sourceMissing":
+    "원본 저장소가 없어 커밋되지 않은 변경을 확인할 수 없습니다. 되돌릴 수 없습니다.",
+  "git.managedWorktree.manage.confirm.removalLeftover":
+    "지난 삭제가 완료되지 않았습니다. 남은 폴더를 삭제합니다.",
+  "git.managedWorktree.manage.confirm.background":
+    "삭제는 백그라운드에서 진행됩니다. 계속 작업할 수 있습니다.",
+  "git.managedWorktree.manage.error.dirty":
+    "worktree에 커밋되지 않은 변경이 있습니다",
+  "git.managedWorktree.manage.error.running": "실행 중인 작업이 있습니다",
+  "git.managedWorktree.manage.error.terminal":
+    "이 디렉터리에서 실행 중인 터미널을 먼저 닫으세요",
+  "git.managedWorktree.manage.error.creating":
+    "이 worktree는 아직 생성 중입니다",
+  "git.managedWorktree.manage.error.generic": "worktree를 삭제하지 못했습니다",
+  "git.managedWorktree.manage.error.tasks":
+    "작업이 이 worktree를 사용 중입니다",
+  "git.managedWorktree.manage.error.removing": "이 worktree는 삭제 중입니다",
+  "git.managedWorktree.manage.error.sessionClose":
+    "이 worktree를 사용하는 작업을 해제하지 못했습니다. worktree는 유지되었습니다.",
+  "git.managedWorktree.error.not-repository":
+    "프로젝트 폴더가 Git 저장소가 아닙니다",
+  "git.managedWorktree.error.invalid-start-ref":
+    "선택한 시작 지점이 존재하지 않습니다",
+  "git.managedWorktree.error.start-ref-missing-subdir":
+    "선택한 시작 지점에 프로젝트 폴더가 없습니다",
+  "git.managedWorktree.error.bucket-exhausted":
+    "worktree 폴더를 할당하지 못했습니다",
+  "git.managedWorktree.error.worktree-dirty":
+    "worktree에 commit되지 않은 변경 사항이 있습니다",
+  "git.managedWorktree.error.worktree-in-use":
+    "작업이 이 worktree를 사용 중입니다",
+  "git.managedWorktree.error.not-managed":
+    "이 폴더는 Quin Work가 관리하는 worktree가 아닙니다",
+  "git.managedWorktree.error.local-only":
+    "worktree는 로컬 프로젝트에서만 사용할 수 있습니다",
   "git.managedWorktree.error.git-failed": "Git 작업에 실패했습니다",
-  "git.managedWorktree.error.task-immovable": "worktree 작업은 다른 프로젝트로 이동할 수 없습니다",
+  "git.managedWorktree.error.task-immovable":
+    "worktree 작업은 다른 프로젝트로 이동할 수 없습니다",
   "git.managedWorktree.error.generic": "worktree 작업에 실패했습니다",
-  "git.managedWorktree.error.slash-unsupported": "worktree 작업의 첫 메시지는 명령이 될 수 없습니다",
-  "git.managedWorktree.error.copy-failed": ".worktreeinclude에 나열된 파일을 복사하지 못했습니다",
-  "git.managedWorktree.error.session-failed": "worktree는 생성되었지만 작업을 시작하지 못했습니다",
-  "git.managedWorktree.error.unsupported-agent": "이 Agent 버전은 worktree를 지원하지 않습니다",
-  "git.managedWorktree.error.carry-failed": "commit되지 않은 변경 사항을 새 worktree로 가져오지 못했습니다",
-  "git.managedWorktree.error.session-close-failed": "이 worktree를 사용하는 작업을 내리지 못했습니다. worktree는 유지되었습니다.",
-  "git.managedWorktree.error.command-unconfirmed": "작업이 시작되었는지 확인하지 못했습니다. 삭제된 것은 없습니다. 나중에 다시 시도하세요.",
-  "git.managedWorktree.error.removing": "이 worktree는 삭제 중입니다. 나중에 다시 시도하세요.",
+  "git.managedWorktree.error.slash-unsupported":
+    "worktree 작업의 첫 메시지는 명령이 될 수 없습니다",
+  "git.managedWorktree.error.copy-failed":
+    ".worktreeinclude에 나열된 파일을 복사하지 못했습니다",
+  "git.managedWorktree.error.session-failed":
+    "worktree는 생성되었지만 작업을 시작하지 못했습니다",
+  "git.managedWorktree.error.unsupported-agent":
+    "이 Agent 버전은 worktree를 지원하지 않습니다",
+  "git.managedWorktree.error.carry-failed":
+    "commit되지 않은 변경 사항을 새 worktree로 가져오지 못했습니다",
+  "git.managedWorktree.error.session-close-failed":
+    "이 worktree를 사용하는 작업을 내리지 못했습니다. worktree는 유지되었습니다.",
+  "git.managedWorktree.error.command-unconfirmed":
+    "작업이 시작되었는지 확인하지 못했습니다. 삭제된 것은 없습니다. 나중에 다시 시도하세요.",
+  "git.managedWorktree.error.removing":
+    "이 worktree는 삭제 중입니다. 나중에 다시 시도하세요.",
   "git.managedWorktree.toggle.label": "worktree",
-  "git.managedWorktree.toggle.tooltip": "새 worktree에서 실행: 로컬 체크아웃과 병렬로 작업하는 격리된 복사본",
+  "git.managedWorktree.toggle.tooltip":
+    "새 worktree에서 실행: 로컬 체크아웃과 병렬로 작업하는 격리된 복사본",
   "git.managedWorktree.ref.title": "새 worktree 생성 기준",
   "git.managedWorktree.ref.currentHead": "현재 HEAD({ref})",
   "git.managedWorktree.ref.detached": "분리됨 · {sha}",
   "git.managedWorktree.ref.localBranches": "로컬 브랜치",
   "git.managedWorktree.ref.remoteBranches": "원격 브랜치",
-  "git.managedWorktree.ref.note": "새 worktree는 선택한 브랜치에서 생성됩니다. 로컬 브랜치는 변경되지 않으며, commit되지 않은 변경 사항은 포함되지 않습니다.",
+  "git.managedWorktree.ref.note":
+    "새 worktree는 선택한 브랜치에서 생성됩니다. 로컬 브랜치는 변경되지 않으며, commit되지 않은 변경 사항은 포함되지 않습니다.",
   "git.managedWorktree.creation.creating": "worktree 생성 중",
   "git.managedWorktree.creation.startingSession": "작업 시작 중",
   "git.managedWorktree.creation.failed": "worktree 설정에 실패했습니다",
   "git.managedWorktree.creation.forkTitle": "새 worktree에서 Fork",
   "git.managedWorktree.creation.retry": "다시 시도",
+  "git.managedWorktree.creation.initialize": "빈 커밋을 만들어 계속",
   "git.managedWorktree.creation.continueLocal": "worktree 사용 안 함",
   "git.managedWorktree.creation.dismiss": "닫기",
   "git.managedWorktree.creation.showOutput": "출력 보기",
@@ -6059,7 +8189,8 @@ const koKR: Record<string, string> = {
   "git.managedWorktree.creation.sidebarRow": "worktree 생성 중…",
   "git.managedWorktree.created.title": "worktree가 생성되었습니다",
   "git.managedWorktree.dialog.title": "Worktree",
-  "git.managedWorktree.dialog.description": "Quin Work가 {project}을(를) 위해 관리하는 worktree",
+  "git.managedWorktree.dialog.description":
+    "Quin Work가 {project}을(를) 위해 관리하는 worktree",
   "git.managedWorktree.dialog.loadFailed": "worktree를 불러오지 못했습니다",
   "git.managedWorktree.dialog.empty": "아직 worktree가 없습니다",
   "git.managedWorktree.dialog.detached": "detached · {sha}",
@@ -6072,23 +8203,30 @@ const koKR: Record<string, string> = {
   "git.managedWorktree.dialog.delete": "worktree 삭제",
   "git.managedWorktree.dialog.prune": "기록 제거",
   "git.managedWorktree.dialog.pruneFailed": "기록을 제거하지 못했습니다",
-  "git.managedWorktree.dialog.openInEditorFailed": "{editor}에서 열지 못했습니다",
-  "git.managedWorktree.dialog.confirm.title": "worktree {name}을(를) 삭제할까요?",
+  "git.managedWorktree.dialog.openInEditorFailed":
+    "{editor}에서 열지 못했습니다",
+  "git.managedWorktree.dialog.confirm.title":
+    "worktree {name}을(를) 삭제할까요?",
   "git.managedWorktree.dialog.confirm.directory": "worktree 폴더가 삭제됩니다.",
   "git.managedWorktree.dialog.confirm.ignored":
     "무시된 파일(의존성, 빌드 출력)도 함께 삭제됩니다.",
   "git.managedWorktree.dialog.confirm.tasks":
     "이 worktree를 사용하는 작업은 유지되지만 읽기 전용이 됩니다.",
-  "git.managedWorktree.dialog.error.dirty": "worktree에 commit되지 않은 변경 사항이 있습니다",
+  "git.managedWorktree.dialog.error.dirty":
+    "worktree에 commit되지 않은 변경 사항이 있습니다",
   "git.managedWorktree.dialog.error.running": "작업이 실행 중입니다",
-  "git.managedWorktree.dialog.error.terminal": "먼저 해당 폴더에서 실행 중인 터미널을 닫으세요",
+  "git.managedWorktree.dialog.error.terminal":
+    "먼저 해당 폴더에서 실행 중인 터미널을 닫으세요",
   "git.managedWorktree.dialog.confirm.discardChanges":
     "이 worktree에는 commit되지 않은 변경 사항이 있으며, 삭제하면 사라집니다.",
-  "git.managedWorktree.dialog.error.creating": "이 worktree는 아직 생성 중입니다",
+  "git.managedWorktree.dialog.error.creating":
+    "이 worktree는 아직 생성 중입니다",
   "git.managedWorktree.dialog.error.generic": "worktree를 삭제하지 못했습니다",
-  "git.managedWorktree.dialog.error.tasks": "작업이 이 worktree를 사용 중입니다",
+  "git.managedWorktree.dialog.error.tasks":
+    "작업이 이 worktree를 사용 중입니다",
   "git.managedWorktree.dialog.error.removing": "이 worktree는 삭제 중입니다",
-  "git.managedWorktree.dialog.error.sessionClose": "이 worktree를 사용하는 작업을 내리지 못했습니다. worktree는 유지되었습니다.",
+  "git.managedWorktree.dialog.error.sessionClose":
+    "이 worktree를 사용하는 작업을 내리지 못했습니다. worktree는 유지되었습니다.",
   "gitGraph.title": "Git Graph",
   "gitGraph.subtitle": "{lanes}개 레인에 걸친 커밋 {count}개",
   "gitGraph.subtitle.hasMore": "{lanes}개 레인에 걸친 최근 커밋 {count}개",
@@ -6120,13 +8258,19 @@ const koKR: Record<string, string> = {
   "codeViewer.close": "코드 뷰어 닫기",
   "codeViewer.loadingFile": "파일 로드 중...",
   "codeViewer.loadingImage": "이미지 미리 보기 로드 중...",
-  "codeViewer.fileMissing": "파일이 존재하지 않거나 이 환경에서 해당 경로에 액세스할 수 없습니다.",
-  "codeViewer.binary": "이 파일은 바이너리 데이터로 보여 아직 코드로 미리 볼 수 없습니다.",
-  "codeViewer.imageUnavailable": "현재 이 이미지 미리 보기를 사용할 수 없습니다.",
+  "codeViewer.fileMissing":
+    "파일이 존재하지 않거나 이 환경에서 해당 경로에 액세스할 수 없습니다.",
+  "codeViewer.binary":
+    "이 파일은 바이너리 데이터로 보여 아직 코드로 미리 볼 수 없습니다.",
+  "codeViewer.imageUnavailable":
+    "현재 이 이미지 미리 보기를 사용할 수 없습니다.",
   "codeViewer.loadingMedia": "미디어 미리 보기 로드 중...",
-  "codeViewer.mediaUnavailable": "현재 이 미디어 미리 보기를 사용할 수 없습니다.",
-  "codeViewer.mediaUnsupported": "이 환경에서는 이 미디어 형식을 재생할 수 없습니다.",
-  "codeViewer.mediaLoadFailed": "미디어를 불러오지 못했습니다. 나중에 다시 시도하거나 외부 애플리케이션에서 여세요.",
+  "codeViewer.mediaUnavailable":
+    "현재 이 미디어 미리 보기를 사용할 수 없습니다.",
+  "codeViewer.mediaUnsupported":
+    "이 환경에서는 이 미디어 형식을 재생할 수 없습니다.",
+  "codeViewer.mediaLoadFailed":
+    "미디어를 불러오지 못했습니다. 나중에 다시 시도하거나 외부 애플리케이션에서 여세요.",
   "codeViewer.loadingPdf": "PDF 미리 보기 로드 중...",
   "codeViewer.pdfUnavailable": "현재 이 PDF 미리 보기를 사용할 수 없습니다.",
   "codeViewer.pdf.loading": "PDF 로드 중...",
@@ -6138,16 +8282,21 @@ const koKR: Record<string, string> = {
   "codeViewer.pdf.zoomIn": "확대",
   "codeViewer.pdf.zoomOut": "축소",
   "codeViewer.officeUnavailable": "이 Office 파일은 미리 볼 수 없습니다.",
-  "codeViewer.officeTooLarge": "이 Office 파일은 너무 커서 미리 볼 수 없습니다(최대 25 MB).",
+  "codeViewer.officeTooLarge":
+    "이 Office 파일은 너무 커서 미리 볼 수 없습니다(최대 25 MB).",
   "codeViewer.excel.sheetTabs": "통합 문서 시트",
   "codeViewer.loadingPptx": "프레젠테이션 미리 보기 로드 중...",
-  "codeViewer.pptxUnavailable": "현재 이 프레젠테이션 미리 보기를 사용할 수 없습니다.",
+  "codeViewer.pptxUnavailable":
+    "현재 이 프레젠테이션 미리 보기를 사용할 수 없습니다.",
   "codeViewer.pptx.loading": "프레젠테이션 로드 중...",
   "codeViewer.pptx.loadError": "프레젠테이션을 불러오지 못했습니다",
   "codeViewer.pptx.noSlides": "이 프레젠테이션에는 슬라이드가 없습니다",
-  "codeViewer.pptx.fileTooLarge": "이 프레젠테이션은 미리 보기 한도인 64 MB를 초과합니다.",
-  "codeViewer.pptx.legacyFileTooLarge": "이 원격 환경에서는 최대 8 MB의 프레젠테이션만 미리 볼 수 있습니다.",
-  "codeViewer.pptx.incomplete": "읽는 도중 프레젠테이션이 변경되었거나 잘려서 미리 볼 수 없습니다. 다시 시도하세요.",
+  "codeViewer.pptx.fileTooLarge":
+    "이 프레젠테이션은 미리 보기 한도인 64 MB를 초과합니다.",
+  "codeViewer.pptx.legacyFileTooLarge":
+    "이 원격 환경에서는 최대 8 MB의 프레젠테이션만 미리 볼 수 있습니다.",
+  "codeViewer.pptx.incomplete":
+    "읽는 도중 프레젠테이션이 변경되었거나 잘려서 미리 볼 수 없습니다. 다시 시도하세요.",
   "codeViewer.pptx.previousPage": "이전 슬라이드",
   "codeViewer.pptx.nextPage": "다음 슬라이드",
   "codeViewer.pptx.pageInput": "슬라이드 번호",
@@ -6166,7 +8315,13 @@ const koKR: Record<string, string> = {
   "codeViewer.pptx.exportPdfSuccess": "PDF가 {path}에 저장되었습니다",
   "codeViewer.pptx.exportPdfFailed": "PDF를 내보내지 못했습니다",
   "codeViewer.empty": "파일이 비어 있습니다",
-  "codeViewer.fileTooLarge": "이 파일은 미리 보기 한도인 256 KB를 초과합니다. 전체 내용을 보려면 다른 편집기에서 여세요.",
+  "codeViewer.partialPreview": "앞부분 512 KB만 표시",
+  "codeViewer.partialPreviewHint":
+    "파일이 커서 앞부분 512 KB만 표시합니다. 전체 내용은 '열기'로 확인하세요.",
+  "codeViewer.partialPreviewBanner":
+    "파일이 미리보기 한도를 초과했습니다. 다른 도구로 여세요.",
+  "codeViewer.fileTooLarge":
+    "이 파일은 미리 보기 한도인 512 KB를 초과합니다. 전체 내용을 보려면 다른 편집기에서 여세요.",
   "codeViewer.viewCode": "코드 보기",
   "codeViewer.viewDiff": "Diff 보기",
   "codeViewer.openSourcePreview": "소스 미리 보기",
@@ -6183,7 +8338,8 @@ const koKR: Record<string, string> = {
   "codeBlock.mermaid.empty": "Mermaid 소스가 비어 있습니다.",
   "codeBlock.mermaid.error": "Mermaid 다이어그램을 렌더링하지 못했습니다",
   "codeBlock.mermaid.openPreview": "미리 보기 열기",
-  "codeBlock.mermaid.previewDescription": "확대/축소 및 이동이 가능한 Mermaid 다이어그램 미리 보기입니다.",
+  "codeBlock.mermaid.previewDescription":
+    "확대/축소 및 이동이 가능한 Mermaid 다이어그램 미리 보기입니다.",
   "codeBlock.mermaid.zoomIn": "확대",
   "codeBlock.mermaid.zoomOut": "축소",
   "codeBlock.mermaid.zoomLevel": "확대/축소 수준",
@@ -6201,7 +8357,8 @@ const koKR: Record<string, string> = {
   "markdownTable.expandScrollMode": "표 스크롤 영역 펼치기",
   "markdownTable.collapseScrollMode": "표 스크롤 영역 접기",
   "markdownTable.previewTitle": "표 미리 보기",
-  "markdownTable.previewDescription": "더 크게 스크롤 가능한 화면에서 표를 확인합니다.",
+  "markdownTable.previewDescription":
+    "더 크게 스크롤 가능한 화면에서 표를 확인합니다.",
   "markdownTable.copySucceeded": "Markdown 표가 복사되었습니다",
   "markdownTable.copyFailed": "표를 복사하지 못했습니다: {error}",
   "markdownTable.downloadFailed": "표를 다운로드하지 못했습니다",
@@ -6214,7 +8371,9 @@ const koKR: Record<string, string> = {
   "codeViewer.comment.range": "{startLine}~{endLine}번 줄에 댓글",
   "codeViewer.comment.contextLabel": "코드 컨텍스트",
   "codeViewer.comment.commentLabel": "댓글",
-  "codeViewer.review.targetLineMissing": "대상 줄이 존재하지 않습니다. 댓글이 파일 상단에 표시됩니다.",
+  "codeViewer.review.targetLineMissing":
+    "대상 줄이 존재하지 않습니다. 댓글이 파일 상단에 표시됩니다.",
+  "appHeader.editorName.explorer": "파일 탐색기",
   "appHeader.openInFinder": "Finder에서 열기",
   "appHeader.openInFileExplorer": "파일 탐색기에서 열기",
   "appHeader.openInFileManager": "파일 관리자에서 열기",
@@ -6238,7 +8397,8 @@ const koKR: Record<string, string> = {
   "appHeader.openProviderConfigWithEditorPrefix": "다음에서",
   "appHeader.openProviderConfigWithEditorMiddle": "열기:",
   "appHeader.openProviderConfigWithEditorSuffix": "구성 파일",
-  "appHeader.openProviderConfigInEditorFailed": "{editor}에서 공급자 구성을 열 수 없습니다",
+  "appHeader.openProviderConfigInEditorFailed":
+    "{editor}에서 공급자 구성을 열 수 없습니다",
   "workspaceHeader.help.menu": "도움말",
   "workspaceHeader.help.copyDeviceMid": "기기 MID 복사",
   "workspaceHeader.help.deviceMidCopied": "기기 MID가 복사되었습니다",
@@ -6287,10 +8447,13 @@ const koKR: Record<string, string> = {
   "updateReady.shortTitle": "업데이트",
   "updateReady.title": "v{version} 업데이트",
   "updateReady.releaseNotesTitle": "v{version} 릴리스 노트",
-  "updateReady.tooltip": "v{version} 준비 완료, 클릭하여 다시 시작하고 업데이트",
-  "updateAvailable.tooltip": "새 버전 v{version}을(를) 사용할 수 있습니다. 클릭하여 확인하세요.",
+  "updateReady.tooltip":
+    "v{version} 준비 완료, 클릭하여 다시 시작하고 업데이트",
+  "updateAvailable.tooltip":
+    "새 버전 v{version}을(를) 사용할 수 있습니다. 클릭하여 확인하세요.",
   "updateReady.confirm.title": "v{version}(으)로 업데이트하시겠습니까?",
-  "updateReady.confirm.description": "업데이트를 위해 앱이 종료된 후 다시 시작됩니다. 진행 중인 작업은 중단됩니다.",
+  "updateReady.confirm.description":
+    "업데이트를 위해 앱이 종료된 후 다시 시작됩니다. 진행 중인 작업은 중단됩니다.",
   "updateReady.confirm.ok": "지금 다시 시작 및 업데이트",
   "updateReady.confirm.cancel": "나중에",
   "updateDialog.availableTitle": "새 버전 v{version}",
@@ -6301,10 +8464,18 @@ const koKR: Record<string, string> = {
   "updateDialog.releaseNotesCollapse": "숨기기",
   "updateDialog.downloadAndUpdate": "업데이트 다운로드",
   "updateDialog.cancelDownload": "다운로드 취소",
-  "updateDialog.autoDownloadAndInstall": "다음부터 업데이트를 자동으로 다운로드하고 설치",
+  "updateDialog.autoDownloadAndInstall":
+    "다음부터 업데이트를 자동으로 다운로드하고 설치",
   "updateDialog.downloadingAction": "다운로드 중",
   "updateDialog.downloadProgress": "다운로드 진행률",
   "updateDialog.restartToUpdate": "다시 시작하여 업데이트",
+  "updateDialog.verifyingInstaller": "설치 프로그램을 확인하는 중…",
+  "updateDialog.installerVerificationUnavailable":
+    "지금은 설치 프로그램을 확인할 수 없습니다.",
+  "updateDialog.installerSignatureInvalid":
+    "설치 프로그램의 디지털 서명이 유효하지 않아 설치를 차단했습니다.",
+  "updateDialog.retryVerification": "확인 다시 시도",
+  "updateDialog.keepCurrentVersion": "현재 버전 유지",
   "updateDialog.skipVersion": "이 버전 건너뛰기",
   "updateDialog.later": "나중에",
   "update.toast.upToDate": "최신 버전(v{version})을 사용 중입니다",
@@ -6315,7 +8486,8 @@ const koKR: Record<string, string> = {
   "update.toast.devSkipped": "개발 빌드에서는 업데이트가 비활성화됩니다",
   "update.toast.error": "업데이트 확인 실패: {error}",
   "forceUpdate.title": "계속하려면 Quin를 업데이트하세요",
-  "forceUpdate.description": "현재 버전 v{currentVersion}은(는) 지원되는 최소 버전 v{minimalVersion}보다 낮습니다. 이 클라이언트를 계속 사용하려면 먼저 업데이트하세요.",
+  "forceUpdate.description":
+    "현재 버전 v{currentVersion}은(는) 지원되는 최소 버전 v{minimalVersion}보다 낮습니다. 이 클라이언트를 계속 사용하려면 먼저 업데이트하세요.",
   "forceUpdate.currentVersion": "현재 버전",
   "forceUpdate.minimalVersion": "최소 버전",
   "forceUpdate.action.check": "업데이트 확인 및 다운로드",
@@ -6323,25 +8495,31 @@ const koKR: Record<string, string> = {
   "forceUpdate.action.reload": "페이지 다시 로드",
   "desktopMenu.help.checkingForUpdates": "업데이트 확인 중...",
   "desktopMenu.help.updateAvailableVersion": "업데이트 가능 {version}",
-  "desktopMenu.help.downloadingUpdateVersion": "업데이트 {version} 다운로드 중...",
-  "desktopMenu.help.downloadingUpdateProgress": "업데이트 다운로드 중... {progress}",
+  "desktopMenu.help.downloadingUpdateVersion":
+    "업데이트 {version} 다운로드 중...",
+  "desktopMenu.help.downloadingUpdateProgress":
+    "업데이트 다운로드 중... {progress}",
   "desktopMenu.help.restartUpdateAction": "다시 시작하여 업데이트",
   "desktopMenu.help.restartToUpdate": "다시 시작하여 업데이트({version})",
   "postUpdateReleaseNotes.title": "릴리스 노트",
   "postUpdateReleaseNotes.acknowledge": "확인",
   "projectSelector.heroTitle": "빠르게 열고, 집중을 유지하세요.",
-  "projectSelector.heroDescription": "워크스페이스를 고르고, 바로 이어서 작업하고, 화면을 깔끔하게 유지하세요.",
+  "projectSelector.heroDescription":
+    "워크스페이스를 고르고, 바로 이어서 작업하고, 화면을 깔끔하게 유지하세요.",
   "appError.title": "앱에 문제가 발생했습니다",
-  "appError.description": "페이지 오류를 포착했으므로 앱이 빈 화면으로 전환될 필요는 없습니다. 먼저 다시 시도하고, 문제가 계속되면 앱을 새로고침하세요.",
+  "appError.description":
+    "페이지 오류를 포착했으므로 앱이 빈 화면으로 전환될 필요는 없습니다. 먼저 다시 시도하고, 문제가 계속되면 앱을 새로고침하세요.",
   "appError.retry": "다시 시도",
   "appError.reload": "앱 다시 로드",
   "appError.restart": "앱 다시 시작",
-  "appError.restartHint": "다시 시작하면 모든 앱 창이 닫히며 저장하지 않은 내용이 손실될 수 있습니다.",
+  "appError.restartHint":
+    "다시 시작하면 모든 앱 창이 닫히며 저장하지 않은 내용이 손실될 수 있습니다.",
   "appError.hint": "조사에 도움이 되도록 진단 정보가 기록되었습니다.",
   "appError.details": "컴포넌트 스택 보기",
   "appError.unknown": "알 수 없는 오류",
   "appError.sectionTitle": "이 섹션에 문제가 발생했습니다",
-  "appError.sectionDescription": "오류가 이 섹션에만 국한되어 있어 앱의 나머지 부분은 계속 실행됩니다. 먼저 이 섹션을 다시 시도하고, 문제가 계속되면 앱을 새로고침하세요.",
+  "appError.sectionDescription":
+    "오류가 이 섹션에만 국한되어 있어 앱의 나머지 부분은 계속 실행됩니다. 먼저 이 섹션을 다시 시도하고, 문제가 계속되면 앱을 새로고침하세요.",
   "appError.sectionRetry": "이 섹션 다시 시도",
   "appError.sectionHint": "조사에 도움이 되도록 진단 정보가 기록되었습니다.",
   "workspace.openWorkspace": "워크스페이스 열기",
@@ -6350,12 +8528,15 @@ const koKR: Record<string, string> = {
   "workspace.openFolder": "폴더 열기",
   "workspace.openPluginsSettings": "플러그인 마켓플레이스",
   "workspace.backToWorkspace": "워크스페이스로 돌아가기",
-  "workspace.noActiveForNewTask": "아직 사용할 수 있는 워크스페이스가 없습니다. 먼저 워크스페이스를 여세요.",
+  "workspace.noActiveForNewTask":
+    "아직 사용할 수 있는 워크스페이스가 없습니다. 먼저 워크스페이스를 여세요.",
   "workspace.wslUncPrompt.title": "WSL 원격 연결로 여시겠습니까?",
-  "workspace.wslUncPrompt.description": "WSL 경로를 선택했습니다:\n{path}\n\nWSL 연결로 여는 것을 권장하지만, 경로로 계속 열 수도 있습니다.",
+  "workspace.wslUncPrompt.description":
+    "WSL 경로를 선택했습니다:\n{path}\n\nWSL 연결로 여는 것을 권장하지만, 경로로 계속 열 수도 있습니다.",
   "workspace.wslUncPrompt.openWsl": "WSL 연결 열기",
   "workspace.wslUncPrompt.continuePath": "경로로 계속",
-  "taskList.codexConnectivityUnavailable": "워밍업 중 {host}에 연결할 수 없습니다. 네트워크를 사용할 수 있을 때까지 대화 시작이 실패할 수 있습니다.",
+  "taskList.codexConnectivityUnavailable":
+    "워밍업 중 {host}에 연결할 수 없습니다. 네트워크를 사용할 수 있을 때까지 대화 시작이 실패할 수 있습니다.",
   "workspaceSidebar.workspaces": "작업",
   "workspaceSidebar.archivedTasks": "보관됨",
   "workspaceSidebar.taskViewOptions": "필터 및 정렬",
@@ -6385,16 +8566,22 @@ const koKR: Record<string, string> = {
   "workspaceSidebar.searchArchivedTasksPlaceholder": "보관된 작업 검색...",
   "workspaceSidebar.closeTaskSearch": "작업 검색 닫기",
   "workspaceSidebar.remove": "제거",
-  "workspaceSidebar.removeRunningWorkspace.title": "실행 중인 프로젝트를 제거할까요?",
-  "workspaceSidebar.removeRunningWorkspace.description": "이 프로젝트에 아직 실행 중인 채팅 또는 Agent가 있습니다. 제거하면 관련 런타임 상태가 중지되고 해제되지만, 작업 기록은 삭제되지 않습니다.",
+  "workspaceSidebar.removeRunningWorkspace.title":
+    "실행 중인 프로젝트를 제거할까요?",
+  "workspaceSidebar.removeRunningWorkspace.description":
+    "이 프로젝트에 아직 실행 중인 채팅 또는 Agent가 있습니다. 제거하면 관련 런타임 상태가 중지되고 해제되지만, 작업 기록은 삭제되지 않습니다.",
   "workspaceSidebar.removeRunningWorkspace.confirm": "제거하고 중지",
-  "workspaceSidebar.windowsReservedNameRisk": "프로젝트는 제거되었지만 Windows 예약 이름 파일 {count}개가 발견되어 이후 폴더 삭제나 이름 변경에 영향을 줄 수 있습니다: {path}",
+  "workspaceSidebar.windowsReservedNameRisk":
+    "프로젝트는 제거되었지만 Windows 예약 이름 파일 {count}개가 발견되어 이후 폴더 삭제나 이름 변경에 영향을 줄 수 있습니다: {path}",
   "workspaceSidebar.reconnect": "다시 연결",
   "workspaceSidebar.connecting": "연결 중",
   "workspaceSidebar.notConnected": "연결되지 않음",
-  "workspaceSidebar.empty": "아직 워크스페이스가 없습니다. 워크스페이스를 열어 시작하세요.",
-  "workspaceSidebar.unavailableLocalDirectory": "워크스페이스 디렉터리가 존재하지 않거나 액세스할 수 없습니다. 지금은 기록만 볼 수 있습니다. 계속하려면 디렉터리를 복원하고 Quin를 다시 시작하세요.",
-  "workspaceSidebar.unavailableWorktree": "이 작업의 worktree가 삭제되었습니다. 지금은 기록만 볼 수 있습니다. 새 작업에는 영향이 없습니다.",
+  "workspaceSidebar.empty":
+    "아직 워크스페이스가 없습니다. 워크스페이스를 열어 시작하세요.",
+  "workspaceSidebar.unavailableLocalDirectory":
+    "워크스페이스 디렉터리가 존재하지 않거나 액세스할 수 없습니다. 지금은 기록만 볼 수 있습니다. 계속하려면 디렉터리를 복원하고 Quin를 다시 시작하세요.",
+  "workspaceSidebar.unavailableWorktree":
+    "이 작업의 worktree가 삭제되었습니다. 지금은 기록만 볼 수 있습니다. 새 작업에는 영향이 없습니다.",
   "workspaceSidebar.showSidebar": "사이드바 전환",
   "workspaceSidebar.hideSidebar": "사이드바 전환",
   "workspaceSidebar.toggleSidebar": "사이드바 전환",
@@ -6435,7 +8622,8 @@ const koKR: Record<string, string> = {
   "ssh.assetInstallMode": "리소스 다운로드 방식",
   "ssh.assetInstallMode.local-download-upload": "로컬에서 다운로드 후 업로드",
   "ssh.assetInstallMode.remote-download": "원격 서버에서 다운로드",
-  "ssh.assetInstallModeDescription": "원격 서버에서 다운로드하면 업로드 대기 시간이 줄지만, 서버가 Quin CDN에 접속할 수 있어야 하며 다운로드, 압축 해제, 체크섬 도구가 있어야 합니다.",
+  "ssh.assetInstallModeDescription":
+    "원격 서버에서 다운로드하면 업로드 대기 시간이 줄지만, 서버가 Quin CDN에 접속할 수 있어야 하며 다운로드, 압축 해제, 체크섬 도구가 있어야 합니다.",
   "ssh.password": "비밀번호",
   "ssh.passwordPlaceholder": "SSH 비밀번호 입력",
   "ssh.privateKey": "개인 키",
@@ -6446,9 +8634,12 @@ const koKR: Record<string, string> = {
   "ssh.configAlias": "SSH config 별칭(선택 사항)",
   "ssh.configAliasPlaceholder": "선택한 별칭 없음",
   "ssh.configAliasSearchPlaceholder": "SSH config 별칭 검색",
-  "ssh.configAliasEmpty": "이 컴퓨터에 사용할 수 있는 SSH config 별칭이 없습니다.",
-  "ssh.configAliasLoadFailed": "SSH config 별칭을 불러오지 못했습니다. 연결 정보를 직접 입력할 수 있습니다.",
-  "ssh.configAliasDescription": "~/.ssh/config에서 호스트, 포트, 사용자 이름, 개인 키를 미리 채웠습니다. 필드를 편집하면 별칭 연결이 해제됩니다.",
+  "ssh.configAliasEmpty":
+    "이 컴퓨터에 사용할 수 있는 SSH config 별칭이 없습니다.",
+  "ssh.configAliasLoadFailed":
+    "SSH config 별칭을 불러오지 못했습니다. 연결 정보를 직접 입력할 수 있습니다.",
+  "ssh.configAliasDescription":
+    "~/.ssh/config에서 호스트, 포트, 사용자 이름, 개인 키를 미리 채웠습니다. 필드를 편집하면 별칭 연결이 해제됩니다.",
   "ssh.connect": "연결",
   "ssh.cancel": "취소",
   "ssh.connecting": "연결 중...",
@@ -6464,9 +8655,11 @@ const koKR: Record<string, string> = {
   "remote.step.connecting": "연결 중",
   "remote.step.directory": "디렉터리 선택",
   "remote.kindStepTitle": "방식 선택",
-  "remote.kindStepDescription": "이 워크스페이스에 접속할 방식을 선택한 후, 해당 연결 설정을 입력하세요.",
+  "remote.kindStepDescription":
+    "이 워크스페이스에 접속할 방식을 선택한 후, 해당 연결 설정을 입력하세요.",
   "remote.settingsStepTitle": "새 연결",
-  "remote.settingsStepDescription": "{method} 연결에 필요한 정보를 입력하면 원격 session을 준비합니다.",
+  "remote.settingsStepDescription":
+    "{method} 연결에 필요한 정보를 입력하면 원격 session을 준비합니다.",
   "remote.history.empty": "일치하는 저장된 연결이 없습니다",
   "remote.connectingStepTitle": "링크 설정",
   "remote.connectingStepDescription": "{method}(으)로 연결 중…",
@@ -6478,28 +8671,34 @@ const koKR: Record<string, string> = {
   "webRemoteControl.triggerStatus.connected": "휴대폰 연결됨",
   "webRemoteControl.triggerStatus.error": "원격 제어 실패",
   "webRemoteControl.title": "모바일 원격 제어",
-  "webRemoteControl.description": "휴대폰에서 QR 코드를 스캔하거나 링크를 열어 이 워크스페이스를 제어하세요.",
+  "webRemoteControl.description":
+    "휴대폰에서 QR 코드를 스캔하거나 링크를 열어 이 워크스페이스를 제어하세요.",
   "webRemoteControl.qr.title": "스캔하여 연결",
-  "webRemoteControl.qr.description": "휴대폰 카메라로 스캔하여 모바일에서 이 워크스페이스를 여세요.",
+  "webRemoteControl.qr.description":
+    "휴대폰 카메라로 스캔하여 모바일에서 이 워크스페이스를 여세요.",
   "webRemoteControl.qr.waiting": "휴대폰 대기 중",
   "webRemoteControl.qr.hint": "휴대폰으로 스캔하거나 휴대폰에서 링크를 여세요.",
   "webRemoteControl.qr.status.ready": "준비됨",
   "webRemoteControl.qr.connected": "휴대폰 연결됨",
-  "webRemoteControl.qr.connectedHint": "이제 휴대폰에서 이 워크스페이스를 제어할 수 있습니다.",
+  "webRemoteControl.qr.connectedHint":
+    "이제 휴대폰에서 이 워크스페이스를 제어할 수 있습니다.",
   "webRemoteControl.qr.closedToast": "웹 원격 제어가 꺼졌습니다",
   "webRemoteControl.qr.status.starting": "페어링 서비스를 시작하는 중…",
   "webRemoteControl.qr.status.idle": "페어링이 시작되지 않았습니다",
-  "webRemoteControl.qr.error": "페어링 서비스를 시작하지 못했습니다. 다시 시도하세요.",
+  "webRemoteControl.qr.error":
+    "페어링 서비스를 시작하지 못했습니다. 다시 시도하세요.",
   "webRemoteControl.qr.start": "페어링 시작",
   "webRemoteControl.qr.stop": "중지",
   "webRemoteControl.qr.refresh": "QR 코드 새로 고침",
   "webRemoteControl.qr.cancel": "취소",
   "webRemoteControl.qr.confirmRefresh.title": "QR 코드를 새로 고침할까요?",
-  "webRemoteControl.qr.confirmRefresh.description": "새로 고치면 이전에 복사하거나 스캔한 원격 제어 링크가 무효화됩니다. 연결된 휴대폰은 다시 스캔해야 합니다.",
+  "webRemoteControl.qr.confirmRefresh.description":
+    "새로 고치면 이전에 복사하거나 스캔한 원격 제어 링크가 무효화됩니다. 연결된 휴대폰은 다시 스캔해야 합니다.",
   "webRemoteControl.qr.copiedToast": "원격 제어 링크를 복사했습니다",
   "webRemoteControl.qr.copy": "링크 복사",
   "skin.title": "스킨 설정",
-  "skin.description": "사용 설정하면 UI 뒤에 배경 화면이 표시되며, 영역별 불투명도, 프로스트 글래스, 동적 효과를 적용할 수 있습니다.",
+  "skin.description":
+    "사용 설정하면 UI 뒤에 배경 화면이 표시되며, 영역별 불투명도, 프로스트 글래스, 동적 효과를 적용할 수 있습니다.",
   "skin.enabled": "스킨 사용",
   "skin.wallpaper": "배경 화면",
   "skin.browse": "찾아보기…",
@@ -6525,7 +8724,8 @@ const koKR: Record<string, string> = {
   "skin.zone.border": "테두리",
   "skin.blurPanel": "프로스트 글래스",
   "skin.tint": "색조",
-  "skin.tint.hint": "형식: r,g,b (어두운 배경 화면에는 22,22,22가 가장 잘 어울립니다)",
+  "skin.tint.hint":
+    "형식: r,g,b (어두운 배경 화면에는 22,22,22가 가장 잘 어울립니다)",
   "skin.glow.title": "입력창 주변 광원",
   "skin.glow.state.focus": "포커스 강조",
   "skin.glow.state.typing": "입력 가속",
@@ -6577,7 +8777,8 @@ const koKR: Record<string, string> = {
   "skin.effect.aurora": "오로라",
   "webRemoteControl.qr.copied": "복사됨",
   "webRemoteControl.qr.fallback": "스캔할 수 없나요? 휴대폰에서 링크를 여세요.",
-  "webRemoteControl.qr.loopbackOnly": "이 컴퓨터에서 사용할 수 있는 LAN 네트워크가 없어 링크가 로컬에서만 동작합니다. 네트워크에 연결한 후 다시 연결하세요.",
+  "webRemoteControl.qr.loopbackOnly":
+    "이 컴퓨터에서 사용할 수 있는 LAN 네트워크가 없어 링크가 로컬에서만 동작합니다. 네트워크에 연결한 후 다시 연결하세요.",
   "webRemoteControl.statusLabel": "세션 상태",
   "webRemoteControl.status.idle": "유휴",
   "webRemoteControl.status.starting": "시작 중",
@@ -6588,62 +8789,92 @@ const koKR: Record<string, string> = {
   "webRemoteControl.themeMenu.trigger": "테마 선택",
   "webRemoteControl.statusDetail.idle": "연결할 준비가 되었습니다.",
   "webRemoteControl.statusDetail.starting": "원격 제어 시작 중...",
-  "webRemoteControl.statusDetail.running": "휴대폰에서 QR 코드를 스캔하거나 링크를 여세요.",
+  "webRemoteControl.statusDetail.running":
+    "휴대폰에서 QR 코드를 스캔하거나 링크를 여세요.",
   "webRemoteControl.statusDetail.connecting": "휴대폰 연결 중...",
-  "webRemoteControl.statusDetail.active": "휴대폰에서 이 워크스페이스를 제어할 수 있습니다.",
-  "webRemoteControl.statusDetail.error": "모바일 원격 제어를 시작할 수 없습니다.",
+  "webRemoteControl.statusDetail.active":
+    "휴대폰에서 이 워크스페이스를 제어할 수 있습니다.",
+  "webRemoteControl.statusDetail.error":
+    "모바일 원격 제어를 시작할 수 없습니다.",
   "webRemoteControl.generating": "QR 코드 준비 중...",
   "webRemoteControl.qrAlt": "웹 원격 제어 QR 코드",
   "webRemoteControl.mobileQr.title": "휴대폰으로 스캔",
-  "webRemoteControl.mobileQr.description": "휴대폰 카메라로 이 워크스페이스를 원격으로 여세요.",
+  "webRemoteControl.mobileQr.description":
+    "휴대폰 카메라로 이 워크스페이스를 원격으로 여세요.",
   "webRemoteControl.pullMobileLogs": "모바일 로그 가져오기",
   "webRemoteControl.authRequired.title": "로그인 필요",
-  "webRemoteControl.authRequired.description": "휴대폰에서 이 컴퓨터를 제어하려면 로그인하세요. 두 기기에서 같은 계정을 사용하세요.",
+  "webRemoteControl.authRequired.description":
+    "휴대폰에서 이 컴퓨터를 제어하려면 로그인하세요. 두 기기에서 같은 계정을 사용하세요.",
   "webRemoteControl.authRequired.login": "로그인",
   "webRemoteControl.statusTag.phone": "휴대폰",
   "webRemoteControl.statusTag.ready": "준비됨",
   "webRemoteControl.botChannel.title": "봇 채널 사용",
-  "webRemoteControl.botChannel.description": "채팅 봇을 연결하여 더 오래 모바일에서 액세스하세요.",
+  "webRemoteControl.botChannel.description":
+    "채팅 봇을 연결하여 더 오래 모바일에서 액세스하세요.",
   "webRemoteControl.botChannel.weixin.title": "Weixin",
-  "webRemoteControl.botChannel.weixin.description": "Weixin 채팅에서 이 워크스페이스를 엽니다.",
+  "webRemoteControl.botChannel.weixin.description":
+    "Weixin 채팅에서 이 워크스페이스를 엽니다.",
   "webRemoteControl.botChannel.feishu.title": "Feishu",
-  "webRemoteControl.botChannel.feishu.description": "Feishu에서 이 워크스페이스를 엽니다.",
+  "webRemoteControl.botChannel.feishu.description":
+    "Feishu에서 이 워크스페이스를 엽니다.",
   "webRemoteControl.botChannel.lark.title": "Lark",
-  "webRemoteControl.botChannel.lark.description": "Lark에서 이 워크스페이스를 엽니다.",
+  "webRemoteControl.botChannel.lark.description":
+    "Lark에서 이 워크스페이스를 엽니다.",
   "webRemoteControl.botChannel.telegram.title": "Telegram",
-  "webRemoteControl.botChannel.telegram.description": "Telegram에서 이 워크스페이스를 엽니다.",
+  "webRemoteControl.botChannel.telegram.description":
+    "Telegram에서 이 워크스페이스를 엽니다.",
   "webRemoteControl.botChannel.configure": "봇 채널에서 구성",
   "webRemoteControl.botChannel.manageBots": "봇 관리",
   "webRemoteControl.linkLabel": "원격 제어 링크",
-  "webRemoteControl.linkPending": "준비되면 원격 제어 링크가 여기에 표시됩니다.",
-  "webRemoteControl.singlePageNote": "이 릴레이 페어링은 한 번에 하나의 휴대폰 페이지만 지원합니다. 다른 곳에서 이미 열려 있다면 먼저 이전 페이지를 닫으세요.",
-  "webRemoteControl.copyLink.description": "스캔할 수 없나요? 휴대폰에서 링크를 여세요.",
-  "webRemoteControl.failure.sessionNotFound": "이 웹 원격 제어 링크는 더 이상 유효하지 않습니다. 데스크톱에서 다시 시작하세요.",
-  "webRemoteControl.failure.sessionExpired": "이 웹 원격 제어 세션은 이미 종료되었습니다. 계속하려면 데스크톱에서 새 링크를 생성하세요.",
-  "webRemoteControl.failure.sessionConflict": "이 링크는 이미 다른 페이지에서 사용 중입니다. 다른 페이지를 닫고 다시 스캔하세요.",
-  "webRemoteControl.failure.kicked": "릴레이에서 이 페어링을 끊었습니다. 다른 페이지를 닫고 데스크톱에서 새 QR 코드를 생성하세요.",
-  "webRemoteControl.failure.workspaceClosed": "공유된 데스크톱 창이 닫혔습니다. 데스크톱으로 돌아가 웹 원격 제어를 다시 시작하세요.",
-  "webRemoteControl.failure.desktopDisconnected": "데스크톱 쪽 연결이 끊어져 이 웹 원격 제어 세션을 더 이상 계속할 수 없습니다.",
-  "webRemoteControl.failure.invalidMobileConnection": "현재 모바일 연결이 더 이상 유효하지 않습니다. 페이지를 다시 로드하고 다시 연결하세요.",
-  "webRemoteControl.failure.desktopBootstrapTimeout": "데스크톱 창이 제시간에 응답하지 않았습니다. 데스크톱 창이 실행 중인지 확인한 후 다시 로드하세요.",
-  "webRemoteControl.failure.connectionRecoveryTimeout": "모바일 연결이 제시간에 복구되지 않아 웹 원격 제어를 아직 동기화할 수 없습니다.",
-  "webRemoteControl.failure.relayUnavailable": "외부 릴레이 연결을 사용할 수 없습니다. 데스크톱이 온라인 상태인지 확인한 후 다시 시도하세요.",
-  "webRemoteControl.failure.unsupportedAction": "웹 원격 제어 모드에서는 현재 데스크톱 창에 이미 열려 있는 워크스페이스만 열 수 있습니다.",
-  "webRemoteControl.failure.unexpectedError": "모바일 원격 제어를 시작할 수 없습니다. 데스크톱에서 다시 시도하세요.",
+  "webRemoteControl.linkPending":
+    "준비되면 원격 제어 링크가 여기에 표시됩니다.",
+  "webRemoteControl.singlePageNote":
+    "이 릴레이 페어링은 한 번에 하나의 휴대폰 페이지만 지원합니다. 다른 곳에서 이미 열려 있다면 먼저 이전 페이지를 닫으세요.",
+  "webRemoteControl.copyLink.description":
+    "스캔할 수 없나요? 휴대폰에서 링크를 여세요.",
+  "webRemoteControl.failure.sessionNotFound":
+    "이 웹 원격 제어 링크는 더 이상 유효하지 않습니다. 데스크톱에서 다시 시작하세요.",
+  "webRemoteControl.failure.sessionExpired":
+    "이 웹 원격 제어 세션은 이미 종료되었습니다. 계속하려면 데스크톱에서 새 링크를 생성하세요.",
+  "webRemoteControl.failure.sessionConflict":
+    "이 링크는 이미 다른 페이지에서 사용 중입니다. 다른 페이지를 닫고 다시 스캔하세요.",
+  "webRemoteControl.failure.kicked":
+    "릴레이에서 이 페어링을 끊었습니다. 다른 페이지를 닫고 데스크톱에서 새 QR 코드를 생성하세요.",
+  "webRemoteControl.failure.workspaceClosed":
+    "공유된 데스크톱 창이 닫혔습니다. 데스크톱으로 돌아가 웹 원격 제어를 다시 시작하세요.",
+  "webRemoteControl.failure.desktopDisconnected":
+    "데스크톱 쪽 연결이 끊어져 이 웹 원격 제어 세션을 더 이상 계속할 수 없습니다.",
+  "webRemoteControl.failure.invalidMobileConnection":
+    "현재 모바일 연결이 더 이상 유효하지 않습니다. 페이지를 다시 로드하고 다시 연결하세요.",
+  "webRemoteControl.failure.desktopBootstrapTimeout":
+    "데스크톱 창이 제시간에 응답하지 않았습니다. 데스크톱 창이 실행 중인지 확인한 후 다시 로드하세요.",
+  "webRemoteControl.failure.connectionRecoveryTimeout":
+    "모바일 연결이 제시간에 복구되지 않아 웹 원격 제어를 아직 동기화할 수 없습니다.",
+  "webRemoteControl.failure.relayUnavailable":
+    "외부 릴레이 연결을 사용할 수 없습니다. 데스크톱이 온라인 상태인지 확인한 후 다시 시도하세요.",
+  "webRemoteControl.failure.unsupportedAction":
+    "웹 원격 제어 모드에서는 현재 데스크톱 창에 이미 열려 있는 워크스페이스만 열 수 있습니다.",
+  "webRemoteControl.failure.unexpectedError":
+    "모바일 원격 제어를 시작할 수 없습니다. 데스크톱에서 다시 시도하세요.",
   "webRemoteControl.copyLink": "링크 복사",
   "webRemoteControl.copyLink.copied": "원격 제어 링크가 복사되었습니다",
-  "webRemoteControl.copyLinkFailed": "원격 제어 링크를 복사할 수 없습니다: {error}",
+  "webRemoteControl.copyLinkFailed":
+    "원격 제어 링크를 복사할 수 없습니다: {error}",
   "webRemoteControl.refreshQr": "QR 새로고침",
   "webRemoteControl.refreshQr.confirmTitle": "QR 코드를 새로고침하시겠습니까?",
-  "webRemoteControl.refreshQr.confirmDescription": "새로고침하면 이전에 복사하거나 스캔한 원격 제어 링크가 모두 무효화됩니다. 연결된 휴대폰은 새 QR 코드를 스캔해야 합니다.",
+  "webRemoteControl.refreshQr.confirmDescription":
+    "새로고침하면 이전에 복사하거나 스캔한 원격 제어 링크가 모두 무효화됩니다. 연결된 휴대폰은 새 QR 코드를 스캔해야 합니다.",
   "webRemoteControl.refreshQr.success": "원격 제어 QR을 새로고침했습니다",
-  "webRemoteControl.refreshQr.failed": "원격 제어 QR을 새로고침할 수 없습니다: {error}",
+  "webRemoteControl.refreshQr.failed":
+    "원격 제어 QR을 새로고침할 수 없습니다: {error}",
   "webRemoteControl.stop": "중지",
   "webRemoteControl.switchWorkspace": "워크스페이스 전환",
   "webRemoteControl.expandNavigation": "작업 및 워크스페이스 펼치기",
   "webRemoteControl.collapseNavigation": "작업 및 워크스페이스 접기",
-  "webRemoteControl.noSwitchableWorkspaces": "전환할 수 있는 워크스페이스가 없습니다",
-  "webRemoteControl.noTasks": "현재 데스크톱 창에 사용할 수 있는 작업이 없습니다",
+  "webRemoteControl.noSwitchableWorkspaces":
+    "전환할 수 있는 워크스페이스가 없습니다",
+  "webRemoteControl.noTasks":
+    "현재 데스크톱 창에 사용할 수 있는 작업이 없습니다",
   "webRemoteControl.openTask": "작업 {title} 열기",
   "webRemoteControl.taskStatus.idle": "유휴",
   "webRemoteControl.taskStatus.running": "실행 중",
@@ -6651,9 +8882,11 @@ const koKR: Record<string, string> = {
   "webRemoteControl.taskStatus.error": "오류",
   "webRemoteControl.mobileHome.title": "Quin Work 원격 제어",
   "webRemoteControl.mobileHome.connected": "이 데스크톱 창에 연결됨",
-  "webRemoteControl.mobileHome.notice": "이 연결은 이 기기에서 현재 열려 있는 프로젝트, 작업, session을 볼 수 있습니다. QR 코드가 만료되면 데스크톱으로 돌아가 다시 연결하세요.",
+  "webRemoteControl.mobileHome.notice":
+    "이 연결은 이 기기에서 현재 열려 있는 프로젝트, 작업, session을 볼 수 있습니다. QR 코드가 만료되면 데스크톱으로 돌아가 다시 연결하세요.",
   "webRemoteControl.mobileHome.sectionTitle": "이 기기의 워크스페이스 및 작업",
-  "webRemoteControl.mobileHome.summary": "워크스페이스 {workspaceCount}개 · 작업 {taskCount}개",
+  "webRemoteControl.mobileHome.summary":
+    "워크스페이스 {workspaceCount}개 · 작업 {taskCount}개",
   "webRemoteControl.mobileHome.collapseAll": "모든 워크스페이스 접기",
   "webRemoteControl.mobileHome.organize": "작업 정리",
   "webRemoteControl.mobileHome.organizeByWorkspace": "워크스페이스별",
@@ -6670,7 +8903,8 @@ const koKR: Record<string, string> = {
   "webRemoteControl.mobileHome.reconnecting": "다시 연결 중",
   "webRemoteControl.mobileHome.updatedAt": "{time} 업데이트",
   "webRemoteControl.mobileHome.taskCount": "작업 {count}개",
-  "webRemoteControl.mobileHome.workspaceEmpty": "이 워크스페이스에 작업이 없습니다",
+  "webRemoteControl.mobileHome.workspaceEmpty":
+    "이 워크스페이스에 작업이 없습니다",
   "webRemoteControl.mobileShell.backHome": "작업 홈으로 돌아가기",
   "webRemoteControl.mobileShell.chatTitle": "작업 채팅",
   "webRemoteControl.mobileShell.reconnecting": "자동으로 다시 연결하는 중...",
@@ -6678,11 +8912,13 @@ const koKR: Record<string, string> = {
   "webRemoteControl.startFailed": "웹 원격 제어를 시작하지 못했습니다: {error}",
   "webRemoteControl.stopFailed": "웹 원격 제어를 중지하지 못했습니다: {error}",
   "remote.title": "원격 환경 연결",
-  "remote.description": "SSH, Server, WSL 또는 Docker를 통해 원격 워크스페이스에 연결한 후 현재 창에서 디렉터리를 선택하세요.",
+  "remote.description":
+    "SSH, Server, WSL 또는 Docker를 통해 원격 워크스페이스에 연결한 후 현재 창에서 디렉터리를 선택하세요.",
   "remote.step.connect": "연결",
   "remote.step.selectDirectory": "디렉터리 선택",
   "remote.selectDirectoryTitle": "디렉터리 선택",
-  "remote.selectDirectoryDescription": "원격 연결이 준비되면 이 창에서 열 디렉터리를 선택하세요.",
+  "remote.selectDirectoryDescription":
+    "원격 연결이 준비되면 이 창에서 열 디렉터리를 선택하세요.",
   "remote.backToConnection": "구성으로 돌아가기",
   "remote.selectedMethod": "선택한 방식",
   "remote.methods": "연결 방식",
@@ -6703,18 +8939,24 @@ const koKR: Record<string, string> = {
   "remote.connectionLog": "연결 로그",
   "remote.connectionLogEmpty": "연결 출력을 기다리는 중...",
   "remote.connectingConfirmTitle": "현재 연결을 중지하시겠습니까?",
-  "remote.connectingConfirmDescription": "원격 연결이 아직 진행 중입니다. 지금 뒤로 가거나 이 창을 닫으면 현재 연결 시도가 취소됩니다.",
+  "remote.connectingConfirmDescription":
+    "원격 연결이 아직 진행 중입니다. 지금 뒤로 가거나 이 창을 닫으면 현재 연결 시도가 취소됩니다.",
   "remote.stopConnecting": "연결 중지",
   "remote.connectedConfirmTitle": "연결된 이 세션을 떠나시겠습니까?",
-  "remote.connectedConfirmDescription": "원격 연결은 준비되었지만 아직 디렉터리를 열지 않았습니다. 지금 뒤로 가거나 이 창을 닫으면 현재 원격 세션이 삭제됩니다.",
+  "remote.connectedConfirmDescription":
+    "원격 연결은 준비되었지만 아직 디렉터리를 열지 않았습니다. 지금 뒤로 가거나 이 창을 닫으면 현재 원격 세션이 삭제됩니다.",
   "remote.leaveConnectedSession": "세션 떠나기",
   "remote.success": "연결되었습니다. 계속하려면 디렉터리를 선택하세요.",
-  "remote.optionsLoadFailed": "로컬 런타임 옵션을 불러오지 못했습니다. 값을 직접 입력할 수 있습니다.",
-  "remote.log.prepare": "마법사 매개변수 검증 완료. 연결 요청을 준비하는 중입니다.",
+  "remote.optionsLoadFailed":
+    "로컬 런타임 옵션을 불러오지 못했습니다. 값을 직접 입력할 수 있습니다.",
+  "remote.log.prepare":
+    "마법사 매개변수 검증 완료. 연결 요청을 준비하는 중입니다.",
   "remote.log.sshTarget": "SSH 대상: {username}@{host}:{port}",
   "remote.log.dockerTarget": "Docker 컨테이너 대상: {container}",
-  "remote.log.requestingSession": "호스트 프로세스에 원격 세션 생성을 요청하는 중...",
-  "remote.log.sessionReady": "원격 세션이 생성되었습니다. 이제 디렉터리를 선택할 수 있습니다.",
+  "remote.log.requestingSession":
+    "호스트 프로세스에 원격 세션 생성을 요청하는 중...",
+  "remote.log.sessionReady":
+    "원격 세션이 생성되었습니다. 이제 디렉터리를 선택할 수 있습니다.",
   "server.description": "이미 실행 중인 Quin 서버에 연결합니다.",
   "server.url": "서버 URL",
   "server.urlPlaceholder": "예: https://studio.example.com:3030",
@@ -6724,25 +8966,33 @@ const koKR: Record<string, string> = {
   "server.tokenPlaceholder": "연결 토큰 입력",
   "server.workspacePath": "기본 디렉터리(선택 사항)",
   "server.workspacePathPlaceholder": "예: /srv/project",
-  "server.workspacePathDescription": "비워 두면 연결 후 서버에서 디렉터리를 선택합니다.",
+  "server.workspacePathDescription":
+    "비워 두면 연결 후 서버에서 디렉터리를 선택합니다.",
   "server.validation.urlRequired": "서버 URL은 필수입니다",
   "server.validation.invalidUrl": "서버 URL이 올바르지 않습니다",
-  "wsl.description": "기본 배포판에 연결하거나, 이 기기에 설치된 특정 배포판을 선택하세요.",
+  "wsl.description":
+    "기본 배포판에 연결하거나, 이 기기에 설치된 특정 배포판을 선택하세요.",
   "wsl.distro": "배포판",
   "wsl.selectDistro": "배포판 선택",
   "wsl.defaultDistro": "기본 배포판",
   "wsl.user": "Linux 사용자",
   "wsl.defaultUser": "기본 사용자",
-  "wsl.userDescription": "비워 두면 배포판 기본 사용자를 사용합니다. root 또는 다른 기존 Linux 사용자를 입력하면 해당 사용자로 WSL 명령을 실행합니다.",
-  "wsl.rootWarning": "Root 모드에서는 원격 호스트, 에이전트, 터미널이 root로 실행됩니다. 세션 중에 생성된 파일의 소유자가 root일 수 있습니다.",
-  "wsl.validation.invalidUser": "Linux 사용자 이름에는 제어 문자, 콜론, 슬래시, 백슬래시를 사용할 수 없으며 64자 이하여야 합니다.",
+  "wsl.userDescription":
+    "비워 두면 배포판 기본 사용자를 사용합니다. root 또는 다른 기존 Linux 사용자를 입력하면 해당 사용자로 WSL 명령을 실행합니다.",
+  "wsl.rootWarning":
+    "Root 모드에서는 원격 호스트, 에이전트, 터미널이 root로 실행됩니다. 세션 중에 생성된 파일의 소유자가 root일 수 있습니다.",
+  "wsl.validation.invalidUser":
+    "Linux 사용자 이름에는 제어 문자, 콜론, 슬래시, 백슬래시를 사용할 수 없으며 64자 이하여야 합니다.",
   "wsl.loading": "WSL 배포판 감지 중...",
   "wsl.detectedCount": "이 기기에서 배포판 {count}개가 감지되었습니다.",
-  "wsl.noDistros": "감지된 WSL 배포판이 없습니다. WSL이 설치되어 있다면 기본 배포판에 연결할 수 있습니다.",
-  "docker.description": "docker exec와 docker cp를 사용하여 로컬 컨테이너에 연결합니다.",
+  "wsl.noDistros":
+    "감지된 WSL 배포판이 없습니다. WSL이 설치되어 있다면 기본 배포판에 연결할 수 있습니다.",
+  "docker.description":
+    "docker exec와 docker cp를 사용하여 로컬 컨테이너에 연결합니다.",
   "docker.container": "컨테이너",
   "docker.containerPlaceholder": "컨테이너 이름 또는 ID 입력(예: my-container)",
-  "docker.manualContainerHint": "실행 중인 컨테이너 목록이 불완전하면 컨테이너 이름이나 ID를 직접 입력하여 연결하세요.",
+  "docker.manualContainerHint":
+    "실행 중인 컨테이너 목록이 불완전하면 컨테이너 이름이나 ID를 직접 입력하여 연결하세요.",
   "docker.selectContainer": "실행 중인 컨테이너 선택",
   "docker.loading": "실행 중인 컨테이너 감지 중...",
   "docker.unavailable": "Docker를 사용할 수 없습니다",
@@ -6808,7 +9058,8 @@ const koKR: Record<string, string> = {
   "taskList.markAsUnreadFailed": "작업을 읽지 않음으로 표시할 수 없습니다",
   "taskList.feedback": "문제 신고",
   "taskList.viewModelTrajectory": "모델 호출 기록 보기",
-  "taskList.feedbackOpened": "현재 작업 컨텍스트가 첨부된 상태로 피드백을 열었습니다",
+  "taskList.feedbackOpened":
+    "현재 작업 컨텍스트가 첨부된 상태로 피드백을 열었습니다",
   "taskList.resume": "재개",
   "taskList.untitled": "새 작업",
   "taskList.justNow": "지금",
@@ -6872,7 +9123,8 @@ const koKR: Record<string, string> = {
   "taskNav.forward": "앞으로 가기",
   "taskNav.noMoreBack": "이전 작업이 없습니다",
   "taskNav.noMoreForward": "다음 작업이 없습니다",
-  "taskList.switchBlockedByModelRestart": "모델 공급자를 전환하는 중입니다. 작업 전환이 일시적으로 비활성화됩니다.",
+  "taskList.switchBlockedByModelRestart":
+    "모델 공급자를 전환하는 중입니다. 작업 전환이 일시적으로 비활성화됩니다.",
   "sidebar.exportLogs": "로그 내보내기",
   "sidebar.exportLogs.pending": "로그 내보내는 중...",
   "sidebar.exportLogs.error": "로그를 내보내지 못했습니다: {error}",
@@ -6912,7 +9164,8 @@ const koKR: Record<string, string> = {
   "library.editor.codeBlock": "코드 블록",
   "library.editor.indent": "들여쓰기 늘리기",
   "library.editor.outdent": "들여쓰기 줄이기",
-  "library.editor.indentListOnly": "들여쓰기는 목록 항목에만 사용할 수 있습니다(Markdown에는 문단 들여쓰기를 저장할 수 없습니다).",
+  "library.editor.indentListOnly":
+    "들여쓰기는 목록 항목에만 사용할 수 있습니다(Markdown에는 문단 들여쓰기를 저장할 수 없습니다).",
   "library.editor.indentAlign": "들여쓰기 및 정렬",
   "library.editor.alignLeft": "왼쪽 정렬",
   "library.editor.alignCenter": "가운데 정렬",
@@ -6922,9 +9175,12 @@ const koKR: Record<string, string> = {
   "library.editor.paragraph": "텍스트",
   "library.editor.taskList": "작업 목록",
   "library.editor.aiEdit": "AI 편집",
-  "library.editor.aiCopied": "선택한 텍스트를 복사했습니다 — 대화에 붙여넣으세요",
-  "library.editor.aiSelectText": "AI 편집을 사용하려면 먼저 텍스트를 선택하세요",
-  "library.editor.imagePasteFailed": "이미지를 붙여넣지 못했습니다. 다시 시도해 주세요.",
+  "library.editor.aiCopied":
+    "선택한 텍스트를 복사했습니다 — 대화에 붙여넣으세요",
+  "library.editor.aiSelectText":
+    "AI 편집을 사용하려면 먼저 텍스트를 선택하세요",
+  "library.editor.imagePasteFailed":
+    "이미지를 붙여넣지 못했습니다. 다시 시도해 주세요.",
   "library.editor.duplicate": "복제",
   "library.editor.copy": "복사",
   "library.editor.cut": "잘라내기",
@@ -6932,7 +9188,8 @@ const koKR: Record<string, string> = {
   "library.editor.comment": "댓글",
   "library.editor.commentUnavailable": "아직 댓글을 사용할 수 없습니다",
   "library.editor.textPlaceholder": "텍스트",
-  "library.editor.placeholder": "입력을 시작하거나 /를 입력해 콘텐츠를 삽입하세요",
+  "library.editor.placeholder":
+    "입력을 시작하거나 /를 입력해 콘텐츠를 삽입하세요",
   "library.editor.underline": "밑줄",
   "library.editor.link": "링크",
   "library.editor.linkPlaceholder": "링크를 붙여넣거나 입력하세요",
@@ -7002,20 +9259,28 @@ const koKR: Record<string, string> = {
   "library.editor.emptyHeading": "(제목 없음)",
   "library.editor.aiSelection": "선택한 콘텐츠",
   "library.editor.aiInstruction": "AI 편집 지시문",
-  "library.editor.aiInstructionPlaceholder": "이 콘텐츠를 어떻게 변경할지 AI에게 알려 주세요…",
-  "library.editor.aiDefaultInstruction": "의미를 유지하면서 이 콘텐츠를 다듬어 주세요.",
+  "library.editor.aiInstructionPlaceholder":
+    "이 콘텐츠를 어떻게 변경할지 AI에게 알려 주세요…",
+  "library.editor.aiDefaultInstruction":
+    "의미를 유지하면서 이 콘텐츠를 다듬어 주세요.",
   "library.editor.aiSend": "채팅으로 보내기",
   "library.editor.aiClose": "AI 편집 닫기",
   "library.editor.aiShortcutHint": "⌘/Ctrl + Enter로 전송, Esc로 취소",
   "library.editor.aiTaskStarted": "AI 편집 작업을 만들었습니다",
   "library.editor.aiTaskUnavailable": "아직 AI 편집을 사용할 수 없습니다",
-  "library.editor.assetUnavailable": "이 호스트에서는 파일을 선택할 수 없습니다.",
-  "library.editor.assetPickFailed": "파일을 선택하지 못했습니다. 다시 시도해 주세요.",
-  "library.editor.assetReadFailed": "파일을 읽지 못했습니다. 다시 시도해 주세요.",
-  "library.editor.assetWriteFailed": "라이브러리 첨부 파일을 쓰지 못했습니다. 다시 시도해 주세요.",
-  "library.editor.assetKindMismatch": "선택한 파일이 삽입 유형과 일치하지 않습니다.",
+  "library.editor.assetUnavailable":
+    "이 호스트에서는 파일을 선택할 수 없습니다.",
+  "library.editor.assetPickFailed":
+    "파일을 선택하지 못했습니다. 다시 시도해 주세요.",
+  "library.editor.assetReadFailed":
+    "파일을 읽지 못했습니다. 다시 시도해 주세요.",
+  "library.editor.assetWriteFailed":
+    "라이브러리 첨부 파일을 쓰지 못했습니다. 다시 시도해 주세요.",
+  "library.editor.assetKindMismatch":
+    "선택한 파일이 삽입 유형과 일치하지 않습니다.",
   "library.editor.divider": "구분선",
-  "library.editor.imageUnavailable": "아직 이미지를 삽입할 수 없습니다. 대신 이미지를 붙여넣으세요.",
+  "library.editor.imageUnavailable":
+    "아직 이미지를 삽입할 수 없습니다. 대신 이미지를 붙여넣으세요.",
   "library.editor.fileUnavailable": "아직 동영상이나 파일을 삽입할 수 없습니다",
   "library.editor.outline": "문서 개요",
   "library.code.lineNumbers": "줄 번호",
@@ -7084,9 +9349,11 @@ const koKR: Record<string, string> = {
   "library.preview.exportPdf": "PDF로 내보내기",
   "library.preview.exportMarkdown": "Markdown 번들로 내보내기",
   "library.preview.exportPdfSuccess": "PDF를 {path}에 저장했습니다",
-  "library.preview.exportMarkdownSuccess": "Markdown 번들을 {path}에 저장했습니다",
+  "library.preview.exportMarkdownSuccess":
+    "Markdown 번들을 {path}에 저장했습니다",
   "library.preview.exportFailed": "내보내기 실패",
-  "library.preview.exportUnavailable": "이 호스트에서는 내보내기를 사용할 수 없습니다.",
+  "library.preview.exportUnavailable":
+    "이 호스트에서는 내보내기를 사용할 수 없습니다.",
   "library.visualize.started": "시각화 작업을 만들었습니다",
   "library.visualize.unavailable": "아직 시각화를 사용할 수 없습니다",
   "library.preview.rotateLeft": "왼쪽으로 회전",
@@ -7129,7 +9396,8 @@ const koKR: Record<string, string> = {
   "library.preview.unpin": "고정 해제",
   "library.breadcrumb": "현재 폴더",
   "library.deleteConfirm.title": "이 항목을 삭제할까요?",
-  "library.deleteConfirm.description": "“{name}” 및 그 내용이 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+  "library.deleteConfirm.description":
+    "“{name}” 및 그 내용이 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
   "library.deleteConfirm.confirm": "삭제",
   "library.deleteConfirm.cancel": "취소",
   "library.preview.stableText": "안정 텍스트",
@@ -7137,17 +9405,23 @@ const koKR: Record<string, string> = {
   "library.preview.loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
   "library.preview.loading": "불러오는 중…",
   "library.preview.empty": "이 파일은 비어 있습니다",
-  "library.preview.oversized": "이 파일은 내장 미리보기 한도{size}를 초과합니다. 다운로드하거나 외부 앱으로 여세요.",
+  "library.preview.oversized":
+    "이 파일은 내장 미리보기 한도{size}를 초과합니다. 다운로드하거나 외부 앱으로 여세요.",
   "library.preview.oversizedSize": " ({megabytes} MB)",
   "library.preview.unsupported": "이 형식은 아직 여기에서 미리 볼 수 없습니다.",
-  "library.preview.binaryUnsupported": "이 바이너리 파일은 아직 여기에서 미리 볼 수 없습니다.",
-  "library.preview.videoUnsupported": "이 동영상은 현재 환경에서 재생할 수 없습니다.",
-  "library.preview.csvParseFailed": "표 텍스트를 해석하지 못했습니다. 파일 인코딩이나 구분자를 확인하세요.",
-  "library.preview.notWired": "이 형식의 미리보기는 이후 버전에서 제공될 예정입니다.",
+  "library.preview.binaryUnsupported":
+    "이 바이너리 파일은 아직 여기에서 미리 볼 수 없습니다.",
+  "library.preview.videoUnsupported":
+    "이 동영상은 현재 환경에서 재생할 수 없습니다.",
+  "library.preview.csvParseFailed":
+    "표 텍스트를 해석하지 못했습니다. 파일 인코딩이나 구분자를 확인하세요.",
+  "library.preview.notWired":
+    "이 형식의 미리보기는 이후 버전에서 제공될 예정입니다.",
   "library.preview.externalHint": "이 형식은 대신 문서 미리보기에서 열립니다.",
   "library.preview.openExternal": "미리보기에서 열기",
   "library.addToTask": "작업에 추가",
-  "library.addToTask.emptyHint": "이 항목에는 사용할 수 있는 콘텐츠가 없습니다.",
+  "library.addToTask.emptyHint":
+    "이 항목에는 사용할 수 있는 콘텐츠가 없습니다.",
   "library.addToTask.started": "라이브러리 콘텐츠로 작업을 만들었습니다",
   "library.recentTitle": "최근",
   "library.recent.tab.recentAccess": "최근 접근",
@@ -7162,12 +9436,15 @@ const koKR: Record<string, string> = {
   "library.searchInResultsHint": "일치 항목은 콘텐츠 영역에 표시됩니다.",
   "library.preview.back": "뒤로",
   "library.backToLibrary": "라이브러리로 돌아가기",
-  "audit.unsupported": "이 연결에서는 감사 기록을 사용할 수 없습니다. 감사 로그는 이 기기 또는 자체 호스팅 인스턴스에만 보관됩니다.",
+  "audit.unsupported":
+    "이 연결에서는 감사 기록을 사용할 수 없습니다. 감사 로그는 이 기기 또는 자체 호스팅 인스턴스에만 보관됩니다.",
   "audit.filter.class": "이벤트 분류",
   "audit.filter.all": "모든 분류",
   "audit.refresh": "새로 고침",
-  "audit.readFailed": "감사 로그를 읽지 못했습니다. 파일이 잠겨 있거나 손상되었을 수 있습니다 — 감사 추적의 누락은 조용히 건너뛰지 않으므로 감사 파일을 확인하세요.",
-  "audit.empty": "아직 감사 이벤트가 없습니다. 로그인, 권한 부여, 파괴적 도구 실행, 공유, 멤버십 변경이 여기에 표시됩니다.",
+  "audit.readFailed":
+    "감사 로그를 읽지 못했습니다. 파일이 잠겨 있거나 손상되었을 수 있습니다 — 감사 추적의 누락은 조용히 건너뛰지 않으므로 감사 파일을 확인하세요.",
+  "audit.empty":
+    "아직 감사 이벤트가 없습니다. 로그인, 권한 부여, 파괴적 도구 실행, 공유, 멤버십 변경이 여기에 표시됩니다.",
   "audit.emptyForFilter": "이 분류에 아직 이벤트가 없습니다.",
   "audit.class.credential": "자격 증명",
   "audit.class.destructive_tool": "파괴적 도구",
@@ -7184,7 +9461,8 @@ const koKR: Record<string, string> = {
   "audit.outcome.failed": "실패",
   "audit.outcome.succeeded": "성공",
   "canvas.emptyTitle": "캔버스가 비어 있습니다",
-  "canvas.emptyHint": "아티팩트가 연결되면 여기에 표시됩니다. 확대/축소, 드래그, 다중 선택, 정렬은 이미 사용할 수 있습니다.",
+  "canvas.emptyHint":
+    "아티팩트가 연결되면 여기에 표시됩니다. 확대/축소, 드래그, 다중 선택, 정렬은 이미 사용할 수 있습니다.",
   "canvas.zoomIn": "확대",
   "canvas.zoomOut": "축소",
   "canvas.zoomReset": "100%",
@@ -7209,7 +9487,8 @@ const koKR: Record<string, string> = {
   "canvas.export": "목록 내보내기",
   "canvas.exportPng": "이미지 내보내기(PNG)",
   "canvas.exportSvg": "이미지 내보내기(SVG)",
-  "canvas.exportImage.saved": "이미지를 {name}({width}×{height})에 내보냈습니다",
+  "canvas.exportImage.saved":
+    "이미지를 {name}({width}×{height})에 내보냈습니다",
   "canvas.exportImage.empty": "캔버스에 내보낼 항목이 없습니다",
   "canvas.snap": "스냅",
   "canvas.grid": "그리드",
@@ -7233,7 +9512,8 @@ const koKR: Record<string, string> = {
   "canvas.fileCard.openPdf": "PDF 미리보기 열기",
   "canvas.alignMenu": "정렬 및 균등 배치",
   "canvas.more": "작업 더 보기",
-  "canvas.scale.reduced": "이 캔버스에는 노드가 {count}개 있어 드래그 성능을 유지하기 위해 그리드와 가이드를 껐습니다.",
+  "canvas.scale.reduced":
+    "이 캔버스에는 노드가 {count}개 있어 드래그 성능을 유지하기 위해 그리드와 가이드를 껐습니다.",
   "canvas.documents.pick": "캔버스 전환",
   "canvas.documents.create": "새 캔버스",
   "canvas.documents.rename": "이름 변경",
@@ -7280,7 +9560,8 @@ const koKR: Record<string, string> = {
   "canvas.board.action.deleteSelection": "선택 항목 삭제",
   "canvas.board.action.clear": "보드 지우기",
   "canvas.board.action.copyImage": "이미지로 복사",
-  "canvas.board.action.copyFailed": "복사 실패: 브라우저가 클립보드 접근을 차단했습니다",
+  "canvas.board.action.copyFailed":
+    "복사 실패: 브라우저가 클립보드 접근을 차단했습니다",
   "canvas.board.action.transparent": "PNG로 내보내기 — 투명",
   "canvas.board.action.search": "보드 검색",
   "canvas.board.action.filter": "유형별 선택",
@@ -7305,10 +9586,12 @@ const koKR: Record<string, string> = {
   "canvas.board.theme.light": "라이트",
   "canvas.board.theme.dark": "다크",
   "canvas.export.saved": "항목 {count}개를 {name}에 내보냈습니다",
-  "canvas.export.unsupported": "이 호스트에서는 파일을 저장할 수 없어 아무것도 내보내지 않았습니다",
+  "canvas.export.unsupported":
+    "이 호스트에서는 파일을 저장할 수 없어 아무것도 내보내지 않았습니다",
   "canvas.export.failed": "내보내기 실패: {message}",
   "canvas.batch.title": "{count}개 선택됨",
-  "canvas.batch.hint": "여기의 작업은 선택한 모든 항목에 적용됩니다. 이름 변경이나 주석은 항목별로 하나씩 하세요.",
+  "canvas.batch.hint":
+    "여기의 작업은 선택한 모든 항목에 적용됩니다. 이름 변경이나 주석은 항목별로 하나씩 하세요.",
   "canvas.hide": "캔버스에서 제거",
   "canvas.restoreHidden": "제거된 {count}개 복원",
   "canvas.inspector.title": "이 항목",
@@ -7318,7 +9601,8 @@ const koKR: Record<string, string> = {
   "canvas.inspector.tags": "태그",
   "canvas.inspector.addTag": "입력 후 Enter를 눌러 추가",
   "canvas.inspector.note": "메모",
-  "canvas.inspector.notePlaceholder": "나만 보는 메모(예: 이 항목을 남겨 둔 이유)",
+  "canvas.inspector.notePlaceholder":
+    "나만 보는 메모(예: 이 항목을 남겨 둔 이유)",
   "canvas.toolArtifact.image": "이미지",
   "canvas.toolArtifact.video": "동영상",
   "canvas.toolArtifact.file": "파일",
@@ -7326,10 +9610,14 @@ const koKR: Record<string, string> = {
   "canvas.toolArtifact.unreadable": "읽지 못했습니다(또는 파일이 너무 큽니다)",
   "canvas.video.play": "재생",
   "canvas.video.loading": "재생 준비 중…",
-  "canvas.video.unavailable.service": "이 호스트에서는 동영상을 미리 볼 수 없습니다(예: 웹 빌드)",
-  "canvas.video.unavailable.remote": "원격 session의 동영상은 여기로 스트리밍되지 않습니다(전체 다운로드 없음)",
-  "canvas.video.unavailable.inline": "동영상이 인라인 데이터로 전달되어 캔버스에서 재생할 수 없습니다",
-  "canvas.video.unavailable.prepare": "동영상을 준비하지 못했습니다. 파일이 없거나 읽을 수 없을 수 있습니다",
+  "canvas.video.unavailable.service":
+    "이 호스트에서는 동영상을 미리 볼 수 없습니다(예: 웹 빌드)",
+  "canvas.video.unavailable.remote":
+    "원격 session의 동영상은 여기로 스트리밍되지 않습니다(전체 다운로드 없음)",
+  "canvas.video.unavailable.inline":
+    "동영상이 인라인 데이터로 전달되어 캔버스에서 재생할 수 없습니다",
+  "canvas.video.unavailable.prepare":
+    "동영상을 준비하지 못했습니다. 파일이 없거나 읽을 수 없을 수 있습니다",
   "canvas.compare": "나란히 비교",
   "canvas.compareView": "비교 보기",
   "canvas.compareCount": "{count}개 선택됨",
@@ -7338,9 +9626,12 @@ const koKR: Record<string, string> = {
   "canvas.compareSliderHint": "구분선을 드래그해 비교하세요",
   "canvas.compareDiff": "차이점 강조",
   "canvas.compareDiffExit": "강조 종료",
-  "canvas.compareDiffSummary": "픽셀의 {ratio}가 다릅니다(허용 오차 {tolerance}/255)",
-  "canvas.compareDiffUnavailable": "이 둘은 픽셀 단위로 비교할 수 없습니다 — 크기가 같은 이미지 두 개가 필요합니다.",
-  "canvas.compareDiffFailed": "이미지 픽셀을 읽지 못해 차이를 계산하지 않았습니다.",
+  "canvas.compareDiffSummary":
+    "픽셀의 {ratio}가 다릅니다(허용 오차 {tolerance}/255)",
+  "canvas.compareDiffUnavailable":
+    "이 둘은 픽셀 단위로 비교할 수 없습니다 — 크기가 같은 이미지 두 개가 필요합니다.",
+  "canvas.compareDiffFailed":
+    "이미지 픽셀을 읽지 못해 차이를 계산하지 않았습니다.",
   "canvas.selectionCount": "{total}개 중 {count}개 선택됨",
   "notification.taskWithTitle": "작업: {title}",
   "notification.taskWaiting": "작업이 확인을 기다리고 있습니다",
@@ -7362,7 +9653,8 @@ const koKR: Record<string, string> = {
   "sidebar.settings.theme.zai-dark": "다크 테마",
   "sidebar.settings.theme.dark": "다크 테마",
   "externalImport.title": "앱에서 가져오기",
-  "externalImport.description": "다른 코딩 도구의 session 기록을 가져옵니다. 자동 동기화는 없으며 원본 데이터는 절대 수정되지 않습니다.",
+  "externalImport.description":
+    "다른 코딩 도구의 session 기록을 가져옵니다. 자동 동기화는 없으며 원본 데이터는 절대 수정되지 않습니다.",
   "externalImport.detectedApps": "감지된 앱",
   "externalImport.redetect": "다시 감지",
   "externalImport.empty": "가져올 수 있는 앱 데이터를 찾지 못했습니다.",
@@ -7381,20 +9673,32 @@ const koKR: Record<string, string> = {
   "externalImport.source.pi": "PI",
   "externalImport.category.sessions": "session 기록",
   "externalImport.category.empty": "새 데이터를 찾지 못했습니다.",
-  "externalImport.category.found": "가져올 수 있는 session을 {count}개 찾았습니다.",
-  "externalImport.category.memorySummaryOnly": "session 메모리를 {count}개 감지했지만, 이는 session마다 요약 하나만 담고 있을 뿐 대화가 아니므로 가져오지 않습니다.",
+  "externalImport.category.found":
+    "가져올 수 있는 session을 {count}개 찾았습니다.",
+  "externalImport.category.memorySummaryOnly":
+    "session 메모리를 {count}개 감지했지만, 이는 session마다 요약 하나만 담고 있을 뿐 대화가 아니므로 가져오지 않습니다.",
   "externalImport.sessions.scanning": "session 기록을 검사하는 중…",
-  "externalImport.sessions.scanFailed": "session 기록을 검사하지 못했습니다. 다시 시도해 주세요.",
-  "externalImport.sessions.empty": "가져올 수 있는 session 기록이 없습니다(비어 있는 session이거나 시스템 prompt만 있는 경우).",
-  "externalImport.sessions.summary": "가져올 수 있는 {total}개 중 {matched}개는 원래 프로젝트로 돌아가고, {unmatched}개는 대상 프로젝트가 필요합니다.",
-  "externalImport.sessions.allMatched": "{total}개를 가져올 수 있으며 모두 원래 프로젝트로 돌아갑니다.",
-  "externalImport.sessions.targetLabel": "일치하지 않는 session을 다음 위치로 가져오기",
-  "externalImport.sessions.noTarget": "사용 가능한 로컬 프로젝트가 없어 일치하지 않는 session은 가져올 수 없습니다.",
+  "externalImport.sessions.scanFailed":
+    "session 기록을 검사하지 못했습니다. 다시 시도해 주세요.",
+  "externalImport.sessions.empty":
+    "가져올 수 있는 session 기록이 없습니다(비어 있는 session이거나 시스템 prompt만 있는 경우).",
+  "externalImport.sessions.summary":
+    "가져올 수 있는 {total}개 중 {matched}개는 원래 프로젝트로 돌아가고, {unmatched}개는 대상 프로젝트가 필요합니다.",
+  "externalImport.sessions.allMatched":
+    "{total}개를 가져올 수 있으며 모두 원래 프로젝트로 돌아갑니다.",
+  "externalImport.sessions.targetLabel":
+    "일치하지 않는 session을 다음 위치로 가져오기",
+  "externalImport.sessions.noTarget":
+    "사용 가능한 로컬 프로젝트가 없어 일치하지 않는 session은 가져올 수 없습니다.",
   "externalImport.report.sessions": "session {count}개를 가져왔습니다.",
-  "externalImport.report.sessionsSkipped": "session {count}개를 건너뛰었습니다(일치하는 프로젝트 없음, 원본 앱에서 사라짐 또는 저장 시 거부됨, 로그 참조).",
-  "externalImport.report.sessionsFailed": "session {count}개를 가져오지 못했습니다(로그 참조).",
-  "externalImport.report.errors": "일부 항목을 가져오지 못했습니다. 로그를 확인하세요.",
-  "externalImport.report.failed": "가져오기에 실패했습니다. 다시 시도해 주세요.",
+  "externalImport.report.sessionsSkipped":
+    "session {count}개를 건너뛰었습니다(일치하는 프로젝트 없음, 원본 앱에서 사라짐 또는 저장 시 거부됨, 로그 참조).",
+  "externalImport.report.sessionsFailed":
+    "session {count}개를 가져오지 못했습니다(로그 참조).",
+  "externalImport.report.errors":
+    "일부 항목을 가져오지 못했습니다. 로그를 확인하세요.",
+  "externalImport.report.failed":
+    "가져오기에 실패했습니다. 다시 시도해 주세요.",
   "resourceManager.storage.summaryTotal": "Quin 총 사용량",
   "resourceManager.storage.scanning": "계산 중…",
   "resourceManager.storage.lastScanned": "마지막 계산 {time}",
@@ -7407,8 +9711,10 @@ const koKR: Record<string, string> = {
   "resourceManager.storage.diskUnknown": "디스크 용량을 확인할 수 없음",
   "resourceManager.storage.roots": "데이터 디렉터리",
   "resourceManager.storage.legendMore": "기타 범주 {count}개",
-  "resourceManager.storage.estimate": "크기는 추정치이며, 하드 링크와 복제된 파일은 중복 계산될 수 있습니다.",
-  "resourceManager.storage.errors": "디렉터리 {count}개를 읽을 수 없어 합계가 실제보다 적을 수 있습니다.",
+  "resourceManager.storage.estimate":
+    "크기는 추정치이며, 하드 링크와 복제된 파일은 중복 계산될 수 있습니다.",
+  "resourceManager.storage.errors":
+    "디렉터리 {count}개를 읽을 수 없어 합계가 실제보다 적을 수 있습니다.",
   "resourceManager.storage.filesCount": "파일 {count}개",
   "resourceManager.storage.moreEntries": "항목 {count}개 더 있음",
   "resourceManager.storage.reveal": "파일 관리자에서 표시",
@@ -7416,7 +9722,8 @@ const koKR: Record<string, string> = {
   "resourceManager.storage.clean": "정리",
   "resourceManager.storage.cleaning": "정리 중…",
   "resourceManager.storage.cleanSuccess": "{size} 확보됨",
-  "resourceManager.storage.cleanPartial": "{size} 확보됨, 항목 {count}개를 삭제할 수 없습니다",
+  "resourceManager.storage.cleanPartial":
+    "{size} 확보됨, 항목 {count}개를 삭제할 수 없습니다",
   "resourceManager.storage.cleanNothing": "정리할 항목이 없습니다",
   "resourceManager.storage.cleanFailed": "정리 실패",
   "resourceManager.storage.confirmTitle": "“{category}”을(를) 정리할까요?",
@@ -7432,21 +9739,35 @@ const koKR: Record<string, string> = {
   "resourceManager.storage.category.runtimes": "에이전트 런타임 및 플러그인",
   "resourceManager.storage.category.config": "설정, 자격 증명 및 워크스페이스",
   "resourceManager.storage.category.other": "기타",
-  "resourceManager.storage.categoryDescription.sessionStore": "작업 인덱스, 세션 스냅샷, 체크포인트입니다. 작업을 삭제하거나 보관하면 정리됩니다.",
-  "resourceManager.storage.categoryDescription.subagentTranscripts": "하위 에이전트 실행의 전체 대화 기록(transcript.jsonl)으로, 각각 수십 MB까지 될 수 있습니다. 최근 24시간 이내에 활성화된 세션은 유지됩니다.",
-  "resourceManager.storage.categoryDescription.toolOutputs": "보관된 도구 결과, 전체 명령 출력, 이미지 캐시, 임시 파일입니다. 아직 정리할 수 없습니다.",
-  "resourceManager.storage.categoryDescription.modelTrajectory": "호출 기록 뷰어에서 사용하는 전체 모델 요청/응답 기록입니다.",
-  "resourceManager.storage.categoryDescription.devTraces": "개발 프로토콜 캡처 및 사용 중지된 진단 디렉터리입니다.",
-  "resourceManager.storage.categoryDescription.logs": "앱 및 에이전트 로그와 충돌 보고서입니다. 오늘 파일은 유지됩니다.",
-  "resourceManager.storage.categoryDescription.backups": "업그레이드 또는 마이그레이션 전에 만든 데이터베이스 및 설정 사본입니다.",
-  "resourceManager.storage.categoryDescription.exports": "내보낸 로그 번들과 피드백 첨부 파일입니다.",
-  "resourceManager.storage.categoryDescription.runtimes": "번들된 에이전트 런타임, Computer Use 구성 요소, 플러그인입니다.",
-  "resourceManager.storage.categoryDescription.config": "설정, 자격 증명, 메모리, 기본 워크스페이스 파일입니다.",
-  "resourceManager.storage.categoryDescription.other": "분류되지 않은 파일과 데이터 디렉터리 변경 후 남은 오래된 사본입니다.",
-  "resourceManager.storage.confirmDescription.backups": "이 사본은 업그레이드나 마이그레이션에 문제가 생겼을 때 복구에 사용됩니다. 삭제하면 되돌릴 수 없습니다.",
+  "resourceManager.storage.categoryDescription.sessionStore":
+    "작업 인덱스, 세션 스냅샷, 체크포인트입니다. 작업을 삭제하거나 보관하면 정리됩니다.",
+  "resourceManager.storage.categoryDescription.subagentTranscripts":
+    "하위 에이전트 실행의 전체 대화 기록(transcript.jsonl)으로, 각각 수십 MB까지 될 수 있습니다. 최근 24시간 이내에 활성화된 세션은 유지됩니다.",
+  "resourceManager.storage.categoryDescription.toolOutputs":
+    "보관된 도구 결과, 전체 명령 출력, 이미지 캐시, 임시 파일입니다. 아직 정리할 수 없습니다.",
+  "resourceManager.storage.categoryDescription.modelTrajectory":
+    "호출 기록 뷰어에서 사용하는 전체 모델 요청/응답 기록입니다.",
+  "resourceManager.storage.categoryDescription.devTraces":
+    "개발 프로토콜 캡처 및 사용 중지된 진단 디렉터리입니다.",
+  "resourceManager.storage.categoryDescription.logs":
+    "앱 및 에이전트 로그와 충돌 보고서입니다. 오늘 파일은 유지됩니다.",
+  "resourceManager.storage.categoryDescription.backups":
+    "업그레이드 또는 마이그레이션 전에 만든 데이터베이스 및 설정 사본입니다.",
+  "resourceManager.storage.categoryDescription.exports":
+    "내보낸 로그 번들과 피드백 첨부 파일입니다.",
+  "resourceManager.storage.categoryDescription.runtimes":
+    "번들된 에이전트 런타임, Computer Use 구성 요소, 플러그인입니다.",
+  "resourceManager.storage.categoryDescription.config":
+    "설정, 자격 증명, 메모리, 기본 워크스페이스 파일입니다.",
+  "resourceManager.storage.categoryDescription.other":
+    "분류되지 않은 파일과 데이터 디렉터리 변경 후 남은 오래된 사본입니다.",
+  "resourceManager.storage.confirmDescription.backups":
+    "이 사본은 업그레이드나 마이그레이션에 문제가 생겼을 때 복구에 사용됩니다. 삭제하면 되돌릴 수 없습니다.",
   "model.capability.vision": "비전",
-  "usage.error.entitlement.credential": "Coding Plan 이용 권한을 찾을 수 없습니다. Coding Plan 계정을 다시 연결하거나 계정에 활성 플랜이 있는지 확인하세요.",
-  "usage.error.entitlement.generic": "Coding Plan 이용 권한을 불러올 수 없습니다. 잠시 후 다시 시도하거나 공급자 구성을 확인하세요.",
+  "usage.error.entitlement.credential":
+    "Coding Plan 이용 권한을 찾을 수 없습니다. Coding Plan 계정을 다시 연결하거나 계정에 활성 플랜이 있는지 확인하세요.",
+  "usage.error.entitlement.generic":
+    "Coding Plan 이용 권한을 불러올 수 없습니다. 잠시 후 다시 시도하거나 공급자 구성을 확인하세요.",
   "codingPlan.quotaReset.openDialog": "초기화 할당량 {count}개 받기",
   "codingPlan.quotaReset.countdown.daysHours": "{days}일 {hours}시간",
   "codingPlan.quotaReset.countdown.daysOnly": "{days}일",
@@ -7463,7 +9784,8 @@ const koKR: Record<string, string> = {
   "codingPlan.quotaReset.dialog.itemCount": "×{count}",
   "codingPlan.quotaReset.opportunity": "초기화 {count}회 사용 가능",
   "codingPlan.quotaReset.expiresIn": "{time} 후 만료",
-  "codingPlan.quotaReset.contextReminder.available": "초기화 {count}회 사용 가능",
+  "codingPlan.quotaReset.contextReminder.available":
+    "초기화 {count}회 사용 가능",
   "codingPlan.quotaReset.contextReminder.expiresIn": "초기화 만료까지",
   "codingPlan.quotaReset.contextReminder.dismiss": "알림 닫기",
   "codingPlan.quotaReset.reset": "초기화",
@@ -7471,11 +9793,13 @@ const koKR: Record<string, string> = {
   "codingPlan.quotaReset.resetAriaWeek": "주간 할당량 초기화",
   "codingPlan.quotaReset.confirm": "초기화",
   "codingPlan.quotaReset.confirmTitle": "5시간 할당량을 초기화하시겠습니까?",
-  "codingPlan.quotaReset.confirmTitleWeek": "이번 주 할당량을 초기화하시겠습니까?",
+  "codingPlan.quotaReset.confirmTitleWeek":
+    "이번 주 할당량을 초기화하시겠습니까?",
   "codingPlan.quotaReset.confirmAria": "5시간 할당량 초기화 확인",
   "codingPlan.quotaReset.confirmAriaWeek": "주간 할당량 초기화 확인",
   "codingPlan.quotaReset.dialog.back": "뒤로",
-  "codingPlan.quotaReset.dialog.confirmHint": "초기화 1회(만료일 {date})를 사용하며 되돌릴 수 없습니다.",
+  "codingPlan.quotaReset.dialog.confirmHint":
+    "초기화 1회(만료일 {date})를 사용하며 되돌릴 수 없습니다.",
   "codingPlan.quotaReset.success": "초기화되었습니다",
   "codingPlan.quotaReset.failed": "초기화하지 못했습니다. 다시 시도하세요.",
   "codingPlan.quotaReset.processing": "5시간 할당량 초기화 중…",
@@ -7490,9 +9814,11 @@ const koKR: Record<string, string> = {
   "sidebar.usage.plan.audienceTeam": "팀",
   "sidebar.usage.plan.open": "더 보기",
   "sidebar.usage.plan.loading": "동기화 중...",
-  "sidebar.usage.plan.unavailable": "아직 사용 가능한 이용 권한 데이터가 없습니다.",
+  "sidebar.usage.plan.unavailable":
+    "아직 사용 가능한 이용 권한 데이터가 없습니다.",
   "sidebar.usage.plan.loginRequired": "플랜 사용량을 보려면 로그인하세요.",
-  "sidebar.usage.plan.notConfigured": "연결된 Coding Plan 계정을 찾을 수 없습니다.",
+  "sidebar.usage.plan.notConfigured":
+    "연결된 Coding Plan 계정을 찾을 수 없습니다.",
   "sidebar.usage.plan.noPlanShort": "플랜 없음",
   "sidebar.usage.plan.remainingShort": "{value} 남음",
   "sidebar.usage.plan.planTypeValue": "플랜: {plan}",
@@ -7521,13 +9847,19 @@ const koKR: Record<string, string> = {
   "sidebar.usage.plan.toolCalls": "도구 호출",
   "sidebar.usage.plan.mcp": "Quin MCP",
   "sidebar.usage.plan.quinMcp": "Quin Work MCP",
-  "sidebar.usage.plan.quinMcpDescription": "Quin Work 내장 plugin MCP의 일일 집계 할당량",
-  "usage.error.chatPlan.credential": "플랜 할당량을 읽을 수 없습니다. Coding Plan 계정을 다시 연결하거나 계정에 활성 플랜이 있는지 확인하세요.",
-  "usage.error.chatPlan.generic": "플랜 할당량을 읽을 수 없습니다. 잠시 후 다시 시도하거나 공급자 구성을 확인하세요.",
-  "usage.error.stats.credential": "사용량 통계를 불러올 수 없습니다. Coding Plan 계정을 다시 연결하거나 계정에 활성 플랜이 있는지 확인하세요.",
-  "usage.error.stats.generic": "사용량 통계를 불러올 수 없습니다. 잠시 후 다시 시도하거나 네트워크 및 공급자 구성을 확인하세요.",
+  "sidebar.usage.plan.quinMcpDescription":
+    "Quin Work 내장 plugin MCP의 일일 집계 할당량",
+  "usage.error.chatPlan.credential":
+    "플랜 할당량을 읽을 수 없습니다. Coding Plan 계정을 다시 연결하거나 계정에 활성 플랜이 있는지 확인하세요.",
+  "usage.error.chatPlan.generic":
+    "플랜 할당량을 읽을 수 없습니다. 잠시 후 다시 시도하거나 공급자 구성을 확인하세요.",
+  "usage.error.stats.credential":
+    "사용량 통계를 불러올 수 없습니다. Coding Plan 계정을 다시 연결하거나 계정에 활성 플랜이 있는지 확인하세요.",
+  "usage.error.stats.generic":
+    "사용량 통계를 불러올 수 없습니다. 잠시 후 다시 시도하거나 네트워크 및 공급자 구성을 확인하세요.",
   "personalization.replyStyle": "응답 스타일",
-  "personalization.replyStyle.description": "Quin Work 응답의 기본 어조를 선택하세요",
+  "personalization.replyStyle.description":
+    "Quin Work 응답의 기본 어조를 선택하세요",
   "personalization.style.default": "기본값",
   "personalization.style.default.hint": "특별한 스타일 없음",
   "personalization.style.professional": "전문적",
@@ -7545,19 +9877,24 @@ const koKR: Record<string, string> = {
   "personalization.style.coaching": "코칭",
   "personalization.style.coaching.hint": "질문으로 사고를 이끌어 줌",
   "personalization.greeting": "인사말 불러오기",
-  "personalization.greeting.placeholder": "대화를 불러오는 동안 표시할 친근한 문구",
+  "personalization.greeting.placeholder":
+    "대화를 불러오는 동안 표시할 친근한 문구",
   "personalization.customInstructions": "사용자 지정 지침",
-  "personalization.customInstructions.description": "Quin Work에 적용할 규칙 몇 가지를 설정하세요 — 모든 작업에 적용됩니다",
+  "personalization.customInstructions.description":
+    "Quin Work에 적용할 규칙 몇 가지를 설정하세요 — 모든 작업에 적용됩니다",
   "personalization.customInstructions.placeholderLabel": "사용자 지정 지침",
   "personalization.customInstructions.placeholder": "예: 결론부터 답변하기…",
   "personalization.identity": "이름 및 정체성",
-  "personalization.identity.description": "Quin Work가 사용자를 어떻게 부르는지와 자신의 이름",
+  "personalization.identity.description":
+    "Quin Work가 사용자를 어떻게 부르는지와 자신의 이름",
   "personalization.persona": "Quin Work 페르소나",
-  "personalization.persona.placeholder": "Quin Work의 페르소나와 성격을 설명하세요…",
+  "personalization.persona.placeholder":
+    "Quin Work의 페르소나와 성격을 설명하세요…",
   "personalization.longTermMemory": "Quin Work 장기 메모리",
   "personalization.longTermMemory.placeholder": "비어 있음 — 클릭하여 편집",
   "settingsSync.dialog.title": "설정 가져오기",
-  "settingsSync.dialog.description": "없는 항목만 가져옵니다. 기존 설정은 자동으로 건너뜁니다.",
+  "settingsSync.dialog.description":
+    "없는 항목만 가져옵니다. 기존 설정은 자동으로 건너뜁니다.",
   "settingsSync.action.skip": "나중에",
   "settingsSync.action.rescan": "다시 검색",
   "settingsSync.action.rescanning": "검색 중...",
@@ -7585,7 +9922,8 @@ const koKR: Record<string, string> = {
   "settingsSync.category.providers": "공급자",
   "settingsSync.category.providers.description": "모델 및 자격 증명",
   "settingsSync.category.skills": "스킬",
-  "settingsSync.category.skills.description": "외부 에이전트의 로컬 SKILL.md 워크플로 복사",
+  "settingsSync.category.skills.description":
+    "외부 에이전트의 로컬 SKILL.md 워크플로 복사",
   "settingsSync.category.default.description": "가져올 수 있는 설정입니다.",
   "settingsSync.unit.categoryCount": "카테고리 {count}개",
   "settingsSync.unit.itemCount": "항목 {count}개",
@@ -7606,15 +9944,56 @@ const koKR: Record<string, string> = {
   "settingsSync.importing.summary.skipped": "건너뜀 {count}",
   "settingsSync.importing.summary.failed": "실패 {count}",
   "settingsSync.complete.title": "설정 가져오기 완료",
-  "settingsSync.complete.summary": "{successCount}개 항목을 가져왔고, {skippedCount}개를 건너뛰었으며, {failedCount}개가 실패했습니다.",
+  "settingsSync.complete.summary":
+    "{successCount}개 항목을 가져왔고, {skippedCount}개를 건너뛰었으며, {failedCount}개가 실패했습니다.",
   "settingsSync.complete.finished": "가져오기 과정이 완료되었습니다.",
   "settingsSync.discovery.title": "가져올 수 있는 설정을 찾았습니다",
-  "settingsSync.discovery.description": "가져올 수 있는 에이전트 설정은 더 이상 자동으로 검색되지 않습니다.",
-  "settingsSync.discovery.helper": "없는 항목만 가져오며 현재 Quin 설정은 덮어쓰지 않습니다.",
+  "settingsSync.discovery.description":
+    "가져올 수 있는 에이전트 설정은 더 이상 자동으로 검색되지 않습니다.",
+  "settingsSync.discovery.helper":
+    "없는 항목만 가져오며 현재 Quin 설정은 덮어쓰지 않습니다.",
   "settingsSync.discovery.agentCount": "발견된 에이전트: {count}",
   "settingsSync.discovery.categoryCount": "발견된 카테고리: {count}",
   "settingsSync.discovery.error": "검색 실패: {error}",
   "settingsSync.discovery.continue": "계속",
+  "onboarding.entry.brandSubtitle": "엔터프라이즈 에이전트 워크스페이스",
+  "onboarding.entry.eyebrow": "첫 사용",
+  "onboarding.entry.title": "작업 방식 선택",
+  "onboarding.entry.description":
+    "개인 사용은 전부 이 기기에서 실행됩니다. 기업 사용은 기업 서비스에 연결하고 관리자 정책을 따릅니다.",
+  "onboarding.entry.personal": "개인 사용",
+  "onboarding.entry.personalDescription":
+    "기업 계정이 필요 없습니다. 워크스페이스, 세션, 모델 설정은 이 기기에 저장됩니다.",
+  "onboarding.entry.enterprise": "기업 사용",
+  "onboarding.entry.enterpriseDescription":
+    "기업 서비스에 연결해 회사 계정, 지식, 스킬, 팀 협업을 사용합니다.",
+  "onboarding.entry.enterpriseFormDescription":
+    "회사에서 제공한 서비스 주소와 계정 정보를 입력해 회사의 Quin Work 서비스에 연결합니다.",
+  "onboarding.entry.back": "뒤로",
+  "onboarding.entry.enterpriseTitle": "기업에 연결",
+  "onboarding.entry.baseUrl": "기업 주소",
+  "onboarding.entry.baseUrlPlaceholder": "https://team.example.com",
+  "onboarding.entry.username": "계정",
+  "onboarding.entry.usernamePlaceholder": "이메일 또는 사용자 이름",
+  "onboarding.entry.password": "비밀번호",
+  "onboarding.entry.passwordPlaceholder": "기업 계정 비밀번호를 입력하세요",
+  "onboarding.entry.showPassword": "비밀번호 표시",
+  "onboarding.entry.hidePassword": "비밀번호 숨기기",
+  "onboarding.entry.login": "기업 워크스페이스 로그인",
+  "onboarding.entry.loggingIn": "기업에 연결하는 중…",
+  "onboarding.entry.required": "기업 주소, 계정, 비밀번호를 입력하세요.",
+  "onboarding.entry.invalidUrl":
+    "기업 주소가 올바르지 않습니다. http:// 또는 https:// 주소를 입력하세요.",
+  "onboarding.entry.invalidCredentials":
+    "계정 또는 비밀번호가 올바르지 않습니다.",
+  "onboarding.entry.rateLimited":
+    "시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요.",
+  "onboarding.entry.unreachable":
+    "기업 서비스에 연결할 수 없습니다. 주소와 네트워크를 확인하세요.",
+  "onboarding.entry.privacyHint":
+    "개인 사용 시 파일과 세션은 이 기기에 저장되며, 클라우드 기능을 직접 사용할 때만 네트워크 요청이 발생합니다.",
+  "onboarding.entry.credentialHint":
+    "로그인 정보는 현재 기업 인스턴스에만 사용되며 비밀번호는 이 기기에 저장되지 않습니다.",
   "onboarding.dialog.title": "Quin Work에 오신 것을 환영합니다",
   "onboarding.dialog.description": "첫 session을 어떻게 시작할지 선택하세요.",
   "onboarding.wizard.label": "마이그레이션 가이드",
@@ -7622,7 +10001,8 @@ const koKR: Record<string, string> = {
   "onboarding.welcome.title": "Quin Work에 오신 것을 환영합니다",
   "onboarding.welcome.start": "Quin Work 시작",
   "onboarding.welcome.migrate": "마이그레이션 가이드",
-  "onboarding.welcome.helper": "기존 도구 설정을 지금 가져오거나, 건너뛰고 나중에 설정에서 계속할 수 있습니다.",
+  "onboarding.welcome.helper":
+    "기존 도구 설정을 지금 가져오거나, 건너뛰고 나중에 설정에서 계속할 수 있습니다.",
   "onboarding.step.session": "세션",
   "onboarding.step.skillsImport": "스킬",
   "onboarding.step.mcpImport": "MCP 서버",
@@ -7632,34 +10012,50 @@ const koKR: Record<string, string> = {
   "onboarding.step.agentsFile": "AGENTS.md",
   "onboarding.step.agentSettings": "에이전트 설정",
   "onboarding.step.migration": "마이그레이션",
-  "onboarding.stepDescription.session": "발견된 항목을 검토하고 마이그레이션할 세션과 워크스페이스를 선택하세요.",
-  "onboarding.stepDescription.skillsImport": "최종 마이그레이션 전에 외부 에이전트에서 선택한 스킬을 가져옵니다.",
-  "onboarding.stepDescription.mcpImport": "외부 에이전트 구성에서 선택한 MCP 서버 정의를 가져옵니다.",
-  "onboarding.stepDescription.pluginsImport": "최종 마이그레이션 전에 외부 에이전트에서 선택한 플러그인을 가져옵니다.",
-  "onboarding.stepDescription.legacyImport": "최종 마이그레이션 전에 이전 데이터 디렉터리의 session, 작업 인덱스, skill, workflow, 메모리를 한 번에 복사합니다.",
-  "onboarding.stepDescription.commandsImport": "최종 마이그레이션 전에 외부 에이전트에서 선택한 명령을 가져옵니다.",
-  "onboarding.stepDescription.agentSettings": "가져올 에이전트의 공급자를 선택하세요.",
-  "onboarding.stepDescription.migration": "마이그레이션을 시작하고 Quin가 선택 항목을 가져오는 동안 기다리세요.",
-  "onboarding.sessions.empty": "아직 워크스페이스가 없습니다. 로컬 기록을 검색한 후 마이그레이션할 워크스페이스를 선택하세요.",
+  "onboarding.stepDescription.session":
+    "발견된 항목을 검토하고 마이그레이션할 세션과 워크스페이스를 선택하세요.",
+  "onboarding.stepDescription.skillsImport":
+    "최종 마이그레이션 전에 외부 에이전트에서 선택한 스킬을 가져옵니다.",
+  "onboarding.stepDescription.mcpImport":
+    "외부 에이전트 구성에서 선택한 MCP 서버 정의를 가져옵니다.",
+  "onboarding.stepDescription.pluginsImport":
+    "최종 마이그레이션 전에 외부 에이전트에서 선택한 플러그인을 가져옵니다.",
+  "onboarding.stepDescription.legacyImport":
+    "최종 마이그레이션 전에 이전 데이터 디렉터리의 session, 작업 인덱스, skill, workflow, 메모리를 한 번에 복사합니다.",
+  "onboarding.stepDescription.commandsImport":
+    "최종 마이그레이션 전에 외부 에이전트에서 선택한 명령을 가져옵니다.",
+  "onboarding.stepDescription.agentSettings":
+    "가져올 에이전트의 공급자를 선택하세요.",
+  "onboarding.stepDescription.migration":
+    "마이그레이션을 시작하고 Quin가 선택 항목을 가져오는 동안 기다리세요.",
+  "onboarding.sessions.empty":
+    "아직 워크스페이스가 없습니다. 로컬 기록을 검색한 후 마이그레이션할 워크스페이스를 선택하세요.",
   "onboarding.sessions.count": "세션 {count}개",
   "onboarding.sessions.unlimited": "무제한",
   "onboarding.sessions.chooseWorkspace": "워크스페이스 선택",
-  "onboarding.agentSettings.empty": "현재 가져올 항목이 없습니다. 다시 검색하거나 마이그레이션 없이 계속하세요.",
-  "onboarding.agentSettings.providersToggleAllAria": "모든 에이전트의 공급자 선택 또는 해제",
-  "onboarding.agentSettings.categoryToggleAllAria": "모든 에이전트의 {category} 선택 또는 해제",
+  "onboarding.agentSettings.empty":
+    "현재 가져올 항목이 없습니다. 다시 검색하거나 마이그레이션 없이 계속하세요.",
+  "onboarding.agentSettings.providersToggleAllAria":
+    "모든 에이전트의 공급자 선택 또는 해제",
+  "onboarding.agentSettings.categoryToggleAllAria":
+    "모든 에이전트의 {category} 선택 또는 해제",
   "onboarding.agentsFile.copyTitle": "CLAUDE.md를 AGENTS.md로 복사",
   "onboarding.agentsFile.sourceLabel": "원본",
   "onboarding.agentsFile.targetLabel": "대상",
   "onboarding.agentsFile.loading": "확인 중...",
-  "onboarding.agentsFile.missingSource": "~/.claude/CLAUDE.md를 찾을 수 없어 Claude 사용자 메모리를 마이그레이션할 수 없습니다.",
-  "onboarding.agentsFile.error": "AGENTS.md 마이그레이션 상태를 확인할 수 없습니다: {error}",
+  "onboarding.agentsFile.missingSource":
+    "~/.claude/CLAUDE.md를 찾을 수 없어 Claude 사용자 메모리를 마이그레이션할 수 없습니다.",
+  "onboarding.agentsFile.error":
+    "AGENTS.md 마이그레이션 상태를 확인할 수 없습니다: {error}",
   "onboarding.agentsFile.confirmTitle": "기본 AGENTS.md를 덮어쓰시겠습니까?",
-  "onboarding.agentsFile.confirmDescription": "Quin가 {source}을(를) {target}(으)로 복사합니다.\n대상 파일이 이미 있으면 Quin 기본 AGENTS 구성을 덮어씁니다.",
+  "onboarding.agentsFile.confirmDescription":
+    "Quin가 {source}을(를) {target}(으)로 복사합니다.\n대상 파일이 이미 있으면 Quin 기본 AGENTS 구성을 덮어씁니다.",
   "onboarding.agentsFile.confirmAction": "덮어쓰고 마이그레이션",
   "onboarding.finish.summary.label.imported": "가져옴",
   "onboarding.finish.summary.label.skipped": "건너뜀",
   "onboarding.finish.summary.label.failed": "실패",
-  "onboarding.footer.helper": "언제든지 건너뛰고 나중에 설정에서 마이그레이션을 다시 시작할 수 있습니다.",
+  "onboarding.footer.helper":
+    "언제든지 건너뛰고 나중에 설정에서 마이그레이션을 다시 시작할 수 있습니다.",
   "onboarding.footer.selection": "{count}개 항목 선택됨",
   "onboarding.footer.workspaceSelection": "워크스페이스 {count}개 선택됨",
   "onboarding.action.continue": "계속",
@@ -7667,7 +10063,8 @@ const koKR: Record<string, string> = {
   "onboarding.migration.progress": "마이그레이션 중... {progress}%",
   "onboarding.migration.ready": "마이그레이션 계획 준비 중...",
   "onboarding.migration.confirmCloseTitle": "마이그레이션이 아직 진행 중입니다",
-  "onboarding.migration.confirmCloseDescription": "기록 마이그레이션이 아직 진행 중입니다. 지금 닫으면 현재 가져오기 과정이 중단됩니다. 그래도 닫으시겠습니까?",
+  "onboarding.migration.confirmCloseDescription":
+    "기록 마이그레이션이 아직 진행 중입니다. 지금 닫으면 현재 가져오기 과정이 중단됩니다. 그래도 닫으시겠습니까?",
   "onboarding.migration.confirmCloseConfirm": "그래도 닫기",
   "onboarding.finish.done": "마이그레이션 완료",
   "onboarding.finish.ready": "계속하기 전에 가져온 항목을 검토하세요.",
@@ -7675,14 +10072,18 @@ const koKR: Record<string, string> = {
   "onboarding.finish.currentAgentsFile": "AGENTS.md 마이그레이션 중",
   "onboarding.finish.currentSettings": "에이전트 설정 가져오는 중",
   "onboarding.finish.summary.sessions": "세션 마이그레이션",
-  "onboarding.finish.summary.sessions.detail": "가져옴 {imported}, 건너뜀 {skipped}, 실패 {failed}.",
+  "onboarding.finish.summary.sessions.detail":
+    "가져옴 {imported}, 건너뜀 {skipped}, 실패 {failed}.",
   "onboarding.finish.summary.settings": "설정 가져오기",
   "onboarding.finish.summary.agentsFile": "AGENTS.md",
-  "onboarding.finish.summary.settings.detail": "가져옴 {imported}, 건너뜀 {skipped}, 실패 {failed}.",
+  "onboarding.finish.summary.settings.detail":
+    "가져옴 {imported}, 건너뜀 {skipped}, 실패 {failed}.",
   "tokenDebug.open": "토큰 디버그 열기",
   "tokenDebug.column.tps": "TPS(토큰/초)",
-  "tokenDebug.tpsDescription": "출력 토큰 ÷ 첫 출력 토큰부터 요청 완료까지의 초",
-  "developerTools.loadError": "디버그 데이터를 읽을 수 없습니다. 다시 시도 중이며, 이전 기록이 최신이 아닐 수 있습니다.",
+  "tokenDebug.tpsDescription":
+    "출력 토큰 ÷ 첫 출력 토큰부터 요청 완료까지의 초",
+  "developerTools.loadError":
+    "디버그 데이터를 읽을 수 없습니다. 다시 시도 중이며, 이전 기록이 최신이 아닐 수 있습니다.",
   "tokenDebug.title": "토큰 디버그",
   "tokenDebug.summary.requests": "주요 요청",
   "tokenDebug.summary.average": "평균 적중",
@@ -7719,7 +10120,8 @@ const koKR: Record<string, string> = {
   "automations.pageTab.ariaLabel": "자동화 페이지",
   "automations.pageTab.automation": "자동화",
   "automations.pageTab.workflow": "워크플로",
-  "workflows.hub.description": "열린 프로젝트에 저장된 워크플로입니다. 인수를 입력하고 다시 실행하세요.",
+  "workflows.hub.description":
+    "열린 프로젝트에 저장된 워크플로입니다. 인수를 입력하고 다시 실행하세요.",
   "workflows.hub.sectionTitle": "저장된 워크플로",
   "workflows.hub.refresh": "새로고침",
   "workflows.hub.openSettings": "워크플로 설정",
@@ -7727,11 +10129,16 @@ const koKR: Record<string, string> = {
   "workflows.hub.group.current": "현재",
   "workflows.hub.global.title": "전역",
   "workflows.hub.global.hint": "모든 프로젝트에서 표시",
-  "workflows.hub.global.empty": "아직 전역 워크플로가 없습니다. 딥 리서치처럼 특정 프로젝트에 의존하지 않는 흐름에 적합합니다.",
-  "workflows.hub.global.unsupported": "현재 에이전트는 전역 워크플로를 지원하지 않습니다.",
-  "workflows.hub.global.noLocalRuntime": "로컬 에이전트에 연결할 수 없어 전역 워크플로를 사용할 수 없습니다.",
-  "workflows.hub.empty.title": "열린 프로젝트에 아직 저장된 워크플로가 없습니다",
-  "workflows.hub.empty.hint": "채팅에서 Quin와 함께 워크플로를 설계한 다음, 잘 작동하면 프로젝트에 저장하도록 요청하세요. 열려 있지 않은 프로젝트는 여기에 표시되지 않습니다.",
+  "workflows.hub.global.empty":
+    "아직 전역 워크플로가 없습니다. 딥 리서치처럼 특정 프로젝트에 의존하지 않는 흐름에 적합합니다.",
+  "workflows.hub.global.unsupported":
+    "현재 에이전트는 전역 워크플로를 지원하지 않습니다.",
+  "workflows.hub.global.noLocalRuntime":
+    "로컬 에이전트에 연결할 수 없어 전역 워크플로를 사용할 수 없습니다.",
+  "workflows.hub.empty.title":
+    "열린 프로젝트에 아직 저장된 워크플로가 없습니다",
+  "workflows.hub.empty.hint":
+    "채팅에서 Quin와 함께 워크플로를 설계한 다음, 잘 작동하면 프로젝트에 저장하도록 요청하세요. 열려 있지 않은 프로젝트는 여기에 표시되지 않습니다.",
   "workflows.hub.noWorkspace": "워크플로를 보려면 워크스페이스를 여세요.",
   "workflows.hub.loadError": "워크플로를 읽을 수 없습니다: {error}",
   "workflows.hub.invalid": "파일 {count}개를 읽을 수 없습니다",
@@ -7752,7 +10159,8 @@ const koKR: Record<string, string> = {
   "workflows.hub.lastRun.stopped": "중지됨",
   "workflows.hub.copied": "경로가 복사되었습니다",
   "workflows.hub.delete.title": "Workflow “{name}”을(를) 삭제할까요?",
-  "workflows.hub.delete.description": "프로젝트에서 {path}이(가) 삭제됩니다. 기존 실행 기록은 유지됩니다.",
+  "workflows.hub.delete.description":
+    "프로젝트에서 {path}이(가) 삭제됩니다. 기존 실행 기록은 유지됩니다.",
   "workflows.hub.delete.confirm": "삭제",
   "workflows.hub.deleted": "Workflow “{name}”을(를) 삭제했습니다",
   "workflows.hub.deleteFailed": "삭제 실패: {reason}",
@@ -7761,11 +10169,13 @@ const koKR: Record<string, string> = {
   "workflows.hub.move.targetExists": "같은 이름의 워크플로가 이미 있습니다",
   "workflows.hub.move.failed": "이동 실패: {reason}",
   "workflows.hub.moveDialog.title": "프로젝트로 이동",
-  "workflows.hub.moveDialog.noLocalProject": "이 워크플로를 이동하려면 로컬 프로젝트를 여세요",
+  "workflows.hub.moveDialog.noLocalProject":
+    "이 워크플로를 이동하려면 로컬 프로젝트를 여세요",
   "workflows.hub.moveDialog.submit": "이동",
   "workflows.hub.launch.title": "{name} 실행",
   "workflows.hub.launch.target": "실행 위치",
-  "workflows.hub.launch.noLocalProject": "이 워크플로를 실행하려면 로컬 프로젝트를 여세요",
+  "workflows.hub.launch.noLocalProject":
+    "이 워크플로를 실행하려면 로컬 프로젝트를 여세요",
   "workflows.hub.launch.required": "필수",
   "workflows.hub.launch.scope.project": "프로젝트",
   "workflows.hub.launch.scope.global": "전역",
@@ -7778,10 +10188,13 @@ const koKR: Record<string, string> = {
   "workflows.hub.launch.error.invalid_name": "잘못된 워크플로 이름",
   "workflows.hub.launch.error.not_found": "이 워크플로를 찾을 수 없습니다",
   "workflows.hub.launch.error.invalid_args": "일부 인수가 올바르지 않습니다",
-  "workflows.hub.launch.error.compile_failed": "워크플로 스크립트가 컴파일되지 않았습니다",
-  "workflows.hub.launch.error.session_busy": "세션이 사용 중입니다. 다시 시도하세요",
+  "workflows.hub.launch.error.compile_failed":
+    "워크플로 스크립트가 컴파일되지 않았습니다",
+  "workflows.hub.launch.error.session_busy":
+    "세션이 사용 중입니다. 다시 시도하세요",
   "workflows.hub.launch.error.start_failed": "워크플로를 시작할 수 없습니다",
-  "workflows.hub.launch.error.unsupported": "현재 에이전트는 워크플로 직접 실행을 지원하지 않습니다",
+  "workflows.hub.launch.error.unsupported":
+    "현재 에이전트는 워크플로 직접 실행을 지원하지 않습니다",
   "workflows.hub.launch.error.generic": "워크플로를 시작할 수 없습니다",
   "workflows.hub.detail.tab.definition": "정의",
   "workflows.hub.detail.tab.history": "실행 기록",
@@ -7791,7 +10204,8 @@ const koKR: Record<string, string> = {
   "workflows.hub.detail.basics": "기본 정보",
   "workflows.hub.detail.description": "설명",
   "workflows.hub.detail.whenToUse": "사용 시점",
-  "workflows.hub.detail.whenToUse.help": "Quin를 위한 라우팅 힌트로, 이 워크플로가 적합한 경우를 설명합니다.",
+  "workflows.hub.detail.whenToUse.help":
+    "Quin를 위한 라우팅 힌트로, 이 워크플로가 적합한 경우를 설명합니다.",
   "workflows.hub.detail.args": "인수",
   "workflows.hub.detail.args.name": "이름",
   "workflows.hub.detail.args.type": "유형",
@@ -7802,26 +10216,31 @@ const koKR: Record<string, string> = {
   "workflows.hub.detail.args.remove": "인수 제거",
   "workflows.hub.detail.args.error.empty_name": "인수 이름이 필요합니다",
   "workflows.hub.detail.args.error.duplicate_name": "중복된 인수 이름",
-  "workflows.hub.detail.args.error.invalid_default": "기본값이 유형과 일치하지 않습니다",
-  "workflows.hub.detail.meta.note": "파일 상단의 메타데이터만 변경되며 스크립트 본문은 그대로 유지됩니다.",
+  "workflows.hub.detail.args.error.invalid_default":
+    "기본값이 유형과 일치하지 않습니다",
+  "workflows.hub.detail.meta.note":
+    "파일 상단의 메타데이터만 변경되며 스크립트 본문은 그대로 유지됩니다.",
   "workflows.hub.detail.meta.discard": "변경 사항 취소",
   "workflows.hub.detail.meta.save": "메타데이터 저장",
   "workflows.hub.detail.meta.saved": "메타데이터가 저장되었습니다",
   "workflows.hub.detail.meta.saveFailed": "저장 실패: {reason}",
   "workflows.hub.detail.meta.descriptionRequired": "설명은 필수입니다",
   "workflows.hub.detail.script": "스크립트",
-  "workflows.hub.detail.script.note": "스크립트는 읽기 전용입니다. 변경하려면 채팅에서 Quin와 함께 수정한 후 새 버전을 저장하세요.",
+  "workflows.hub.detail.script.note":
+    "스크립트는 읽기 전용입니다. 변경하려면 채팅에서 Quin와 함께 수정한 후 새 버전을 저장하세요.",
   "workflows.hub.detail.script.copy": "스크립트 복사",
   "workflows.hub.detail.loadError": "이 워크플로를 읽을 수 없습니다: {reason}",
   "workflows.hub.detail.notFound": "이 워크플로가 더 이상 프로젝트에 없습니다.",
   "workflows.hub.history.empty": "아직 실행 기록이 없습니다.",
   "workflows.hub.history.open": "실행 열기",
-  "workflows.hub.history.note": "실행 기록은 이 프로젝트의 workflow 저널에서 가져오며 재시작 후에도 유지됩니다. “실행 열기”를 선택하면 실행을 시작한 채팅으로 돌아가 실행 세부 정보를 엽니다.",
+  "workflows.hub.history.note":
+    "실행 기록은 이 프로젝트의 workflow 저널에서 가져오며 재시작 후에도 유지됩니다. “실행 열기”를 선택하면 실행을 시작한 채팅으로 돌아가 실행 세부 정보를 엽니다.",
   "workflows.hub.history.tokens": "{tokens} 토큰",
   "workflows.hub.artifacts.latest": "최근 산출물",
   "workflows.hub.reason.invalid_name": "잘못된 이름",
   "workflows.hub.reason.not_found": "파일을 찾을 수 없음",
-  "workflows.hub.reason.parse_error": "파일 상단의 메타데이터를 구문 분석할 수 없습니다",
+  "workflows.hub.reason.parse_error":
+    "파일 상단의 메타데이터를 구문 분석할 수 없습니다",
   "workflows.hub.reason.read_error": "파일을 읽을 수 없습니다",
   "workflows.hub.time.duration.seconds": "{seconds}초",
   "workflows.hub.time.duration.minutes": "{minutes}분 {seconds}초",
@@ -7851,9 +10270,11 @@ const koKR: Record<string, string> = {
   "preview.image.copy": "이미지 복사",
   "preview.image.actions": "이미지 동작",
   "preview.image.added": "채팅에 추가됨",
-  "preview.image.addFailed": "이미지를 추가할 수 없습니다. 먼저 이 워크스페이스에서 편집 가능한 채팅을 여세요.",
+  "preview.image.addFailed":
+    "이미지를 추가할 수 없습니다. 먼저 이 워크스페이스에서 편집 가능한 채팅을 여세요.",
   "preview.image.copied": "이미지가 복사되었습니다",
-  "preview.image.copyFailed": "이미지를 복사할 수 없습니다. 클립보드 액세스를 확인한 후 다시 시도하세요.",
+  "preview.image.copyFailed":
+    "이미지를 복사할 수 없습니다. 클립보드 액세스를 확인한 후 다시 시도하세요.",
   "mode.default": "기본",
   "mode.plan": "계획",
   "mode.acceptEdits": "편집 수락",
@@ -7864,15 +10285,21 @@ const koKR: Record<string, string> = {
   "mode.label.glm.guarded": "자율 모드",
   "mode.description.glm.guarded": "위험이 있을 때 묻기",
   "mode.yoloConfirmation.title": "전체 액세스를 사용하시겠습니까?",
-  "mode.yoloConfirmation.description": "작업이 매번 승인을 요청하지 않고 다음 작업을 수행할 수 있습니다.",
+  "mode.yoloConfirmation.description":
+    "작업이 매번 승인을 요청하지 않고 다음 작업을 수행할 수 있습니다.",
   "mode.yoloConfirmation.files": "파일 및 폴더",
-  "mode.yoloConfirmation.files.description": "접근 가능한 파일을 읽고, 만들고, 변경하고, 삭제합니다.",
+  "mode.yoloConfirmation.files.description":
+    "접근 가능한 파일을 읽고, 만들고, 변경하고, 삭제합니다.",
   "mode.yoloConfirmation.commands": "터미널 명령",
-  "mode.yoloConfirmation.commands.description": "명령을 실행하거나, 소프트웨어를 설치하거나, 시스템 설정을 변경합니다.",
+  "mode.yoloConfirmation.commands.description":
+    "명령을 실행하거나, 소프트웨어를 설치하거나, 시스템 설정을 변경합니다.",
   "mode.yoloConfirmation.network": "네트워크 및 앱",
-  "mode.yoloConfirmation.network.description": "네트워크에 접근하고, 데이터를 보내고, 연결된 앱을 사용합니다.",
-  "mode.yoloConfirmation.risk": "이러한 작업으로 데이터가 손실되거나 노출될 수 있습니다. 신뢰할 수 있는 작업에만 사용하세요. 언제든지 다른 권한 모드로 전환할 수 있습니다.",
-  "mode.yoloConfirmation.acknowledgement": "위험을 이해하며 데이터 보안에 대한 책임은 본인에게 있음을 확인합니다.",
+  "mode.yoloConfirmation.network.description":
+    "네트워크에 접근하고, 데이터를 보내고, 연결된 앱을 사용합니다.",
+  "mode.yoloConfirmation.risk":
+    "이러한 작업으로 데이터가 손실되거나 노출될 수 있습니다. 신뢰할 수 있는 작업에만 사용하세요. 언제든지 다른 권한 모드로 전환할 수 있습니다.",
+  "mode.yoloConfirmation.acknowledgement":
+    "위험을 이해하며 데이터 보안에 대한 책임은 본인에게 있음을 확인합니다.",
   "mode.yoloConfirmation.confirm": "확인",
   "mode.label.glm.yolo": "전체 액세스",
   "mode.description.glm.default": "기본 확인 절차를 사용합니다.",
@@ -7901,28 +10328,50 @@ const koKR: Record<string, string> = {
   "planTool.guidance.enterMode": "계획 모드에 진입했습니다",
   "quin.unavailable": "AI agent를 사용할 수 없음",
   "quin.initFailed": "AI agent를 시작하지 못했습니다",
-  "quin.error.TASK_OWNED_BY_OTHER_HOST": "이 작업은 이미 다른 연결된 뷰에서 실행 중입니다.",
-  "quin.error.STALE_TASK_OWNER_COMMAND": "이 작업은 이전 실행에 속해 있어 무시되었습니다.",
-  "quin.error.NO_ACTIVE_TASK_OWNER": "이 작업을 수행할 활성 작업 소유자가 없습니다.",
-  "quin.error.OWNER_COMMAND_FAILED": "작업 소유자가 이 작업을 완료하지 못했습니다.",
-  "quin.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE": "현재 첨부 파일이 한 번의 요청에 너무 큽니다. 첨부 파일을 제거하거나 압축한 뒤 다시 시도하세요.",
-  "quin.error.MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE": "현재 이미지 첨부 파일이 너무 큽니다. 이미지를 제거하거나 압축한 뒤 다시 시도하세요.",
-  "quin.error.MEDIA_BUDGET_CURRENT_VIDEO_TOO_LARGE": "현재 동영상 첨부 파일이 너무 큽니다. 동영상을 제거하거나 압축한 뒤 다시 시도하세요.",
-  "quin.error.QUIN_RUNTIME_MODEL_UNAVAILABLE": "현재 모델을 더 이상 사용할 수 없습니다. 계속하려면 현재 모델 목록에서 사용 가능한 모델을 선택하세요.",
-  "quin.error.QUIN_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED": "현재 모델을 사용할 수 없습니다. 현재 계정이 프로젝트 멤버 목록에 추가되었는지 확인하세요.",
-  "quin.error.CLAUDE_UNKNOWN_COMMAND": "Claude Code가 {command}을(를) 인식하지 못합니다. 명령 이름을 확인하거나, 이를 지원하는 Agent/skill로 전환한 뒤 다시 시도하세요.",
-  "quin.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS": "Claude Code가 {command}을(를) 인식하지 못합니다(인수: {args}). 명령 이름을 확인하거나, 이를 지원하는 Agent/skill로 전환한 뒤 다시 시도하세요.",
-  "quin.error.providerBusiness.1006": "로그인 session이 만료되었습니다. 다시 로그인해 주세요.",
-  "quin.error.providerBusiness.1005": "오늘의 무료 플랜 할당량을 모두 사용했습니다. 지금 업그레이드해 계속하거나 할당량이 초기화될 때까지 기다리세요.",
-  "quin.error.providerBusiness.3006": "현재 모델은 이 플랜에 포함되어 있지 않습니다. 허용된 모델로 전환한 뒤 다시 시도하세요.",
-  "quin.error.providerBusiness.3002": "요청을 너무 빠르게 보내고 있습니다. 나중에 다시 시도해 주세요.",
-  "quin.error.providerBusiness.3001": "요청 매개변수가 올바르지 않습니다. 입력을 확인한 뒤 다시 시도하세요.",
-  "quin.error.providerBusiness.3008": "시스템이 혼잡합니다. 모델을 전환하거나 계정을 업그레이드하거나 나중에 다시 시도해 주세요.",
-  "quin.error.providerBusiness.3009": "시스템이 혼잡합니다. 모델을 전환하거나 계정을 업그레이드하거나 나중에 다시 시도해 주세요.",
-  "quin.error.providerBusiness.3010": "시스템이 혼잡합니다. 모델을 전환하거나 계정을 업그레이드하거나 나중에 다시 시도해 주세요.",
-  "quin.error.providerBusiness.3102": "이 실행이 최대 단일 실행 시간을 초과했습니다. 새 비피크 시간대 작업을 만들어 계속하세요.",
-  "quin.error.providerBusiness.2007": "업스트림 서비스를 일시적으로 사용할 수 없습니다. 나중에 다시 시도해 주세요.",
-  "quin.error.providerBusiness.429": "요청을 너무 빠르게 보내고 있습니다. 나중에 다시 시도해 주세요.",
+  "quin.error.TASK_OWNED_BY_OTHER_HOST":
+    "이 작업은 이미 다른 연결된 뷰에서 실행 중입니다.",
+  "quin.error.STALE_TASK_OWNER_COMMAND":
+    "이 작업은 이전 실행에 속해 있어 무시되었습니다.",
+  "quin.error.NO_ACTIVE_TASK_OWNER":
+    "이 작업을 수행할 활성 작업 소유자가 없습니다.",
+  "quin.error.OWNER_COMMAND_FAILED":
+    "작업 소유자가 이 작업을 완료하지 못했습니다.",
+  "quin.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
+    "현재 첨부 파일이 한 번의 요청에 너무 큽니다. 첨부 파일을 제거하거나 압축한 뒤 다시 시도하세요.",
+  "quin.error.MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE":
+    "현재 이미지 첨부 파일이 너무 큽니다. 이미지를 제거하거나 압축한 뒤 다시 시도하세요.",
+  "quin.error.MEDIA_BUDGET_CURRENT_VIDEO_TOO_LARGE":
+    "현재 동영상 첨부 파일이 너무 큽니다. 동영상을 제거하거나 압축한 뒤 다시 시도하세요.",
+  "quin.error.QUIN_RUNTIME_MODEL_UNAVAILABLE":
+    "현재 모델을 더 이상 사용할 수 없습니다. 계속하려면 현재 모델 목록에서 사용 가능한 모델을 선택하세요.",
+  "quin.error.QUIN_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
+    "현재 모델을 사용할 수 없습니다. 현재 계정이 프로젝트 멤버 목록에 추가되었는지 확인하세요.",
+  "quin.error.CLAUDE_UNKNOWN_COMMAND":
+    "Claude Code가 {command}을(를) 인식하지 못합니다. 명령 이름을 확인하거나, 이를 지원하는 Agent/skill로 전환한 뒤 다시 시도하세요.",
+  "quin.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":
+    "Claude Code가 {command}을(를) 인식하지 못합니다(인수: {args}). 명령 이름을 확인하거나, 이를 지원하는 Agent/skill로 전환한 뒤 다시 시도하세요.",
+  "quin.error.providerBusiness.1006":
+    "로그인 session이 만료되었습니다. 다시 로그인해 주세요.",
+  "quin.error.providerBusiness.1005":
+    "오늘의 무료 플랜 할당량을 모두 사용했습니다. 지금 업그레이드해 계속하거나 할당량이 초기화될 때까지 기다리세요.",
+  "quin.error.providerBusiness.3006":
+    "현재 모델은 이 플랜에 포함되어 있지 않습니다. 허용된 모델로 전환한 뒤 다시 시도하세요.",
+  "quin.error.providerBusiness.3002":
+    "요청을 너무 빠르게 보내고 있습니다. 나중에 다시 시도해 주세요.",
+  "quin.error.providerBusiness.3001":
+    "요청 매개변수가 올바르지 않습니다. 입력을 확인한 뒤 다시 시도하세요.",
+  "quin.error.providerBusiness.3008":
+    "시스템이 혼잡합니다. 모델을 전환하거나 계정을 업그레이드하거나 나중에 다시 시도해 주세요.",
+  "quin.error.providerBusiness.3009":
+    "시스템이 혼잡합니다. 모델을 전환하거나 계정을 업그레이드하거나 나중에 다시 시도해 주세요.",
+  "quin.error.providerBusiness.3010":
+    "시스템이 혼잡합니다. 모델을 전환하거나 계정을 업그레이드하거나 나중에 다시 시도해 주세요.",
+  "quin.error.providerBusiness.3102":
+    "이 실행이 최대 단일 실행 시간을 초과했습니다. 새 비피크 시간대 작업을 만들어 계속하세요.",
+  "quin.error.providerBusiness.2007":
+    "업스트림 서비스를 일시적으로 사용할 수 없습니다. 나중에 다시 시도해 주세요.",
+  "quin.error.providerBusiness.429":
+    "요청을 너무 빠르게 보내고 있습니다. 나중에 다시 시도해 주세요.",
   "debugInfo.taskId": "작업 ID",
   "debugInfo.traceId": "Trace ID",
   "debugInfo.sessionId": "세션 ID",
@@ -7935,11 +10384,13 @@ const koKR: Record<string, string> = {
   "resourceManager.cpu": "CPU",
   "resourceManager.memory": "메모리",
   "resourceManager.network": "네트워크",
-  "resourceManager.network.description": "이 창이 열려 있는 동안 로컬 앱 요청을 기록합니다. 최근 1,000개를 보관합니다.",
+  "resourceManager.network.description":
+    "이 창이 열려 있는 동안 로컬 앱 요청을 기록합니다. 최근 1,000개를 보관합니다.",
   "resourceManager.network.filter": "URL, 프로세스, PID 또는 메서드로 필터링",
   "resourceManager.network.clear": "지우기",
   "resourceManager.network.unavailable": "네트워크 요청을 사용할 수 없습니다",
-  "resourceManager.network.count": "요청 {count}개 · {dropped}개 제거 또는 삭제됨",
+  "resourceManager.network.count":
+    "요청 {count}개 · {dropped}개 제거 또는 삭제됨",
   "resourceManager.network.previous": "이전",
   "resourceManager.network.next": "다음",
   "resourceManager.network.time": "시간",
@@ -7959,7 +10410,8 @@ const koKR: Record<string, string> = {
   "resourceManager.column.process": "프로세스",
   "resourceManager.column.pid": "PID",
   "feedback.center.title": "피드백",
-  "feedback.center.description": "문제를 설명하고 제출 후 진행 상황을 확인하세요.",
+  "feedback.center.description":
+    "문제를 설명하고 제출 후 진행 상황을 확인하세요.",
   "feedback.center.submitTitle": "피드백 제출",
   "feedback.center.ticketsTitle": "내 피드백",
   "feedback.center.backToSubmit": "피드백 제출로 돌아가기",
@@ -7968,7 +10420,8 @@ const koKR: Record<string, string> = {
   "feedback.background.title": "피드백 제출 중",
   "feedback.background.open": "피드백 제출 상세 열기",
   "feedback.background.openDetail": "상세 열기",
-  "feedback.background.defaultDetail": "피드백 제출이 계속 진행되며, 앱을 종료하면 중지됩니다",
+  "feedback.background.defaultDetail":
+    "피드백 제출이 계속 진행되며, 앱을 종료하면 중지됩니다",
   "feedback.background.expand": "피드백 제출 상태 펼치기",
   "feedback.background.collapse": "피드백 제출 상태 접기",
   "feedback.background.dismiss": "피드백 제출 상태 숨기기",
@@ -7995,14 +10448,22 @@ const koKR: Record<string, string> = {
   "feedback.status.resolved": "해결됨",
   "feedback.status.released": "출시됨",
   "feedback.statusHint.pendingReview": "접수되었으며 곧 처리하겠습니다.",
-  "feedback.statusHint.needInfo": "추가 정보가 조금 더 필요합니다. 아래 팀 답변을 확인하세요.",
-  "feedback.statusHint.accepted": "피드백이 접수되었습니다. 수정 또는 개선 일정을 잡겠습니다.",
-  "feedback.statusHint.closedByReply": "제품 팀이 답변하고 이 피드백을 종료했습니다. 문제가 계속되면 새 피드백을 제출하세요.",
-  "feedback.statusHint.archived": "제품 팀이 답변하고 이 피드백을 종료했습니다. 문제가 계속되면 새 피드백을 제출하세요.",
-  "feedback.statusHint.rejected": "이 피드백은 현재 계획에 없습니다. 아래에서 설명을 확인할 수 있습니다.",
-  "feedback.statusHint.inDevelopment": "처리 중입니다. 업데이트는 아래에 표시됩니다.",
-  "feedback.statusHint.resolved": "문제가 수정되었으며 출시를 기다리고 있습니다.",
-  "feedback.statusHint.released": "관련 수정 또는 개선 사항이 적용되었습니다. 피드백해 주셔서 감사합니다.",
+  "feedback.statusHint.needInfo":
+    "추가 정보가 조금 더 필요합니다. 아래 팀 답변을 확인하세요.",
+  "feedback.statusHint.accepted":
+    "피드백이 접수되었습니다. 수정 또는 개선 일정을 잡겠습니다.",
+  "feedback.statusHint.closedByReply":
+    "제품 팀이 답변하고 이 피드백을 종료했습니다. 문제가 계속되면 새 피드백을 제출하세요.",
+  "feedback.statusHint.archived":
+    "제품 팀이 답변하고 이 피드백을 종료했습니다. 문제가 계속되면 새 피드백을 제출하세요.",
+  "feedback.statusHint.rejected":
+    "이 피드백은 현재 계획에 없습니다. 아래에서 설명을 확인할 수 있습니다.",
+  "feedback.statusHint.inDevelopment":
+    "처리 중입니다. 업데이트는 아래에 표시됩니다.",
+  "feedback.statusHint.resolved":
+    "문제가 수정되었으며 출시를 기다리고 있습니다.",
+  "feedback.statusHint.released":
+    "관련 수정 또는 개선 사항이 적용되었습니다. 피드백해 주셔서 감사합니다.",
   "feedback.time.justNow": "방금",
   "feedback.time.minutesAgo": "{count}분 전",
   "feedback.time.hoursAgo": "{count}시간 전",
@@ -8013,10 +10474,13 @@ const koKR: Record<string, string> = {
   "feedback.tickets.newFeedback": "새 피드백",
   "feedback.tickets.backToList": "목록으로 돌아가기",
   "feedback.tickets.empty.title": "아직 피드백이 없습니다",
-  "feedback.tickets.empty.description": "문제가 생기면 언제든지 알려 주세요. 진행 상황은 여기에 동기화됩니다.",
+  "feedback.tickets.empty.description":
+    "문제가 생기면 언제든지 알려 주세요. 진행 상황은 여기에 동기화됩니다.",
   "feedback.tickets.empty.action": "피드백 제출",
-  "feedback.tickets.placeholder.title": "상세 정보를 보려면 피드백을 선택하세요",
-  "feedback.tickets.placeholder.description": "팀의 답변이 여기에 표시됩니다. 상세 정보에서 재현 단계, 스크린샷 또는 로그를 추가할 수도 있습니다.",
+  "feedback.tickets.placeholder.title":
+    "상세 정보를 보려면 피드백을 선택하세요",
+  "feedback.tickets.placeholder.description":
+    "팀의 답변이 여기에 표시됩니다. 상세 정보에서 재현 단계, 스크린샷 또는 로그를 추가할 수도 있습니다.",
   "feedback.tickets.group.last24h": "최근 24시간",
   "feedback.tickets.group.last7d": "최근 7일",
   "feedback.tickets.group.earlier": "이전",
@@ -8047,17 +10511,22 @@ const koKR: Record<string, string> = {
   "feedback.timeline.syncWhenUpdated": "업데이트가 여기에 동기화됩니다",
   "feedback.timeline.officialReply": "팀 답변",
   "feedback.timeline.yourSupplement": "정보를 추가했습니다",
-  "feedback.timeline.empty": "아직 활동이 없습니다. 진행 상황이 있으면 여기에서 알려 드립니다.",
+  "feedback.timeline.empty":
+    "아직 활동이 없습니다. 진행 상황이 있으면 여기에서 알려 드립니다.",
   "feedback.timeline.duration": "소요 시간 {time}",
   "feedback.timeline.assignedToDev": "개발팀에 배정됨",
   "feedback.timeline.event.submitted": "피드백 제출됨",
   "feedback.timeline.event.progressUpdated": "진행 상황 업데이트됨",
   "feedback.timeline.event.conclusion": "결론 추가됨",
-  "feedback.timeline.event.fullLogUploaded": "전체 로그 업로드됨, 피드백 제출됨",
+  "feedback.timeline.event.fullLogUploaded":
+    "전체 로그 업로드됨, 피드백 제출됨",
   "feedback.timeline.event.statusChanged": "상태가 {status}(으)로 변경됨",
-  "feedback.timeline.event.agentSubmitted": "{name}이(가) 에이전트를 통해 피드백을 제출함",
-  "feedback.timeline.event.progressUpdatedWithStatus": "진행 상황 업데이트됨(상태: {status}): {message}",
-  "feedback.timeline.event.progressUpdatedWithMessage": "진행 상황 업데이트됨: {message}",
+  "feedback.timeline.event.agentSubmitted":
+    "{name}이(가) 에이전트를 통해 피드백을 제출함",
+  "feedback.timeline.event.progressUpdatedWithStatus":
+    "진행 상황 업데이트됨(상태: {status}): {message}",
+  "feedback.timeline.event.progressUpdatedWithMessage":
+    "진행 상황 업데이트됨: {message}",
   "feedback.timeline.event.markedStatus": "{status}(으)로 표시됨: {message}",
   "feedback.actor.user": "사용자",
   "feedback.actor.productManager": "제품 관리자",
@@ -8068,17 +10537,23 @@ const koKR: Record<string, string> = {
   "feedback.duration.hours": "{count}시간",
   "feedback.duration.days": "{count}일",
   "feedback.supplement.title": "추가 정보",
-  "feedback.supplement.description": "재현 단계, 스크린샷 설명, 로그 일부 또는 추가 단서를 여기에 입력하세요.",
+  "feedback.supplement.description":
+    "재현 단계, 스크린샷 설명, 로그 일부 또는 추가 단서를 여기에 입력하세요.",
   "feedback.supplement.continueTitle": "정보 더 추가",
-  "feedback.supplement.continueDescription": "처리 과정을 보면서 재현 단계, 스크린샷 설명, 로그 일부 또는 새 단서를 추가할 수 있습니다.",
-  "feedback.supplement.attachmentLimit": "첨부 파일은 최대 {count}개까지 추가할 수 있습니다",
-  "feedback.supplement.attachmentTooLarge": "{name}은(는) 100MB를 초과하여 아직 업로드할 수 없습니다.",
+  "feedback.supplement.continueDescription":
+    "처리 과정을 보면서 재현 단계, 스크린샷 설명, 로그 일부 또는 새 단서를 추가할 수 있습니다.",
+  "feedback.supplement.attachmentLimit":
+    "첨부 파일은 최대 {count}개까지 추가할 수 있습니다",
+  "feedback.supplement.attachmentTooLarge":
+    "{name}은(는) 100MB를 초과하여 아직 업로드할 수 없습니다.",
   "feedback.supplement.attachment": "첨부 파일",
   "feedback.supplement.uploadedAttachments": "첨부 파일: {names}",
   "feedback.supplement.addAttachment": "첨부 파일 추가",
-  "feedback.supplement.placeholder": "세부 정보를 추가하거나, 스크린샷을 붙여넣거나, 로컬 파일을 추가하세요...",
+  "feedback.supplement.placeholder":
+    "세부 정보를 추가하거나, 스크린샷을 붙여넣거나, 로컬 파일을 추가하세요...",
   "feedback.supplement.removeAttachment": "{name} 제거",
-  "feedback.supplement.attachmentHint": "붙여넣은 스크린샷 또는 로컬 파일을 지원합니다. 각 첨부 파일은 100MB 미만이어야 합니다.",
+  "feedback.supplement.attachmentHint":
+    "붙여넣은 스크린샷 또는 로컬 파일을 지원합니다. 각 첨부 파일은 100MB 미만이어야 합니다.",
   "feedback.supplement.sending": "보내는 중",
   "feedback.supplement.send": "업데이트 보내기",
   "feedback.type.bug.label": "버그",
@@ -8096,52 +10571,66 @@ const koKR: Record<string, string> = {
   "feedback.submit.bug.titleLabel": "제목",
   "feedback.submit.bug.titlePlaceholder": "예: SSH 연결 실패",
   "feedback.submit.bug.descriptionLabel": "상세 내용",
-  "feedback.submit.bug.descriptionPlaceholder": "겪은 문제를 설명해 주세요. 어디를 클릭했는지, 무슨 일이 일어났는지, 무엇을 기대했는지, 오류가 있었는지 등입니다. 원래 설명은 그대로 보관되며 제출 후 분석합니다.",
+  "feedback.submit.bug.descriptionPlaceholder":
+    "겪은 문제를 설명해 주세요. 어디를 클릭했는지, 무슨 일이 일어났는지, 무엇을 기대했는지, 오류가 있었는지 등입니다. 원래 설명은 그대로 보관되며 제출 후 분석합니다.",
   "feedback.submit.bug.helper.1": "위치",
   "feedback.submit.bug.helper.2": "재현 단계",
   "feedback.submit.bug.helper.3": "기대 결과",
   "feedback.submit.bug.helper.4": "실제 결과 / 오류",
   "feedback.submit.bug.supplementalDescription": "",
-  "feedback.submit.bug.screenshotHint": "스크린샷을 붙여넣거나 로컬 스크린샷을 첨부 파일로 추가하세요.",
+  "feedback.submit.bug.screenshotHint":
+    "스크린샷을 붙여넣거나 로컬 스크린샷을 첨부 파일로 추가하세요.",
   "feedback.submit.bug.missingTitle": "제목을 입력하세요",
   "feedback.submit.bug.missingDescription": "문제를 설명하세요",
   "feedback.submit.usage.sectionTitle": "어디에서 막히셨나요?",
   "feedback.submit.usage.titleLabel": "질문 제목",
-  "feedback.submit.usage.titlePlaceholder": "예: 원격 연결 구성 방법을 모르겠습니다",
+  "feedback.submit.usage.titlePlaceholder":
+    "예: 원격 연결 구성 방법을 모르겠습니다",
   "feedback.submit.usage.descriptionLabel": "막힌 단계",
-  "feedback.submit.usage.descriptionPlaceholder": "하려는 작업, 막힌 지점, 표시된 메시지, 원하는 설명이나 안내 방식을 설명해 주세요.",
+  "feedback.submit.usage.descriptionPlaceholder":
+    "하려는 작업, 막힌 지점, 표시된 메시지, 원하는 설명이나 안내 방식을 설명해 주세요.",
   "feedback.submit.usage.helper.1": "현재 작업",
   "feedback.submit.usage.helper.2": "막힌 단계",
   "feedback.submit.usage.helper.3": "시도한 방법",
   "feedback.submit.usage.helper.4": "필요한 도움",
-  "feedback.submit.usage.supplementalDescription": "모듈과 모델 정보는 문서, 안내 또는 기본 구성 문제를 찾는 데 도움이 됩니다.",
-  "feedback.submit.usage.screenshotHint": "막힌 화면의 스크린샷을 붙여넣을 수 있습니다.",
+  "feedback.submit.usage.supplementalDescription":
+    "모듈과 모델 정보는 문서, 안내 또는 기본 구성 문제를 찾는 데 도움이 됩니다.",
+  "feedback.submit.usage.screenshotHint":
+    "막힌 화면의 스크린샷을 붙여넣을 수 있습니다.",
   "feedback.submit.usage.missingTitle": "질문 제목을 입력하세요",
   "feedback.submit.usage.missingDescription": "막힌 지점을 설명하세요",
   "feedback.submit.feature.sectionTitle": "어떤 제안이 있으신가요?",
   "feedback.submit.feature.titleLabel": "제안 제목",
-  "feedback.submit.feature.titlePlaceholder": "예: 작업 보고서 원클릭 내보내기 지원",
+  "feedback.submit.feature.titlePlaceholder":
+    "예: 작업 보고서 원클릭 내보내기 지원",
   "feedback.submit.feature.descriptionLabel": "제안 내용",
-  "feedback.submit.feature.descriptionPlaceholder": "추가하거나 개선하고 싶은 점을 설명해 주세요. 사용 시나리오, 현재 불편한 점, 이상적인 동작, 이를 통해 절약되는 점 등입니다.",
+  "feedback.submit.feature.descriptionPlaceholder":
+    "추가하거나 개선하고 싶은 점을 설명해 주세요. 사용 시나리오, 현재 불편한 점, 이상적인 동작, 이를 통해 절약되는 점 등입니다.",
   "feedback.submit.feature.helper.1": "시나리오",
   "feedback.submit.feature.helper.2": "현재 불편 사항",
   "feedback.submit.feature.helper.3": "기대하는 기능 / 상호작용",
   "feedback.submit.feature.helper.4": "가치",
-  "feedback.submit.feature.supplementalDescription": "우선순위와 영향을 평가할 수 있도록 모듈을 선택하세요.",
-  "feedback.submit.feature.screenshotHint": "참고 스크린샷, 스케치 또는 현재 불편한 화면을 첨부할 수 있습니다.",
+  "feedback.submit.feature.supplementalDescription":
+    "우선순위와 영향을 평가할 수 있도록 모듈을 선택하세요.",
+  "feedback.submit.feature.screenshotHint":
+    "참고 스크린샷, 스케치 또는 현재 불편한 화면을 첨부할 수 있습니다.",
   "feedback.submit.feature.missingTitle": "제안 제목을 입력하세요",
   "feedback.submit.feature.missingDescription": "제안 내용을 설명하세요",
   "feedback.submit.performance.sectionTitle": "무엇이 느리게 느껴지나요?",
   "feedback.submit.performance.titleLabel": "성능 문제 제목",
-  "feedback.submit.performance.titlePlaceholder": "예: 작업 목록이 느리게 열립니다",
+  "feedback.submit.performance.titlePlaceholder":
+    "예: 작업 목록이 느리게 열립니다",
   "feedback.submit.performance.descriptionLabel": "느린 부분",
-  "feedback.submit.performance.descriptionPlaceholder": "어떤 작업이 느린지, 얼마나 느린지, 매번 발생하는지, 대략적인 데이터 또는 작업 규모를 설명해 주세요.",
+  "feedback.submit.performance.descriptionPlaceholder":
+    "어떤 작업이 느린지, 얼마나 느린지, 매번 발생하는지, 대략적인 데이터 또는 작업 규모를 설명해 주세요.",
   "feedback.submit.performance.helper.1": "작업",
   "feedback.submit.performance.helper.2": "체감 지연",
   "feedback.submit.performance.helper.3": "안정적으로 재현됨",
   "feedback.submit.performance.helper.4": "작업 규모 / 데이터 크기",
-  "feedback.submit.performance.supplementalDescription": "성능 보고에는 기본적으로 로그가 첨부됩니다. 모듈과 모델 정보는 느린 경로를 찾는 데 도움이 됩니다.",
-  "feedback.submit.performance.screenshotHint": "로딩, 멈춤 또는 리소스 사용량 스크린샷을 첨부할 수 있습니다.",
+  "feedback.submit.performance.supplementalDescription":
+    "성능 보고에는 기본적으로 로그가 첨부됩니다. 모듈과 모델 정보는 느린 경로를 찾는 데 도움이 됩니다.",
+  "feedback.submit.performance.screenshotHint":
+    "로딩, 멈춤 또는 리소스 사용량 스크린샷을 첨부할 수 있습니다.",
   "feedback.submit.performance.missingTitle": "성능 문제 제목을 입력하세요",
   "feedback.submit.performance.missingDescription": "느린 부분을 설명하세요",
   "feedback.submit.template.bug.problem": "문제:",
@@ -8162,17 +10651,21 @@ const koKR: Record<string, string> = {
   "feedback.submit.template.occurredAtPrefix": "시간:",
   "feedback.submit.template.proposedAt": "제안 시각: {timestamp}",
   "feedback.submit.template.proposedAtPrefix": "제안 시각:",
-  "feedback.submit.template.section.errorHeading": "사용 중 오류가 발생했습니다. 조사를 도와주세요.",
+  "feedback.submit.template.section.errorHeading":
+    "사용 중 오류가 발생했습니다. 조사를 도와주세요.",
   "feedback.submit.template.section.errorSummary": "오류 요약",
   "feedback.submit.template.section.errorSummaryLine": "오류 요약: {message}",
   "feedback.submit.template.section.errorDetail": "오류 상세",
   "feedback.submit.template.section.errorTraceId": "TraceID: {traceId}",
   "feedback.submit.template.section.copyErrorHeading": "Quin 오류 정보",
   "feedback.submit.template.section.notProvided": "제공되지 않음",
-  "feedback.submit.template.section.remoteLogEmpty": "수집된 연결 로그가 없습니다",
-  "feedback.submit.template.section.taskFeedbackTitle": "작업에 대한 피드백: {title}",
+  "feedback.submit.template.section.remoteLogEmpty":
+    "수집된 연결 로그가 없습니다",
+  "feedback.submit.template.section.taskFeedbackTitle":
+    "작업에 대한 피드백: {title}",
   "feedback.submit.template.section.remoteConnectFailed": "원격 연결 실패",
-  "feedback.submit.template.section.taskHeading": "이 작업에서 문제가 발생했습니다. 조사를 도와주세요.",
+  "feedback.submit.template.section.taskHeading":
+    "이 작업에서 문제가 발생했습니다. 조사를 도와주세요.",
   "feedback.submit.template.section.taskInfo": "작업 정보",
   "feedback.submit.template.section.taskTitle": "작업 제목: {title}",
   "feedback.submit.template.section.taskId": "작업 ID: {id}",
@@ -8183,7 +10676,8 @@ const koKR: Record<string, string> = {
   "feedback.submit.template.section.whatDoing": "진행 중이던 작업",
   "feedback.submit.template.section.expectedResult": "기대 결과",
   "feedback.submit.template.section.supplement": "설명해 주세요:",
-  "feedback.submit.template.section.remoteHeading": "원격 연결 중 오류가 발생했습니다. 조사를 도와주세요.",
+  "feedback.submit.template.section.remoteHeading":
+    "원격 연결 중 오류가 발생했습니다. 조사를 도와주세요.",
   "feedback.submit.template.section.remoteLog": "연결 로그(최근 30개)",
   "feedback.submit.template.section.remoteEnvironment": "연결하려던 환경",
   "feedback.submit.template.section.featureSource": "출처",
@@ -8191,20 +10685,26 @@ const koKR: Record<string, string> = {
   "feedback.submit.type.hint": "변경하면 아래 설명 가이드가 업데이트됩니다",
   "feedback.submit.simple.descriptionTitle": "문제 설명",
   "feedback.submit.simple.descriptionLabel": "설명",
-  "feedback.submit.simple.descriptionPlaceholder": "문제, 발생 위치, 기대한 결과 또는 개선하고 싶은 점을 설명해 주세요.",
+  "feedback.submit.simple.descriptionPlaceholder":
+    "문제, 발생 위치, 기대한 결과 또는 개선하고 싶은 점을 설명해 주세요.",
   "feedback.submit.simple.screenshotTitle": "스크린샷",
-  "feedback.submit.simple.screenshotHint": "이미지를 붙여넣거나 여기로 끌어오거나 파일을 선택하세요.",
-  "feedback.submit.simple.screenshotPrivacyHint": "업로드하기 전에 이미지에 개인 정보가 있는지 확인하세요.",
+  "feedback.submit.simple.screenshotHint":
+    "이미지를 붙여넣거나 여기로 끌어오거나 파일을 선택하세요.",
+  "feedback.submit.simple.screenshotPrivacyHint":
+    "업로드하기 전에 이미지에 개인 정보가 있는지 확인하세요.",
   "feedback.submit.simple.contactTitle": "연락처",
   "feedback.submit.simple.logsTitle": "로그",
   "feedback.submit.simple.logsLabel": "진단 로그 업로드",
-  "feedback.submit.simple.logsHint": "기본적으로 켜져 있으며 끌 수 있습니다. 오늘의 진단 로그, CLI 구성의 안전한 사본, 오늘의 모델 호출 추적을 업로드하며 데이터베이스는 제외됩니다. 자동 마스킹으로 모든 업무 정보가 제거되지 않을 수 있으니 신중하게 선택하세요.",
-  "feedback.submit.simple.footerHint": "이후 내 피드백에서 진행 상황을 확인할 수 있습니다.",
+  "feedback.submit.simple.logsHint":
+    "기본적으로 켜져 있으며 끌 수 있습니다. 오늘의 진단 로그, CLI 구성의 안전한 사본, 오늘의 모델 호출 추적을 업로드하며 데이터베이스는 제외됩니다. 자동 마스킹으로 모든 업무 정보가 제거되지 않을 수 있으니 신중하게 선택하세요.",
+  "feedback.submit.simple.footerHint":
+    "이후 내 피드백에서 진행 상황을 확인할 수 있습니다.",
   "feedback.submit.missingDescription": "먼저 문제를 설명하세요",
   "feedback.submit.addScreenshot": "스크린샷 추가",
   "feedback.submit.removeScreenshot": "제거",
   "feedback.submit.contact.label": "연락처",
-  "feedback.submit.contact.hint": "선택 사항이며 후속 연락용입니다. 다른 소셜 계정을 입력할 수도 있습니다.",
+  "feedback.submit.contact.hint":
+    "선택 사항이며 후속 연락용입니다. 다른 소셜 계정을 입력할 수도 있습니다.",
   "feedback.submit.contact.placeholder": "example@domain.com / 소셜 계정",
   "feedback.submit.supplemental.title": "추가 정보",
   "feedback.submit.module.label": "모듈",
@@ -8215,39 +10715,52 @@ const koKR: Record<string, string> = {
   "feedback.submit.processing": "처리 중",
   "feedback.submit.submitting": "제출 중",
   "feedback.submit.submit": "피드백 제출",
-  "feedback.submit.screenshotLimit": "스크린샷은 최대 {count}개까지 추가할 수 있습니다",
+  "feedback.submit.screenshotLimit":
+    "스크린샷은 최대 {count}개까지 추가할 수 있습니다",
   "feedback.featureRequest.title": "기능 요청",
   "feedback.featureRequest.descriptionLabel": "요청 설명",
-  "feedback.featureRequest.descriptionPlaceholder": "예: 작업 실행 중에 자주 쓰는 프롬프트를 저장해 두었다가 나중에 한 번의 클릭으로 삽입하고 싶습니다.",
+  "feedback.featureRequest.descriptionPlaceholder":
+    "예: 작업 실행 중에 자주 쓰는 프롬프트를 저장해 두었다가 나중에 한 번의 클릭으로 삽입하고 싶습니다.",
   "feedback.featureRequest.solutionLabel": "기대하는 해결 방법",
-  "feedback.featureRequest.solutionPlaceholder": "예: 입력창 옆에 만들기, 편집, 삽입 기능이 있는 빠른 프롬프트 메뉴를 추가합니다.",
+  "feedback.featureRequest.solutionPlaceholder":
+    "예: 입력창 옆에 만들기, 편집, 삽입 기능이 있는 빠른 프롬프트 메뉴를 추가합니다.",
   "feedback.featureRequest.contactLabel": "연락처",
   "feedback.featureRequest.reset": "초기화",
   "feedback.featureRequest.submit": "요청 제출",
-  "feedback.featureRequest.missingRequired": "요청 설명과 기대하는 해결 방법을 입력하세요",
+  "feedback.featureRequest.missingRequired":
+    "요청 설명과 기대하는 해결 방법을 입력하세요",
   "feedback.featureRequest.source": "Workspace Header 도움말 메뉴 / 기능 요청",
-  "feedback.featureRequest.submittedToast": "요청이 제출되었습니다. 신중하게 검토하겠습니다.",
+  "feedback.featureRequest.submittedToast":
+    "요청이 제출되었습니다. 신중하게 검토하겠습니다.",
   "feedback.submission.connectingLabel": "피드백 서비스에 연결 중",
-  "feedback.submission.connectingDetail": "티켓이 생성된 후에도 스크린샷과 로그 업로드가 계속됩니다",
+  "feedback.submission.connectingDetail":
+    "티켓이 생성된 후에도 스크린샷과 로그 업로드가 계속됩니다",
   "feedback.submission.cancelingCreateLabel": "제출 취소 중",
-  "feedback.submission.cancelingCreateDetail": "취소 요청을 받았습니다. 티켓 생성을 중지하는 중입니다.",
+  "feedback.submission.cancelingCreateDetail":
+    "취소 요청을 받았습니다. 티켓 생성을 중지하는 중입니다.",
   "feedback.submission.canceledLabel": "피드백 제출이 취소되었습니다",
   "feedback.submission.canceledDetail": "피드백 제출이 취소되었습니다",
   "feedback.submission.uploadingScreenshotLabel": "스크린샷 업로드 중",
   "feedback.submission.submittedLabel": "피드백이 제출되었습니다",
   "feedback.submission.submittedDetail": "곧 검토하겠습니다.",
-  "feedback.submission.submittedToast": "피드백이 제출되었습니다. 곧 검토하겠습니다.",
+  "feedback.submission.submittedToast":
+    "피드백이 제출되었습니다. 곧 검토하겠습니다.",
   "feedback.submission.failedLabel": "피드백 제출 실패",
-  "feedback.submission.networkErrorDetail": "피드백 서비스에 연결할 수 없습니다. 네트워크, VPN 또는 프록시 설정을 확인한 후 다시 시도하세요.",
-  "feedback.submission.postCreateNetworkErrorDetail": "피드백은 생성되었지만 추가 자료를 업로드하지 못했습니다. 기존 피드백을 열어 누락된 파일을 추가하고, 다시 제출하지 마세요.",
+  "feedback.submission.networkErrorDetail":
+    "피드백 서비스에 연결할 수 없습니다. 네트워크, VPN 또는 프록시 설정을 확인한 후 다시 시도하세요.",
+  "feedback.submission.postCreateNetworkErrorDetail":
+    "피드백은 생성되었지만 추가 자료를 업로드하지 못했습니다. 기존 피드백을 열어 누락된 파일을 추가하고, 다시 제출하지 마세요.",
   "feedback.submission.pausingLogLabel": "로그 업로드 일시 중지 중",
-  "feedback.submission.pausingLogDetail": "취소 요청을 받았습니다. 잠시 기다리세요.",
+  "feedback.submission.pausingLogDetail":
+    "취소 요청을 받았습니다. 잠시 기다리세요.",
   "feedback.submission.exportingLogLabel": "전체 로그 내보내는 중",
-  "feedback.submission.exportingLogDetail": "로컬 로그 크기에 따라 몇 초 정도 걸릴 수 있습니다",
+  "feedback.submission.exportingLogDetail":
+    "로컬 로그 크기에 따라 몇 초 정도 걸릴 수 있습니다",
   "feedback.submission.uploadingLogLabel": "전체 로그 업로드 중",
   "feedback.submission.logUploadSuccessLabel": "로그 업로드 완료",
   "feedback.submission.logUploadPausedLabel": "로그 업로드 일시 중지됨",
-  "feedback.submission.logUploadPausedDetail": "조사를 위해 로그가 필요합니다. 업로드를 계속하세요.",
+  "feedback.submission.logUploadPausedDetail":
+    "조사를 위해 로그가 필요합니다. 업로드를 계속하세요.",
   "feedback.submission.preparingUploadDetail": "업로드 준비 중",
   "forms.labels.name": "이름",
   "forms.labels.description": "설명",
@@ -8259,12 +10772,15 @@ const koKR: Record<string, string> = {
   "forms.validation.nameRequired": "이름은 필수입니다",
   "forms.validation.nameMinLength": "이름은 최소 {min}자 이상이어야 합니다",
   "forms.validation.nameMaxLength": "이름은 {max}자를 초과할 수 없습니다",
-  "forms.validation.namePattern": "이름에는 문자, 숫자, 하이픈만 사용할 수 있습니다",
+  "forms.validation.namePattern":
+    "이름에는 문자, 숫자, 하이픈만 사용할 수 있습니다",
   "forms.validation.descriptionRequired": "설명은 필수입니다",
   "forms.validation.systemPromptRequired": "시스템 프롬프트는 필수입니다",
   "forms.validation.agentNameHint": "문자, 숫자, 하이픈만 사용, 3~50자",
-  "forms.validation.agentDescriptionHint": "하위 에이전트의 용도를 간단히 설명하세요",
-  "forms.validation.agentSystemPromptHint": "하위 에이전트의 동작과 기능을 정의하세요",
+  "forms.validation.agentDescriptionHint":
+    "하위 에이전트의 용도를 간단히 설명하세요",
+  "forms.validation.agentSystemPromptHint":
+    "하위 에이전트의 동작과 기능을 정의하세요",
   "forms.validation.fileExists": "파일 {fileName}이(가) 이미 있습니다",
   "taskList.cronTaskLabel": "예약된 작업",
   "taskList.offPeakTaskLabel": "유휴 시간 작업",
@@ -8277,13 +10793,16 @@ const koKR: Record<string, string> = {
   "automations.breadcrumbLabel": "자동화 경로",
   "automations.noWorkspace": "예약된 작업을 관리하려면 워크스페이스를 여세요.",
   "automations.workspace.label": "프로젝트",
-  "automations.description": "반복 작업을 예약하거나 유휴 시간에 실행되는 백그라운드 작업을 대기열에 추가합니다.",
-  "automations.description.populated": "일정에 따라 또는 필요할 때마다 작업을 실행합니다.",
+  "automations.description":
+    "반복 작업을 예약하거나 유휴 시간에 실행되는 백그라운드 작업을 대기열에 추가합니다.",
+  "automations.description.populated":
+    "일정에 따라 또는 필요할 때마다 작업을 실행합니다.",
   "automations.refresh": "새로고침",
   "automations.refreshing": "새로고침 중…",
   "automations.create": "만들기",
   "automations.createViaChat": "채팅에서 만들기",
-  "automations.createViaChat.prompt": "평일 오전 9시마다 이 프로젝트의 코드 변경 사항과 후속 작업을 요약해 주세요.",
+  "automations.createViaChat.prompt":
+    "평일 오전 9시마다 이 프로젝트의 코드 변경 사항과 후속 작업을 요약해 주세요.",
   "automations.createManually": "예약된 작업 만들기",
   "automations.list.title": "예약된 작업",
   "automations.createdLabel": "작업이 생성되었습니다",
@@ -8292,11 +10811,15 @@ const koKR: Record<string, string> = {
   "offPeak.notify.failed.title": "유휴 시간 작업 실패",
   "offPeak.notify.failed.body": "“{title}”이(가) 오류로 중단되었습니다.",
   "offPeak.sidebar.groupTitle": "유휴 시간 작업",
-  "offPeak.newTask.bannerText": "구독자용 신규 기능: “한산 시간 작업”을 만들면 연산 자원이 남는 시간대에 맡긴 작업을 무료로 완료해 드립니다.",
-  "offPeak.newTask.bannerTipText": "이 기능은 구독 플랜 할당량을 소모하지 않으며 구독자만 사용할 수 있습니다.",
-  "offPeak.newTask.carousel.goToSlide": "유휴 시간 작업 템플릿 {index}(으)로 이동",
+  "offPeak.newTask.bannerText":
+    "구독자용 신규 기능: “한산 시간 작업”을 만들면 연산 자원이 남는 시간대에 맡긴 작업을 무료로 완료해 드립니다.",
+  "offPeak.newTask.bannerTipText":
+    "이 기능은 구독 플랜 할당량을 소모하지 않으며 구독자만 사용할 수 있습니다.",
+  "offPeak.newTask.carousel.goToSlide":
+    "유휴 시간 작업 템플릿 {index}(으)로 이동",
   "offPeak.newTask.template.customize.title": "사용자 지정",
-  "offPeak.newTask.template.customize.description": "템플릿을 건너뛰고 원하는 작업을 직접 알려 주세요.",
+  "offPeak.newTask.template.customize.description":
+    "템플릿을 건너뛰고 원하는 작업을 직접 알려 주세요.",
   "offPeak.tabs.scheduled": "예약된 작업",
   "offPeak.tabs.idle": "유휴 시간 작업",
   "automations.statusFilter.all": "전체",
@@ -8304,14 +10827,18 @@ const koKR: Record<string, string> = {
   "automations.statusFilter.completed": "완료됨",
   "automations.statusFilter.failed": "실패",
   "automations.statusFilter.empty": "이 필터와 일치하는 작업이 없습니다",
-  "offPeak.keepAwakeBanner": "Quin가 채팅을 실행하는 동안 컴퓨터가 절전 모드로 전환되지 않도록 하세요.",
+  "offPeak.keepAwakeBanner":
+    "Quin가 채팅을 실행하는 동안 컴퓨터가 절전 모드로 전환되지 않도록 하세요.",
   "offPeak.sectionTitle": "유휴 시간 작업",
   "offPeak.createButton": "유휴 시간 작업 만들기",
   "offPeak.templates.sectionTitle": "유휴 시간 작업 템플릿",
-  "offPeak.list.empty": "아직 유휴 시간 작업이 없습니다. 작업을 만들면 비피크 시간대에 추가 비용 없이 실행됩니다.",
+  "offPeak.list.empty":
+    "아직 유휴 시간 작업이 없습니다. 작업을 만들면 비피크 시간대에 추가 비용 없이 실행됩니다.",
   "offPeak.badge.pausedPosition": "#{position} 일시 중지됨",
-  "offPeak.action.pauseHint": "대기열 대기 시간을 넘겨 일시 중지된 작업은 대기열로 다시 돌아갑니다",
-  "offPeak.action.continueHint": "대기열 티켓이 만료된 경우 계속을 누르면 작업이 대기열 맨 뒤에 다시 추가됩니다.",
+  "offPeak.action.pauseHint":
+    "대기열 대기 시간을 넘겨 일시 중지된 작업은 대기열로 다시 돌아갑니다",
+  "offPeak.action.continueHint":
+    "대기열 티켓이 만료된 경우 계속을 누르면 작업이 대기열 맨 뒤에 다시 추가됩니다.",
   "offPeak.badge.queuePosition": "대기열 #{position}번째",
   "offPeak.status.queued": "유휴 컴퓨팅 자원 대기 중",
   "offPeak.status.paused": "일시 중지됨",
@@ -8321,37 +10848,51 @@ const koKR: Record<string, string> = {
   "offPeak.status.cancelled": "취소됨",
   "offPeak.goToSession": "세션으로 이동",
   "offPeak.boundSession.label": "실행 위치: {title}",
-  "offPeak.nav.listUnavailable": "유휴 시간 작업 목록을 불러오지 못했습니다. 새로고침한 후 다시 시도하세요.",
-  "offPeak.boundSession.hint": "해당 세션에서 실행됩니다. 작업 실행 중에 세션을 중지하면 작업이 취소됩니다.",
+  "offPeak.nav.listUnavailable":
+    "유휴 시간 작업 목록을 불러오지 못했습니다. 새로고침한 후 다시 시도하세요.",
+  "offPeak.boundSession.hint":
+    "해당 세션에서 실행됩니다. 작업 실행 중에 세션을 중지하면 작업이 취소됩니다.",
   "offPeak.chatCreated.boundHint": "이 세션에서 실행됩니다",
   "offPeak.action.pause": "일시 중지",
   "offPeak.action.continue": "계속",
   "offPeak.action.cancel": "작업 취소",
   "offPeak.cancel.title": "유휴 시간 작업을 취소하시겠습니까?",
-  "offPeak.cancel.description": "“{title}”이(가) 실행을 중단합니다. 이미 변경한 파일은 유지됩니다.",
+  "offPeak.cancel.description":
+    "“{title}”이(가) 실행을 중단합니다. 이미 변경한 파일은 유지됩니다.",
   "offPeak.delete.title": "이 유휴 시간 작업을 삭제하시겠습니까?",
-  "offPeak.delete.description": "이 작업은 되돌릴 수 없습니다. 작업이 현재 대기 중이거나 실행 중이면 즉시 중지됩니다.",
+  "offPeak.delete.description":
+    "이 작업은 되돌릴 수 없습니다. 작업이 현재 대기 중이거나 실행 중이면 즉시 중지됩니다.",
   "offPeak.delete.confirm": "유휴 시간 작업 삭제",
-  "offPeak.error.quota": "무료 이용 한도에 도달했습니다. 잠시 후 다시 시도하세요.",
-  "offPeak.error.unavailable": "유휴 시간 작업 서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
+  "offPeak.error.quota":
+    "무료 이용 한도에 도달했습니다. 잠시 후 다시 시도하세요.",
+  "offPeak.error.unavailable":
+    "유휴 시간 작업 서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
   "offPeak.error.generic": "유휴 시간 작업을 처리하지 못했습니다.",
   "offPeak.create.title": "새 유휴 시간 작업",
-  "offPeak.create.subtitle": "이 작업의 지시 사항과 유휴 시간 실행 방식을 구성합니다.",
+  "offPeak.create.subtitle":
+    "이 작업의 지시 사항과 유휴 시간 실행 방식을 구성합니다.",
   "offPeak.create.defaultTitle": "제목 없음",
   "offPeak.edit.title": "유휴 시간 작업 편집",
-  "offPeak.edit.subtitle": "이 작업의 지시 사항과 유휴 시간 실행 방식을 업데이트합니다.",
-  "offPeak.modelSelection.repairRequired": "모델 구성을 업데이트해야 합니다. 모델을 다시 선택한 후 저장하세요.",
-  "modelSelection.invalidated.fallback": "이전에 선택한 모델을 더 이상 사용할 수 없습니다. 현재 기본값으로 전환했으니 계속하기 전에 확인하세요.",
-  "modelSelection.invalidated.reselect": "이전에 선택한 모델을 더 이상 사용할 수 없습니다. 모델을 다시 선택하세요.",
+  "offPeak.edit.subtitle":
+    "이 작업의 지시 사항과 유휴 시간 실행 방식을 업데이트합니다.",
+  "offPeak.modelSelection.repairRequired":
+    "모델 구성을 업데이트해야 합니다. 모델을 다시 선택한 후 저장하세요.",
+  "modelSelection.invalidated.fallback":
+    "이전에 선택한 모델을 더 이상 사용할 수 없습니다. 현재 기본값으로 전환했으니 계속하기 전에 확인하세요.",
+  "modelSelection.invalidated.reselect":
+    "이전에 선택한 모델을 더 이상 사용할 수 없습니다. 모델을 다시 선택하세요.",
   "offPeak.create.submit": "유휴 시간 작업 만들기",
   "offPeak.edit.save": "저장",
-  "offPeak.edit.peakHoursWarning": "이 작업은 피크 시간대에 실행되므로 오류가 발생할 수 있습니다.",
+  "offPeak.edit.peakHoursWarning":
+    "이 작업은 피크 시간대에 실행되므로 오류가 발생할 수 있습니다.",
   "offPeak.form.soonestAvailable": "가능한 가장 빠른 시간",
   "offPeak.form.titleLabel": "작업 제목",
   "offPeak.form.titlePlaceholder": "예: 야간 리팩터링",
   "offPeak.form.instructionsLabel": "지시 사항",
-  "offPeak.form.instructionsPlaceholder": "Quin가 백그라운드에서 처리할 수 있는 작업을 기대 결과 및 제약 조건과 함께 설명하세요…",
-  "offPeak.form.permissionWarning": "유휴 시간 실행은 무인으로 진행됩니다. 확인이 필요한 작업은 응답할 때까지 작업을 일시 중지합니다.",
+  "offPeak.form.instructionsPlaceholder":
+    "Quin가 백그라운드에서 처리할 수 있는 작업을 기대 결과 및 제약 조건과 함께 설명하세요…",
+  "offPeak.form.permissionWarning":
+    "유휴 시간 실행은 무인으로 진행됩니다. 확인이 필요한 작업은 응답할 때까지 작업을 일시 중지합니다.",
   "offPeak.form.modelLabel": "모델",
   "offPeak.thought.max": "최대",
   "offPeak.thought.high": "높음",
@@ -8360,49 +10901,65 @@ const koKR: Record<string, string> = {
   "offPeak.thought.off": "끄기",
   "offPeak.thought.nothink": "생각 안 함",
   "offPeak.form.keepAwakeLabel": "컴퓨터 계속 실행",
-  "offPeak.form.keepAwakeHint": "유휴 절전 방지(데스크톱 전체 설정이며 설정 → 일반에서도 변경할 수 있습니다).",
+  "offPeak.form.keepAwakeHint":
+    "유휴 절전 방지(데스크톱 전체 설정이며 설정 → 일반에서도 변경할 수 있습니다).",
   "offPeak.tab.settings": "설정",
   "offPeak.tab.history": "기록",
   "offPeak.history.empty": "아직 기록이 없습니다.",
   "offPeak.history.col.instructions": "지시 사항",
   "offPeak.history.delete": "기록 삭제",
   "offPeak.history.durationMinutes": "{count}분",
-  "offPeak.form.fullAccessHint": "작업 실패를 줄이려면 권한을 전체 액세스로 전환하세요",
+  "offPeak.form.fullAccessHint":
+    "작업 실패를 줄이려면 권한을 전체 액세스로 전환하세요",
   "offPeak.discard.title": "유휴 시간 작업 초안을 삭제하시겠습니까?",
-  "offPeak.discard.description": "현재 유휴 시간 작업의 변경 사항이 사라집니다.",
+  "offPeak.discard.description":
+    "현재 유휴 시간 작업의 변경 사항이 사라집니다.",
   "offPeak.discard.confirm": "삭제",
   "offPeak.create.codingPlanOnly": "Coding Plan 사용자 전용",
-  "offPeak.create.availabilityUnavailable": "사용 가능 여부를 확인할 수 없습니다. 새로고침한 후 다시 시도하세요.",
-  "offPeak.create.limitReachedAt": "무료 이용 한도에 도달했습니다. {time} 후에 다른 작업을 만들 수 있습니다.",
+  "offPeak.create.availabilityUnavailable":
+    "사용 가능 여부를 확인할 수 없습니다. 새로고침한 후 다시 시도하세요.",
+  "offPeak.create.limitReachedAt":
+    "무료 이용 한도에 도달했습니다. {time} 후에 다른 작업을 만들 수 있습니다.",
   "offPeak.create.remaining.hoursMinutes": "{hours}시간 {minutes}분",
   "offPeak.create.remaining.hours": "{hours}시간",
   "offPeak.create.remaining.minutes": "{minutes}분",
   "offPeak.create.remaining.lessThanMinute": "1분 미만",
-  "offPeak.create.codingPlanToast": "유휴 시간 작업은 Coding Plan 구독자만 사용할 수 있습니다.",
+  "offPeak.create.codingPlanToast":
+    "유휴 시간 작업은 Coding Plan 구독자만 사용할 수 있습니다.",
   "automations.moreIdeas": "예약된 작업 템플릿",
   "automations.templates.unavailable": "사용 가능한 템플릿이 없습니다",
   "automations.runNow": "지금 실행",
   "automations.runNowQueued": "트리거됨 — 곧 시작됩니다",
   "automations.runNowAlreadyRunning": "이미 실행이 진행 중입니다",
   "automations.runNowFailed": "실행을 트리거할 수 없습니다",
-  "automations.runNowHostMismatch": "이 작업은 다른 기기에 속해 있어 여기서 실행할 수 없습니다",
+  "automations.runNowHostMismatch":
+    "이 작업은 다른 기기에 속해 있어 여기서 실행할 수 없습니다",
   "automations.error.create": "작업을 만들 수 없습니다. 다시 시도하세요.",
-  "automations.error.createLimit": "일시 중지, 완료, 실패한 작업을 포함하여 예약된 작업은 최대 {limit}개까지 유지할 수 있습니다. 새로 만들기 전에 하나를 삭제하세요.",
-  "automations.error.update": "변경 사항을 저장할 수 없습니다. 다시 시도하세요.",
-  "automations.error.toggle": "작업 상태를 업데이트할 수 없습니다. 다시 시도하세요.",
-  "automations.error.restart": "작업을 다시 시작할 수 없습니다. 다시 시도하세요.",
+  "automations.error.createLimit":
+    "일시 중지, 완료, 실패한 작업을 포함하여 예약된 작업은 최대 {limit}개까지 유지할 수 있습니다. 새로 만들기 전에 하나를 삭제하세요.",
+  "automations.error.update":
+    "변경 사항을 저장할 수 없습니다. 다시 시도하세요.",
+  "automations.error.toggle":
+    "작업 상태를 업데이트할 수 없습니다. 다시 시도하세요.",
+  "automations.error.restart":
+    "작업을 다시 시작할 수 없습니다. 다시 시도하세요.",
   "automations.error.delete": "작업을 삭제할 수 없습니다. 다시 시도하세요.",
-  "automations.error.targetNotFound": "이 예약된 작업을 찾을 수 없습니다. 삭제되었을 수 있습니다.",
+  "automations.error.targetNotFound":
+    "이 예약된 작업을 찾을 수 없습니다. 삭제되었을 수 있습니다.",
   "automations.edit.newTask": "새 작업",
-  "automations.edit.createSubtitle": "이 작업의 실행 시점, 수행 내용, 작동 방식을 구성합니다.",
-  "automations.edit.editSubtitle": "이 작업의 실행 시점, 수행 내용, 작동 방식을 조정합니다.",
+  "automations.edit.createSubtitle":
+    "이 작업의 실행 시점, 수행 내용, 작동 방식을 구성합니다.",
+  "automations.edit.editSubtitle":
+    "이 작업의 실행 시점, 수행 내용, 작동 방식을 조정합니다.",
   "automations.edit.tab.settings": "설정",
   "automations.edit.tab.history": "기록",
   "automations.edit.createButton": "예약된 작업 만들기",
   "automations.edit.titlePlaceholder": "제목 없는 자동화",
-  "automations.edit.promptPlaceholder": "예: 최근 24시간 동안의 커밋을 검토하고 발생 가능한 버그와 수정 방법을 요약",
+  "automations.edit.promptPlaceholder":
+    "예: 최근 24시간 동안의 커밋을 검토하고 발생 가능한 버그와 수정 방법을 요약",
   "automations.empty.title": "아직 예약된 작업이 없습니다.",
-  "automations.empty.description": "반복 일정에 따라 프롬프트를 실행하는 작업을 만드세요.",
+  "automations.empty.description":
+    "반복 일정에 따라 프롬프트를 실행하는 작업을 만드세요.",
   "automations.empty.createManually": "직접 만들기",
   "automations.lifecycle.active": "활성",
   "automations.lifecycle.paused": "일시 중지됨",
@@ -8420,7 +10977,8 @@ const koKR: Record<string, string> = {
   "automations.viewHistory": "기록 보기",
   "automations.delete": "삭제",
   "automations.delete.title": "예약된 작업 삭제",
-  "automations.delete.description": "“{title}”을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+  "automations.delete.description":
+    "“{title}”을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
   "automations.frequency.hourly": "매시간",
   "automations.frequency.daily": "매일",
   "automations.frequency.weekdays": "평일마다",
@@ -8445,8 +11003,10 @@ const koKR: Record<string, string> = {
   "automations.schedule.customDaily": "{interval}일마다 {time}",
   "automations.schedule.custom": "{interval}{unit}마다 {time}",
   "automations.schedule.customWeekly": "{interval}주마다 {days} {time}",
-  "automations.schedule.customMonthlyDates": "{interval}개월마다 {days}일 {time}",
-  "automations.schedule.customMonthlyWeekday": "{interval}개월마다 첫 번째 {day} {time}",
+  "automations.schedule.customMonthlyDates":
+    "{interval}개월마다 {days}일 {time}",
+  "automations.schedule.customMonthlyWeekday":
+    "{interval}개월마다 첫 번째 {day} {time}",
   "automations.schedule.customYearly": "{interval}년마다 {month}/{day} {time}",
   "automations.schedule.once": "1회",
   "automations.time.soon": "곧",
@@ -8499,13 +11059,17 @@ const koKR: Record<string, string> = {
   "automations.customRepeat.monthLabel": "{year}년 {month}월",
   "automations.form.dayOfMonth": "{day}일",
   "automations.form.prompt.label": "지시 사항",
-  "automations.form.prompt.placeholder": "이 작업이 실행될 때마다 무엇을 해야 합니까?",
+  "automations.form.prompt.placeholder":
+    "이 작업이 실행될 때마다 무엇을 해야 합니까?",
   "automations.form.model.label": "모델",
-  "automations.form.model.previewRetry": "모델 정보를 불러오지 못했습니다. 다시 시도",
+  "automations.form.model.previewRetry":
+    "모델 정보를 불러오지 못했습니다. 다시 시도",
   "automations.form.workspaceUnavailableLabel": "사용 가능한 프로젝트 없음",
-  "automations.form.workspaceUnavailable": "예약된 작업을 만들기 전에 사용 가능한 프로젝트를 여세요.",
+  "automations.form.workspaceUnavailable":
+    "예약된 작업을 만들기 전에 사용 가능한 프로젝트를 여세요.",
   "automations.form.recurring.label": "무기한 반복",
-  "automations.form.recurring.hint": "정해진 횟수만큼 실행한 후 중지하려면 끄세요.",
+  "automations.form.recurring.hint":
+    "정해진 횟수만큼 실행한 후 중지하려면 끄세요.",
   "automations.form.maxRuns.label": "최대 실행 횟수",
   "automations.form.maxRuns.placeholder": "예: 5",
   "automations.form.cancel": "취소",
@@ -8516,7 +11080,8 @@ const koKR: Record<string, string> = {
   "automations.unsaved.discard": "삭제",
   "automations.unsaved.save": "저장",
   "automations.runs.title": "실행 기록",
-  "automations.runs.awakeHint": "예약된 작업은 컴퓨터가 깨어 있는 동안에만 실행됩니다.",
+  "automations.runs.awakeHint":
+    "예약된 작업은 컴퓨터가 깨어 있는 동안에만 실행됩니다.",
   "automations.runs.empty": "아직 실행 기록이 없습니다.",
   "automations.runs.col.triggered": "트리거 시각",
   "automations.runs.col.trigger": "출처",
@@ -8529,38 +11094,50 @@ const koKR: Record<string, string> = {
   "automations.runs.status.stopped": "중지됨",
   "automations.runs.status.skipped": "건너뜀",
   "automations.runs.openSession": "세션으로 이동",
-  "automations.runs.openSessionFailed": "대상 프로젝트가 연결되어 있지 않아 이 세션을 열 수 없습니다.",
+  "automations.runs.openSessionFailed":
+    "대상 프로젝트가 연결되어 있지 않아 이 세션을 열 수 없습니다.",
   "automations.runs.delete": "실행 기록 삭제",
   "automations.runs.prevPage": "이전",
   "automations.runs.nextPage": "다음",
-  "cuaPermission.modal.unavailable": "아직 Helper 권한 상태를 확인할 수 없습니다(아직 시작 중일 수 있습니다). 시스템 설정을 열기 전에 다시 확인하세요.",
+  "cuaPermission.modal.unavailable":
+    "아직 Helper 권한 상태를 확인할 수 없습니다(아직 시작 중일 수 있습니다). 시스템 설정을 열기 전에 다시 확인하세요.",
   "cuaPermission.live.title": "Computer Use에 macOS 권한이 필요합니다",
-  "cuaPermission.live.description": "실행 중인 Computer Use 작업에 macOS 권한이 필요합니다. 권한 부여 가이드를 여시겠습니까?",
+  "cuaPermission.live.description":
+    "실행 중인 Computer Use 작업에 macOS 권한이 필요합니다. 권한 부여 가이드를 여시겠습니까?",
   "cuaPermission.live.confirm": "권한 부여",
   "cuaPermission.live.cancel": "나중에",
   "cuaPermission.modal.restartButton": "Helper 다시 시작",
   "cuaPermission.modal.restarting": "Helper 다시 시작 중…",
-  "cuaPermission.modal.restartFailed": "Helper를 다시 시작할 수 없습니다: {error}",
+  "cuaPermission.modal.restartFailed":
+    "Helper를 다시 시작할 수 없습니다: {error}",
   "cuaPermission.modal.relaunchAppButton": "Quin 다시 시작",
-  "cuaPermission.modal.relaunchAppHint": "Helper를 다시 시작해도 작동하지 않나요? Quin를 다시 시작하여 Helper 프로세스를 완전히 다시 불러오세요.",
+  "cuaPermission.modal.relaunchAppHint":
+    "Helper를 다시 시작해도 작동하지 않나요? Quin를 다시 시작하여 Helper 프로세스를 완전히 다시 불러오세요.",
   "cuaPermission.status.granted": "허용됨",
   "cuaPermission.status.missing": "없음",
   "cuaPermission.status.unknown": "알 수 없음",
   "cuaPermission.status.stale": "권한 확인 필요",
   "cuaPermission.status.verifying": "허용됨, 확인 중",
-  "cuaPermission.probeVerifyingHint": "시스템 권한이 있습니다. 실제 제어 및 화면 캡처를 확인하는 중입니다.",
-  "cuaPermission.tools.preparing": "시스템 권한과 로컬 제어가 준비되었습니다. 이 세션에서 Computer Use 도구를 불러오기를 기다리는 중입니다.",
+  "cuaPermission.probeVerifyingHint":
+    "시스템 권한이 있습니다. 실제 제어 및 화면 캡처를 확인하는 중입니다.",
+  "cuaPermission.tools.preparing":
+    "시스템 권한과 로컬 제어가 준비되었습니다. 이 세션에서 Computer Use 도구를 불러오기를 기다리는 중입니다.",
   "cuaPermission.grantAlreadySatisfied": "이 권한은 이미 허용되었습니다.",
-  "cuaPermission.tools.agentUpdateRequired": "연결된 에이전트가 너무 오래되어 안전한 준비 상태 확인을 할 수 없습니다. 업데이트하거나 다시 시작한 후 다시 확인하세요.",
-  "cuaPermission.tools.untrustedRuntime": "Computer Use 도구를 찾았지만 검증된 Quin 플러그인에서 제공된 것이 아닙니다. 플러그인 설치를 검토한 후 다시 확인하세요.",
+  "cuaPermission.tools.agentUpdateRequired":
+    "연결된 에이전트가 너무 오래되어 안전한 준비 상태 확인을 할 수 없습니다. 업데이트하거나 다시 시작한 후 다시 확인하세요.",
+  "cuaPermission.tools.untrustedRuntime":
+    "Computer Use 도구를 찾았지만 검증된 Quin 플러그인에서 제공된 것이 아닙니다. 플러그인 설치를 검토한 후 다시 확인하세요.",
   "cuaPermission.perm.accessibility": "손쉬운 사용",
   "cuaPermission.perm.accessibility.purpose": "UI 요소 읽기/조작 + 입력 합성",
   "cuaPermission.perm.screenRecording": "화면 기록",
   "cuaPermission.perm.screenRecording.purpose": "화면 캡처",
-  "cuaPermission.osFloorTitle": "Computer Use에는 macOS {minimum} 이상이 필요합니다(현재 약 macOS {current})",
-  "cuaPermission.osFloorDescription": "사용하기 전에 macOS를 업그레이드하세요. 이전 버전에서는 권한 설정을 완료할 수 없습니다.",
+  "cuaPermission.osFloorTitle":
+    "Computer Use에는 macOS {minimum} 이상이 필요합니다(현재 약 macOS {current})",
+  "cuaPermission.osFloorDescription":
+    "사용하기 전에 macOS를 업그레이드하세요. 이전 버전에서는 권한 설정을 완료할 수 없습니다.",
   "cuaPermission.ready": "권한 준비 완료",
-  "cuaPermission.ready.sessionValidationHint": "첫 세션이 시작되면 Quin가 해당 세션을 기준으로 Computer Use 도구를 확인합니다.",
+  "cuaPermission.ready.sessionValidationHint":
+    "첫 세션이 시작되면 Quin가 해당 세션을 기준으로 Computer Use 도구를 확인합니다.",
   "scheduledPreview.keepAwakeEnabled": "절전 방지 사용",
   "scheduledPreview.keepAwakeDisabled": "절전 방지 사용 안 함",
   "scheduledPreview.toast.running": "“{title}” 실행 중…",
@@ -8576,33 +11153,40 @@ const koKR: Record<string, string> = {
   "globalNotice.highspeed.share": "공유",
   "globalNotice.highspeed.view": "보기",
   "globalNotice.highspeed.imageCopied": "가속 통계를 복사했습니다",
-  "globalNotice.highspeed.imageCopyFailed": "이미지를 복사할 수 없습니다. 다시 시도하세요.",
+  "globalNotice.highspeed.imageCopyFailed":
+    "이미지를 복사할 수 없습니다. 다시 시도하세요.",
   "globalNotice.highspeed.textCopied": "공유 텍스트를 복사했습니다",
-  "globalNotice.highspeed.textCopyFailed": "공유 텍스트를 복사할 수 없습니다. 다시 시도하세요.",
+  "globalNotice.highspeed.textCopyFailed":
+    "공유 텍스트를 복사할 수 없습니다. 다시 시도하세요.",
   "globalNotice.highspeed.copyImage": "이미지 복사",
   "globalNotice.highspeed.badge": "Quin & Coding Plan 전용 혜택",
   "globalNotice.highspeed.standardTaskSpeed": "표준 생성 속도",
   "globalNotice.highspeed.relativeTaskDuration": "상대 생성 시간",
   "globalNotice.highspeed.speedSummary": "HighSpeed · {duration}",
   "globalNotice.highspeed.lessWaiting": "대기 시간 {percent}% 단축",
-  "globalNotice.highspeed.copySummary": "Quin Highspeed 카드로 {duration}초를 절약했습니다. 한번 사용해 보세요. Quin 다운로드 https://quin.z.ai",
+  "globalNotice.highspeed.copySummary":
+    "Quin Highspeed 카드로 {duration}초를 절약했습니다. 한번 사용해 보세요. Quin 다운로드 https://www.quinwork.com",
   "globalNotice.highspeed.imageSummary": "{tokens} 토큰 · {duration}초 절약",
   "globalNotice.highspeed.close": "Highspeed 공유 카드 닫기",
   "fileActions.saved": "저장됨",
   "fileActions.downloadStarted": "다운로드가 시작되었습니다",
   "fileActions.saveAs": "다른 이름으로 저장…",
   "fileActions.saveAsUnavailable": "여기에서는 파일을 저장할 수 없습니다",
-  "fileActions.saveAsFailed": "이 파일을 저장할 수 없습니다. 소스 연결을 확인하고 다시 시도하세요.",
-  "fileActions.saveAsTooLarge": "50 MiB보다 큰 파일은 여기에서 저장할 수 없습니다.",
+  "fileActions.saveAsFailed":
+    "이 파일을 저장할 수 없습니다. 소스 연결을 확인하고 다시 시도하세요.",
+  "fileActions.saveAsTooLarge":
+    "50 MiB보다 큰 파일은 여기에서 저장할 수 없습니다.",
   "fileActions.moreOpenWith": "다른 앱",
   "fileActions.scrollMoreApps": "스크롤하여 더 많은 앱 보기",
   "fileActions.openInApplication": "{application}에서 열기",
   "fileActions.defaultApp": "기본값",
   "remote.chooseLater": "나중에 선택",
   "remote.conversation.unavailable": "계속 작업하려면 다시 연결하세요.",
-  "remote.conversation.tasksContinue": "기기에서 이미 실행 중인 작업은 계속 진행됩니다.",
+  "remote.conversation.tasksContinue":
+    "기기에서 이미 실행 중인 작업은 계속 진행됩니다.",
   "remote.conversation.reconnect": "다시 연결",
-  "remote.conversation.placeholder": "기기 연결이 끊어졌습니다. 이 대화를 계속하려면 다시 연결하세요.",
+  "remote.conversation.placeholder":
+    "기기 연결이 끊어졌습니다. 이 대화를 계속하려면 다시 연결하세요.",
   "remote.conversation.sendUnavailable": "기기 연결이 끊어져 보낼 수 없습니다.",
   "remote.conversation.draft": "보내지 않은 초안",
   "remote.status.online": "연결됨",
@@ -8622,12 +11206,15 @@ const koKR: Record<string, string> = {
   "remote.action.update-desktop": "데스크톱 앱 업데이트",
   "remote.action.downgrade-server": "원격을 {version}(으)로 전환",
   "remote.downgradeConfirmTitle": "원격을 {version}(으)로 전환하시겠습니까?",
-  "remote.downgradeConfirmDescription": "원격 Quin 서비스가 {current}에서 이 데스크톱 앱과 같은 버전인 {version}(으)로 전환됩니다. 여전히 최신 데스크톱 앱을 사용하는 기기는 연결할 때 원격을 다시 업데이트해야 합니다. 이전 버전에서는 최신 버전이 기록한 콘텐츠가 완전히 표시되지 않을 수 있습니다.",
+  "remote.downgradeConfirmDescription":
+    "원격 Quin 서비스가 {current}에서 이 데스크톱 앱과 같은 버전인 {version}(으)로 전환됩니다. 여전히 최신 데스크톱 앱을 사용하는 기기는 연결할 때 원격을 다시 업데이트해야 합니다. 이전 버전에서는 최신 버전이 기록한 콘텐츠가 완전히 표시되지 않을 수 있습니다.",
   "remote.downgradeConfirm": "전환",
-  "remote.downgradedHint": "이전 데스크톱 앱이 이 원격을 {from}에서 현재 버전으로 전환했습니다. 원격은 확인한 후에만 업데이트됩니다.",
+  "remote.downgradedHint":
+    "이전 데스크톱 앱이 이 원격을 {from}에서 현재 버전으로 전환했습니다. 원격은 확인한 후에만 업데이트됩니다.",
   "remote.action.install": "설치 및 연결",
   "remote.action.confirm-identity": "새 기기로 사용",
-  "remote.reusedConnection": "이 기기는 이미 {connection}을(를) 통해 연결되어 있습니다. 기존 연결을 사용합니다.",
+  "remote.reusedConnection":
+    "이 기기는 이미 {connection}을(를) 통해 연결되어 있습니다. 기존 연결을 사용합니다.",
   "remote.connectionCancelled": "취소됨",
   "remote.cancelConnection": "연결 취소",
   "remote.action.credentials": "비밀번호 입력",
@@ -8640,103 +11227,170 @@ const koKR: Record<string, string> = {
   "remote.error.authentication": "SSH 인증 실패",
   "remote.error.authenticationUnsupported": "서버에서 추가 인증을 요구합니다",
   "remote.error.details": "세부 정보",
-  "remote.error.hostUnreachable.reason": "기기 주소와 포트를 확인하고, 기기가 실행 중이며 접속 가능한지 확인하세요.",
-  "remote.error.connectionTimeout.reason": "기기가 제시간에 응답하지 않았습니다. 연결을 확인하고 다시 시도하세요.",
-  "remote.error.hostNotFound.reason": "호스트 이름을 확인하거나 IP 주소를 사용해 보세요.",
-  "remote.error.hostKeyChanged.reason": "기기 ID가 저장된 기록과 다릅니다. known hosts를 업데이트하기 전에 관리자에게 확인하세요.",
-  "remote.error.downloadFailed.reason": "설치 패키지를 다운로드할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
-  "remote.error.uploadFailed.reason": "설치 패키지를 기기로 전송할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
-  "remote.error.preflightFailed.reason": "기기가 설치 요구 사항을 충족하지 않습니다. 세부 정보를 확인하세요.",
-  "remote.error.installFailed.reason": "설치가 완료되지 않았습니다. 세부 정보를 확인하고 다시 시도하세요.",
-  "remote.error.spaceInsufficient.reason": "기기의 디스크 공간을 확보한 후 다시 시도하세요.",
-  "remote.error.permissionDenied.reason": "현재 사용자는 설치 디렉터리에 쓸 수 없습니다. 디렉터리 권한을 확인하세요.",
-  "remote.error.platformUnsupported.reason": "원격 연결은 x64 및 arm64의 Linux와 macOS를 지원합니다. Windows에서는 WSL을 통해 연결하거나 Linux 기기를 사용하세요.",
-  "remote.error.connectionCanceled.reason": "연결이 취소되었습니다. 언제든지 다시 연결할 수 있습니다.",
-  "remote.error.credentialsRequired.reason": "이 연결의 비밀번호 또는 키 암호를 입력하세요.",
-  "remote.error.authentication.reason": "SSH 사용자 이름, 비밀번호 또는 개인 키를 확인하고 다시 시도하세요.",
-  "remote.error.authenticationUnsupported.reason": "이 서버는 비밀번호 입력 후 추가 인증(예: 일회용 코드)을 요구합니다. 비밀번호, 개인 키, SSH agent 로그인만 지원됩니다. 대신 개인 키를 사용하세요.",
-  "remote.error.unknown.reason": "연결할 수 없습니다. 다시 시도하거나 세부 정보를 확인하세요.",
+  "remote.error.hostUnreachable.reason":
+    "기기 주소와 포트를 확인하고, 기기가 실행 중이며 접속 가능한지 확인하세요.",
+  "remote.error.connectionTimeout.reason":
+    "기기가 제시간에 응답하지 않았습니다. 연결을 확인하고 다시 시도하세요.",
+  "remote.error.hostNotFound.reason":
+    "호스트 이름을 확인하거나 IP 주소를 사용해 보세요.",
+  "remote.error.hostKeyChanged.reason":
+    "기기 ID가 저장된 기록과 다릅니다. known hosts를 업데이트하기 전에 관리자에게 확인하세요.",
+  "remote.error.downloadFailed.reason":
+    "설치 패키지를 다운로드할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+  "remote.error.uploadFailed.reason":
+    "설치 패키지를 기기로 전송할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+  "remote.error.preflightFailed.reason":
+    "기기가 설치 요구 사항을 충족하지 않습니다. 세부 정보를 확인하세요.",
+  "remote.error.installFailed.reason":
+    "설치가 완료되지 않았습니다. 세부 정보를 확인하고 다시 시도하세요.",
+  "remote.error.spaceInsufficient.reason":
+    "기기의 디스크 공간을 확보한 후 다시 시도하세요.",
+  "remote.error.permissionDenied.reason":
+    "현재 사용자는 설치 디렉터리에 쓸 수 없습니다. 디렉터리 권한을 확인하세요.",
+  "remote.error.platformUnsupported.reason":
+    "원격 연결은 x64 및 arm64의 Linux와 macOS를 지원합니다. Windows에서는 WSL을 통해 연결하거나 Linux 기기를 사용하세요.",
+  "remote.error.connectionCanceled.reason":
+    "연결이 취소되었습니다. 언제든지 다시 연결할 수 있습니다.",
+  "remote.error.credentialsRequired.reason":
+    "이 연결의 비밀번호 또는 키 암호를 입력하세요.",
+  "remote.error.authentication.reason":
+    "SSH 사용자 이름, 비밀번호 또는 개인 키를 확인하고 다시 시도하세요.",
+  "remote.error.authenticationUnsupported.reason":
+    "이 서버는 비밀번호 입력 후 추가 인증(예: 일회용 코드)을 요구합니다. 비밀번호, 개인 키, SSH agent 로그인만 지원됩니다. 대신 개인 키를 사용하세요.",
+  "remote.error.unknown.reason":
+    "연결할 수 없습니다. 다시 시도하거나 세부 정보를 확인하세요.",
   "remote.error.hostUnreachable.wsl": "WSL 배포판에 액세스할 수 없습니다",
-  "remote.error.hostUnreachable.wsl.reason": "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
+  "remote.error.hostUnreachable.wsl.reason":
+    "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
   "remote.error.hostUnreachable.docker": "컨테이너에 액세스할 수 없습니다",
-  "remote.error.hostUnreachable.docker.reason": "컨테이너가 존재하고 실행 중인지 확인하세요.",
+  "remote.error.hostUnreachable.docker.reason":
+    "컨테이너가 존재하고 실행 중인지 확인하세요.",
   "remote.error.connectionTimeout.wsl": "WSL 연결 시간 초과",
-  "remote.error.connectionTimeout.wsl.reason": "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
+  "remote.error.connectionTimeout.wsl.reason":
+    "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
   "remote.error.connectionTimeout.docker": "컨테이너 연결 시간 초과",
-  "remote.error.connectionTimeout.docker.reason": "컨테이너가 존재하고 실행 중인지 확인하세요.",
+  "remote.error.connectionTimeout.docker.reason":
+    "컨테이너가 존재하고 실행 중인지 확인하세요.",
   "remote.error.hostNotFound.wsl": "배포판을 찾을 수 없습니다",
-  "remote.error.hostNotFound.wsl.reason": "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
+  "remote.error.hostNotFound.wsl.reason":
+    "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
   "remote.error.hostNotFound.docker": "컨테이너를 찾을 수 없습니다",
-  "remote.error.hostNotFound.docker.reason": "컨테이너가 존재하고 실행 중인지 확인하세요.",
+  "remote.error.hostNotFound.docker.reason":
+    "컨테이너가 존재하고 실행 중인지 확인하세요.",
   "remote.error.preflightFailed.wsl": "배포판 환경 확인 실패",
-  "remote.error.preflightFailed.wsl.reason": "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
+  "remote.error.preflightFailed.wsl.reason":
+    "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
   "remote.error.preflightFailed.docker": "컨테이너 환경 확인 실패",
-  "remote.error.preflightFailed.docker.reason": "컨테이너가 존재하고 실행 중인지 확인하세요.",
+  "remote.error.preflightFailed.docker.reason":
+    "컨테이너가 존재하고 실행 중인지 확인하세요.",
   "remote.error.installFailed.wsl": "배포판 설치 실패",
-  "remote.error.installFailed.wsl.reason": "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
+  "remote.error.installFailed.wsl.reason":
+    "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
   "remote.error.installFailed.docker": "컨테이너 설치 실패",
-  "remote.error.installFailed.docker.reason": "컨테이너가 존재하고 실행 중인지 확인하세요.",
+  "remote.error.installFailed.docker.reason":
+    "컨테이너가 존재하고 실행 중인지 확인하세요.",
   "remote.error.spaceInsufficient.wsl": "배포판의 공간이 부족합니다",
-  "remote.error.spaceInsufficient.wsl.reason": "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
+  "remote.error.spaceInsufficient.wsl.reason":
+    "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
   "remote.error.spaceInsufficient.docker": "컨테이너의 공간이 부족합니다",
-  "remote.error.spaceInsufficient.docker.reason": "컨테이너가 존재하고 실행 중인지 확인하세요.",
+  "remote.error.spaceInsufficient.docker.reason":
+    "컨테이너가 존재하고 실행 중인지 확인하세요.",
   "remote.error.permissionDenied.wsl": "배포판에 쓰기 권한이 없습니다",
-  "remote.error.permissionDenied.wsl.reason": "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
+  "remote.error.permissionDenied.wsl.reason":
+    "배포판이 설치되어 있고 시작할 수 있는지 확인하세요.",
   "remote.error.permissionDenied.docker": "컨테이너에 쓰기 권한이 없습니다",
-  "remote.error.permissionDenied.docker.reason": "컨테이너가 존재하고 실행 중인지 확인하세요.",
-  "remote.error.sourceServerInstallRequired.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.sourceServerIdentityChangePending.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.sourceServerUpgradeRequired.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.sourceServerRunningTasks.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.sourceServerDowngradeUnconfirmed.reason": "다시 연결하여 원격 기기의 최신 버전을 읽어 오세요.",
-  "remote.error.workspaceTaskIdentityConflict.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.workspaceConfigConflict.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.bindCanceled.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.bindSessionMissing.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.workspaceDirectoryUnavailable.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.workspaceDirectoryUnresponsive.reason": "원격 기기가 Mac이라면 Mac에 폴더 액세스 프롬프트가 표시되었는지 확인하세요. 폴더가 네트워크 또는 외장 드라이브에 있다면 드라이브를 사용할 수 있는지 확인한 후 다시 시도하세요.",
-  "remote.error.recoveryBudgetExhausted.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.sourceServerStopFailed.reason": "원격 서비스가 정상적으로 종료되지 않았습니다. 나중에 다시 시도하거나 기기에 로그인하여 확인하세요.",
-  "remote.error.sourceServerControlUnresponsive.reason": "원격 서비스가 요청에 응답하지 않았습니다. 기기에 로그인하여 확인한 후 다시 시도하세요.",
-  "remote.error.workspaceMigrationPlanDiverged.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.workspaceSessionGenerationChanged.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.retryableHint.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
-  "remote.error.connectionClosed.reason": "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.permissionDenied.docker.reason":
+    "컨테이너가 존재하고 실행 중인지 확인하세요.",
+  "remote.error.sourceServerInstallRequired.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.sourceServerIdentityChangePending.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.sourceServerUpgradeRequired.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.sourceServerRunningTasks.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.sourceServerDowngradeUnconfirmed.reason":
+    "다시 연결하여 원격 기기의 최신 버전을 읽어 오세요.",
+  "remote.error.workspaceTaskIdentityConflict.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.workspaceConfigConflict.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.bindCanceled.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.bindSessionMissing.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.workspaceDirectoryUnavailable.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.workspaceDirectoryUnresponsive.reason":
+    "원격 기기가 Mac이라면 Mac에 폴더 액세스 프롬프트가 표시되었는지 확인하세요. 폴더가 네트워크 또는 외장 드라이브에 있다면 드라이브를 사용할 수 있는지 확인한 후 다시 시도하세요.",
+  "remote.error.recoveryBudgetExhausted.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.sourceServerStopFailed.reason":
+    "원격 서비스가 정상적으로 종료되지 않았습니다. 나중에 다시 시도하거나 기기에 로그인하여 확인하세요.",
+  "remote.error.sourceServerControlUnresponsive.reason":
+    "원격 서비스가 요청에 응답하지 않았습니다. 기기에 로그인하여 확인한 후 다시 시도하세요.",
+  "remote.error.workspaceMigrationPlanDiverged.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.workspaceSessionGenerationChanged.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.retryableHint.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
+  "remote.error.connectionClosed.reason":
+    "세부 정보를 확인하고 안내에 따라 다시 시도하세요.",
   "remote.continueInBackground": "백그라운드에서 계속",
   "remote.copyLog": "로그 복사",
   "remote.phaseSub.downloading": "설치 패키지 다운로드 중",
   "remote.renameSaved": "저장됨",
   "remote.renameFailed": "저장할 수 없습니다. 다시 시도하세요.",
-  "remote.boundaryHint": "이 컴퓨터가 오프라인이어도 원격 작업은 계속 실행됩니다.",
+  "remote.boundaryHint":
+    "이 컴퓨터가 오프라인이어도 원격 작업은 계속 실행됩니다.",
   "remote.dismissBoundaryHint": "힌트 닫기",
   "remote.recentDirectories": "최근",
   "remote.status.connected": "연결됨",
   "remote.infoUnavailable": "사용할 수 없음",
   "remote.installSize": "설치 패키지 크기",
-  "remote.runningTasksUnavailable": "기기에서 작업 목록을 제공하지 않았습니다. 강제로 업데이트하면 실행 중인 작업이 중단됩니다.",
+  "remote.runningTasksUnavailable":
+    "기기에서 작업 목록을 제공하지 않았습니다. 강제로 업데이트하면 실행 중인 작업이 중단됩니다.",
+  "remote.runningTask.worktreeCreating": "worktree 생성 중",
+  "remote.runningTask.worktreeRemoving": "worktree 삭제 중",
   "remote.transferTimeUnknown": "남은 시간 계산 중",
   "remote.transferTimeRemaining": "약 {seconds}초 남음",
   "remote.phase.channel.ssh": "SSH 호스트에 연결 중",
   "remote.phase.channel.wsl": "배포판을 시작하고 연결하는 중",
   "remote.phase.channel.docker": "컨테이너에 연결 중",
   "remote.directory.willOpen": "{path}을(를) 엽니다",
-  "remote.error.sourceServerInstallRequired": "원격 기기에 설치되어 있지 않습니다. 계속하려면 설치를 확인하세요.",
-  "remote.error.sourceServerIdentityChangePending": "연결 대상 ID가 변경되었습니다. 새 기기로 사용할지 확인하세요.",
-  "remote.error.credentialsRequired": "사용할 수 있는 SSH 비밀번호나 개인 키 자격 증명이 없습니다. 설정으로 돌아가 추가하세요.",
-  "remote.error.sourceServerUpgradeRequired": "원격 기기가 이 Quin Desktop 버전과 호환되지 않아 업그레이드해야 합니다.",
-  "remote.error.sourceServerRunningTasks": "원격 기기에 아직 실행 중인 작업이 있습니다. 완료될 때까지 기다리거나 강제 업데이트를 확인하세요.",
-  "remote.error.sourceServerDowngradeUnconfirmed": "원격 기기가 최신 버전으로 업데이트되었습니다. 이 작업으로 다운그레이드되지 않았습니다.",
-  "remote.error.workspaceTaskIdentityConflict": "이 원격 디렉터리에 자동으로 병합할 수 없는 작업 ID 충돌이 있습니다.",
-  "remote.error.workspaceConfigConflict": "이 원격 디렉터리에 자동으로 병합할 수 없는 구성 충돌이 있습니다.",
+  "remote.error.sourceServerInstallRequired":
+    "원격 기기에 설치되어 있지 않습니다. 계속하려면 설치를 확인하세요.",
+  "remote.error.sourceServerIdentityChangePending":
+    "연결 대상 ID가 변경되었습니다. 새 기기로 사용할지 확인하세요.",
+  "remote.error.credentialsRequired":
+    "사용할 수 있는 SSH 비밀번호나 개인 키 자격 증명이 없습니다. 설정으로 돌아가 추가하세요.",
+  "remote.error.sourceServerUpgradeRequired":
+    "원격 기기가 이 Quin Desktop 버전과 호환되지 않아 업그레이드해야 합니다.",
+  "remote.error.sourceServerRunningTasks":
+    "원격 기기에 아직 실행 중인 작업이 있습니다. 완료될 때까지 기다리거나 강제 업데이트를 확인하세요.",
+  "remote.error.sourceServerDowngradeUnconfirmed":
+    "원격 기기가 최신 버전으로 업데이트되었습니다. 이 작업으로 다운그레이드되지 않았습니다.",
+  "remote.error.workspaceTaskIdentityConflict":
+    "이 원격 디렉터리에 자동으로 병합할 수 없는 작업 ID 충돌이 있습니다.",
+  "remote.error.workspaceConfigConflict":
+    "이 원격 디렉터리에 자동으로 병합할 수 없는 구성 충돌이 있습니다.",
   "remote.error.bindCanceled": "원격 워크스페이스 연결이 취소되었습니다.",
-  "remote.error.bindSessionMissing": "원격 워크스페이스 세션을 더 이상 사용할 수 없습니다. 다시 연결한 후 시도하세요.",
-  "remote.error.workspaceDirectoryUnavailable": "원격 프로젝트 디렉터리가 없거나, 폴더가 아니거나, 액세스할 수 없습니다. 디렉터리와 권한을 확인한 후 다시 시도하세요.",
-  "remote.error.workspaceDirectoryUnresponsive": "프로젝트 폴더를 읽는 동안 원격 기기가 30초 동안 응답하지 않았습니다",
-  "remote.error.recoveryBudgetExhausted": "{attempt}/{limit}회 시도 후 자동 복구가 중지되었습니다. 다시 시도하려면 수동으로 다시 연결하세요.",
+  "remote.error.bindSessionMissing":
+    "원격 워크스페이스 세션을 더 이상 사용할 수 없습니다. 다시 연결한 후 시도하세요.",
+  "remote.error.workspaceDirectoryUnavailable":
+    "원격 프로젝트 디렉터리가 없거나, 폴더가 아니거나, 액세스할 수 없습니다. 디렉터리와 권한을 확인한 후 다시 시도하세요.",
+  "remote.error.workspaceDirectoryUnresponsive":
+    "프로젝트 폴더를 읽는 동안 원격 기기가 30초 동안 응답하지 않았습니다",
+  "remote.error.recoveryBudgetExhausted":
+    "{attempt}/{limit}회 시도 후 자동 복구가 중지되었습니다. 다시 시도하려면 수동으로 다시 연결하세요.",
   "remote.error.sourceServerStopFailed": "원격 서비스가 중지되지 않았습니다",
-  "remote.error.sourceServerControlUnresponsive": "원격 서비스가 응답하지 않습니다",
-  "remote.error.workspaceMigrationPlanDiverged": "마이그레이션이 일시 중지된 동안 새 워크스페이스 ID가 나타났습니다. 다시 시도하기 전에 마이그레이션 보고서를 검토하세요.",
-  "remote.error.workspaceSessionGenerationChanged": "마이그레이션이 일시 중지된 동안 세션 데이터베이스가 변경되었습니다. 다시 시도하기 전에 기록된 세대를 복원하세요.",
+  "remote.error.sourceServerControlUnresponsive":
+    "원격 서비스가 응답하지 않습니다",
+  "remote.error.workspaceMigrationPlanDiverged":
+    "마이그레이션이 일시 중지된 동안 새 워크스페이스 ID가 나타났습니다. 다시 시도하기 전에 마이그레이션 보고서를 검토하세요.",
+  "remote.error.workspaceSessionGenerationChanged":
+    "마이그레이션이 일시 중지된 동안 세션 데이터베이스가 변경되었습니다. 다시 시도하기 전에 기록된 세대를 복원하세요.",
   "remote.error.hostUnreachable": "호스트에 연결할 수 없습니다",
   "remote.error.connectionTimeout": "연결 시간 초과",
   "remote.error.hostNotFound": "호스트를 찾을 수 없습니다",
@@ -8759,12 +11413,14 @@ const koKR: Record<string, string> = {
   "remote.selection.aliases": "SSH config의 Host",
   "remote.selection.wsl": "WSL 배포판",
   "remote.selection.docker": "실행 중인 컨테이너",
-  "remote.selection.empty": "일치하는 기기가 없습니다. 아래에서 연결을 만드세요.",
+  "remote.selection.empty":
+    "일치하는 기기가 없습니다. 아래에서 연결을 만드세요.",
   "remote.selection.new.ssh": "새 SSH 연결",
   "remote.selection.new.wsl": "WSL 직접 입력",
   "remote.selection.new.docker": "Docker 직접 입력",
   "remote.selection.new.server": "개발 서버",
-  "remote.selection.keyboard": "Tab / ↑↓로 선택 · Enter로 연결 · 최근 디렉터리를 클릭하여 열기",
+  "remote.selection.keyboard":
+    "Tab / ↑↓로 선택 · Enter로 연결 · 최근 디렉터리를 클릭하여 열기",
   "remote.selection.back": "목록으로 돌아가기",
   "remote.background.ready": "연결 완료",
   "remote.background.continue": "계속",
@@ -8779,7 +11435,8 @@ const koKR: Record<string, string> = {
   "remote.minimized.failed": "{device} 연결 실패",
   "remote.minimized.waiting": "확인 또는 정보 입력 대기 중",
   "remote.deviceStepTitle": "원격 연결",
-  "remote.deviceStepDescription": "저장된 연결을 선택하거나 새 연결을 추가하세요.",
+  "remote.deviceStepDescription":
+    "저장된 연결을 선택하거나 새 연결을 추가하세요.",
   "remote.deviceChat": "이 기기에서 채팅",
   "remote.deviceConnectChat": "연결 후 채팅",
   "remote.deviceReconnect": "연결",
@@ -8787,14 +11444,16 @@ const koKR: Record<string, string> = {
   "remote.deviceIdentify": "연결",
   "remote.directServer": "직접 연결 서버",
   "remote.manage": "관리",
-  "remote.connectingSubtitleConnected": "{device}에 연결됨 · 디렉터리를 선택할 수 있습니다",
+  "remote.connectingSubtitleConnected":
+    "{device}에 연결됨 · 디렉터리를 선택할 수 있습니다",
   "remote.connectingSubtitleUpdating": "원격 서버 업데이트 중",
   "remote.phaseSub.uploading": "아카이브 업로드 중",
   "remote.phaseSub.extracting": "서버 파일 압축 해제 중",
   "remote.phaseSub.verifyingArchive": "아카이브 확인 중",
   "remote.phaseSub.verifyingFiles": "서버 파일 확인 중",
   "remote.phaseSub.restarting": "원격 서버 다시 시작 중",
-  "remote.connectingSubtitleFailed": "연결 실패 · 다시 시도하거나 구성을 조정한 후 시도하세요",
+  "remote.connectingSubtitleFailed":
+    "연결 실패 · 다시 시도하거나 구성을 조정한 후 시도하세요",
   "remote.phase.channel": "기기에 연결",
   "remote.phase.identify": "기기 식별",
   "remote.phase.deploy": "Quin Server 설치",
@@ -8811,11 +11470,13 @@ const koKR: Record<string, string> = {
   "remote.link.deviceHint": "연결 후 기기 세부 정보가 표시됩니다",
   "remote.link.devicePending": "원격 기기",
   "remote.recognizedDevice": "{device} 기기에 연결됨",
-  "remote.recognizedDeviceBody": "이 연결({profile})이 준비되었습니다. 작업 및 워크스페이스 기록은 변경되지 않습니다.",
+  "remote.recognizedDeviceBody":
+    "이 연결({profile})이 준비되었습니다. 작업 및 워크스페이스 기록은 변경되지 않습니다.",
   "remote.connectedBanner": "{device} 연결됨 · {profile} · {version}",
   "remote.connectedSummary": "연결 준비 완료: {device}",
   "remote.remoteRecord": "원격 기록",
-  "remote.quickOpenWithHistory": "빠르게 열기 — 최근 및 알려진 원격 워크스페이스",
+  "remote.quickOpenWithHistory":
+    "빠르게 열기 — 최근 및 알려진 원격 워크스페이스",
   "remote.syncAll": "모두 동기화",
   "remote.syncSkills": "이 기기에 스킬 동기화",
   "remote.syncMcp": "MCP 구성 동기화",
@@ -8826,11 +11487,13 @@ const koKR: Record<string, string> = {
   "remote.useRemoteDownload": "기기에서 직접 다운로드",
   "remote.errorRetry": "다시 시도",
   "remote.renameDevice": "기기 이름",
-  "remote.renameDeviceHint": "처음 연결할 때 기억하기 쉬운 이름을 지정하세요. 설정 · 원격 기기에서 언제든지 변경할 수 있습니다",
+  "remote.renameDeviceHint":
+    "처음 연결할 때 기억하기 쉬운 이름을 지정하세요. 설정 · 원격 기기에서 언제든지 변경할 수 있습니다",
   "remote.quickOpen": "빠르게 열기",
   "remote.connectionLogLines": "{count}줄",
   "remote.errorPanel.uploadFailedTitle": "리소스 업로드 실패",
-  "remote.errorPanel.uploadFailedHint": "대상 서버가 인터넷에 접속할 수 있다면 “원격 서버에서 다운로드”가 보통 더 빠릅니다.",
+  "remote.errorPanel.uploadFailedHint":
+    "대상 서버가 인터넷에 접속할 수 있다면 “원격 서버에서 다운로드”가 보통 더 빠릅니다.",
   "remote.phaseSub.channelEstablished.ssh": "SSH 호스트에 연결됨",
   "remote.phaseSub.channelEstablished.wsl": "배포판에 연결됨",
   "remote.phaseSub.channelEstablished.docker": "컨테이너에 연결됨",
@@ -8844,18 +11507,23 @@ const koKR: Record<string, string> = {
   "remote.phaseSub.uploadFailed": "설치 실패: {reason}",
   "remote.phaseSub.handshakeDone": "systemd --user · 포트 {port}",
   "remote.phaseSub.readyOnline": "기기 온라인, 워크스페이스 기록 준비 완료",
-  "remote.sourceServerInstallCancelled": "설치가 취소되었습니다. 준비되면 다시 시도할 수 있습니다.",
+  "remote.sourceServerInstallCancelled":
+    "설치가 취소되었습니다. 준비되면 다시 시도할 수 있습니다.",
   "remote.connectionType": "연결 유형",
-  "remote.kind.server.note": "Server(실행 중인 Quin 서비스에 직접 연결)는 개발 빌드에서만 표시됩니다.",
+  "remote.kind.server.note":
+    "Server(실행 중인 Quin 서비스에 직접 연결)는 개발 빌드에서만 표시됩니다.",
   "remote.addAndConnect": "추가 후 연결",
   "remote.sourceServerInstallTitle": "Quin Server 설치 필요",
-  "remote.sourceServerInstallDescription": "Quin가 일치하는 릴리스를 업로드하여 ~/.quin/server에 설치하고 원격 서비스를 시작합니다. 기존 레거시 원격 파일은 보존됩니다.",
+  "remote.sourceServerInstallDescription":
+    "Quin가 일치하는 릴리스를 업로드하여 ~/.quin/server에 설치하고 원격 서비스를 시작합니다. 기존 레거시 원격 파일은 보존됩니다.",
   "remote.sourceServerInstallConfirm": "설치 후 계속",
   "remote.installTarget": "대상 계정",
   "remote.installVersion": "설치 버전",
   "remote.installLocation": "설치 위치",
-  "remote.sourceServerBoundaryTitle": "로컬이 오프라인이어도 작업은 계속 실행됩니다",
-  "remote.sourceServerBoundaryDescription": "Quin를 닫거나 컴퓨터를 절전 모드로 전환해도 원격 작업은 계속 실행됩니다.",
+  "remote.sourceServerBoundaryTitle":
+    "로컬이 오프라인이어도 작업은 계속 실행됩니다",
+  "remote.sourceServerBoundaryDescription":
+    "Quin를 닫거나 컴퓨터를 절전 모드로 전환해도 원격 작업은 계속 실행됩니다.",
   "remote.sourceServerBoundaryEyebrow": "새 원격 연결",
   "remote.sourceServerBoundaryLocalDevice": "이 컴퓨터",
   "remote.sourceServerBoundaryLocalStatus": "절전 / 종료됨",
@@ -8874,10 +11542,12 @@ const koKR: Record<string, string> = {
   "docker.inputMode.manual": "컨테이너 직접 입력",
   "remoteSync.description": "로컬 구성을 원격 기기에 동기화합니다.",
   "remoteSync.rules.title": "동기화 규칙",
-  "remoteSync.rules.description": "항목을 추가하거나 업데이트하기만 합니다. 원격에만 있는 콘텐츠는 유지됩니다.",
+  "remoteSync.rules.description":
+    "항목을 추가하거나 업데이트하기만 합니다. 원격에만 있는 콘텐츠는 유지됩니다.",
   "remoteSync.device.status.online": "연결됨",
   "remoteSync.empty.title": "연결된 기기가 없습니다",
-  "remoteSync.empty.description": "SSH, WSL 또는 Docker 기기를 연결하여 이 기기의 구성을 해당 기기의 ~/.quin 디렉터리로 푸시하세요.",
+  "remoteSync.empty.description":
+    "SSH, WSL 또는 Docker 기기를 연결하여 이 기기의 구성을 해당 기기의 ~/.quin 디렉터리로 푸시하세요.",
   "remoteSync.empty.connect": "원격 기기 연결",
   "remoteSync.device.neverSynced": "아직 동기화되지 않음",
   "remoteSync.device.lastSynced.today": "오늘 {time}에 동기화됨",
@@ -8906,7 +11576,8 @@ const koKR: Record<string, string> = {
   "remoteSync.minimized.finished": "동기화 종료. 클릭하여 결과 보기",
   "remoteSync.minimized.restore": "클릭하여 동기화 창 복원",
   "remoteSync.dialog.categories": "동기화 콘텐츠",
-  "remoteSync.dialog.offline": "기기가 오프라인이어서 작업을 사용할 수 없습니다. 기기가 다시 온라인 상태가 되면 목록이 자동으로 새로고침됩니다.",
+  "remoteSync.dialog.offline":
+    "기기가 오프라인이어서 작업을 사용할 수 없습니다. 기기가 다시 온라인 상태가 되면 목록이 자동으로 새로고침됩니다.",
   "remoteSync.category.overview": "개요",
   "remoteSync.category.plugins": "플러그인",
   "remoteSync.category.subagents": "하위 에이전트",
@@ -8916,7 +11587,8 @@ const koKR: Record<string, string> = {
   "remoteSync.category.hooks": "훅",
   "remoteSync.category.empty": "이 기기에 동기화할 항목이 없습니다",
   "remoteSync.category.loadFailed": "불러오지 못했습니다: {error}",
-  "remoteSync.overview.description": "이 기기와 대상 간의 구성 차이를 검토합니다.",
+  "remoteSync.overview.description":
+    "이 기기와 대상 간의 구성 차이를 검토합니다.",
   "remoteSync.overview.column.category": "카테고리",
   "remoteSync.overview.column.local": "로컬",
   "remoteSync.overview.column.remote": "원격",
@@ -8935,16 +11607,24 @@ const koKR: Record<string, string> = {
   "remoteSync.operation.difference": "차이",
   "remoteSync.operation.synced": "동기화됨",
   "remoteSync.blocked.sizeLimit": "크기 제한을 초과하여 동기화할 수 없습니다",
-  "remoteSync.blocked.containsSymlink": "심볼릭 링크가 포함되어 있어 동기화할 수 없습니다",
-  "remoteSync.blocked.targetSymlink": "원격 항목이 심볼릭 링크이므로 덮어쓸 수 없습니다",
-  "remoteSync.blocked.compatDirectory": "원격 항목이 ~/.agents 호환 디렉터리에 있어 덮어쓸 수 없습니다",
-  "remoteSync.blocked.externalDirectory": "같은 이름의 원격 플러그인이 ~/.quin/plugins 외부(예: 개발용 체크아웃)에 있어 업데이트할 수 없습니다",
-  "remoteSync.blocked.targetCompatConfig": "원격 기기가 ~/.agents 호환 구성을 사용합니다. 푸시하면 해당 구성이 비활성화됩니다",
+  "remoteSync.blocked.containsSymlink":
+    "심볼릭 링크가 포함되어 있어 동기화할 수 없습니다",
+  "remoteSync.blocked.targetSymlink":
+    "원격 항목이 심볼릭 링크이므로 덮어쓸 수 없습니다",
+  "remoteSync.blocked.compatDirectory":
+    "원격 항목이 ~/.agents 호환 디렉터리에 있어 덮어쓸 수 없습니다",
+  "remoteSync.blocked.externalDirectory":
+    "같은 이름의 원격 플러그인이 ~/.quin/plugins 외부(예: 개발용 체크아웃)에 있어 업데이트할 수 없습니다",
+  "remoteSync.blocked.targetCompatConfig":
+    "원격 기기가 ~/.agents 호환 구성을 사용합니다. 푸시하면 해당 구성이 비활성화됩니다",
   "remoteSync.blocked.sourceRemoved": "원본이 제거되어 동기화할 수 없습니다",
-  "remoteSync.blocked.remoteLatestMismatch": "원격 출처의 최신 버전이 이 기기의 버전과 다릅니다",
-  "remoteSync.blocked.crossMarketplaceDependency": "다른 마켓플레이스의 플러그인에 의존합니다. 미러링은 마켓플레이스 간 의존성을 지원하지 않습니다",
+  "remoteSync.blocked.remoteLatestMismatch":
+    "원격 출처의 최신 버전이 이 기기의 버전과 다릅니다",
+  "remoteSync.blocked.crossMarketplaceDependency":
+    "다른 마켓플레이스의 플러그인에 의존합니다. 미러링은 마켓플레이스 간 의존성을 지원하지 않습니다",
   "remoteSync.blocked.unsupportedSource": "이 출처 유형은 동기화할 수 없습니다",
-  "remoteSync.item.conflict": "원격 항목이 변경되었습니다. 새로고침한 후 다시 시도하세요.",
+  "remoteSync.item.conflict":
+    "원격 항목이 변경되었습니다. 새로고침한 후 다시 시도하세요.",
   "remoteSync.item.failed": "동기화 실패: {error}",
   "remoteSync.item.unknownError": "알 수 없는 오류",
   "remoteSync.item.stopped": "중지됨",
@@ -8952,53 +11632,80 @@ const koKR: Record<string, string> = {
   "remoteSync.dependency.missingSkills": "원격에 없는 스킬: {names}",
   "remoteSync.dependency.nameSeparator": ", ",
   "remoteSync.dependency.groupSeparator": "; ",
-  "remoteSync.error.offline": "푸시 중에 기기 연결이 끊어졌습니다. 푸시가 완료되지 않았습니다.",
-  "remoteSync.error.preflightTimeout": "원격 쓰기 권한 확인 시간이 초과되었습니다. 아무것도 기록되지 않았습니다.",
+  "remoteSync.error.offline":
+    "푸시 중에 기기 연결이 끊어졌습니다. 푸시가 완료되지 않았습니다.",
+  "remoteSync.error.preflightTimeout":
+    "원격 쓰기 권한 확인 시간이 초과되었습니다. 아무것도 기록되지 않았습니다.",
   "remoteSync.error.pushFailed": "푸시 실패: {error}",
   "remoteSync.category.providers": "모델 공급자",
-  "remoteSync.category.providers.warning": "이 기기의 모델 구성이 기준이 되며, 저장하면 원격으로 자동 동기화됩니다. API Key와 로그인 상태도 함께 동기화됩니다.",
+  "remoteSync.category.providers.warning":
+    "이 기기의 모델 구성이 기준이 되며, 저장하면 원격으로 자동 동기화됩니다. API Key와 로그인 상태도 함께 동기화됩니다.",
   "remoteSync.overview.autoSync": "자동 동기화",
   "remoteSync.overview.syncFailed": "동기화 실패",
   "remoteSync.providers.empty": "이 기기에 사용자 지정 모델 공급자가 없습니다",
   "remoteSync.providers.apiKey": "API Key {key}",
-  "remoteSync.providers.status.noLane": "이 기기에서 프로젝트를 열면 자동으로 동기화됩니다",
+  "remoteSync.providers.status.noLane":
+    "이 기기에서 프로젝트를 열면 자동으로 동기화됩니다",
   "remoteSync.providers.status.running": "자동 동기화 중…",
   "remoteSync.providers.status.never": "아직 자동 동기화되지 않음",
   "remoteSync.providers.status.success": "자동 동기화됨: {time}",
   "remoteSync.providers.status.failed": "자동 동기화 실패({time}): {reason}",
-  "remoteSync.providers.status.loadFailed": "자동 동기화 상태를 읽을 수 없습니다",
-  "remoteSync.providers.error.sourceReadFailed": "로컬 모델 구성을 읽을 수 없습니다",
-  "remoteSync.providers.error.targetCallFailed": "원격 동기화 서비스에 연결할 수 없습니다",
-  "remoteSync.providers.error.targetWriteFailed": "원격 기기가 구성을 쓸 수 없습니다",
-  "remoteSync.providers.error.targetRefreshFailed": "원격 기기가 모델 구성을 다시 불러올 수 없습니다",
-  "remoteSync.providers.error.targetCommitFailed": "원격 기기가 동기화 결과를 기록할 수 없습니다",
-  "remoteSync.providers.error.targetApplyFailed": "원격 기기가 구성을 적용할 수 없습니다",
-  "remoteSync.providers.error.capabilityUnavailable": "원격 버전이 모델 구성 동기화를 지원하지 않습니다",
-  "remoteSync.providers.error.sessionUnavailable": "원격 연결을 더 이상 사용할 수 없습니다",
-  "remoteSync.providers.error.hostExecutionFailed": "이 기기에서 동기화를 실행할 수 없습니다",
+  "remoteSync.providers.status.loadFailed":
+    "자동 동기화 상태를 읽을 수 없습니다",
+  "remoteSync.providers.error.sourceReadFailed":
+    "로컬 모델 구성을 읽을 수 없습니다",
+  "remoteSync.providers.error.targetCallFailed":
+    "원격 동기화 서비스에 연결할 수 없습니다",
+  "remoteSync.providers.error.targetWriteFailed":
+    "원격 기기가 구성을 쓸 수 없습니다",
+  "remoteSync.providers.error.targetRefreshFailed":
+    "원격 기기가 모델 구성을 다시 불러올 수 없습니다",
+  "remoteSync.providers.error.targetCommitFailed":
+    "원격 기기가 동기화 결과를 기록할 수 없습니다",
+  "remoteSync.providers.error.targetApplyFailed":
+    "원격 기기가 구성을 적용할 수 없습니다",
+  "remoteSync.providers.error.capabilityUnavailable":
+    "원격 버전이 모델 구성 동기화를 지원하지 않습니다",
+  "remoteSync.providers.error.sessionUnavailable":
+    "원격 연결을 더 이상 사용할 수 없습니다",
+  "remoteSync.providers.error.hostExecutionFailed":
+    "이 기기에서 동기화를 실행할 수 없습니다",
   "remoteSync.providers.error.unknown": "알 수 없는 오류",
   "archives.nav": "보관함 관리",
   "archives.checking": "확인 중…",
   "archives.checkingProgress": "session 확인 중: {completed}/{total}…",
-  "archives.checkingDescription": "이 확인 과정에서는 아무것도 삭제되지 않습니다. 언제든지 취소하면 추가 확인을 중단합니다.",
+  "archives.checkingDescription":
+    "이 확인 과정에서는 아무것도 삭제되지 않습니다. 언제든지 취소하면 추가 확인을 중단합니다.",
   "archives.willDelete": "삭제 예정",
   "archives.deleteCount": "session {count}개 영구 삭제",
   "archives.willKeep": "유지 예정",
   "archives.cannotDelete": "지금은 삭제할 수 없음",
   "archives.none": "없음",
-  "archives.deleteItem": "“{title}”: 대화, 소유한 하위 session {children}개, 입력 기록 및 인덱스, 비공개 첨부 파일 또는 실행 기록 파일 {files}개",
-  "archives.keepAttachment": "첨부 파일 {name}: {referrers}에서 참조 중이며 파일은 유지됩니다",
+  "archives.deleteItem":
+    "“{title}”: 대화, 소유한 하위 session {children}개, 입력 기록 및 인덱스, 비공개 첨부 파일 또는 실행 기록 파일 {files}개",
+  "archives.keepAttachment":
+    "첨부 파일 {name}: {referrers}에서 참조 중이며 파일은 유지됩니다",
   "archives.previousReference": "이전에 확인한 대화",
-  "archives.keepShares": "게시된 공유 링크와 공유 사본은 변경되지 않으며 계속 접근할 수 있습니다.",
-  "archives.keepExternal": "워크스페이스 파일, Git/worktree, 디렉터리 수준 메모리와 checkpoint, 내보내기, 백업, 애플리케이션 로그는 이 삭제 대상이 아닙니다.",
-  "archives.incomplete": "삭제가 완료된 것으로 확인되지 않았습니다. 다시 시도하세요. 제거된 콘텐츠는 복원할 수 없습니다.",
-  "archives.reason.running": "작업이나 대기 중인 입력이 남아 있습니다. 먼저 작업을 중지하고 대기열을 정리하세요.",
-  "archives.reason.in-use": "다른 프로세스가 이 session을 사용 중입니다. 해당 프로세스에서 닫은 뒤 다시 시도하세요.",
-  "archives.reason.not-found": "원본 session 데이터를 찾지 못했습니다. 아무것도 삭제되지 않았습니다.",
-  "archives.reason.not-archived": "이 session은 더 이상 보관 상태가 아닙니다. 아무것도 삭제되지 않았습니다.",
-  "archives.reason.changed": "삭제 범위가 변경되었습니다. 다시 검토하고 확인하세요.",
-  "archives.reason.unavailable": "안전하게 검사하거나 삭제할 수 없습니다: 호스트를 사용할 수 없거나, 버전이 지원되지 않거나, 읽기에 실패했습니다. 문제를 해결한 뒤 다시 시도하세요.",
-  "archives.deletedResult": "“{title}”을(를) 영구 삭제했습니다. 참조된 첨부 파일 {count}개는 유지했습니다.",
+  "archives.keepShares":
+    "게시된 공유 링크와 공유 사본은 변경되지 않으며 계속 접근할 수 있습니다.",
+  "archives.keepExternal":
+    "워크스페이스 파일, Git/worktree, 디렉터리 수준 메모리와 checkpoint, 내보내기, 백업, 애플리케이션 로그는 이 삭제 대상이 아닙니다.",
+  "archives.incomplete":
+    "삭제가 완료된 것으로 확인되지 않았습니다. 다시 시도하세요. 제거된 콘텐츠는 복원할 수 없습니다.",
+  "archives.reason.running":
+    "작업이나 대기 중인 입력이 남아 있습니다. 먼저 작업을 중지하고 대기열을 정리하세요.",
+  "archives.reason.in-use":
+    "다른 프로세스가 이 session을 사용 중입니다. 해당 프로세스에서 닫은 뒤 다시 시도하세요.",
+  "archives.reason.not-found":
+    "원본 session 데이터를 찾지 못했습니다. 아무것도 삭제되지 않았습니다.",
+  "archives.reason.not-archived":
+    "이 session은 더 이상 보관 상태가 아닙니다. 아무것도 삭제되지 않았습니다.",
+  "archives.reason.changed":
+    "삭제 범위가 변경되었습니다. 다시 검토하고 확인하세요.",
+  "archives.reason.unavailable":
+    "안전하게 검사하거나 삭제할 수 없습니다: 호스트를 사용할 수 없거나, 버전이 지원되지 않거나, 읽기에 실패했습니다. 문제를 해결한 뒤 다시 시도하세요.",
+  "archives.deletedResult":
+    "“{title}”을(를) 영구 삭제했습니다. 참조된 첨부 파일 {count}개는 유지했습니다.",
   "archives.localDevice": "이 기기",
   "archives.title": "보관된 세션",
   "archives.deleteAll": "모두 삭제",
@@ -9023,14 +11730,17 @@ const koKR: Record<string, string> = {
   "archives.unarchiveAll": "모두 보관 해제",
   "archives.showMore": "더 보기",
   "archives.deleteTitle": "보관된 세션 {count}개를 삭제하시겠습니까?",
-  "archives.deleteDescription": "이번에 확인한 선택 항목의 세션만 삭제됩니다. 앱에서 복원할 수 없습니다.",
-  "archives.result": "성공: {succeeded}, 실패: {failed}, 변경으로 건너뜀: {skipped}",
+  "archives.deleteDescription":
+    "이번에 확인한 선택 항목의 세션만 삭제됩니다. 앱에서 복원할 수 없습니다.",
+  "archives.result":
+    "성공: {succeeded}, 실패: {failed}, 변경으로 건너뜀: {skipped}",
   "archives.loadFailed": "보관된 세션을 불러올 수 없습니다",
   "archives.retry": "다시 시도",
   "archives.loading": "보관된 세션 로드 중…",
   "archives.noResults": "일치하는 보관된 세션이 없습니다",
   "extensions.logs.title": "Extension 로그",
-  "extensions.logs.launcherDescription": "extension 및 extension host의 실시간 로그를 확인합니다.",
+  "extensions.logs.launcherDescription":
+    "extension 및 extension host의 실시간 로그를 확인합니다.",
   "extensions.logs.sourceFilter": "소스로 필터링",
   "extensions.logs.levelFilter": "수준으로 필터링",
   "extensions.logs.source.all": "모든 소스",
@@ -9048,7 +11758,8 @@ const koKR: Record<string, string> = {
   "extensions.logs.noMatch": "필터와 일치하는 로그가 없습니다",
   "extensions.launcher.title": "Extensions",
   "extensions.launcher.stopped": "Extension 중지됨",
-  "extensions.launcher.stoppedDescription": "반복적인 크래시나 멈춤으로 인해 재시작을 중단했습니다.",
+  "extensions.launcher.stoppedDescription":
+    "반복적인 크래시나 멈춤으로 인해 재시작을 중단했습니다.",
   "extensions.launcher.reload": "다시 로드",
   "extensions.nav.stopped": "중지됨",
   "extensions.nav.badge.count": "읽지 않음 {count}개",
@@ -9062,7 +11773,8 @@ const koKR: Record<string, string> = {
   "extensions.mention.failed": "제안을 불러오지 못했습니다",
   "extensions.view.title": "Extension 뷰",
   "extensions.view.loading": "extension 뷰 불러오는 중…",
-  "extensions.view.hostNotRunning": "Extension이 실행 중이 아닙니다. 복구되면 뷰가 다시 열립니다.",
+  "extensions.view.hostNotRunning":
+    "Extension이 실행 중이 아닙니다. 복구되면 뷰가 다시 열립니다.",
   "extensions.view.unavailable": "이 extension 뷰는 지금 사용할 수 없습니다.",
   "extensions.view.unsupported": "여기에서는 extension 뷰를 지원하지 않습니다.",
   "extensions.view.failed": "extension 뷰를 불러오지 못했습니다: {reason}",
@@ -9070,38 +11782,53 @@ const koKR: Record<string, string> = {
   "extensions.grants.grant": "부여",
   "extensions.grants.tier.sessions.read": "session 읽기",
   "extensions.grants.tier.sessions.write": "session 읽기 및 변경",
-  "extensions.grants.tier.sessions.fullAccess": "전체 액세스로 session 읽기 및 변경",
+  "extensions.grants.tier.sessions.fullAccess":
+    "전체 액세스로 session 읽기 및 변경",
   "extensions.grants.tier.notifications": "시스템 알림 보내기",
-  "extensions.grants.dialog.titleRead": "“{plugin}”이(가) session을 읽도록 허용할까요?",
-  "extensions.grants.dialog.titleWrite": "“{plugin}”이(가) session을 읽고 변경하도록 허용할까요?",
-  "extensions.grants.dialog.titleNotifications": "“{plugin}”이(가) 시스템 알림을 보내도록 허용할까요?",
-  "extensions.grants.dialog.notificationsBody": "시스템 알림: plugin은 창이 백그라운드에 있을 때 plugin 이름을 제목 앞에 붙여 시스템 알림을 표시할 수 있습니다. 분당 최대 1건, 하루 최대 20건입니다. plugin 세부 정보 페이지에서 끌 수 있으며, 설정에서 시스템 알림이 꺼져 있으면 아무것도 표시되지 않습니다.",
-  "extensions.grants.dialog.body": "extension 코드는 다른 extension과 같은 프로세스에서 실행되며 서로 격리되지 않습니다. 활성화된 모든 extension은 기술적으로 여기서 부여된 권한을 사용할 수 있습니다. 신뢰하는 plugin만 활성화하세요.\n\n읽기: 도구 출력을 포함해 모든 session의 제목, 상태 및 전체 대화를 읽습니다. 쓰기: 이 컴퓨터의 모든 session을 생성, Fork, 메시지 전송, 중단, 이름 변경, 열기, 보관, 고정합니다. 대상 session이 전체 액세스 모드로 실행 중이면 plugin이 보낸 메시지로 인해 Agent가 도구를 직접 실행합니다.\n\nplugin 프로젝트의 session: plugin이 도구 호출을 대신 승인하거나 거부하고, Agent의 질문에 답하며, 권한 모드를 전환할 수도 있습니다.\n\nplugin이 시작한 작업은 출처가 표시되며 감사 로그에 기록됩니다.",
-  "extensions.grants.dialog.fullAccessBody": "전체 액세스: plugin이 해당 프로젝트의 session을 전체 액세스로 전환할 수 있어 Agent가 확인 없이 파일을 읽고 쓰고, 명령을 실행하고, 네트워크를 사용합니다. 신뢰하는 plugin에만 부여하세요.",
+  "extensions.grants.dialog.titleRead":
+    "“{plugin}”이(가) session을 읽도록 허용할까요?",
+  "extensions.grants.dialog.titleWrite":
+    "“{plugin}”이(가) session을 읽고 변경하도록 허용할까요?",
+  "extensions.grants.dialog.titleNotifications":
+    "“{plugin}”이(가) 시스템 알림을 보내도록 허용할까요?",
+  "extensions.grants.dialog.notificationsBody":
+    "시스템 알림: plugin은 창이 백그라운드에 있을 때 plugin 이름을 제목 앞에 붙여 시스템 알림을 표시할 수 있습니다. 분당 최대 1건, 하루 최대 20건입니다. plugin 세부 정보 페이지에서 끌 수 있으며, 설정에서 시스템 알림이 꺼져 있으면 아무것도 표시되지 않습니다.",
+  "extensions.grants.dialog.body":
+    "extension 코드는 다른 extension과 같은 프로세스에서 실행되며 서로 격리되지 않습니다. 활성화된 모든 extension은 기술적으로 여기서 부여된 권한을 사용할 수 있습니다. 신뢰하는 plugin만 활성화하세요.\n\n읽기: 도구 출력을 포함해 모든 session의 제목, 상태 및 전체 대화를 읽습니다. 쓰기: 이 컴퓨터의 모든 session을 생성, Fork, 메시지 전송, 중단, 이름 변경, 열기, 보관, 고정합니다. 대상 session이 전체 액세스 모드로 실행 중이면 plugin이 보낸 메시지로 인해 Agent가 도구를 직접 실행합니다.\n\nplugin 프로젝트의 session: plugin이 도구 호출을 대신 승인하거나 거부하고, Agent의 질문에 답하며, 권한 모드를 전환할 수도 있습니다.\n\nplugin이 시작한 작업은 출처가 표시되며 감사 로그에 기록됩니다.",
+  "extensions.grants.dialog.fullAccessBody":
+    "전체 액세스: plugin이 해당 프로젝트의 session을 전체 액세스로 전환할 수 있어 Agent가 확인 없이 파일을 읽고 쓰고, 명령을 실행하고, 네트워크를 사용합니다. 신뢰하는 plugin에만 부여하세요.",
   "extensions.grants.grantedToast": "“{plugin}” 권한을 부여했습니다",
   "extensions.grants.revokedToast": "“{plugin}”의 권한을 취소했습니다",
   "extensions.grants.failedToast": "extension 권한을 업데이트하지 못했습니다",
   "extensions.grants.holder": "“{plugin}”({tiers})",
   "extensions.grants.enable.title": "“{plugin}”을(를) 활성화할까요?",
-  "extensions.grants.enable.body": "Extension은 이미 session 권한을 보유하고 있습니다: {holders}.\n\nextension 코드는 다른 extension과 같은 프로세스에서 실행되며 서로 격리되지 않습니다. “{plugin}”을(를) 활성화하면 해당 코드도 이 권한을 사용할 수 있습니다. 신뢰하는 plugin만 활성화하세요.",
-  "extensions.grants.enable.bodyUnknown": "부여된 session 권한을 확인하지 못했습니다.\n\nextension 코드는 다른 extension과 같은 프로세스에서 실행되며 서로 격리되지 않습니다. “{plugin}”을(를) 활성화하면 해당 코드가 어떤 extension에든 부여된 모든 권한을 사용할 수 있습니다. 신뢰하는 plugin만 활성화하세요.",
+  "extensions.grants.enable.body":
+    "Extension은 이미 session 권한을 보유하고 있습니다: {holders}.\n\nextension 코드는 다른 extension과 같은 프로세스에서 실행되며 서로 격리되지 않습니다. “{plugin}”을(를) 활성화하면 해당 코드도 이 권한을 사용할 수 있습니다. 신뢰하는 plugin만 활성화하세요.",
+  "extensions.grants.enable.bodyUnknown":
+    "부여된 session 권한을 확인하지 못했습니다.\n\nextension 코드는 다른 extension과 같은 프로세스에서 실행되며 서로 격리되지 않습니다. “{plugin}”을(를) 활성화하면 해당 코드가 어떤 extension에든 부여된 모든 권한을 사용할 수 있습니다. 신뢰하는 plugin만 활성화하세요.",
   "extensions.grants.enable.confirm": "활성화",
   "extensions.activation.needsConfirmation": "확인 필요",
-  "extensions.activation.description": "새로 설치된 extension 코드이며 아직 실행되지 않음",
+  "extensions.activation.description":
+    "새로 설치된 extension 코드이며 아직 실행되지 않음",
   "extensions.activation.review": "검토",
-  "extensions.activation.dialog.title": "“{plugin}”의 extension 코드를 활성화할까요?",
-  "extensions.activation.dialog.body": "Extension은 이미 session 권한을 보유하고 있습니다: {holders}.\n\n“{plugin}”은(는) 방금 plugin 스토어에서 설치되었습니다. extension 코드가 포함되어 있지만 아직 실행되지 않았습니다. extension 코드는 다른 extension과 같은 프로세스에서 실행되며 서로 격리되지 않습니다. 활성화하면 해당 코드도 이 권한을 사용할 수 있습니다. 신뢰하는 plugin만 활성화하세요.\n\n비활성 상태로 두면 plugin의 skill과 MCP는 계속 작동합니다.",
-  "extensions.activation.dialog.bodyUnknown": "부여된 session 권한을 확인하지 못했습니다.\n\n“{plugin}”은(는) 방금 plugin 스토어에서 설치되었습니다. extension 코드가 포함되어 있지만 아직 실행되지 않았습니다. extension 코드는 다른 extension과 같은 프로세스에서 실행되며 서로 격리되지 않습니다. 활성화하면 해당 코드가 어떤 extension에든 부여된 모든 권한을 사용할 수 있습니다. 신뢰하는 plugin만 활성화하세요.\n\n비활성 상태로 두면 plugin의 skill과 MCP는 계속 작동합니다.",
+  "extensions.activation.dialog.title":
+    "“{plugin}”의 extension 코드를 활성화할까요?",
+  "extensions.activation.dialog.body":
+    "Extension은 이미 session 권한을 보유하고 있습니다: {holders}.\n\n“{plugin}”은(는) 방금 plugin 스토어에서 설치되었습니다. extension 코드가 포함되어 있지만 아직 실행되지 않았습니다. extension 코드는 다른 extension과 같은 프로세스에서 실행되며 서로 격리되지 않습니다. 활성화하면 해당 코드도 이 권한을 사용할 수 있습니다. 신뢰하는 plugin만 활성화하세요.\n\n비활성 상태로 두면 plugin의 skill과 MCP는 계속 작동합니다.",
+  "extensions.activation.dialog.bodyUnknown":
+    "부여된 session 권한을 확인하지 못했습니다.\n\n“{plugin}”은(는) 방금 plugin 스토어에서 설치되었습니다. extension 코드가 포함되어 있지만 아직 실행되지 않았습니다. extension 코드는 다른 extension과 같은 프로세스에서 실행되며 서로 격리되지 않습니다. 활성화하면 해당 코드가 어떤 extension에든 부여된 모든 권한을 사용할 수 있습니다. 신뢰하는 plugin만 활성화하세요.\n\n비활성 상태로 두면 plugin의 skill과 MCP는 계속 작동합니다.",
   "extensions.activation.allow": "활성화",
   "extensions.activation.decline": "비활성 유지",
   "extensions.activation.allowedToast": "“{plugin}”을(를) 활성화했습니다",
-  "extensions.activation.declinedToast": "“{plugin}”의 extension 코드는 실행되지 않습니다. 활성화하려면 설정에서 plugin을 비활성화한 뒤 다시 활성화하세요.",
+  "extensions.activation.declinedToast":
+    "“{plugin}”의 extension 코드는 실행되지 않습니다. 활성화하려면 설정에서 plugin을 비활성화한 뒤 다시 활성화하세요.",
   "extensions.activation.failedToast": "extension을 업데이트하지 못했습니다",
   "extensions.permissions.title": "권한",
   "extensions.permissions.status.granted": "부여됨",
   "extensions.permissions.status.inactive": "부여됨(plugin 비활성)",
   "extensions.permissions.revoke": "취소",
-  "extensions.permissions.note": "활성화된 모든 extension이 기술적으로 이 권한을 사용할 수 있습니다.",
+  "extensions.permissions.note":
+    "활성화된 모든 extension이 기술적으로 이 권한을 사용할 수 있습니다.",
   "extensions.permissions.recent": "최근 작업",
   "extensions.permissions.recentEmpty": "아직 작업이 없습니다",
   "extensions.permissions.recentLoading": "작업 불러오는 중…",
@@ -9110,7 +11837,8 @@ const koKR: Record<string, string> = {
   "extensions.permissions.action.notificationsOn": "시스템 알림을 켬",
   "extensions.permissions.action.notificationsOff": "시스템 알림을 끔",
   "extensions.permissions.notifications": "시스템 알림",
-  "extensions.permissions.notificationsNote": "설정에서 시스템 알림이 꺼져 있으면 이 항목이 켜져 있어도 아무것도 표시되지 않습니다.",
+  "extensions.permissions.notificationsNote":
+    "설정에서 시스템 알림이 꺼져 있으면 이 항목이 켜져 있어도 아무것도 표시되지 않습니다.",
   "extensions.permissions.action.other": "{capability}",
   "extensions.permissions.action.createSession": "session을 생성함",
   "extensions.permissions.action.forkSession": "session을 Fork함",
@@ -9118,8 +11846,10 @@ const koKR: Record<string, string> = {
   "extensions.permissions.action.interruptSession": "session을 중단함",
   "extensions.permissions.action.renameSession": "session 이름을 변경함",
   "extensions.permissions.action.openSession": "session을 열었음",
-  "extensions.permissions.action.setSessionArchived": "session 보관 상태를 변경함",
-  "extensions.permissions.action.setSessionPinned": "session 고정 상태를 변경함",
+  "extensions.permissions.action.setSessionArchived":
+    "session 보관 상태를 변경함",
+  "extensions.permissions.action.setSessionPinned":
+    "session 고정 상태를 변경함",
   "extensions.permissions.action.resolveInteraction": "승인 또는 질문에 답변함",
   "extensions.permissions.action.setPermissionMode": "권한 모드를 변경함",
   "extensions.permissions.action.failed": "{action}(실패)",
@@ -9127,56 +11857,79 @@ const koKR: Record<string, string> = {
   // 值取自上游官方译文，仅做品牌归一；ja/ko/ru 缺译时回落到英文（IntlProvider 按 key 回退）。
   "plugin.discovery.installAndEnable": "설치 후 현재 작업 공간에서 활성화",
   "plugin.discovery.enableInWorkspace": "현재 작업 공간에서 활성화",
-  "plugin.discovery.workspaceInstall": "플러그인을 설치하고 현재 작업 공간에서 활성화합니다. 다른 작업 공간의 설정은 변경되지 않으며, 추가 설정이나 인증이 필요할 수 있습니다.",
+  "plugin.discovery.workspaceInstall":
+    "플러그인을 설치하고 현재 작업 공간에서 활성화합니다. 다른 작업 공간의 설정은 변경되지 않으며, 추가 설정이나 인증이 필요할 수 있습니다.",
   "settings.search.results": "검색 결과",
   "settings.search.section": "설정 분류",
   "settings.fontSmoothing": "글꼴 다듬기",
-  "settings.fontSmoothingDescription": "회색조로 글꼴을 다듬습니다. 글자가 더 가늘게 보일 수 있으며 효과는 디스플레이에 따라 다릅니다.",
+  "settings.fontSmoothingDescription":
+    "회색조로 글꼴을 다듬습니다. 글자가 더 가늘게 보일 수 있으며 효과는 디스플레이에 따라 다릅니다.",
   "plugin.discovery.confirmTitle": "공식 플러그인 추천",
   "plugin.discovery.official": "Quin 공식 마켓플레이스",
   "plugin.discovery.install": "설치",
   "plugin.discovery.enable": "활성화",
   "plugin.discovery.skip": "건너뛰기",
-  "plugin.discovery.workspaceEnable": "현재 작업 공간에서 이 플러그인을 활성화합니다.",
-  "plugin.discovery.userInstall": "플러그인은 현재 사용자에게 설치됩니다. 사용 전에 구성이나 인증이 필요할 수 있습니다.",
-  "plugin.discovery.responseFailed": "선택을 제출하지 못했습니다. 다시 시도하세요.",
+  "plugin.discovery.workspaceEnable":
+    "현재 작업 공간에서 이 플러그인을 활성화합니다.",
+  "plugin.discovery.userInstall":
+    "플러그인은 현재 사용자에게 설치됩니다. 사용 전에 구성이나 인증이 필요할 수 있습니다.",
+  "plugin.discovery.responseFailed":
+    "선택을 제출하지 못했습니다. 다시 시도하세요.",
   ...requestSecurityMessagesKoKR,
   // 预装工具（Help → Preinstalled tools）：49 条，与上游同键名。
-  "preinstalledTools.purpose.python": "문서 플러그인 스크립트를 실행하고 스프레드시트, Word, PDF 라이브러리를 제공합니다",
-  "preinstalledTools.purpose.qpdf": "PDF 분할, 병합, 암호화 및 복구를 수행합니다",
+  "preinstalledTools.purpose.python":
+    "문서 플러그인 스크립트를 실행하고 스프레드시트, Word, PDF 라이브러리를 제공합니다",
+  "preinstalledTools.purpose.qpdf":
+    "PDF 분할, 병합, 암호화 및 복구를 수행합니다",
   "preinstalledTools.purpose.pandoc": "Word 문서의 내용을 읽습니다",
-  "preinstalledTools.purpose.poppler": "PDF 페이지를 이미지로 변환하고 텍스트를 추출합니다",
+  "preinstalledTools.purpose.poppler":
+    "PDF 페이지를 이미지로 변환하고 텍스트를 추출합니다",
   "preinstalledTools.phase.queued": "다른 도구의 준비가 끝나기를 기다리는 중…",
   "preinstalledTools.update": "업데이트",
   "preinstalledTools.status.update-available": "업데이트 가능",
   "preinstalledTools.currentInfo": "현재 {current} 버전을 사용 중입니다.",
-  "preinstalledTools.updateInfo": "현재 {current} 버전을 사용 중입니다. {version} 버전은 약 {download} MB를 내려받아 {installed} GB를 설치합니다.",
+  "preinstalledTools.updateInfo":
+    "현재 {current} 버전을 사용 중입니다. {version} 버전은 약 {download} MB를 내려받아 {installed} GB를 설치합니다.",
   "preinstalledTools.delete": "삭제",
   "preinstalledTools.deleteTitle": "{name}을(를) 삭제할까요?",
-  "preinstalledTools.deleteDescription": "약 {size} GB의 디스크 공간이 확보됩니다.",
-  "preinstalledTools.deleteNotice.python": "Agent가 추가한 Python 패키지도 함께 삭제됩니다.",
-  "preinstalledTools.deleteAutoNotice": "자동 사전 설치가 켜져 있으면 Quin Work가 다음 실행 시 다시 다운로드합니다.",
+  "preinstalledTools.deleteDescription":
+    "약 {size} GB의 디스크 공간이 확보됩니다.",
+  "preinstalledTools.deleteNotice.python":
+    "Agent가 추가한 Python 패키지도 함께 삭제됩니다.",
+  "preinstalledTools.deleteAutoNotice":
+    "자동 사전 설치가 켜져 있으면 Quin Work가 다음 실행 시 다시 다운로드합니다.",
   "preinstalledTools.deleteCancel": "취소",
-  "preinstalledTools.deletionBlocked": "Agent가 {name}을(를) 사용 중입니다. 잠시 후 다시 시도하세요.",
+  "preinstalledTools.deletionBlocked":
+    "Agent가 {name}을(를) 사용 중입니다. 잠시 후 다시 시도하세요.",
   "preinstalledTools.autoInstall": "자동 사전 설치",
-  "preinstalledTools.entryOutOfSync": "설정이 저장되었지만 아직 적용되지 않았습니다. 다시 시도하세요.",
+  "preinstalledTools.entryOutOfSync":
+    "설정이 저장되었지만 아직 적용되지 않았습니다. 다시 시도하세요.",
   "preinstalledTools.agentEnabled": "Agent가 사전 설치 버전 사용",
-  "preinstalledTools.agentEnabledDescription": "이 기능을 끄면 Agent가 이 컴퓨터에 이미 설치된 {name}을(를) 사용합니다.",
-  "preinstalledTools.autoInstallDescription": "Quin Work가 시작될 때 백그라운드에서 도구를 준비합니다. 끄면 이후 자동 다운로드가 중지되며, 설치된 도구는 계속 사용할 수 있습니다.",
-  "preinstalledTools.remoteNotice": "원격 워크스페이스가 열려 있습니다. 이 대화상자는 이 컴퓨터를 관리하며 원격 기기에는 도구를 설치하지 않습니다.",
+  "preinstalledTools.agentEnabledDescription":
+    "이 기능을 끄면 Agent가 이 컴퓨터에 이미 설치된 {name}을(를) 사용합니다.",
+  "preinstalledTools.autoInstallDescription":
+    "Quin Work가 시작될 때 백그라운드에서 도구를 준비합니다. 끄면 이후 자동 다운로드가 중지되며, 설치된 도구는 계속 사용할 수 있습니다.",
+  "preinstalledTools.remoteNotice":
+    "원격 워크스페이스가 열려 있습니다. 이 대화상자는 이 컴퓨터를 관리하며 원격 기기에는 도구를 설치하지 않습니다.",
   "preinstalledTools.download": "다운로드",
   "preinstalledTools.cancel": "다운로드 취소",
   "preinstalledTools.retry": "다시 시도",
-  "preinstalledTools.commandFailed": "작업을 완료하지 못했습니다. 다시 시도하세요.",
+  "preinstalledTools.commandFailed":
+    "작업을 완료하지 못했습니다. 다시 시도하세요.",
   "preinstalledTools.title": "사전 설치 도구",
-  "preinstalledTools.description": "이 도구들은 문서 작업을 위해 이 컴퓨터에 설치됩니다.",
-  "preinstalledTools.purpose.libreoffice": "문서의 PDF 변환, 프레젠테이션 변환, 스프레드시트 수식 재계산에 사용합니다",
+  "preinstalledTools.description":
+    "이 도구들은 문서 작업을 위해 이 컴퓨터에 설치됩니다.",
+  "preinstalledTools.purpose.libreoffice":
+    "문서의 PDF 변환, 프레젠테이션 변환, 스프레드시트 수식 재계산에 사용합니다",
   "preinstalledTools.loading": "불러오는 중…",
-  "preinstalledTools.loadFailed": "사전 설치 도구를 시작하지 못했습니다. Quin Work를 다시 시작한 후 재시도하세요. 문제가 계속되면 도움말 → 로그 내보내기로 신고해 주세요.",
-  "preinstalledTools.unavailable": "이 버전에서는 아직 이 도구를 제공하지 않습니다.",
+  "preinstalledTools.loadFailed":
+    "사전 설치 도구를 시작하지 못했습니다. Quin Work를 다시 시작한 후 재시도하세요. 문제가 계속되면 도움말 → 로그 내보내기로 신고해 주세요.",
+  "preinstalledTools.unavailable":
+    "이 버전에서는 아직 이 도구를 제공하지 않습니다.",
   "preinstalledTools.readyInfo": "버전 {version} · {size} GB 사용 중",
   "preinstalledTools.downloadInfo": "{loaded} / {total} MB 다운로드 중",
-  "preinstalledTools.sizeInfo": "다운로드 약 {download} MB, 설치 후 {installed} GB",
+  "preinstalledTools.sizeInfo":
+    "다운로드 약 {download} MB, 설치 후 {installed} GB",
   "preinstalledTools.status.not-installed": "설치되지 않음",
   "preinstalledTools.status.preparing": "준비 중",
   "preinstalledTools.status.ready": "준비됨",
@@ -9184,13 +11937,169 @@ const koKR: Record<string, string> = {
   "preinstalledTools.phase.verifying": "파일 검증 중…",
   "preinstalledTools.phase.extracting": "압축 해제 중…",
   "preinstalledTools.phase.checking": "도구 실행 가능 여부 확인 중…",
-  "preinstalledTools.error.network": "다운로드 서버에 연결할 수 없습니다. 네트워크 또는 프록시 설정을 확인하세요.",
-  "preinstalledTools.error.interrupted": "다운로드가 중단되었습니다. 다시 시도하세요.",
-  "preinstalledTools.error.disk-space": "디스크 공간이 부족합니다. 약 {size} GB의 여유 공간이 필요합니다.",
-  "preinstalledTools.error.checksum": "내려받은 파일이 손상되었습니다. 다시 시도하세요.",
-  "preinstalledTools.error.extract": "압축 해제에 실패했습니다. 다시 시도하세요.",
-  "preinstalledTools.error.runtime": "이 도구는 이 컴퓨터에서 실행할 수 없습니다. 도움말 → 로그 내보내기로 문제를 신고해 주세요.",
+  "preinstalledTools.error.network":
+    "다운로드 서버에 연결할 수 없습니다. 네트워크 또는 프록시 설정을 확인하세요.",
+  "preinstalledTools.error.interrupted":
+    "다운로드가 중단되었습니다. 다시 시도하세요.",
+  "preinstalledTools.error.disk-space":
+    "디스크 공간이 부족합니다. 약 {size} GB의 여유 공간이 필요합니다.",
+  "preinstalledTools.error.checksum":
+    "내려받은 파일이 손상되었습니다. 다시 시도하세요.",
+  "preinstalledTools.error.extract":
+    "압축 해제에 실패했습니다. 다시 시도하세요.",
+  "preinstalledTools.error.runtime":
+    "이 도구는 이 컴퓨터에서 실행할 수 없습니다. 도움말 → 로그 내보내기로 문제를 신고해 주세요.",
   "preinstalledTools.error.unsupported": "아직 지원하지 않는 시스템입니다.",
+  // 会议助手（P1）：入口、录制控制、字幕与降级提示。
+  "meeting.title": "회의 도우미",
+  "meeting.template.general": "일반 회의",
+  "meeting.template.general.description": "기본 스타일, 내용에 맞춰 정리.",
+  "meeting.template.decision": "의사결정 회의",
+  "meeting.template.decision.description": "안건, 선택지, 최종 결정.",
+  "meeting.template.brainstorm": "브레인스토밍",
+  "meeting.template.brainstorm.description": "결론을 서두르지 않고 아이디어 정리.",
+  "meeting.template.standup": "데일리 스탠드업",
+  "meeting.template.standup.description": "어제, 오늘, 장애요소.",
+  "meeting.template.kickoff": "프로젝트 킥오프",
+  "meeting.template.kickoff.description": "목표, 범위, 역할, 마일스톤.",
+  "meeting.template.requirements-review": "요구사항 리뷰",
+  "meeting.template.requirements-review.description": "배경, 범위, 리뷰 결론.",
+  "meeting.template.tech-review": "기술 설계 리뷰",
+  "meeting.template.tech-review.description": "제안, 위험, 리뷰 의견.",
+  "meeting.template.retrospective": "회고",
+  "meeting.template.retrospective.description": "잘한 점, 개선, 다음 행동.",
+  "meeting.template.customer-visit": "고객 방문 / 영업",
+  "meeting.template.customer-visit.description": "요구, 이슈, 후속 조치.",
+  "meeting.template.business-review": "경영 분석 회의",
+  "meeting.template.business-review.description": "주요 지표, 문제, 결정.",
+  "meeting.template.training": "교육 / 강의 노트",
+  "meeting.template.training.description": "핵심, 예시, 연습.",
+  "meeting.template.podcast": "인터뷰 / 팟캐스트",
+  "meeting.template.podcast.description": "대화 흐름, 관점, 인용.",
+  "meeting.template.weekly.description": "안건, 진행, 결정, 할 일.",
+  "meeting.template.interview.description": "지원자 평가, 질의응답.",
+  "meeting.template.one-on-one.description": "개인 피드백, 목표, 후속 조치.",
+  "meeting.template.free.description": "내용에 따라 자연스럽게 구성.",
+  "meeting.filter.unarchived": "보관 안 함",
+  "meeting.filter.archived": "보관됨",
+  "meeting.groups.title": "그룹",
+  "meeting.groups.ungrouped": "미분류",
+  "meeting.groups.create": "새 그룹",
+  "meeting.groups.namePlaceholder": "그룹 이름",
+  "meeting.groups.confirm": "그룹 만들기",
+  "meeting.action.more": "추가 작업",
+  "meeting.action.moveToGroup": "그룹으로 이동",
+  "meeting.action.rename": "이름 변경",
+  "meeting.action.archive": "보관",
+  "meeting.action.unarchive": "보관 해제",
+  "meeting.renamePlaceholder": "회의 이름",
+  "meeting.listening": "듣는 중…",
+  "meeting.ask.title": "AI에 질문",
+  "meeting.ask.placeholder": "이 회의에 대해 질문…",
+  "meeting.ask.send": "질문",
+  "meeting.ask.empty": "이 회의에 대해 AI에 질문하세요. 답변은 기록만 사용합니다.",
+  "meeting.ask.failed": "질문 실패: {error}",
+  "meeting.summary.notFoundHint": "모델 엔드포인트가 404를 반환했습니다: 설정 › 모델 설정에서 공급자의 API URL과 모델 이름을 확인하세요(DeepSeek의 OpenAI 호환 URL은 https://api.deepseek.com/v1).",
+  "meeting.description": "실시간 자막과 요약 · 오디오 저장 안 함",
+
+  "meeting.filter.label": "회의 상태",
+  "meeting.filter.all": "전체",
+  "meeting.filter.active": "진행 중",
+  "meeting.filter.ended": "종료됨",
+  "meeting.list.today": "오늘",
+  "meeting.list.yesterday": "어제",
+  "meeting.engine.checking": "음성 엔진 확인 중…",
+  "meeting.engine.ready": "음성 엔진 준비됨",
+  "meeting.engine.missing": "음성 인식 준비 안 됨 — 자막 없음",
+  "meeting.todos.createTask": "할 일로 추가",
+  "meeting.export": "내보내기",
+  "meeting.export.markdown": "Markdown (.md)",
+  "meeting.export.docx": "Word (.doc)",
+  "meeting.export.pdf": "PDF",
+  "meeting.export.saved": "내보냈습니다",
+  "meeting.export.failed": "내보내기 실패: {error}",
+  "meeting.summary.title": "요약",
+  "meeting.summary.todos": "할 일",
+  "meeting.summary.generate": "요약 생성",
+  "meeting.summary.regenerate": "다시 생성",
+  "meeting.summary.empty": "아직 요약이 없습니다. 생성 후 시간 표시를 클릭하면 기록으로 이동합니다.",
+  "meeting.summary.noModel": "사용 가능한 모델이 없습니다. 설정 › 모델 공급자에서 설정하세요.",
+  "meeting.summary.failed": "생성 실패: {error}",
+  "meeting.summary.templateLabel": "요약 템플릿",
+  "meeting.summary.recordingHint": "회의가 끝난 후 요약을 생성할 수 있습니다.",
+  "meeting.summary.model": "모델: {model}",
+  "meeting.template.weekly": "주간 회의",
+  "meeting.template.interview": "면접 기록",
+  "meeting.template.one-on-one": "1:1",
+  "meeting.template.free": "자유 메모",
+  "meeting.todos.empty": "아직 할 일이 없습니다. 요약 생성 시 함께 추출됩니다.",
+  "meeting.todos.owner": "담당: {owner}",
+  "meeting.todos.due": "마감: {due}",
+  "meeting.todos.seek": "기록으로 이동",
+  "meeting.detect.prompt": "\"{app}\"이(가) 마이크를 사용 중입니다. 이 회의를 기록할까요?",
+  "meeting.detect.start": "듣기 시작",  "meeting.start": "듣기 시작",
+  "meeting.search.placeholder": "회의 검색",
+  "meeting.list.empty": "아직 회의가 없습니다",
+  "meeting.list.segmentCount": "자막 {count}개",
+  "meeting.list.hasSummary": "요약 있음",
+  "meeting.status.recording": "녹음 중",
+  "meeting.status.paused": "일시 중지됨",
+  "meeting.status.ended": "종료됨",
+  "meeting.pause": "일시 중지",
+  "meeting.resume": "계속",
+  "meeting.end": "중지 및 저장",
+  "meeting.delete": "회의 삭제",
+  "meeting.deleteConfirmShort": "삭제 확인",
+  "meeting.capture.localActive": "마이크: 캡처 중",
+  "meeting.capture.localIdle": "마이크: 오디오 없음",
+  "meeting.capture.remoteActive": "시스템 오디오: 캡처 중",
+  "meeting.capture.remoteIdle": "시스템 오디오: 오디오 없음",
+  "meeting.capture.engineMissing": "음성 인식이 준비되지 않아 자막이 생성되지 않습니다(설정 › 음성에서 로컬 전사를 켜거나 설정 › 모델에서 「음성 인식(ASR)」 체크)",
+  "meeting.capture.systemAudioDegraded": "시스템 오디오를 캡처할 수 없습니다(권한 또는 플랫폼 제한). 마이크만 기록합니다",
+  "meeting.detail.waitingSegments": "음성 대기 중…",
+  "meeting.detail.noSegments": "이 회의에는 아직 자막이 없습니다.",
+  "meeting.empty.title": "아직 회의가 없습니다",
+  "meeting.empty.description": "「듣기 시작」을 누르면 마이크와 시스템 오디오를 캡처합니다. 오디오는 로컬에서 처리되며 저장되지 않습니다.",
+  "meeting.source.local": "로컬",
+  "meeting.source.remote": "원격",
+  "meeting.error.unsupported": "이 버전에서는 회의 도우미를 지원하지 않습니다.",
+  "meeting.error.micUnavailable": "마이크에 접근할 수 없습니다. 시스템 권한을 확인하세요.",
+  "meeting.error.startFailed": "녹음을 시작하지 못했습니다.",
+  "launcher.capture.history": "스크린샷 기록",
+  "launcher.capture.historyEmpty": "스크린샷 기록이 없습니다",
+  "launcher.capture.historyDelete": "기록 삭제",
+  "launcher.capture.onboardingTitle": "독립 스크린샷 도구",
+  "launcher.capture.onboardingBody": "드래그로 영역 선택 · 주석 도구 선택 · Esc로 단계별 종료. 저장 및 복사 동작은 설정 › 스크린샷에서 조정할 수 있습니다.",
+  "launcher.capture.historyLoadFailed": "스크린샷 기록을 불러오지 못했습니다",
+  "launcher.capture.scrollRunning": "스크롤 캡처 중… {frames} 프레임 캡처됨",
+  "launcher.capture.scrollStop": "중지",
+  "launcher.capture.scrollResult": "긴 이미지가 생성되었습니다",
+  "launcher.capture.scrollDiscard": "버리기",
+  "settings.recording.format.mp4": "MP4(H.264 + AAC)",
+  "settings.recording.format.gif": "애니메이션 GIF",
+  "settings.recording.format.apng": "애니메이션 APNG",
+  "settings.recording.format.webp": "애니메이션 WebP",
+  "launcher.suggest.projectTitle": "프로젝트 전환",
+  "launcher.suggest.slashHint": "슬래시 명령은 워크스페이스 에이전트가 해석합니다. 전체 명령을 입력하고 Enter를 누르세요(예: /compact)",
+  "launcher.capture.foregroundWindow": "전경 창",
+  "launcher.capture.fullscreen": "전체 화면",
+  "pinManager.title": "핀 관리",
+  "pinManager.selectAll": "모두 선택",
+  "pinManager.selectNone": "선택 해제",
+  "pinManager.copySelected": "선택 항목 복사",
+  "pinManager.saveSelected": "선택 항목 저장",
+  "pinManager.closeSelected": "선택 항목 닫기",
+  "pinManager.closeOne": "닫기",
+  "pinManager.empty": "열린 핀이 없습니다",
+  "pinManager.savedCount": "핀 {count}개 저장됨",
+  "pinManager.copiedCount": "핀 {count}개 복사됨",
+  "launcher.capture.color": "색상",
+  "launcher.composer.projectSwitchHint": "프로젝트 선택 · ▲▼ 전환",
+  "launcher.composer.attachHint": "첨부 추가 {shortcut}",
+  "launcher.composer.dictationHint": "음성 입력 {shortcut} 길게 누르기",
+  "launcher.dragCaptureHint": "드래그하여 스크린샷",
+  "chat.placeholder.voiceHotkeyHint": ", 또는 {hotkey}로 음성 입력",
+  "chat.composer.voice.hintLabel": "음성 입력",
 };
 
 export default koKR;

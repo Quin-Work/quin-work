@@ -16,13 +16,13 @@ describe("plugin store navigation target", () => {
     const listener = vi.fn();
     const dispose = addPluginStoreOpenListener(listener);
 
-    requestPluginStoreOpen("document-skills@quin-plugins-official");
+    requestPluginStoreOpen("document-skills@zcode-plugins-official");
 
     expect(listener).toHaveBeenCalledWith({
-      pluginId: "document-skills@quin-plugins-official",
+      pluginId: "document-skills@zcode-plugins-official",
     });
     expect(consumePluginStoreOpenTarget()).toEqual({
-      pluginId: "document-skills@quin-plugins-official",
+      pluginId: "document-skills@zcode-plugins-official",
     });
     expect(consumePluginStoreOpenTarget()).toBeNull();
     dispose();

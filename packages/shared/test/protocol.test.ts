@@ -77,7 +77,18 @@ test("协议模块的运行时面只有一个常量：默认语言是受支持�
 });
 
 test("Locale 成员与落盘校验器一一对应", () => {
-  const declaredLocales: Locale[] = ["zh-CN", "en-US", "ja-JP", "ru-RU", "ko-KR"];
+  const declaredLocales: Locale[] = [
+    "zh-CN",
+    "en-US",
+    "ja-JP",
+    "ru-RU",
+    "ko-KR",
+    "es-ES",
+    "pt-BR",
+    "id-ID",
+    "hi-IN",
+    "tr-TR",
+  ];
   assert.deepEqual(
     [...SUPPORTED_LOCALES],
     declaredLocales,

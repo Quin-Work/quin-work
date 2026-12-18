@@ -20,8 +20,11 @@ import {
 import { useState, useCallback, useEffect } from "react";
 import type { IPlatformService } from "@quin/shared";
 import {
+  LOCALE_NATIVE_NAMES,
+  SUPPORTED_LOCALES,
   TID_SETTINGS_LOCALE_SELECT_ITEM,
   TID_SETTINGS_LOCALE_SELECT_TRIGGER,
+  isSupportedLocale,
   testId,
 } from "@quin/shared";
 import {
@@ -468,18 +471,16 @@ export function GeneralSectionContent({
                 >
                   {intl.formatMessage({ id: "settings.locale.system" })}
                 </SelectItem>
-                <SelectItem
-                  value="zh-CN"
-                  data-testid={testId(TID_SETTINGS_LOCALE_SELECT_ITEM, "zh-CN")}
-                >
-                  {intl.formatMessage({ id: "settings.locale.zh-CN" })}
-                </SelectItem>
-                <SelectItem
-                  value="en-US"
-                  data-testid={testId(TID_SETTINGS_LOCALE_SELECT_ITEM, "en-US")}
-                >
-                  {intl.formatMessage({ id: "settings.locale.en-US" })}
-                </SelectItem>
+                {/* 语言名用本名，不随界面语言翻译（与上游语言选择器一致）。 */}
+                {SUPPORTED_LOCALES.map((locale) => (
+                  <SelectItem
+                    key={locale}
+                    value={locale}
+                    data-testid={testId(TID_SETTINGS_LOCALE_SELECT_ITEM, locale)}
+                  >
+                    <span lang={locale}>{LOCALE_NATIVE_NAMES[locale]}</span>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           }
@@ -1226,7 +1227,9 @@ export function GeneralSectionHeader({ localePreference }: { localePreference: L
   return (
     <div className="mt-4 flex flex-wrap gap-2">
       <SettingsBadge>
-        {intl.formatMessage({ id: `settings.locale.${localePreference}` })}
+        {localePreference === "system" || !isSupportedLocale(localePreference)
+          ? intl.formatMessage({ id: "settings.locale.system" })
+          : LOCALE_NATIVE_NAMES[localePreference]}
       </SettingsBadge>
     </div>
   );

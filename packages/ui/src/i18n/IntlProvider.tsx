@@ -14,6 +14,11 @@ import enUS from "./locales/en-US.js";
 import jaJP from "./locales/ja-JP.js";
 import ruRU from "./locales/ru-RU.js";
 import koKR from "./locales/ko-KR.js";
+import esES from "./locales/es-ES.js";
+import ptBR from "./locales/pt-BR.js";
+import idID from "./locales/id-ID.js";
+import hiIN from "./locales/hi-IN.js";
+import trTR from "./locales/tr-TR.js";
 import { reportMissingMessage, resolveMessageText } from "./messages.js";
 
 /** 语言 → 翻译消息映射 */
@@ -24,6 +29,11 @@ const MESSAGES: Partial<Record<Locale, Record<string, string>>> = {
   "ja-JP": jaJP,
   "ru-RU": ruRU,
   "ko-KR": koKR,
+  "es-ES": esES,
+  "pt-BR": ptBR,
+  "id-ID": idID,
+  "hi-IN": hiIN,
+  "tr-TR": trTR,
 };
 
 /** 简易 intl 工具：根据 id 查找翻译，支持 {key} 占位符替换 */

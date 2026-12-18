@@ -2,10 +2,10 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { writeSafeLocalStorage } from "@/lib/browserEnvironment.js";
 
+/** 访问历史的归属范围：工作区 + 远端连接。同一工作区下的任务与草稿共享历史。 */
 export interface BrowserVisitScope {
   workspaceKey: string;
   remoteSessionId?: string;
-  sessionId: string;
 }
 
 export interface BrowserVisitRecord {
@@ -13,6 +13,8 @@ export interface BrowserVisitRecord {
   title: string;
   faviconUrl: string | null;
   lastVisitedAt: number;
+  /** 320×240 的 JPEG 缩略图；只存在于内存与 IndexedDB，不写进 localStorage 元数据。 */
+  previewDataUrl?: string;
 }
 
 interface BrowserRecentVisitsState {
@@ -30,7 +32,9 @@ function normalizePersistedVisit(record: BrowserVisitRecord): BrowserVisitRecord
     faviconUrl && faviconUrl.length <= MAX_PERSISTED_FAVICON_URL_LENGTH && isHttpUrl(faviconUrl)
       ? faviconUrl
       : null;
-  return safeFaviconUrl === faviconUrl ? record : { ...record, faviconUrl: safeFaviconUrl };
+  // 大图只进异步缓存，历史元数据的 localStorage 不承载截图。
+  const { previewDataUrl: _preview, ...metadata } = record;
+  return { ...metadata, faviconUrl: safeFaviconUrl };
 }
 
 function isHttpUrl(value: string): boolean {
@@ -55,69 +59,79 @@ function isBrowserVisitRecord(value: unknown): value is BrowserVisitRecord {
   );
 }
 
+/** 只认 2 段归属（工作区 + 远端连接）；3 段是带 sessionId 的旧键，只在加载时用于迁移。 */
 function isValidScopeKey(scopeKey: string): boolean {
   try {
     const scope: unknown = JSON.parse(scopeKey);
     return (
       Array.isArray(scope) &&
-      scope.length === 3 &&
+      scope.length === 2 &&
       scope.every((part) => typeof part === "string") &&
-      Boolean(scope[0]?.trim()) &&
-      Boolean(scope[2]?.trim()) &&
-      scope[2] !== "unscoped"
+      Boolean(scope[0]?.trim())
     );
   } catch {
     return false;
   }
 }
 
-function readScopeIdentity(scopeKey: string): string[] | null {
-  try {
-    const parsed: unknown = JSON.parse(scopeKey);
-    return Array.isArray(parsed) &&
-      parsed.length === 3 &&
-      parsed.every((part) => typeof part === "string")
-      ? parsed
-      : null;
-  } catch {
-    return null;
-  }
+function storedScopeKeys(storage: Storage): string[] {
+  return Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter(
+    (key): key is string => Boolean(key?.startsWith(STORAGE_KEY_PREFIX)),
+  );
 }
 
 function loadRecentVisits(): Record<string, BrowserVisitRecord[]> {
   if (typeof window === "undefined") return {};
   try {
     const storage = window.localStorage;
-    const loaded: Array<[string, BrowserVisitRecord[]]> = [];
-    const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter(
-      (key): key is string => key?.startsWith(STORAGE_KEY_PREFIX) === true,
-    );
-    for (const key of keys) {
-      const scopeKey = key.slice(STORAGE_KEY_PREFIX.length);
-      if (!isValidScopeKey(scopeKey)) continue;
+    const merged: Record<string, BrowserVisitRecord[]> = {};
+    const migrated = new Map<string, string[]>();
+    for (const key of storedScopeKeys(storage)) {
       try {
+        const identity: unknown = JSON.parse(key.slice(STORAGE_KEY_PREFIX.length));
+        // 旧版本按「工作区 + 远端连接 + 会话」分桶；会话已不再是归属维度，
+        // 加载时并入 2 段桶，写盘成功后再删除旧键。
+        if (
+          !Array.isArray(identity) ||
+          ![2, 3].includes(identity.length) ||
+          !identity.every((part) => typeof part === "string") ||
+          !identity[0]?.trim()
+        )
+          continue;
+        const scopeKey = JSON.stringify(identity.slice(0, 2));
         const parsed: unknown = JSON.parse(storage.getItem(key) ?? "null");
         if (!Array.isArray(parsed)) continue;
-        const visits = parsed
-          .filter(isBrowserVisitRecord)
-          .slice(0, MAX_RECENT_VISITS)
-          .map(normalizePersistedVisit);
-        if (visits.length > 0) {
-          loaded.push([scopeKey, visits]);
-          if (JSON.stringify(visits) !== JSON.stringify(parsed.slice(0, MAX_RECENT_VISITS))) {
-            persistScopeVisits(scopeKey, visits);
-          }
-        } else {
-          removePersistedScope(scopeKey);
-        }
+        const visits = [
+          ...(merged[scopeKey] ?? []),
+          ...parsed.filter(isBrowserVisitRecord).map(normalizePersistedVisit),
+        ].sort((a, b) => b.lastVisitedAt - a.lastVisitedAt);
+        const seen = new Set<string>();
+        merged[scopeKey] = visits
+          .filter((visit) => {
+            if (seen.has(visit.url)) return false;
+            seen.add(visit.url);
+            return true;
+          })
+          .slice(0, MAX_RECENT_VISITS);
+        if (identity.length === 3) migrated.set(scopeKey, [...(migrated.get(scopeKey) ?? []), key]);
       } catch {
-        // 损坏的单个 scope 不影响其他会话的访问记录。
+        // 单个损坏桶不影响其他工作区。
       }
     }
-
-    loaded.sort((left, right) => newestVisitAt(right[1]) - newestVisitAt(left[1]));
-    for (const [scopeKey] of loaded.slice(MAX_RECENT_VISIT_SCOPES)) removePersistedScope(scopeKey);
-    return Object.fromEntries(loaded.slice(0, MAX_RECENT_VISIT_SCOPES));
+    const ranked = Object.entries(merged).sort((a, b) => newestVisitAt(b[1]) - newestVisitAt(a[1]));
+    for (const [scopeKey, visits] of ranked) {
+      try {
+        // 保存成功后才删除旧任务桶，配额失败时保留原始历史供下次迁移。
+        storage.setItem(STORAGE_KEY_PREFIX + scopeKey, JSON.stringify(visits));
+        for (const key of migrated.get(scopeKey) ?? []) storage.removeItem(key);
+      } catch {
+        // 本次内存仍可展示。
+      }
+    }
+    for (const [scopeKey] of ranked.slice(MAX_RECENT_VISIT_SCOPES)) removePersistedScope(scopeKey);
+    return Object.fromEntries(
+      ranked.slice(0, MAX_RECENT_VISIT_SCOPES).filter(([, visits]) => visits.length),
+    );
   } catch {
     return {};
   }
@@ -134,60 +148,51 @@ function persistScopeVisits(scopeKey: string, visits: BrowserVisitRecord[]): voi
   );
 }
 
-function removePersistedScope(scopeKey: string): void {
+// 迁移写入失败会留下旧任务桶；删除必须同时处理旧桶，否则下次启动会恢复已删网址。
+function removeLegacyVisit(scopeKey: string, url?: string): void {
   if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(`${STORAGE_KEY_PREFIX}${scopeKey}`);
-  } catch {
-    // 清理历史不能阻断任务删除。
+  for (const key of storedScopeKeys(window.localStorage)) {
+    try {
+      const identity: unknown = JSON.parse(key.slice(STORAGE_KEY_PREFIX.length));
+      if (
+        !Array.isArray(identity) ||
+        identity.length !== 3 ||
+        JSON.stringify(identity.slice(0, 2)) !== scopeKey
+      )
+        continue;
+      if (url === undefined) {
+        window.localStorage.removeItem(key);
+      } else {
+        const parsed: unknown = JSON.parse(window.localStorage.getItem(key) ?? "null");
+        if (!Array.isArray(parsed)) continue;
+        const retained = parsed.filter(
+          (visit) => !isBrowserVisitRecord(visit) || visit.url !== url,
+        );
+        if (retained.length === parsed.length) continue;
+        if (retained.length) window.localStorage.setItem(key, JSON.stringify(retained));
+        else window.localStorage.removeItem(key);
+      }
+    } catch {
+      // 单桶不可访问时继续清理其他桶；浏览器完全禁用存储时不能保证持久化删除。
+    }
   }
 }
 
-export function clearBrowserRecentVisitsForTask(workspaceKey: string, sessionId: string): void {
-  const normalizedWorkspaceKey = workspaceKey.trim();
-  const normalizedSessionId = sessionId.trim();
-  if (!normalizedWorkspaceKey || !normalizedSessionId || normalizedSessionId === "unscoped") return;
-
-  const scopes = { ...useBrowserRecentVisitsStore.getState().scopes };
-  const removedScopeKeys = new Set<string>();
-  for (const scopeKey of Object.keys(scopes)) {
-    const scope = readScopeIdentity(scopeKey);
-    if (scope?.[0] !== normalizedWorkspaceKey || scope[2] !== normalizedSessionId) continue;
-    delete scopes[scopeKey];
-    removedScopeKeys.add(scopeKey);
+function removePersistedScope(scopeKey: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    removeLegacyVisit(scopeKey);
+    window.localStorage.removeItem(`${STORAGE_KEY_PREFIX}${scopeKey}`);
+  } catch {
+    // 清理历史不能阻断浏览器主流程。
   }
-  if (typeof window !== "undefined") {
-    try {
-      const storage = window.localStorage;
-      for (let index = 0; index < storage.length; index += 1) {
-        const key = storage.key(index);
-        if (!key?.startsWith(STORAGE_KEY_PREFIX)) continue;
-        const scopeKey = key.slice(STORAGE_KEY_PREFIX.length);
-        const scope = readScopeIdentity(scopeKey);
-        if (scope?.[0] === normalizedWorkspaceKey && scope[2] === normalizedSessionId) {
-          removedScopeKeys.add(scopeKey);
-        }
-      }
-    } catch {
-      // localStorage 不可用时仍清理内存桶。
-    }
-  }
-  if (removedScopeKeys.size === 0) return;
-  useBrowserRecentVisitsStore.setState({ scopes });
-  removedScopeKeys.forEach(removePersistedScope);
 }
 
 function removePersistedRecentVisits(): void {
   if (typeof window === "undefined") return;
-  try {
-    const storage = window.localStorage;
-    const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter(
-      (key): key is string => Boolean(key?.startsWith(STORAGE_KEY_PREFIX)),
-    );
-    keys.forEach((key) => storage.removeItem(key));
-  } catch {
-    // 清理历史不能阻断浏览器主流程。
-  }
+  const storage = window.localStorage;
+  // 显式清空必须向设置页报告存储失败，不能仍显示成功。
+  storedScopeKeys(storage).forEach((key) => storage.removeItem(key));
 }
 
 function handleRecentVisitsStorage(event: StorageEvent): void {
@@ -209,7 +214,16 @@ function handleRecentVisitsStorage(event: StorageEvent): void {
         ? parsed
             .filter(isBrowserVisitRecord)
             .slice(0, MAX_RECENT_VISITS)
-            .map(normalizePersistedVisit)
+            .map((record) => {
+              const visit = normalizePersistedVisit(record);
+              const previous = scopes[scopeKey]?.find(
+                (item) => item.url === visit.url && item.lastVisitedAt === visit.lastVisitedAt,
+              );
+              // storage 只携带元数据，标题变化不能清掉同一访问版本的本地图片。
+              return previous?.previewDataUrl
+                ? { ...visit, previewDataUrl: previous.previewDataUrl }
+                : visit;
+            })
         : [];
       if (visits.length > 0) scopes[scopeKey] = visits;
       else delete scopes[scopeKey];
@@ -255,17 +269,10 @@ function updateScopes(
   }
 }
 
-export function clearBrowserRecentVisits(): void {
-  useBrowserRecentVisitsStore.setState({ scopes: {} });
-  removePersistedRecentVisits();
-}
-
 export function getBrowserVisitScopeKey(scope: BrowserVisitScope): string | null {
   const workspaceKey = scope.workspaceKey.trim();
-  const sessionId = scope.sessionId.trim();
-  // unscoped 仅是 Browser IPC 的草稿编码，不能把无会话页面并入一个共享历史桶。
-  if (!workspaceKey || !sessionId || sessionId === "unscoped") return null;
-  return JSON.stringify([workspaceKey, scope.remoteSessionId?.trim() ?? "", sessionId]);
+  if (!workspaceKey) return null;
+  return JSON.stringify([workspaceKey, scope.remoteSessionId?.trim() ?? ""]);
 }
 
 export function readBrowserRecentVisits(scopeKey: string | null): BrowserVisitRecord[] {
@@ -273,10 +280,33 @@ export function readBrowserRecentVisits(scopeKey: string | null): BrowserVisitRe
   return useBrowserRecentVisitsStore.getState().scopes[scopeKey] ?? [];
 }
 
+/** 读取某个作用域已落盘的元数据（不含缩略图）；预览缓存用它核对访问版本。 */
+export function readPersistedScopeVisits(scopeKey: string): BrowserVisitRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const parsed: unknown = JSON.parse(
+      window.localStorage.getItem(STORAGE_KEY_PREFIX + scopeKey) ?? "[]",
+    );
+    return Array.isArray(parsed) ? parsed.filter(isBrowserVisitRecord) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** 清空全部已落盘的历史；内存部分由调用方决定何时重置。 */
+export function clearPersistedBrowserRecentVisits(): void {
+  removePersistedRecentVisits();
+}
+
 export function removeBrowserRecentVisit(scopeKey: string | null, url: string): void {
   if (!scopeKey) return;
   const current = useBrowserRecentVisitsStore.getState().scopes[scopeKey];
   if (!current?.some((visit) => visit.url === url)) return;
+  try {
+    removeLegacyVisit(scopeKey, url);
+  } catch {
+    // 存储不可用时仍更新内存。
+  }
   updateScopes((scopes) => {
     const visits = current.filter((visit) => visit.url !== url);
     const next = { ...scopes };
@@ -296,6 +326,8 @@ export function recordBrowserVisit(scopeKey: string | null, visit: BrowserVisitR
         ...visit,
         title: visit.title || existing?.title || "",
         faviconUrl: visit.faviconUrl ?? existing?.faviconUrl ?? null,
+        previewDataUrl:
+          existing?.lastVisitedAt === visit.lastVisitedAt ? existing.previewDataUrl : undefined,
       },
       ...current.filter((item) => item.url !== visit.url),
     ].slice(0, MAX_RECENT_VISITS);
@@ -306,13 +338,15 @@ export function recordBrowserVisit(scopeKey: string | null, visit: BrowserVisitR
 export function updateBrowserVisitMetadata(
   scopeKey: string | null,
   url: string,
+  lastVisitedAt: number,
   metadata: Pick<BrowserVisitRecord, "title" | "faviconUrl">,
 ): void {
   if (!scopeKey) return;
   const scopes = useBrowserRecentVisitsStore.getState().scopes;
   const current = scopes[scopeKey];
   const existing = current?.find((item) => item.url === url);
-  if (!current || !existing) return;
+  // 旧 tab 的标题和图标事件不能改写同 URL 的较新访问。
+  if (!current || !existing || existing.lastVisitedAt !== lastVisitedAt) return;
   const title = metadata.title || existing.title;
   const faviconUrl = metadata.faviconUrl ?? existing.faviconUrl;
   // 内存展示保留页面原值；持久化归一化只在 updateScopes 写盘前比较，避免 data/file 图标更新被跳过。
@@ -342,3 +376,4 @@ export function useBrowserRecentVisits(scopeKey: string | null): BrowserVisitRec
 }
 
 const EMPTY_VISITS: BrowserVisitRecord[] = [];
+

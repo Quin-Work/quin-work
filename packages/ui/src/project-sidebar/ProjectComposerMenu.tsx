@@ -417,7 +417,7 @@ export function ProjectComposerMenu({
                 }}
               >
                 <Cloud className="size-4 text-foreground-subtle" />
-                <span>{intl.formatMessage({ id: "chat.empty.newRemoteConnection" })}</span>
+                <span>{intl.formatMessage({ id: "workspaceSidebar.newRemoteConnection" })}</span>
               </DropdownMenuItem>
             ) : null}
             {allowConversationWorkspaceSelection && !hostId ? (

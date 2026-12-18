@@ -25,6 +25,7 @@ export { default as ChatGLMColorIcon } from "@lobehub/icons/es/ChatGLM/component
 export { default as ClaudeCodeColorIcon } from "@lobehub/icons/es/ClaudeCode/components/Color";
 export { default as CodexMonoIcon } from "@lobehub/icons/es/Codex/components/Mono";
 export { default as DeepSeekColorIcon } from "@lobehub/icons/es/DeepSeek/components/Color";
+export { default as GoogleColorIcon } from "@lobehub/icons/es/Google/components/Color";
 export { default as KimiMonoIcon } from "@lobehub/icons/es/Kimi/components/Mono";
 export { default as MinimaxColorIcon } from "@lobehub/icons/es/Minimax/components/Color";
 export { default as OpenAIMonoIcon } from "@lobehub/icons/es/OpenAI/components/Mono";

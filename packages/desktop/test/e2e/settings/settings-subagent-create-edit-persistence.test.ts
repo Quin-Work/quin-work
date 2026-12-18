@@ -84,7 +84,7 @@ const USER_REMOVED_MODEL = {
 };
 const USER_AGENT_ROOT = join(resolveE2EStorageRoot(), "agents");
 const PLUGIN_JUDGE_AGENT_NAME = "document-skills:judge";
-const PLUGIN_JUDGE_AGENT_ID = "plugin:document-skills@quin-plugins-official:judge";
+const PLUGIN_JUDGE_AGENT_ID = "plugin:document-skills@zcode-plugins-official:judge";
 const WORKSPACE_AGENT_ROOT = join(DEFAULT_WORKSPACE, ".quin", "agents");
 const SUBAGENT_FORM_SELECTOR = `form:has(input[type="text"]):has(${sel(
   TID_CHAT_MODEL_SELECT_TRIGGER,
@@ -158,7 +158,7 @@ describe("Settings subagent 创建/编辑文件持久化 E2E", () => {
       "cli",
       "plugins",
       "cache",
-      "quin-plugins-official",
+      "zcode-plugins-official",
       "document-skills",
     );
     const artifacts = await Promise.all(

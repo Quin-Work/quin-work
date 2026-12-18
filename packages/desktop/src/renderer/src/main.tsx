@@ -314,7 +314,12 @@ function handleServicePortMessage(event: MessageEvent): void {
 function initializeBusinessRoot(port: MessagePort): void {
   appInitialized = true;
   // 桌面 base 连接提供设备管理服务；远端 workspace 走各自的 scoped accessor，不继承此能力。
-  const services = connectViaMessagePort(port, { sourceServerManagementService: true });
+  const services = connectViaMessagePort(port, {
+    sourceServerManagementService: true,
+    // 受管 worktree：创建编排与设备级管理都只在桌面 base attachment 上提供。
+    managedWorktreeService: true,
+    managedWorktreeInventoryService: true,
+  });
   baseServicesForRemoteSessions = services;
   registerBaseWorkspaceServices(services);
   flushPendingRemoteWorkspaceServicePorts();

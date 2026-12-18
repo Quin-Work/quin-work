@@ -116,7 +116,7 @@ describe("library favorites and recent", () => {
     }
   });
 
-  it("migrates version 1 index to version 2 while preserving folders and item fields", async () => {
+  it("migrates version 1 index to current version while preserving folders and item fields", async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-library-migrate-"));
     try {
       const libraryDir = join(root, "library");
@@ -164,10 +164,12 @@ describe("library favorites and recent", () => {
         version: number;
         folders: unknown[];
         items: Array<Record<string, unknown>>;
+        autoImports: Record<string, unknown>;
       };
-      expect(raw.version).toBe(2);
+      expect(raw.version).toBe(3);
       expect(raw.folders).toEqual([folder]);
       expect(raw.items[0]).toMatchObject({ ...oldItem, favorite: false });
+      expect(raw.autoImports).toEqual({});
     } finally {
       await rm(root, { recursive: true, force: true });
     }

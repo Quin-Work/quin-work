@@ -60,6 +60,8 @@ const h = vi.hoisted(() => {
   >();
   const zoomListeners = new Set<(state: { zoomLevel: number }) => void>();
   const openExternal = vi.fn();
+  // 本地页面外部打开走 main 验签还原；默认透传传入地址，用例可改为 null 验证拒绝分支。
+  const resolveBrowserPreviewSource = vi.fn(async (url: string) => url as string | null);
   const updateSettings = vi.fn().mockResolvedValue(undefined);
   const settingsState = {
     loading: false,
@@ -80,6 +82,7 @@ const h = vi.hoisted(() => {
     browserViewUpdateViewport: updateViewport,
     getDesktopZoomLevel: vi.fn().mockResolvedValue({ zoomLevel: 0 }),
     openExternal,
+    resolveBrowserPreviewSource,
     onDesktopZoomLevelChanged: (listener: (state: { zoomLevel: number }) => void) => {
       zoomListeners.add(listener);
       listener({ zoomLevel: 0 });
@@ -99,6 +102,7 @@ const h = vi.hoisted(() => {
     openExternal,
     platform,
     reportResidency,
+    resolveBrowserPreviewSource,
     screenshotSurfaceReady,
     settingsState,
     updateSettings,
@@ -360,6 +364,8 @@ beforeEach(() => {
   h.detachGuest.mockReset();
   h.detachGuest.mockResolvedValue(true);
   h.openExternal.mockClear();
+  h.resolveBrowserPreviewSource.mockReset();
+  h.resolveBrowserPreviewSource.mockImplementation(async (url: string) => url);
   h.reportResidency.mockClear();
   h.screenshotSurfaceReady.mockClear();
   h.settingsState.loading = false;
@@ -1294,7 +1300,7 @@ describe("UnifiedBrowserView (<webview>)", () => {
     expect(h.openExternal).toHaveBeenCalledWith(currentUrl);
   });
 
-  it("本地 file 页面允许外部打开，调试菜单项仍打开 DevTools", () => {
+  it("本地 file 页面经 main 验签还原后外部打开，调试菜单项仍打开 DevTools", async () => {
     renderView();
     const openDevTools = vi.fn();
     const getURL = vi.fn(() => "file:///workspace/index.html");
@@ -1314,6 +1320,9 @@ describe("UnifiedBrowserView (<webview>)", () => {
     // Radix 只在禁用时设置 aria-disabled="true"，启用态不会写入 false 属性。
     expect(openExternalItem.getAttribute("aria-disabled")).not.toBe("true");
     fireEvent.click(openExternalItem);
+    // 本地文件只认 main 验签还原的结果，不再按页面地址自行解码。
+    await act(async () => {});
+    expect(h.resolveBrowserPreviewSource).toHaveBeenCalledWith("file:///workspace/index.html");
     expect(h.openExternal).toHaveBeenCalledWith("file:///workspace/index.html");
 
     // 选择可用菜单项后 Radix 会关闭菜单，重新打开后再验证 DevTools。
@@ -1323,6 +1332,25 @@ describe("UnifiedBrowserView (<webview>)", () => {
     });
     fireEvent.click(screen.getByRole("menuitem", { name: "browser.devtools" }));
     expect(openDevTools).toHaveBeenCalledTimes(1);
+  });
+
+  it("本地 file 页面验签还原失败时不外部打开", async () => {
+    h.resolveBrowserPreviewSource.mockResolvedValueOnce(null);
+    renderView();
+    const el = stubWebview(screen.getByTestId(TID_BROWSER_WEBVIEW), {
+      getURL: vi.fn(() => "file:///workspace/index.html"),
+    });
+    fireDomReady(el);
+
+    fireEvent.pointerDown(screen.getByLabelText("browser.more"), {
+      button: 0,
+      ctrlKey: false,
+    });
+    fireEvent.click(screen.getByRole("menuitem", { name: "browser.openExternal" }));
+    await act(async () => {});
+
+    expect(h.resolveBrowserPreviewSource).toHaveBeenCalledWith("file:///workspace/index.html");
+    expect(h.openExternal).not.toHaveBeenCalled();
   });
 
   it("自由尺寸按钮位于元素选择左侧，切换模式不会重建 webview", () => {

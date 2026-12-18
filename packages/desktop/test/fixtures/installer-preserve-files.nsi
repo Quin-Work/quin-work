@@ -16,9 +16,8 @@ SilentInstall silent
 !define UNINSTALL_REGISTRY_KEY "Software\\Quin\\InstallerPreserveFilesSmoke"
 !define isUpdated `1 == 1`
 ; This fixture has no electron-builder uninstaller.nsh section; use a normal function for log smoke coverage.
-!ifdef BUILD_UNINSTALLER
-  !define QUIN_UNINSTALLER_FUNCTION_PREFIX ""
-!endif
+; 清理宏在安装器与卸载器构建里都会展开，因此两种构建都去掉 un. 前缀。
+!define QUIN_UNINSTALLER_FUNCTION_PREFIX ""
 
 Var appExe
 ; 仅恢复场景使用旧安装目录；普通清理夹具在 /WX 下不能留下未引用变量。
@@ -50,7 +49,7 @@ Section
     !ifdef SELF_MANIFEST
       FileWrite $0 ".quin-install-manifest$\r$\n"
     !endif
-    FileWrite $0 "..\user-data.txt$\r$\n"
+    ; 越界条目现在会让整份清单判为无效（fail-closed）；用户文件靠“不在清单里”得到保留。
     FileClose $0
   !endif
   !ifdef FAIL_DELETE

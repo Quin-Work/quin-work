@@ -28,6 +28,10 @@ import {
   resolvePosixHomePath,
 } from "@quin/server/remote/posixShell.js";
 import {
+  createUnsupportedRemotePlatformError,
+  WINDOWS_NATIVE_REMOTE_UNSUPPORTED_MESSAGE,
+} from "@quin/server/remote/remotePlatformSupport.js";
+import {
   buildSSHConnectConfig,
   createKeyboardInteractiveResponder,
   normalizeSSHConnectError,
@@ -77,6 +81,9 @@ function markSSHUploadFailure(
   normalizedError.uploadFailureKind = kind;
   return normalizedError;
 }
+
+// cmd 展开 `%OS%`，PowerShell 展开 `$env:OS`，两者都输出 Windows_NT；POSIX shell 两者都不展开。
+const WINDOWS_SHELL_OS_PROBE = "echo %OS% $env:OS";
 
 function shouldLogSSHDebugMessage(message: string): boolean {
   return !/\bCHANNEL_(?:DATA|EXTENDED_DATA|WINDOW_ADJUST)\b/u.test(message);
@@ -337,13 +344,32 @@ export class SSHBackend implements IRemoteBackend {
     return this.execSimple(`cat ${quotePosixShellArg(resolvedRemotePath)}`);
   }
 
+  async diagnoseExecFailure(): Promise<void> {
+    // Bug 原因（ZCT-2124843327919136768）：Windows OpenSSH 的默认 shell 是 cmd/PowerShell，
+    // 找不到 `/bin/sh` 时 probe 非零退出。旧逻辑只按英文 stderr 判定 Windows；中文 cmd 的
+    // “系统找不到指定的路径。”是 GBK，按 UTF-8 解码成乱码，用户只看到“远端环境检查失败”。
+    // 乱码不能作为证据（POSIX 启动脚本、wsl.exe 也会产生），所以不经 `/bin/sh`，让远端默认 shell
+    // 自己报告 OS 环境变量；结果与系统语言和编码无关。诊断失败时保留原错误。
+    let output: string;
+    try {
+      output = await this.execSimple(WINDOWS_SHELL_OS_PROBE, { posixShell: false });
+    } catch {
+      return;
+    }
+    if (/\bWindows_NT\b/u.test(output)) {
+      throw createUnsupportedRemotePlatformError(WINDOWS_NATIVE_REMOTE_UNSUPPORTED_MESSAGE);
+    }
+  }
+
   /** Execute a simple command and return stdout as string */
-  private execSimple(command: string): Promise<string> {
+  private execSimple(command: string, { posixShell = true } = {}): Promise<string> {
     this.assertNotDisposed();
     return new Promise((resolve, reject) => {
       // execSimple 同样会执行 POSIX 片段（例如 `[ -r ... ]`、变量展开）。
       // 这里和 exec 保持同一层 shell 策略，避免 detect/exists/readFile 在 fish 默认 shell 下先于部署失败。
-      this.client.exec(buildPosixShellExecCommand(command), (err, channel) => {
+      // 只有探测远端默认 shell 本身时才跳过 `/bin/sh`。
+      const shellCommand = posixShell ? buildPosixShellExecCommand(command) : command;
+      this.client.exec(shellCommand, (err, channel) => {
         if (err) return reject(err);
         let stdout = "";
         let stderr = "";

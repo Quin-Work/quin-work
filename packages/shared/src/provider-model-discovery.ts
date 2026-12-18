@@ -35,6 +35,110 @@ export function resolveModelDiscoveryTarget(input: {
   };
 }
 
+export interface ModelDiscoveryCandidate {
+  protocol: ModelDiscoveryProtocol;
+  url: string;
+}
+
+/**
+ * 已知的「Anthropic / 兼容协议子路径」后缀；按长度降序，最长优先匹配。
+ * 例如 DeepSeek 的 provider 地址是 `https://api.deepseek.com/anthropic`，而模型列表
+ * 藏在源站 `https://api.deepseek.com/models` / `/v1/models` 下。
+ */
+const MODEL_DISCOVERY_COMPAT_SUFFIXES: readonly string[] = [
+  "/api/claudecode",
+  "/api/anthropic",
+  "/apps/anthropic",
+  "/api/coding",
+  "/claudecode",
+  "/anthropic",
+  "/step_plan",
+  "/coding",
+  "/claude",
+];
+
+function endsWithVersionSegment(path: string): boolean {
+  const last = path.split("/").filter((part) => part.length > 0).pop() ?? "";
+  return /^v\d+$/iu.test(last);
+}
+
+function stripModelDiscoveryCompatSuffix(base: string): string | undefined {
+  const lower = base.toLowerCase();
+  for (const suffix of MODEL_DISCOVERY_COMPAT_SUFFIXES) {
+    if (lower.endsWith(suffix)) return base.slice(0, base.length - suffix.length);
+  }
+  return undefined;
+}
+
+function isLoopbackHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host === "localhost" || host === "::1" || host === "[::1]" || host.startsWith("127.");
+}
+
+function uniqueCandidates(candidates: readonly ModelDiscoveryCandidate[]): ModelDiscoveryCandidate[] {
+  const seen = new Set<string>();
+  const result: ModelDiscoveryCandidate[] = [];
+  for (const candidate of candidates) {
+    if (seen.has(candidate.url)) continue;
+    seen.add(candidate.url);
+    result.push(candidate);
+  }
+  return result;
+}
+
+/**
+ * 模型列表探测的候选端点（按顺序尝试，参考 cc-switch 的候选策略）：
+ * 1. 显式指定协议：只给一个端点（保持旧行为）；
+ * 2. 只到源站：本地回环先试 Ollama 原生 `{origin}/api/tags`，再试 OpenAI `{origin}/v1/models`；
+ * 3. 已带版本段（`/v1`、`/paas/v4`）：`{base}/models`；版本不是 `/v1` 时再试 `{base}/v1/models`；
+ * 4. 其它路径：`{base}/v1/models`；
+ * 5. 命中 `/anthropic` 等兼容子路径：剥离后缀，再试 `{root}/v1/models`、`{root}/models`。
+ */
+export function buildModelDiscoveryCandidates(input: {
+  baseUrl: string;
+  protocol?: ModelDiscoveryProtocol | undefined;
+}): ModelDiscoveryCandidate[] {
+  const base = trimTrailingSlash(input.baseUrl.trim());
+  if (base.length === 0) return [];
+  if (input.protocol !== undefined) return [resolveModelDiscoveryTarget(input)];
+  let parsed: URL;
+  try {
+    parsed = new URL(base);
+  } catch {
+    return [resolveModelDiscoveryTarget(input)];
+  }
+  const candidates: ModelDiscoveryCandidate[] = [];
+  const isHostOnly = parsed.pathname === "/" || parsed.pathname === "";
+  if (isHostOnly) {
+    if (isLoopbackHostname(parsed.hostname)) {
+      candidates.push({ protocol: "ollama-tags", url: `${parsed.origin}/api/tags` });
+    }
+    candidates.push({ protocol: "openai-models", url: `${parsed.origin}/v1/models` });
+    return uniqueCandidates(candidates);
+  }
+  if (endsWithVersionSegment(parsed.pathname)) {
+    candidates.push({ protocol: "openai-models", url: `${base}/models` });
+    if (!/\/v1$/iu.test(parsed.pathname)) {
+      candidates.push({ protocol: "openai-models", url: `${base}/v1/models` });
+    }
+  } else {
+    candidates.push({ protocol: "openai-models", url: `${base}/v1/models` });
+  }
+  const stripped = stripModelDiscoveryCompatSuffix(base);
+  if (stripped !== undefined && stripped.length > 0) {
+    const root = trimTrailingSlash(stripped);
+    candidates.push({ protocol: "openai-models", url: `${root}/v1/models` });
+    candidates.push({ protocol: "openai-models", url: `${root}/models` });
+    if (base.toLowerCase().endsWith("/apps/anthropic")) {
+      candidates.push({
+        protocol: "openai-models",
+        url: `${root}/compatible-mode/v1/models`,
+      });
+    }
+  }
+  return uniqueCandidates(candidates);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -72,8 +176,23 @@ export function parseDiscoveredModels(input: {
   }
 
   const data = input.payload["data"];
-  if (!Array.isArray(data)) return [];
-  return collectNames(data.map((entry) => (isRecord(entry) ? entry["id"] : undefined)));
+  if (Array.isArray(data)) {
+    return collectNames(data.map((entry) => (isRecord(entry) ? entry["id"] : undefined)));
+  }
+  // 部分供应商（如智谱 /api/v1 模型目录）用 `models: [{ slug | id | name }]`。
+  const models = input.payload["models"];
+  if (!Array.isArray(models)) return [];
+  return collectNames(
+    models.map((entry) => {
+      if (!isRecord(entry)) return undefined;
+      for (const key of ["slug", "id"] as const) {
+        const value = entry[key];
+        if (typeof value === "string" && value.trim().length > 0) return value;
+      }
+      const name = entry["name"];
+      return typeof name === "string" ? name.replace(/^models\//u, "") : undefined;
+    }),
+  );
 }
 
 /**

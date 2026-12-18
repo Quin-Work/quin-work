@@ -29,8 +29,10 @@ export interface EnterpriseLoginFetchResponse {
 }
 
 export interface EnterpriseLoginFetch {
-  (url: string, init?: { body?: string; headers?: Record<string, string>; method?: string }):
-    Promise<EnterpriseLoginFetchResponse>;
+  (
+    url: string,
+    init?: { body?: string; headers?: Record<string, string>; method?: string },
+  ): Promise<EnterpriseLoginFetchResponse>;
 }
 
 /**
@@ -76,14 +78,12 @@ function readUser(value: unknown): EnterpriseAccountUser | undefined {
   };
 }
 
-export async function submitEnterprisePasswordLogin(
-  input: {
-    readonly baseUrl: string;
-    readonly fetch: EnterpriseLoginFetch;
-    readonly password: string;
-    readonly usernameOrEmail: string;
-  },
-): Promise<EnterprisePasswordLoginResult> {
+export async function submitEnterprisePasswordLogin(input: {
+  readonly baseUrl: string;
+  readonly fetch: EnterpriseLoginFetch;
+  readonly password: string;
+  readonly usernameOrEmail: string;
+}): Promise<EnterprisePasswordLoginResult> {
   const normalized = normalizeEnterpriseBaseUrl(input.baseUrl);
   if (!normalized.ok) return { ok: false, kind: "invalid_url" };
 

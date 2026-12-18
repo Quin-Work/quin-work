@@ -544,12 +544,15 @@ export { parseEnvConfig, getToolConcurrencyConfig } from "./env-config.adapter.j
 export { QuinConfigFileSchema, type QuinConfigFile } from "./schema.js";
 export { mergeConfigs, createPrioritizedConfig, getScopePriority } from "./config-merger.js";
 export {
+  classifyLocalSessionDirectory,
   createConfig,
   resolveQuinDataBaseDir,
+  resolveManagedWorktreeRoots,
   resolveWorkspaceHookTrustIdentityForWorkspace,
   resolveWorkspaceStorageDir,
   type ConfigFactoryOptions,
   type ConfigResult,
+  type LocalSessionDirectoryRelation,
   withWorkspaceHookScriptStates,
 } from "./config-factory.js";
 export {

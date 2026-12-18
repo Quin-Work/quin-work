@@ -117,6 +117,8 @@ let latestReadyUpdateVersion: string | null = null;
 let latestUpdateState: UpdateStatePayload | null = null;
 let latestPostUpdateReleaseNotes: PostUpdateReleaseNotesPayload | null = null;
 const pendingOpenWorkspacePaths: string[] = [];
+const openAttachmentPathsCallbacks = new Set<(paths: string[]) => void>();
+const pendingOpenAttachmentPaths: string[][] = [];
 const openSettingsSectionCallbacks = new Set<(section: string) => void>();
 const pendingOpenSettingsSections: string[] = [];
 const shareImportCallbacks = new Set<(payload: { shareCode: string }) => void>();
@@ -206,6 +208,17 @@ ipcRenderer.on(PlatformChannels.OpenWorkspacePath, (_event: unknown, path: strin
 
   for (const callback of openWorkspacePathCallbacks) {
     callback(path);
+  }
+});
+
+ipcRenderer.on(PlatformChannels.OpenAttachmentPaths, (_event: unknown, paths: string[]) => {
+  if (openAttachmentPathsCallbacks.size === 0) {
+    // 只有聚焦会话的输入框订阅；冷启动或切换会话的空档里先接住，等输入框订阅后回放。
+    pendingOpenAttachmentPaths.push(paths);
+    return;
+  }
+  for (const callback of openAttachmentPathsCallbacks) {
+    callback(paths);
   }
 });
 
@@ -352,6 +365,9 @@ const quinBridge = {
   /** 打开系统目录选择框，返回选中路径或 null */
   selectDirectory: (): Promise<string | null> =>
     ipcRenderer.invoke(PlatformChannels.SelectDirectory),
+  /** 登记并执行数据目录迁移（Main 准入后交给窗口 Host，失败抛带错误码的 Error） */
+  updateDataBaseDir: (dataBaseDir: string | undefined): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.UpdateDataBaseDir, dataBaseDir),
   /** 打开系统文件选择框，返回选中文件路径或 null */
   selectFile: (): Promise<string | null> => ipcRenderer.invoke(PlatformChannels.SelectFile),
   /** 打开系统多文件选择框，返回选中文件路径；取消时返回空数组 */
@@ -530,6 +546,14 @@ const quinBridge = {
       callback(payload);
     ipcRenderer.on(PlatformChannels.VoiceHotkeyTriggered, handler);
     return () => ipcRenderer.removeListener(PlatformChannels.VoiceHotkeyTriggered, handler);
+  },
+  /** 订阅启动器热键在主窗聚焦时的转发（down/up），返回 disposer */
+  onLauncherHotkeyForwarded: (
+    callback: (payload: { type: "down" | "up" }) => void,
+  ): (() => void) => {
+    const handler = (_event: unknown, payload: { type: "down" | "up" }) => callback(payload);
+    ipcRenderer.on(PlatformChannels.LauncherHotkeyForwarded, handler);
+    return () => ipcRenderer.removeListener(PlatformChannels.LauncherHotkeyForwarded, handler);
   },
   /** 注册 main 进程要求聚焦指定 workspace tab 的回调，返回 disposer */
   onFocusTab: (callback: (path: string) => void): (() => void) => {
@@ -733,6 +757,17 @@ const quinBridge = {
     }
     return () => openWorkspacePathCallbacks.delete(callback);
   },
+  /** 注册系统「用 Quin 打开」文件回调，返回 disposer；首个订阅者注册时回放缓存。 */
+  onOpenAttachmentPaths: (callback: (paths: string[]) => void): (() => void) => {
+    openAttachmentPathsCallbacks.add(callback);
+    while (pendingOpenAttachmentPaths.length > 0) {
+      const paths = pendingOpenAttachmentPaths.shift();
+      if (paths) {
+        callback(paths);
+      }
+    }
+    return () => openAttachmentPathsCallbacks.delete(callback);
+  },
   onOpenFeedbackDialog: (callback: () => void): (() => void) => {
     const handler = () => callback();
     ipcRenderer.on(PlatformChannels.OpenFeedbackDialog, handler);
@@ -904,6 +939,76 @@ const quinBridge = {
   // 可信宿主导航自己承载的 guest；本地 HTML 的目录授权与签名校验由 main 完成。
   browserViewLoadUrl: (payload: { webContentsId: number; url: string }): Promise<void> =>
     ipcRenderer.invoke(PlatformChannels.BrowserViewLoadUrl, payload),
+  // 特权动作（外部打开、设计写回）用页面地址换 main 验签还原的源 HTML 地址。
+  resolveBrowserPreviewSource: (url: string): Promise<string | null> =>
+    ipcRenderer.invoke(PlatformChannels.BrowserPreviewSourceUrl, url),
+  // 本地语音引擎：运行库与模型在运行时按需下载（不随安装包）。
+  voiceEngineStatus: (model?: string): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.VoiceEngineStatus, model),
+  voiceEngineDownload: (model: string): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.VoiceEngineDownload, model),
+  voiceEngineRemove: (): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.VoiceEngineRemove),
+  voiceEngineTranscribe: (request: {
+    sampleRate: number;
+    samples: Float32Array;
+    model?: string;
+  }): Promise<{ text: string }> =>
+    ipcRenderer.invoke(PlatformChannels.VoiceEngineTranscribe, request),
+  onVoiceEngineProgress: (handler: (progress: unknown) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, progress: unknown) => handler(progress);
+    ipcRenderer.on(PlatformChannels.VoiceEngineProgress, listener);
+    return () => ipcRenderer.removeListener(PlatformChannels.VoiceEngineProgress, listener);
+  },
+  voiceRemoteAsrTest: (request: {
+    protocol?: string;
+    baseUrl: string;
+    model?: string;
+    apiKey?: string;
+    timeoutSeconds?: number;
+  }): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.VoiceRemoteAsrTest, request),
+  // 会议助手（桌面专属）：VAD 与本地识别在 main 进程，音频只走 IPC，不落盘。
+  meetingList: (query?: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingList, query),
+  meetingDetail: (meetingId: string): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingDetail, { meetingId }),
+  meetingStart: (request?: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingStart, request),
+  meetingSetStatus: (request: unknown): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSetStatus, request),
+  meetingRename: (request: unknown): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingRename, request),
+  meetingListGroups: (): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingListGroups),
+  meetingCreateGroup: (request: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingCreateGroup, request),
+  meetingUpdate: (request: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingUpdate, request),
+  meetingDelete: (meetingId: string): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingDelete, { meetingId }),
+  meetingFeedAudio: (request: unknown): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingFeedAudio, request),
+  onMeetingEvent: (handler: (event: unknown) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, event: unknown) => handler(event);
+    ipcRenderer.on(PlatformChannels.MeetingEvent, listener);
+    return () => ipcRenderer.removeListener(PlatformChannels.MeetingEvent, listener);
+  },
+  onMeetingDetected: (handler: (payload: { appName: string }) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: { appName: string }) =>
+      handler(payload);
+    ipcRenderer.on(PlatformChannels.MeetingDetected, listener);
+    return () => ipcRenderer.removeListener(PlatformChannels.MeetingDetected, listener);
+  },
+  meetingSettings: (): Promise<unknown> => ipcRenderer.invoke(PlatformChannels.MeetingSettings),
+  meetingUpdateSettings: (patch: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingUpdateSettings, patch),
+  meetingSaveSummary: (request: unknown): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSaveSummary, request),
+  meetingSaveTodos: (request: unknown): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSaveTodos, request),
+  meetingExport: (request: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingExport, request),
   browserViewAttachGuest: (payload: {
     key: string;
     webContentsId: number;
@@ -938,6 +1043,31 @@ const quinBridge = {
   /** 清理内置浏览器缓存或全部站点数据。 */
   clearEmbeddedBrowserData: (mode: "cache" | "all") =>
     ipcRenderer.invoke(PlatformChannels.ClearEmbeddedBrowserData, mode),
+  /** 读取 Chrome 扩展连接器状态。 */
+  getChromeExtensionBridgeStatus: (): Promise<
+    import("@quin/shared").ChromeExtensionBridgeStatus
+  > => ipcRenderer.invoke(PlatformChannels.GetChromeExtensionBridgeStatus),
+  /** Chrome 扩展连接或断开时回调最新状态，返回 disposer。 */
+  onChromeExtensionBridgeStatusChanged: (
+    callback: (status: import("@quin/shared").ChromeExtensionBridgeStatus) => void,
+  ): (() => void) => {
+    const handler = (
+      _event: unknown,
+      status: import("@quin/shared").ChromeExtensionBridgeStatus,
+    ) => callback(status);
+    ipcRenderer.on(PlatformChannels.ChromeExtensionBridgeStatusChanged, handler);
+    return () =>
+      ipcRenderer.removeListener(PlatformChannels.ChromeExtensionBridgeStatusChanged, handler);
+  },
+  /** 同步并打开 Chrome 扩展目录，供用户在 Chrome 中加载。 */
+  openChromeExtensionDirectory: (): Promise<
+    import("@quin/shared").ChromeExtensionDirectoryOpenResult
+  > => ipcRenderer.invoke(PlatformChannels.OpenChromeExtensionDirectory),
+  /** 打开所选浏览器的扩展页；macOS 直接打开，其他平台复制地址。 */
+  openBrowserExtensionsPage: (
+    browser: import("@quin/shared").BrowserUseExtensionBrowser,
+  ): Promise<import("@quin/shared").BrowserExtensionsPageOpenResult> =>
+    ipcRenderer.invoke(PlatformChannels.OpenBrowserExtensionsPage, browser),
   /** 读取开发态 stdio tap proxy 开关状态 */
   getQuinStdioTapDevState: (): Promise<QuinStdioTapDevState> =>
     ipcRenderer.invoke(PlatformChannels.GetQuinStdioTapDevState),

@@ -233,6 +233,8 @@ export async function createCoreHttpServer(
       virtualProjects: true,
       processResourceTelemetry: true,
       remoteConversationTelemetry: true,
+      // 受管 worktree 服务（docs/git/worktree.md §3.13、§9.2）：声明后对端才为该设备创建 worktree 代理。
+      managedWorktrees: true,
     },
   });
   // 裸 Set 无法落实 expiresAt，未消费的 capability 会一直有效并持续累积。

@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  WORKTREE_CWD_LOCAL_ONLY,
-  WorktreeCwdLocalOnlyError,
-  resolveResumeWorkspaceRef,
-  workspaceRefWithCwd,
-} from "../src/quin-protocol/workspace.js";
+import { resolveResumeWorkspaceRef, workspaceRefWithCwd } from "../src/quin-protocol/workspace.js";
 
 describe("受管 worktree 的 workspace 覆盖（docs/git/worktree.md §1.1）", () => {
   it("只替换执行路径，workspaceKey 身份保持不变", () => {
@@ -19,8 +14,8 @@ describe("受管 worktree 的 workspace 覆盖（docs/git/worktree.md §1.1）",
     });
   });
 
-  it("远程 workspace 一律拒绝（没有本地受管目录）", () => {
-    expect(() =>
+  it("远程 workspace 同样只替换执行路径：CLI 运行在 worktree 所在的机器上（§3.13）", () => {
+    expect(
       workspaceRefWithCwd(
         {
           workspaceIdentity: "remote:ssh:dev:/src/quin",
@@ -29,30 +24,11 @@ describe("受管 worktree 的 workspace 覆盖（docs/git/worktree.md §1.1）",
         },
         "/data/.quin/worktrees/0a1f/quin",
       ),
-    ).toThrow(WorktreeCwdLocalOnlyError);
-    expect(() =>
-      workspaceRefWithCwd(
-        {
-          workspaceIdentity: undefined,
-          workspaceKey: "remote:wsl:dev:/src/quin",
-          workspacePath: "/src/quin",
-        },
-        "/data/.quin/worktrees/0a1f/quin",
-      ),
-    ).toThrow(WorktreeCwdLocalOnlyError);
-  });
-
-  it("拒绝时带上稳定 guard 码，Host 可据 reasonCode 分类", () => {
-    try {
-      workspaceRefWithCwd(
-        { workspaceIdentity: "remote:ssh:dev:/w", workspaceKey: "remote:ssh:dev:/w", workspacePath: "/w" },
-        "/wt",
-      );
-      throw new Error("expected rejection");
-    } catch (error) {
-      expect((error as WorktreeCwdLocalOnlyError).code).toBe(WORKTREE_CWD_LOCAL_ONLY);
-      expect(WORKTREE_CWD_LOCAL_ONLY).toBe("guard.worktreeCwdLocalOnly");
-    }
+    ).toEqual({
+      workspaceIdentity: "remote:ssh:dev:/src/quin",
+      workspaceKey: "remote:ssh:dev:/src/quin",
+      workspacePath: "/data/.quin/worktrees/0a1f/quin",
+    });
   });
 });
 
@@ -111,5 +87,28 @@ describe("冷恢复的 workspace 解析（docs/git/worktree.md §5.2）", () => 
     expect(
       resolveResumeWorkspaceRef(requested, { path: "/wt/0a1f/quin/", directory: "/wt/0a1f/quin/" }),
     ).toBe(requested);
+  });
+
+  it("远程 workspace 的持久化目录在受管 worktree 布局内时，执行路径回落到它（§3.13）", () => {
+    const requested = {
+      workspaceIdentity: "remote:ssh:dev:/src/quin",
+      workspaceKey: "remote:ssh:dev:/src/quin",
+      workspacePath: "/src/quin",
+    };
+    expect(
+      resolveResumeWorkspaceRef(requested, stored, { managedRoots: ["/data/.quin/worktrees"] }),
+    ).toEqual({ ...requested, workspacePath: "/data/.quin/worktrees/0a1f/quin" });
+  });
+
+  it("远程 workspace 的持久化目录不在受管布局内时保持请求路径（旧 Bash cd 记录）", () => {
+    const requested = {
+      workspaceIdentity: "remote:ssh:dev:/src/quin",
+      workspaceKey: "remote:ssh:dev:/src/quin",
+      workspacePath: "/src/quin",
+    };
+    expect(
+      resolveResumeWorkspaceRef(requested, stored, { managedRoots: ["/other/worktrees"] }),
+    ).toBe(requested);
+    expect(resolveResumeWorkspaceRef(requested, stored)).toBe(requested);
   });
 });

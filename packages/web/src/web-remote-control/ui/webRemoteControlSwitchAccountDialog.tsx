@@ -4,7 +4,7 @@
 // 真正的登出由调用方传入的 `onConfirm` 执行。因此这里保持原签名，不引入 `#src/auth`，
 // 也不在本文件里调用 `webAuthService.logout/login`；第 3 批接线时由入口决定
 // 「切换账号」是回到宿主登录页还是清本地会话。
-// 另外：`@zcode/ui/button` / `@zcode/ui/dialog` → `@quin/ui`；文案里的品牌名未出现，原样保留。
+// 另外：上游 `ui` 包的 button / dialog → `@quin/ui`；文案里的品牌名未出现，原样保留。
 import type { ReactElement } from "react";
 import {
   Button,

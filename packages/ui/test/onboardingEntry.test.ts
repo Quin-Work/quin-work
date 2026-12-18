@@ -18,14 +18,19 @@ describe("enterprise onboarding login", () => {
   });
 
   it("submits the address, account, and password to /api/auth/login", async () => {
-    const fetch = vi.fn(async (_url: string, _init?: { body?: string; headers?: Record<string, string>; method?: string }) => ({
-      headers: { get: () => null },
-      json: async () => ({
-        token: "session-token",
-        user: { displayName: "张三", role: "member", userId: "user-1", username: "zhangsan" },
+    const fetch = vi.fn(
+      async (
+        _url: string,
+        _init?: { body?: string; headers?: Record<string, string>; method?: string },
+      ) => ({
+        headers: { get: () => null },
+        json: async () => ({
+          token: "session-token",
+          user: { displayName: "张三", role: "member", userId: "user-1", username: "zhangsan" },
+        }),
+        status: 200,
       }),
-      status: 200,
-    }));
+    );
 
     const result = await submitEnterprisePasswordLogin({
       baseUrl: "https://team.example.com/",

@@ -5,6 +5,8 @@ import type {
   QuinPersistedFileSnapshot,
   QuinTaskChangeSummary,
   GitBranchComparison,
+  GitBranchComparisonFailure,
+  GitBranchComparisonTruncation,
   GitChangeSectionId,
   GitChangeSourceId,
   GitDiffResult,
@@ -55,6 +57,10 @@ export interface GitPaneDataset {
   readonly: boolean;
   sections: GitPaneSection[];
   comparisonLabel?: string | null;
+  /** 分支对比被截断时的说明（只属于 branch 来源）。 */
+  truncation?: GitBranchComparisonTruncation | null;
+  /** 分支对比单独失败的原因（只属于 branch 来源）；其他来源仍按 status 快照显示。 */
+  branchFailure?: GitBranchComparisonFailure | null;
   turnIndex?: number | null;
 }
 
@@ -269,6 +275,7 @@ function buildRepositoryDatasets(options: {
   unstagedChanges: GitFileChange[];
   stagedChanges: GitFileChange[];
   branchComparison: GitBranchComparison;
+  branchComparisonError?: GitBranchComparisonFailure | null;
 }): RepositoryDatasets {
   return {
     unstaged: {
@@ -286,6 +293,8 @@ function buildRepositoryDatasets(options: {
       readonly: true,
       sections: buildSectionsForSource("branch", options.branchComparison.changes),
       comparisonLabel: options.branchComparison.comparisonLabel,
+      truncation: options.branchComparison.truncation ?? null,
+      branchFailure: options.branchComparisonError ?? null,
     },
   };
 }
@@ -479,7 +488,15 @@ export function useGitRepository(options: {
     // 关键业务逻辑：header 常驻时只需要 summary + staged/unstaged 统计；
     // branch comparison 与 identity 只在真正展开 Git pane 后再拉取，避免首屏预取整套 Git pane 数据。
     void refreshPromise
-      .then(({ summary, identity, unstagedChanges, stagedChanges, branchComparison }) => {
+      .then(
+        ({
+          summary,
+          identity,
+          unstagedChanges,
+          stagedChanges,
+          branchComparison,
+          branchComparisonError,
+        }) => {
         if (disposed || requestVersionRef.current !== requestVersion) {
           return;
         }
@@ -488,6 +505,7 @@ export function useGitRepository(options: {
           unstagedChanges,
           stagedChanges,
           branchComparison: branchComparison ?? EMPTY_BRANCH_COMPARISON,
+          branchComparisonError: branchComparisonError ?? null,
         });
         const datasets: Record<GitChangeSourceId, GitPaneDataset> = {
           ...repositoryDatasets,

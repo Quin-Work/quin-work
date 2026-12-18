@@ -1309,6 +1309,8 @@ describe("ProviderModelsSection compact model rows", () => {
       "anthropic-messages",
       "openai-chat-completions",
       "openai-responses",
+      "google-interactions",
+      "google-generative-ai",
     ]);
   });
 

@@ -8,11 +8,12 @@ import {
 import { parseToolSearchHiddenNames } from "../tool/search/history.js";
 import { parseAgentListingDelta } from "./agent-listing-metadata.js";
 import { runtimeInputMetadata } from "./runtime-input-presentation.js";
+import { genUiModelContextSchema, type GenUiModelContext } from "@quin/shared/gen-ui";
 // ============================================================
 // Session History Hydration - rebuild provider-visible context
 // ============================================================
 
-import { modelMessageContentToText, selectActiveConversationBranch } from "@quin/contracts";
+import { modelMessageContentToText, providerReplayFromPartMetadata, selectActiveConversationBranch } from "@quin/contracts";
 import {
   STREAM_RECOVERY_DISCARDED_ERROR_NAME,
   hasOrderedAssistantBlocks,
@@ -45,12 +46,14 @@ import {
   withCompactGroupKey,
 } from "../runtime/provider-tool-rounds/contract.js";
 import {
+  attachGenUiContext,
   buildAssistantEntries,
   createRuntimeAssistantEntry,
   createRuntimeToolResultEntry,
   isKnownSystemReminderSource,
   legacySyntheticRuntimeMetadata,
   needsRuntimeEntryTime,
+  normalizeGenUiInput,
   OUTPUT_TOKEN_CONTINUATION_SOURCE,
   realUserRuntimeMetadata,
   systemReminderAttachmentEntry,
@@ -159,7 +162,18 @@ export async function hydrateMessageHistoryFromSession(input: {
         continue;
       }
 
-      const entries = await userEntriesFromParts(parts, input.artifactStore);
+      const intent =
+        message.info.metadata?.conversationInputIntent ?? message.info.metadata?.inputIntent;
+      const genUiContext = genUiModelContextSchema.safeParse(
+        intent && typeof intent === "object"
+          ? (intent as Record<string, unknown>).genUiContext
+          : undefined,
+      );
+      const entries = await userEntriesFromParts(
+        parts,
+        input.artifactStore,
+        genUiContext.success ? genUiContext.data : undefined,
+      );
       if (entries.length === 0) continue;
       const presentation = runtimeInputMetadata(
         (message.info.metadata as Record<string, unknown> | undefined)?.inputPresentation,
@@ -353,9 +367,16 @@ function orderedContentBlocksFromParts(parts: MessagePart[]): AssistantHistoryBl
         },
       });
     } else if (part.type === "text" && !part.ignored) {
+      // 冷恢复与 live 一致：Gemini 签名从 text part metadata 还原（google-gemini-protocols.md §4.3）。
+      const providerReplay = providerReplayFromPartMetadata(part.metadata);
       blocks.push({
         kind: "content",
-        block: { type: "text", text: part.text, blockIndex: part.blockIndex },
+        block: {
+          type: "text",
+          text: part.text,
+          blockIndex: part.blockIndex,
+          ...(providerReplay ? { providerReplay } : {}),
+        },
       });
     }
   }
@@ -504,6 +525,7 @@ function dedupeParts(parts: MessagePart[]): MessagePart[] {
 async function userEntriesFromParts(
   parts: MessagePart[],
   artifactStore: ToolArtifactStorePort | undefined,
+  genUiContext?: GenUiModelContext,
 ): Promise<RuntimeMessageEntry[]> {
   const attachmentBlocks: ModelMessageContentBlock[] = [];
   // 媒体数据块（image/video）统一后置组，恢复顺序对齐 live 主路径 [text, media]。
@@ -523,7 +545,12 @@ async function userEntriesFromParts(
         });
         continue;
       }
-      promptBlocks.push({ type: "text", text: textPartToProviderText(part) });
+      // 旧 App 把页面状态拼在正文尾块里；新会话走结构化 genUiContext，两者在边界处归一。
+      const input = part.synthetic
+        ? { text: textPartToProviderText(part) }
+        : normalizeGenUiInput(part.text, genUiContext);
+      if (input.genUiContext !== undefined) genUiContext = input.genUiContext;
+      promptBlocks.push({ type: "text", text: input.text });
       continue;
     }
 
@@ -577,10 +604,14 @@ async function userEntriesFromParts(
   return [
     ...(shouldRestoreRealUserEnvelope
       ? [
-          {
-            message: { role: "user" as const, content },
-            metadata: userMetadata,
-          },
+          // 页面状态挂回所属输入，与热态同形；输入本身没有恢复时，状态也不发出。
+          attachGenUiContext(
+            {
+              message: { role: "user" as const, content },
+              metadata: userMetadata,
+            },
+            genUiContext,
+          ),
         ]
       : []),
     ...syntheticAttachmentEntries,
@@ -872,11 +903,14 @@ function splitProviderToolRoundParts(parts: MessagePart[]): {
 }
 
 function toolCallInputFromPart(part: ToolPart): ToolCallInput {
+  // 冷恢复与 live 一致：Gemini 签名从 tool part metadata 还原（google-gemini-protocols.md §4.3）。
+  const providerReplay = providerReplayFromPartMetadata(part.metadata);
   return {
     id: part.callID,
     input: part.state.input,
     modelCallWrapper: modelCallWrapperFromPart(part),
     name: historyToolNameFromPart(part),
+    ...(providerReplay ? { providerReplay } : {}),
   };
 }
 

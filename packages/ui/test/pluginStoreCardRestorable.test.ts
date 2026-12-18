@@ -21,9 +21,9 @@ vi.mock("@/components/ui/button.js", () => ({
 
 function restorableItem(overrides: Partial<StorePluginItem> = {}): StorePluginItem {
   const summary: QuinAvailablePluginSummary = {
-    id: "skill-creator@quin-plugins-official",
+    id: "skill-creator@zcode-plugins-official",
     name: "skill-creator",
-    marketplace: "quin-plugins-official",
+    marketplace: "zcode-plugins-official",
     version: "1.0.0",
     installed: false,
   };
@@ -130,7 +130,7 @@ describe("PluginStoreCard restorable built-ins", () => {
 
     expect(onInstall).toHaveBeenCalledTimes(1);
     expect(onInstall.mock.calls[0]?.[0]).toMatchObject({
-      id: "skill-creator@quin-plugins-official",
+      id: "skill-creator@zcode-plugins-official",
       restorable: true,
     });
   });
@@ -175,9 +175,9 @@ describe("PluginStoreCard restorable built-ins", () => {
     const html = await renderDetail(
       restorableItem({
         info: {
-          id: "skill-creator@quin-plugins-official",
+          id: "skill-creator@zcode-plugins-official",
           name: "skill-creator",
-          marketplace: "quin-plugins-official",
+          marketplace: "zcode-plugins-official",
           enabled: true,
           source: "missing",
           packageStatus: "missing",

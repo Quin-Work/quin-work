@@ -35,7 +35,7 @@ async function writeOfficialPluginFixture(
     "cli",
     "plugins",
     "cache",
-    "quin-plugins-official",
+    "zcode-plugins-official",
     pluginName,
     version,
   );
@@ -113,7 +113,7 @@ describe("subagent markdown helpers", () => {
 
   it.skip("lists built-in official plugin agents from the official cache without an install record", async () => {
     // Bug 根因：discoverPluginAgents 只读 installed_plugins.json，内置官方插件由 CLI seed 到
-    // cache/quin-plugins-official 且没有安装记录，documents:visual-judge 在 Settings 永远不可见。
+    // cache/zcode-plugins-official 且没有安装记录，documents:visual-judge 在 Settings 永远不可见。
     const home = await makeTempHome();
     const workspacePath = join(home, "workspace");
     const oldRoot = await writeOfficialPluginFixture(home, "documents", "0.1.9", "visual-judge");
@@ -134,7 +134,7 @@ describe("subagent markdown helpers", () => {
       join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         plugins: {
-          suppressedBuiltins: ["browser-use@quin-plugins-official"],
+          suppressedBuiltins: ["browser-use@zcode-plugins-official"],
         },
       }),
       "utf8",
@@ -145,8 +145,8 @@ describe("subagent markdown helpers", () => {
 
     expect(result.pluginAgents.map((agent) => agent.name)).toEqual(["documents:visual-judge"]);
     expect(result.pluginAgents[0]).toMatchObject({
-      id: "plugin:documents@quin-plugins-official:visual-judge",
-      pluginId: "documents@quin-plugins-official",
+      id: "plugin:documents@zcode-plugins-official:visual-judge",
+      pluginId: "documents@zcode-plugins-official",
       pluginName: "documents",
       // 多版本缓存共存时取数字感知最新的版本目录，而不是字典序首项。
       path: join(newRoot, "agents", "visual-judge.md"),
@@ -161,8 +161,8 @@ describe("subagent markdown helpers", () => {
       join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         plugins: {
-          enabledPlugins: { "documents@quin-plugins-official": false },
-          suppressedBuiltins: ["browser-use@quin-plugins-official"],
+          enabledPlugins: { "documents@zcode-plugins-official": false },
+          suppressedBuiltins: ["browser-use@zcode-plugins-official"],
         },
       }),
     );
@@ -211,9 +211,9 @@ describe("subagent markdown helpers", () => {
         version: 1,
         plugins: [
           {
-            id: "documents@quin-plugins-official",
+            id: "documents@zcode-plugins-official",
             name: "documents",
-            marketplace: "quin-plugins-official",
+            marketplace: "zcode-plugins-official",
             version: "9.9.9",
             installPath: installedRoot,
             scope: "user",
@@ -225,7 +225,7 @@ describe("subagent markdown helpers", () => {
     await writeFile(
       join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
-        plugins: { enabledPlugins: { "documents@quin-plugins-official": true } },
+        plugins: { enabledPlugins: { "documents@zcode-plugins-official": true } },
       }),
       "utf8",
     );
@@ -240,8 +240,8 @@ describe("subagent markdown helpers", () => {
       join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         plugins: {
-          enabledPlugins: { "documents@quin-plugins-official": true },
-          suppressedBuiltins: ["documents@quin-plugins-official"],
+          enabledPlugins: { "documents@zcode-plugins-official": true },
+          suppressedBuiltins: ["documents@zcode-plugins-official"],
         },
       }),
     );
@@ -249,7 +249,7 @@ describe("subagent markdown helpers", () => {
     await writeFile(
       join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
-        plugins: { enabledPlugins: { "documents@quin-plugins-official": false } },
+        plugins: { enabledPlugins: { "documents@zcode-plugins-official": false } },
       }),
     );
     expect((await service.list({ workspacePath, provider: "glm" })).pluginAgents).toEqual([]);
@@ -946,7 +946,7 @@ tools:
 
   it.skip("lists built-in official plugin agents from the official cache without an install record", async () => {
     // Bug 根因：discoverPluginAgents 只读 installed_plugins.json，内置官方插件由 CLI seed 到
-    // cache/quin-plugins-official 且没有安装记录，documents:visual-judge 在 Settings 永远不可见。
+    // cache/zcode-plugins-official 且没有安装记录，documents:visual-judge 在 Settings 永远不可见。
     const home = await makeTempHome();
     const workspacePath = join(home, "workspace");
     const oldRoot = await writeOfficialPluginFixture(home, "documents", "0.1.2", "visual-judge");
@@ -961,7 +961,7 @@ tools:
       join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         plugins: {
-          suppressedBuiltins: ["browser-use@quin-plugins-official"],
+          suppressedBuiltins: ["browser-use@zcode-plugins-official"],
         },
       }),
       "utf8",
@@ -972,8 +972,8 @@ tools:
 
     expect(result.pluginAgents.map((agent) => agent.name)).toEqual(["documents:visual-judge"]);
     expect(result.pluginAgents[0]).toMatchObject({
-      id: "plugin:documents@quin-plugins-official:visual-judge",
-      pluginId: "documents@quin-plugins-official",
+      id: "plugin:documents@zcode-plugins-official:visual-judge",
+      pluginId: "documents@zcode-plugins-official",
       pluginName: "documents",
       // 多版本缓存共存时取数字感知最新的版本目录，而不是字典序首项。
       path: join(newRoot, "agents", "visual-judge.md"),
@@ -1009,9 +1009,9 @@ tools:
         version: 1,
         plugins: [
           {
-            id: "documents@quin-plugins-official",
+            id: "documents@zcode-plugins-official",
             name: "documents",
-            marketplace: "quin-plugins-official",
+            marketplace: "zcode-plugins-official",
             version: "9.9.9",
             installPath: installedRoot,
             scope: "user",
@@ -1023,7 +1023,7 @@ tools:
     await writeFile(
       join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
-        plugins: { enabledPlugins: { "documents@quin-plugins-official": true } },
+        plugins: { enabledPlugins: { "documents@zcode-plugins-official": true } },
       }),
       "utf8",
     );
@@ -1042,7 +1042,7 @@ tools:
     const pluginRoot = await writeOfficialPluginFixture(home, "documents", "0.1.4", "visual-judge", {
       model: "custom:custom-openai:gpt-5.4",
     });
-    const agentId = "plugin:documents@quin-plugins-official:visual-judge";
+    const agentId = "plugin:documents@zcode-plugins-official:visual-judge";
     const service = createSubagentsService({ homeDir: home, isDesktopRuntime: true });
 
     const before = await service.list({ workspacePath, provider: "glm" });

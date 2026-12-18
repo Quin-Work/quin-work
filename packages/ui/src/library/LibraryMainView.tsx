@@ -34,6 +34,7 @@ import {
   type LibrarySortField,
 } from "@/library/libraryViewModel.js";
 import { useLibraryCommands } from "@/library/useLibraryCommands.js";
+import { useLibraryWorkspaceAutoImport } from "@/library/useLibraryWorkspaceAutoImport.js";
 
 /**
  * 资料库主视图（对齐 WorkBuddy 布局）：点击侧栏入口后占据左栏右侧整个内容区。
@@ -45,6 +46,9 @@ import { useLibraryCommands } from "@/library/useLibraryCommands.js";
 
 export interface LibraryMainViewProps {
   enabled: boolean;
+  /** 当前工作区：用于自动收录 Quin Work 生成的任务产物（本地可读路径时生效）。 */
+  workspacePath?: string;
+  workspaceIdentity?: string;
   onOpenCodeViewer?: (target: {
     readonly kind: "pdf" | "pptx" | "file";
     readonly path: string;
@@ -126,7 +130,12 @@ function collectFolderOptions(
     ]);
 }
 
-export function LibraryMainView({ enabled, onOpenCodeViewer }: LibraryMainViewProps) {
+export function LibraryMainView({
+  enabled,
+  workspacePath,
+  workspaceIdentity,
+  onOpenCodeViewer,
+}: LibraryMainViewProps) {
   const { intl } = useQuinIntl();
   const platform = usePlatform();
   const library = useLibraryService();
@@ -154,17 +163,13 @@ export function LibraryMainView({ enabled, onOpenCodeViewer }: LibraryMainViewPr
   /**
    * 进入内联重命名。
    *
-   * 右键 / ⋯ 菜单关闭时 Radix 会把焦点还给触发元素；若输入框在同一次事件里
-   * 挂载并 autoFocus，会立刻被这次焦点恢复顶掉并触发 blur 提交，重命名输入框
-   * 一闪而过。延后到本轮事件结束再挂载，输入框才能稳定获得焦点。
+   * 菜单入口（左栏「…」/ 右键菜单）已在菜单卸载后的 onCloseAutoFocus 里调用这里，
+   * 此时 Radix FocusScope 已销毁且已阻止焦点归还触发按钮，直接挂载输入框即可稳定持焦。
    */
   const startRename = useCallback((id: string, name: string, source: "nav" | "list") => {
-    setTimeout(() => {
-      if (!mountedRef.current) return;
-      setRenamingId(id);
-      setRenameValue(name);
-      setRenameSource(source);
-    }, 0);
+    setRenamingId(id);
+    setRenameValue(name);
+    setRenameSource(source);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -184,6 +189,14 @@ export function LibraryMainView({ enabled, onOpenCodeViewer }: LibraryMainViewPr
       mountedRef.current = false;
     };
   }, [enabled, refresh]);
+
+  useLibraryWorkspaceAutoImport({
+    enabled,
+    library,
+    workspacePath,
+    workspaceIdentity,
+    onSynced: refresh,
+  });
 
   /** 搜索弹窗的数据入口：目录树刷新后再次打开会取到最新结果。 */
   const searchLibrary = useCallback(
@@ -645,7 +658,7 @@ export function LibraryMainView({ enabled, onOpenCodeViewer }: LibraryMainViewPr
   }
 
   return (
-    <div className="flex h-full min-h-0 border-t border-border bg-background text-foreground">
+    <div className="flex h-full min-h-0 bg-background text-foreground">
       {navCollapsed ? null : (
       <LibraryNavColumn
         tree={tree}

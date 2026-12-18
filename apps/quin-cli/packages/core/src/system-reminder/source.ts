@@ -20,6 +20,7 @@ export type SystemReminderProviderVisibility = "provider_visible" | "provider_hi
 export const SYSTEM_REMINDER_PREFIX_SOURCES = ["context_prefix", "skills_listing"] as const;
 
 export const SYSTEM_REMINDER_PERSISTED_SOURCES = [
+  "gen_ui_state",
   "tool_search_announcement",
   "agent_listing_delta",
   "todo_reminder",
@@ -90,6 +91,9 @@ const SYSTEM_REMINDER_TAG_PATTERN = /<\/?system-reminder\b/i;
 const SYSTEM_REMINDER_NESTED_TAG_PATTERN = /<\/?system-reminder\b/gi;
 const SYSTEM_REMINDER_TRAILING_NEWLINE_SOURCES = new Set<SystemReminderSource>(["context_prefix"]);
 const NON_MID_CONVERSATION_SYSTEM_SOURCES = new Set<SystemReminderSource>([
+  // 页面状态是不可信数据，必须留在 user 侧 untrusted 包装里，不能升为 system。
+  // 它在投影排序结束后才派生，到不了 MCS 合并；这里是防御性登记，顺序由派生步骤保证。
+  "gen_ui_state",
   "context_prefix",
   "resume_referenced_session_context",
   // 文件恢复的引用提示与文件恢复正文同侧：两者按生成顺序相邻，冒泡会打乱顺序。
@@ -126,6 +130,7 @@ const SYSTEM_REMINDER_DESCRIPTORS: Record<SystemReminderSource, DescriptorShape>
     true,
     "sr.bot_topic_context",
   ),
+  gen_ui_state: descriptor("current_turn", "resume_history", true, "sr.gen_ui_state"),
   context_prefix: descriptor("request_prefix", "request_prefix", true, "sr.context_prefix"),
   skills_listing: descriptor("request_prefix", "request_prefix", true, "sr.skills_listing"),
   hook_context: descriptor("current_turn", "per_current_turn", true, "sr.hook_context"),

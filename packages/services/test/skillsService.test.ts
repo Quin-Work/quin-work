@@ -64,7 +64,7 @@ function officialPluginRoot(home: string, pluginName: string, version = "0.1.0")
     "cli",
     "plugins",
     "cache",
-    "quin-plugins-official",
+    "zcode-plugins-official",
     pluginName,
     version,
   );
@@ -600,7 +600,7 @@ android-body`,
     writeCliConfig(home, {
       plugins: {
         enabledPlugins: {
-          "ios-simulator@quin-plugins-official": true,
+          "ios-simulator@zcode-plugins-official": true,
         },
       },
     });
@@ -699,9 +699,9 @@ diagnosing-body`,
     writeCliConfig(home, {
       plugins: {
         suppressedBuiltins: [
-          "browser-use@quin-plugins-official",
-          "documents@quin-plugins-official",
-          "quin-guide@quin-plugins-official",
+          "browser-use@zcode-plugins-official",
+          "documents@zcode-plugins-official",
+          "quin-guide@zcode-plugins-official",
         ],
       },
     });

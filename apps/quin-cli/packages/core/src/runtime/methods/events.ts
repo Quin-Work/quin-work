@@ -27,6 +27,7 @@ import { persistSessionShellEnvironmentSnapshot } from "./session-shell-environm
 import { persistRuntimeModelSelection } from "./turn-model.js";
 import { writeDynamicWorkflowActivationEntryIfActivated } from "./dynamic-workflow-activation.js";
 import {
+  persistFileChangeSummaryEntry,
   persistWorkspaceCheckpointEntry,
   persistWorkspaceFileRewindEntry,
 } from "./workspace-checkpoint-persistence.js";
@@ -267,6 +268,10 @@ async function persistDurableSessionEvent(
   traceContext: TraceContext,
 ): Promise<void> {
   if (!this.sessionStore) return;
+
+  if (event.type === SessionEventType.WorkspaceFileChangeSummary) {
+    await persistFileChangeSummaryEntry(this, event);
+  }
 
   if (event.type === SessionEventType.CheckpointCreated) {
     await persistWorkspaceCheckpointEntry(this, event, traceContext);
@@ -608,7 +613,9 @@ async function persistSession(
     const workspaceIdentity = this.config.memory?.workspaceIdentity?.trim();
     await this.sessionStore.createSession({
       id: this.sessionId,
-      projectID: projectIdFromDirectory(directory),
+      // 受管 worktree 会话的项目身份与回指路径都映射回源仓库（docs/git/worktree.md §6.6.3）。
+      projectID: projectIdFromDirectory(this.config.projectDirectory ?? directory),
+      ownerProjectPath: this.config.projectDirectory ?? directory,
       // Memory workspaceIdentity 是上游提供的不透明隔离键。这里只做类型品牌化，
       // 不能调用会改写字符串的 ID 生成器，否则恢复后的 Memory root 会发生漂移。
       workspaceID: this.config.workspaceIdentity ?? (workspaceIdentity as WorkspaceId | undefined),

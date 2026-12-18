@@ -7,22 +7,240 @@ import { requestSecurityMessagesJaJP } from "../../request-security-edition/mess
  * 只是文案仍是英文。补翻译时在这里逐个加键即可，不需要改加载链路。
  */
 const jaJP: Record<string, string> = {
+  // 设置页：启动器 / 截图 / OCR / 录屏。
+  "settings.launcher.title": "ランチャー",
+  "settings.launcher.enabled": "ランチャーのグローバルホットキーを有効にする",
+  "settings.launcher.enabledHint": "オフにすると呼び出しショートカットに応答しなくなります。カプセル内の音声入力とスクリーンショットの入口は引き続き使えます。",
+  "settings.launcher.shortcut": "呼び出しショートカット",
+  "settings.launcher.shortcutHint": "空欄にするとグローバルホットキーを登録しません。既定: {default}。",
+  "settings.launcher.sound": "通知音",
+  "settings.launcher.soundHint": "タスク完了、コピー成功、シャッター、音声入力、録画の開始/終了時にオリジナルの通知音を再生します。",
+  "settings.launcher.captureNote": "ドラッグでスクリーンショット",
+  "settings.launcher.captureNoteHint": "ランチャー内のカメラボタンをクリックするかドラッグすると、範囲を選択してスクリーンショットを撮り、添付ファイルとして追加できます。",
+  "settings.launcher.captureNoteValue": "内蔵",
+  "settings.screenshot.title": "スクリーンショット",
+  "settings.screenshot.enabled": "独立したスクリーンショットツールを有効にする",
+  "settings.screenshot.enabledHint": "オフにすると独立スクリーンショットのショートカットを解放します。ランチャー内のドラッグキャプチャには影響しません。",
+  "settings.screenshot.shortcut": "スクリーンショットのショートカット",
+  "settings.screenshot.shortcutHint": "空欄にすると独立スクリーンショットのホットキーを登録しません。既定は F1 です。",
+  "settings.screenshot.delay": "遅延スクリーンショット（秒）",
+  "settings.screenshot.delayHint": "独立スクリーンショット起動時に画面を固定するまでのカウントダウン。0 で即時に撮影します。",
+  "settings.screenshot.saveDir": "保存先フォルダ",
+  "settings.screenshot.saveDirHint": "空欄の場合はシステムのピクチャフォルダに保存します。",
+  "settings.screenshot.saveDirPlaceholder": "システムのピクチャフォルダ",
+  "settings.screenshot.template": "ファイル名テンプレート",
+  "settings.screenshot.templateHint": "YYYY、MM、DD、HH、mm、ss のプレースホルダーに対応しています。",
+  "settings.screenshot.format": "画像形式",
+  "settings.screenshot.formatHint": "WebP のエンコーダーは未提供のため、現在保存できるのは PNG と JPEG のみです。",
+  "settings.screenshot.formatWebpUnavailable": "WebP（エンコーダー未提供）",
+  "settings.screenshot.format.png": "PNG",
+  "settings.screenshot.format.jpeg": "JPEG",
+  "settings.screenshot.quality": "画像品質",
+  "settings.screenshot.qualityValue": "品質 {value}",
+  "settings.screenshot.afterCopy": "コピー後の動作",
+  "settings.screenshot.afterCopyHint": "独立スクリーンショットをコピーした後の既定動作。",
+  "settings.screenshot.afterCopy.exit": "コピーして終了",
+  "settings.screenshot.afterCopy.pin": "コピーしてピン留め",
+  "settings.screenshot.afterCopy.save": "コピーして保存",
+  "settings.screenshot.afterCopy.silent": "コピーしてサイレント終了",
+  "settings.screenshot.afterCopy.launcher": "コピーしてランチャーを開く",
+  "settings.screenshot.scrollInterval": "スクロール撮影の間隔（ミリ秒）",
+  "settings.screenshot.scrollIntervalHint": "自動スクロールとキャプチャの間隔。20～2000 ミリ秒。",
+  "settings.screenshot.scrollIncludeToolbar": "スクロール撮影にツールバーを含める",
+  "settings.screenshot.scrollIncludeToolbarHint": "既定ではスクリーンショットのツールバーを長い画像に写しません。",
+  "settings.screenshot.historyMaxItems": "履歴の最大件数",
+  "settings.screenshot.historyMaxDays": "履歴の最大保存日数",
+  "settings.screenshot.scrollNote": "スクロール撮影",
+  "settings.screenshot.scrollNoteHint": "スクロール撮影にはプラットフォームのホイール注入機能が必要で、現在のバージョンでは未対応であることを明示します。",
+  "settings.screenshot.scrollNoteValue": "未提供",
+  "settings.ocr.title": "OCR",
+  "settings.ocr.mode": "認識モード",
+  "settings.ocr.modeHint": "既定はローカルオフライン認識です。リモートに切り替えると、選択範囲の PNG のみを自分で設定したビジョンモデルへ送信します。",
+  "settings.ocr.mode.local": "ローカルオフライン",
+  "settings.ocr.mode.remote": "リモートモデル",
+  "settings.ocr.localNote": "ローカルオフラインモード",
+  "settings.ocr.localNoteHint": "Windows はシステム OCR、macOS は Vision を使用します。該当機能が未インストールの場合は分かりやすいメッセージを表示します。",
+  "settings.ocr.localNoteValue": "ネットワーク不要",
+  "settings.ocr.remoteBaseUrl": "リモートエンドポイント",
+  "settings.ocr.remoteBaseUrlHint": "OpenAI 互換のビジョンモデル API のルート URL を入力します（例: Doubao / DeepSeek の /api/v3 または /v1）。",
+  "settings.ocr.remoteModel": "リモートモデル名",
+  "settings.ocr.remoteModelHint": "画像入力に対応したマルチモーダルモデルを選択します。詳細は各ベンダーの公式情報をご確認ください。",
+  "settings.ocr.remoteModelPlaceholder": "例: doubao-1-5-vision-pro または deepseek-vl",
+  "settings.ocr.apiKey": "API キー",
+  "settings.ocr.apiKeyHint": "キーはシステムの暗号化された資格情報サービスに保存され、setting.json には書き込まれません。",
+  "settings.ocr.apiKeySavedHint": "キーは保存済みです。上書きするには新しく入力してください。",
+  "settings.ocr.apiKeyPlaceholder": "新しいキーを入力",
+  "settings.ocr.saveApiKey": "キーを保存",
+  "settings.ocr.apiKeySaved": "リモート OCR キーを保存しました",
+  "settings.ocr.language": "認識言語のヒント",
+  "settings.ocr.languageHint": "任意（例: zh-Hans / en-US）。空欄にすると自動判別します。",
+  "settings.ocr.copyResult": "OCR 後にテキストをコピー",
+  "settings.ocr.copyResultHint": "認識結果を自動的にクリップボードへコピーします。",
+  "settings.recording.title": "画面録画",
+  "settings.recording.enabled": "画面録画を有効にする",
+  "settings.recording.enabledHint": "オフにすると録画のホットキーと入口を解放します。",
+  "settings.recording.shortcut": "画面録画のショートカット",
+  "settings.recording.shortcutHint": "空欄にするとグローバル録画ホットキーを登録しません。",
+  "settings.recording.regionMode": "既定の録画範囲",
+  "settings.recording.regionMode.region": "範囲",
+  "settings.recording.regionMode.display": "現在のディスプレイ",
+  "settings.recording.regionMode.window": "ウィンドウ",
+  "settings.recording.systemAudio": "システム音声",
+  "settings.recording.systemAudioHint": "システムで再生される音声を録音します（Windows はネイティブ loopback、macOS 14.2 以降は画面収録の許可が必要）。",
+  "settings.recording.microphone": "マイク",
+  "settings.recording.microphoneHint": "マイクも録音し、システム音声とミックスします。",
+  "settings.recording.frameRate": "フレームレート",
+  "settings.recording.resolution": "解像度",
+  "settings.recording.resolution.720p": "720p",
+  "settings.recording.resolution.1080p": "1080p",
+  "settings.recording.resolution.native": "元の解像度",
+  "settings.recording.format": "書き出し形式",
+  "settings.recording.formatHint": "WebM と MP4 は直接録画します。GIF/APNG/WebP は録画後にフレーム単位で変換します（最大 300 フレーム、12 fps）。",
+  "settings.recording.format.webm": "WebM（VP9/VP8 + Opus）",
+  "settings.recording.formatUnavailable": "{format}（エンコーダー未提供）",
+  "settings.recording.quality": "画質",
+  "settings.recording.qualityValue": "画質 {value}",
+  "settings.recording.countdown": "録画のカウントダウン（秒）",
+  "settings.recording.countdownHint": "範囲は 0～60。0 で即時に録画を開始します。",
+  "settings.recording.saveDir": "保存先フォルダ",
+  "settings.recording.saveDirPlaceholder": "システムのビデオフォルダ",
+  "settings.recording.template": "ファイル名テンプレート",
+  "settings.recording.showCursor": "マウスカーソルを録画",
+  "settings.recording.formatNote": "書き出しエンコーダー",
+  "settings.recording.formatNoteHint": "すべての形式が利用可能です。MP4 は Chromium の H.264 対応に依存し、非対応の場合は分かりやすいエラーを表示します。",
+  "settings.recording.formatNoteValue": "WebM / MP4 / GIF / APNG / WebP",
+  // 桌面启动器 / 截图 / 录屏（独立窗口）。
+  "launcher.placeholder": "Quin Work にやりたいことを入力…",
+  "launcher.dictating": "聞き取り中…",
+  "launcher.send": "送信",
+  "launcher.attach": "添付ファイルを追加",
+  "launcher.screenshot": "スクリーンショット",
+  "launcher.dictationStart": "音声入力を開始",
+  "launcher.dictationStop": "音声入力を停止",
+  "launcher.selectProject": "プロジェクトを選択",
+  "launcher.projectPickerTitle": "プロジェクトを選択",
+  "launcher.noProject": "利用できるプロジェクトがありません",
+  "launcher.noProjectHint": "先にメインウィンドウでプロジェクトを開いてから、ランチャーに戻ってタスクを送信してください。",
+  "launcher.removeAttachment": "添付ファイルを削除",
+  "launcher.needContent": "内容を入力するか添付ファイルを追加してください",
+  "launcher.needPromptText": "タスクの説明文を入力してください",
+  "launcher.needProject": "先にプロジェクトを選択してください",
+  "launcher.pickFileFailed": "ファイルの選択に失敗しました",
+  "launcher.toast.submitFailed": "送信に失敗しました。もう一度お試しください",
+  "launcher.dictation.failed": "音声入力に失敗しました。もう一度お試しください",
+  "launcher.dictation.micError": "マイクにアクセスできません。システムの権限を確認してください",
+  "launcher.mini.title": "Quin が作業を始めました",
+  "launcher.mini.viewTask": "タスクを表示 →",
+  "launcher.onboarding.badge": "初回利用",
+  "launcher.onboarding.title": "Quin Work ランチャーへようこそ",
+  "launcher.onboarding.body": "プロジェクトを選んでタスクを入力。ホットキーを押し続けて話す、ドラッグでスクリーンショット。",
+  "launcher.onboarding.tipSubmit": "タスクを入力して Enter を押すとタスクリストに追加されます",
+  "launcher.onboarding.tipDictation": "ホットキーを 0.4 秒以上押し続けると音声入力を開始します",
+  "launcher.onboarding.tipCapture": "スクリーンショットボタンをクリックするか、このウィンドウ内でドラッグして範囲を選択",
+  "launcher.onboarding.shortcutHint": "{shortcut} を押すといつでも呼び出せます",
+  "launcher.onboarding.start": "はじめる",
+  "launcher.capture.freezeFailed": "画面をキャプチャできません",
+  "launcher.capture.countdownHint": "まもなくスクリーンショットを開始します",
+  "launcher.capture.dragHint": "ドラッグでスクリーンショット範囲を選択 · Esc で終了",
+  "launcher.capture.magnifierHint": "Shift で RGB/HEX を切替 · Ctrl+C で色の値をコピー",
+  "launcher.capture.colorCopied": "色の値をコピーしました {color}",
+  "launcher.capture.tool.select": "選択／移動",
+  "launcher.capture.tool.rect": "矩形",
+  "launcher.capture.tool.ellipse": "楕円",
+  "launcher.capture.tool.arrow": "矢印",
+  "launcher.capture.tool.line": "直線",
+  "launcher.capture.tool.pen": "ペン",
+  "launcher.capture.tool.highlight": "ハイライト",
+  "launcher.capture.tool.mosaic": "モザイク",
+  "launcher.capture.tool.text": "テキスト",
+  "launcher.capture.tool.number": "番号",
+  "launcher.capture.tool.eraser": "消しゴム",
+  "launcher.capture.strokeWidth": "線幅 {width}",
+  "launcher.capture.undo": "元に戻す",
+  "launcher.capture.redo": "やり直す",
+  "launcher.capture.copy": "コピー",
+  "launcher.capture.saveAs": "名前を付けて保存",
+  "launcher.capture.download": "ダウンロード",
+  "launcher.capture.pin": "ピン留め",
+  "launcher.capture.ocr": "テキストを抽出",
+  "launcher.capture.scroll": "スクロール撮影",
+  "launcher.capture.scrollUnsupported": "現在のプラットフォームはスクロール撮影に未対応です",
+  "launcher.capture.textPlaceholder": "テキストを入力し、Enter で確定",
+  "launcher.capture.ocrResult": "認識結果",
+  "launcher.capture.ocrLoading": "テキストを認識中…",
+  "launcher.capture.ocrRetry": "再試行",
+  "launcher.capture.ocrEmpty": "（テキストは認識されませんでした）",
+  "launcher.capture.ocrFailed": "テキスト認識に失敗しました",
+  "launcher.capture.ocrCopied": "認識したテキストをコピーしました",
+  "launcher.capture.copyFailed": "コピーに失敗しました",
+  "launcher.capture.copiedToLauncher": "コピーして添付ファイルに追加しました",
+  "launcher.capture.copied": "クリップボードにコピーしました",
+  "launcher.capture.pinFailed": "ピン留めに失敗しました",
+  "launcher.capture.saved": "保存しました",
+  "launcher.capture.saveFailed": "保存に失敗しました",
+  "launcher.capture.pinned": "画面にピン留めしました",
+  "launcher.ocr.modeLocal": "ローカル",
+  "launcher.ocr.modeRemote": "リモート",
+  "recording.countdown": "カウントダウン",
+  "recording.pause": "一時停止",
+  "recording.resume": "再開",
+  "recording.stop": "停止",
+  "recording.cancel": "キャンセル",
+  "recording.exporting": "ビデオを書き出し中…",
+  "recording.saved": "画面録画を保存しました",
+  "recording.savedTo": "{path} に保存しました",
+  "recording.idle": "録画の準備完了",
+  "recording.startFailed": "録画を開始できません: {error}",
+  "recording.micError": "マイクにアクセスできません",
+  "recording.emptyRecording": "画面が録画されていません",
+  "recording.saveFailed": "録画の保存に失敗しました",
+  "chat.capsule.activity.cancelled": "キャンセル済み",
+  "chat.capsule.activity.completed": "完了",
+  "chat.capsule.activity.failed": "失敗",
+  "chat.capsule.activity.finished": "終了",
+  "chat.capsule.activity.history": "アクティビティ履歴",
+  "chat.capsule.activity.running": "実行中",
+  "chat.capsule.activity.stopped": "停止",
+  "chat.capsule.activityLabel": "アクティビティ",
+  "chat.capsule.branch": "ブランチ",
+  "chat.capsule.fileChanged": "変更済み",
+  "chat.capsule.files": "{count} 件のファイルを変更",
+  "chat.capsule.files.one": "{count} 件のファイルを変更",
+  "chat.capsule.goal.failed": "失敗",
+  "chat.capsule.goal.notSatisfied": "未達成",
+  "chat.capsule.goal.paused": "一時停止",
+  "chat.capsule.goal.verified": "完了",
+  "chat.capsule.goal.verifying": "確認中",
+  "chat.capsule.last-turn": "前回のターン",
+  "chat.capsule.staged": "ステージ済み",
+  "chat.capsule.todo.completed": "完了",
+  "chat.capsule.todo.pending": "待機中",
+  "chat.capsule.todo.running": "進行中",
+  "chat.capsule.unstaged": "未ステージ",
   "chat.officeSuggestions.setting": "タスクの提案",
-  "chat.officeSuggestions.settingDescription": "オフィスモードでのみ利用できます。",
+  "chat.officeSuggestions.settingDescription":
+    "オフィスモードでのみ利用できます。",
   "chat.plugins.browseMarketplace": "プラグインマーケットプレイスを見る",
-  "chat.plugins.loadError": "プラグインを読み込めませんでした。メニューを開き直してもう一度お試しください。",
-  "chat.officeSuggestions.saveError": "提案の設定を保存できませんでした。もう一度お試しください。",
+  "chat.plugins.loadError":
+    "プラグインを読み込めませんでした。メニューを開き直してもう一度お試しください。",
+  "chat.officeSuggestions.saveError":
+    "提案の設定を保存できませんでした。もう一度お試しください。",
   "chat.officeSuggestions.refresh": "さらに表示",
   "chat.officeSuggestions.closeTitle": "タスクの提案をオフにしますか？",
   "chat.officeSuggestions.closeDescription": "設定でいつでもオンに戻せます。",
-  "chat.officeSuggestions.closeError": "提案をオフにできませんでした。もう一度お試しください。",
+  "chat.officeSuggestions.closeError":
+    "提案をオフにできませんでした。もう一度お試しください。",
   "chat.selections.comment": "注釈",
-  "chat.selections.previewSideBlocked": "先にメインタスクまたはサイド会話で保留中のリクエストを解決してください。",
-  "chat.selections.previewSideUnavailable": "サイド会話に対応した編集可能なメインタスクを使用してください。",
+  "chat.selections.previewSideBlocked":
+    "先にメインタスクまたはサイド会話で保留中のリクエストを解決してください。",
+  "chat.selections.previewSideUnavailable":
+    "サイド会話に対応した編集可能なメインタスクを使用してください。",
   "chat.selections.file": "{name} · 選択範囲",
   "chat.selections.mixedCount": "{count} 件の選択範囲",
-  "chat.previewCards.openExternalFailed": "このファイルをブラウザで開けませんでした",
-  "chat.composer.contextSearchHint": "入力してプラグイン、ファイル、チャットを検索",
+  "chat.previewCards.openExternalFailed":
+    "このファイルをブラウザで開けませんでした",
+  "chat.composer.contextSearchHint":
+    "入力してプラグイン、ファイル、チャットを検索",
   "chat.annotation.overview.title": "コラボレーションノート",
   "chat.annotation.overview.summary": "未解決 {open} / 合計 {total}",
   "chat.annotation.overview.self": "自分",
@@ -35,70 +253,116 @@ const jaJP: Record<string, string> = {
   "chat.readAloud.start": "読み上げ",
   "chat.readAloud.stop": "読み上げを停止",
   "chat.readAloud.progress": "{index}/{count} 番目",
-  "chat.readAloud.error.failed": "読み上げに失敗しました。設定でモデルプロバイダーの「音声合成」機能が有効になっているか確認してください。",
-  "chat.readAloud.error.tooLong": "この部分は一度に読み上げるには長すぎます。短く区切って読み上げてください。",
-  "chat.readAloud.error.tooLarge": "合成された音声が大きすぎます。短く区切って読み上げてください。",
-  "chat.readAloud.error.playback": "再生に失敗しました。音声出力デバイスが利用できない可能性があります。",
+  "chat.readAloud.error.failed":
+    "読み上げに失敗しました。設定でモデルプロバイダーの「音声合成」機能が有効になっているか確認してください。",
+  "chat.readAloud.error.tooLong":
+    "この部分は一度に読み上げるには長すぎます。短く区切って読み上げてください。",
+  "chat.readAloud.error.tooLarge":
+    "合成された音声が大きすぎます。短く区切って読み上げてください。",
+  "chat.readAloud.error.playback":
+    "再生に失敗しました。音声出力デバイスが利用できない可能性があります。",
   "chat.generateImage.action": "画像を生成",
   "chat.quickTask.weeklyReport": "週次レポート",
-  "chat.quickTask.weeklyReport.prompt": "今週の進捗を週次レポートにまとめてください。",
+  "chat.quickTask.weeklyReport.prompt":
+    "今週の進捗を週次レポートにまとめてください。",
   "chat.quickTask.bugfix": "バグ修正",
-  "chat.quickTask.bugfix.prompt": "プロジェクト内の現在のエラーを調査して修正してください。",
+  "chat.quickTask.bugfix.prompt":
+    "プロジェクト内の現在のエラーを調査して修正してください。",
   "chat.quickTask.ppt": "PPT 資料",
   "chat.quickTask.ppt.prompt": "PPT プレゼン資料の作成を手伝ってください。",
   "chat.quickTask.scheduled": "スケジュールタスク",
-  "chat.quickTask.scheduled.prompt": "指定した時刻に自動実行されるスケジュールタスクを作成してください。",
+  "chat.quickTask.scheduled.prompt":
+    "指定した時刻に自動実行されるスケジュールタスクを作成してください。",
   "chat.promptPolish.title": "プロンプトを最適化",
   "chat.promptPolish.loading": "最適化中...",
   "chat.promptPolish.cancel": "キャンセル",
   "chat.promptPolish.undo": "生成を元に戻す",
-  "chat.promptPolish.disabled.empty": "プロンプトを最適化する前に指示を入力してください",
-  "chat.promptPolish.disabled.template": "テンプレート入力はプロンプトの最適化に対応していません",
-  "chat.promptPolish.disabled.structured": "内容にまだ対応していない構造化要素が含まれています",
-  "chat.promptPolish.failed.generic": "プロンプトの最適化に失敗しました。元のテキストに戻しました。そのまま送信できます",
-  "chat.promptPolish.failed.detail": "プロンプトの最適化に失敗しました: {detail}",
+  "chat.promptPolish.disabled.empty":
+    "プロンプトを最適化する前に指示を入力してください",
+  "chat.promptPolish.disabled.template":
+    "テンプレート入力はプロンプトの最適化に対応していません",
+  "chat.promptPolish.disabled.structured":
+    "内容にまだ対応していない構造化要素が含まれています",
+  "chat.promptPolish.failed.generic":
+    "プロンプトの最適化に失敗しました。元のテキストに戻しました。そのまま送信できます",
+  "chat.promptPolish.failed.detail":
+    "プロンプトの最適化に失敗しました: {detail}",
   "chat.generateImage.promptLabel": "プロンプト",
-  "chat.generateImage.promptPlaceholder": "生成したい画像を説明してください。例: カンバスの上でうたた寝する猫、水彩画",
+  "chat.generateImage.promptPlaceholder":
+    "生成したい画像を説明してください。例: カンバスの上でうたた寝する猫、水彩画",
   "chat.generateImage.count": "枚数",
   "chat.generateImage.submit": "生成",
   "chat.generateImage.success": "{count} 枚の画像を生成しました。{cost}",
   "chat.generateImage.cost": "コスト {amount}",
-  "chat.generateImage.costUnknown": "コスト不明（このプロバイダーには料金が設定されていません）",
-  "chat.generateImage.failed": "画像の生成に失敗しました。ログを確認するか、プロバイダーの画像生成機能を有効にしてください。",
+  "chat.generateImage.costUnknown":
+    "コスト不明（このプロバイダーには料金が設定されていません）",
+  "chat.generateImage.failed":
+    "画像の生成に失敗しました。ログを確認するか、プロバイダーの画像生成機能を有効にしてください。",
   "chat.generateImage.resultLabel": "結果",
-  "chat.generateImage.downgraded": "予備プロバイダー「{provider}」に切り替えました（その前のプロバイダーが失敗し、合計 {tried} 件を試行しました）。",
+  "chat.generateImage.downgraded":
+    "予備プロバイダー「{provider}」に切り替えました（その前のプロバイダーが失敗し、合計 {tried} 件を試行しました）。",
   "chat.generateImage.imageReadFailed": "画像を読み込めませんでした",
   "chat.composer.voice.start": "音声入力（ショートカット）",
-  "chat.composer.voice.recording": "録音中 {elapsed} — クリックで停止して文字起こし、Alt+クリックでキャンセル",
+  "chat.composer.voice.recording":
+    "録音中 {elapsed} — クリックで停止して文字起こし、Alt+クリックでキャンセル",
   "chat.composer.voice.transcribing": "文字起こし中…",
   "chat.composer.voice.hotkeyHint": "（または {hotkey} を押す）",
-  "chat.composer.voice.privacy.machine": "録音データはローカルのエンドポイント {host} にのみ送信され、このマシンの外には出ません",
-  "chat.composer.voice.privacy.lan": "録音データはプライベートネットワークのエンドポイント {host} にのみ送信され、ネットワークの外には出ません",
-  "chat.composer.voice.privacy.public": "録音データは {host} にアップロードされます",
-  "chat.composer.voice.privacy.providers": "録音データは設定済みの文字起こしプロバイダーのいずれかにアップロードされます: {labels}",
-  "chat.composer.voice.error.unsupported": "音声入力を利用できません。この環境では音声を録音できません。",
-  "chat.composer.voice.error.permissionDenied": "マイクへのアクセスが拒否されました。システム設定で Quin Work にマイクの使用を許可してから、再度お試しください。",
-  "chat.composer.voice.error.noDevice": "マイクが見つかりません。デバイスを接続して再度お試しください。",
-  "chat.composer.voice.error.noAudio": "音声が録音されませんでした。マイクを確認して再度お試しください。",
-  "chat.composer.voice.error.tooLarge": "録音データが大きすぎます（1 回の録音は最大 {limit} KB）。短く区切って録音してください。",
-  "chat.composer.voice.error.invalidAudio": "録音データが不完全でした。もう一度録音してください。",
-  "chat.composer.voice.error.writeFailed": "録音データをワークスペースに書き込めませんでした（権限またはディスクの問題）。",
-  "chat.composer.voice.error.transcribeFailed": "文字起こしに失敗しました。設定でモデルプロバイダーの「音声テキスト化」機能が有効になっているか確認してください。",
+
+  "chat.composer.voice.holdHint": "音声入力 右 Alt を長押し",
+
+  "launcher.shortcutAltLeft": "左 Alt",
+
+  "launcher.shortcutAltRight": "右 Alt",
+
+  "chat.composer.voice.notConfigured": "音声認識が未設定です。設定 › 音声でローカル文字起こしを有効にするか、設定 › モデルのモデル能力で「音声認識（ASR）」をオンにしてから録音してください。",
+
+  "chat.composer.voice.goSettings": "設定を開く",
+  "chat.composer.voice.privacy.machine":
+    "録音データはローカルのエンドポイント {host} にのみ送信され、このマシンの外には出ません",
+  "chat.composer.voice.privacy.lan":
+    "録音データはプライベートネットワークのエンドポイント {host} にのみ送信され、ネットワークの外には出ません",
+  "chat.composer.voice.privacy.public":
+    "録音データは {host} にアップロードされます",
+  "chat.composer.voice.privacy.providers":
+    "録音データは設定済みの文字起こしプロバイダーのいずれかにアップロードされます: {labels}",
+  "chat.composer.voice.error.unsupported":
+    "音声入力を利用できません。この環境では音声を録音できません。",
+  "chat.composer.voice.error.permissionDenied":
+    "マイクへのアクセスが拒否されました。システム設定で Quin Work にマイクの使用を許可してから、再度お試しください。",
+  "chat.composer.voice.error.noDevice":
+    "マイクが見つかりません。デバイスを接続して再度お試しください。",
+  "chat.composer.voice.error.noAudio":
+    "音声が録音されませんでした。マイクを確認して再度お試しください。",
+  "chat.composer.voice.error.tooLarge":
+    "録音データが大きすぎます（1 回の録音は最大 {limit} KB）。短く区切って録音してください。",
+  "chat.composer.voice.error.invalidAudio":
+    "録音データが不完全でした。もう一度録音してください。",
+  "chat.composer.voice.error.writeFailed":
+    "録音データをワークスペースに書き込めませんでした（権限またはディスクの問題）。",
+  "chat.composer.voice.error.transcribeFailed":
+    "文字起こしに失敗しました。設定でモデルプロバイダーの「音声テキスト化」機能が有効になっているか確認してください。",
   "chat.composer.voice.autoSend.countdown": "{seconds} 秒後に送信します",
   "chat.composer.voice.autoSend.undo": "元に戻す",
-  "chat.composer.voice.autoSend.undoLabel": "自動送信をキャンセル（残り {seconds} 秒）",
-  "chat.composer.voice.autoSend.undoWindow": "文字起こし完了: {seconds} 秒後に自動送信します。元に戻せます。",
-  "chat.composer.voice.autoSendHeld": "自動送信できませんでした。文字起こしは入力欄に残っています。",
+  "chat.composer.voice.autoSend.undoLabel":
+    "自動送信をキャンセル（残り {seconds} 秒）",
+  "chat.composer.voice.autoSend.undoWindow":
+    "文字起こし完了: {seconds} 秒後に自動送信します。元に戻せます。",
+  "chat.composer.voice.autoSendHeld":
+    "自動送信できませんでした。文字起こしは入力欄に残っています。",
   "chat.composer.contextShortcut": "コンテキストを追加",
   "chat.composer.capabilityShortcut": "機能を選択",
   "chat.composer.skillShortcut": "スキルを選択",
   "chat.composer.addSection": "追加",
   "chat.composer.addWorkflow": "ワークフロー",
   "chat.composer.attachment": "添付ファイル",
-  "chat.permission.feedback.ariaLabel": "拒否時にモデルへ伝えるフィードバック（任意）",
-  "chat.permission.feedback.placeholder": "代わりに何をすべきかモデルに伝えてください...",
-  "chat.runtimeExit.outOfMemory": "バックグラウンドランタイムが予期せず終了しました。システムのメモリが不足しています。他のプログラムが大量のメモリを使用している可能性があります。実行中のタスクとサブエージェントは中断されました。",
-  "chat.runtimeExit.generic": "バックグラウンドランタイムが予期せず終了しました。実行中のタスクとサブエージェントは中断されました。",
+  "chat.permission.feedback.ariaLabel":
+    "拒否時にモデルへ伝えるフィードバック（任意）",
+  "chat.permission.feedback.placeholder":
+    "代わりに何をすべきかモデルに伝えてください...",
+  "chat.runtimeExit.outOfMemory":
+    "バックグラウンドランタイムが予期せず終了しました。システムのメモリが不足しています。他のプログラムが大量のメモリを使用している可能性があります。実行中のタスクとサブエージェントは中断されました。",
+  "chat.runtimeExit.generic":
+    "バックグラウンドランタイムが予期せず終了しました。実行中のタスクとサブエージェントは中断されました。",
   "chat.runtimeExit.dismiss": "閉じる",
   "chat.loading.working": "作業中",
   "common.loading": "読み込み中...",
@@ -121,16 +385,18 @@ const jaJP: Record<string, string> = {
   "chat.statusPanel.workflowsLive": "{count} 件実行中",
   "chat.selections.addToTask": "チャットに追加",
   "chat.selections.askInSideChat": "サイドチャットに追加",
-  "chat.selections.sideBlocked": "別の選択範囲を追加する前に、サイド会話のリクエストを解決してください。",
+  "chat.selections.sideBlocked":
+    "別の選択範囲を追加する前に、サイド会話のリクエストを解決してください。",
   "chat.selections.count": "{count} 件の注釈",
   "chat.selections.remove": "注釈を削除",
   "chat.selections.type.user": "ユーザーメッセージ",
   "chat.selections.type.assistant": "アシスタントメッセージ",
   "chat.selections.type.reasoning": "推論",
   "chat.selections.type.tool": "ツールの結果",
-  "chat.selections.limit.single": "1 件の注釈で引用できるのは 8,000 文字までです。",
-  "chat.selections.limit.count": "注釈は最大 8 件まで追加できます。",
-  "chat.selections.limit.total": "注釈で引用できるのは合計 16,000 文字までです。",
+  "chat.selections.limit.single":
+    "1 件の注釈で引用できるのは 8,000 文字までです。",
+  "chat.selections.limit.total":
+    "注釈で引用できるのは合計 16,000 文字までです。",
   "chat.toolbar.model.loadFailedRetry": "モデルを読み込めませんでした。再試行",
   "chat.toolbar.model.remoteWaiting": "リモートのモデルを待っています",
   "chat.toolbar.model.targetMissing": "モデルの対象がありません",
@@ -144,20 +410,26 @@ const jaJP: Record<string, string> = {
   "chat.pptxElements.one": "1 個のスライド要素",
   "chat.pptxElements.many": "{count} 個のスライド要素",
   "chat.pptxElements.remove": "スライド要素を削除",
-  "chat.pptxElements.previewFileMissing": "参照しているプレゼンテーションは存在しません。",
-  "chat.pptxElements.previewPageMissing": "スライド {pageNumber}は存在しません。代わりにプレゼンテーションを開きました。",
-  "chat.pptxElements.previewSourceChanged": "プレゼンテーションが変更されています。スライド {pageNumber}を開きましたが、内容が異なる可能性があります。",
-  "chat.pptxElements.previewScopeUnavailable": "このプレゼンテーションの参照は現在のワークスペースでは利用できません。",
+  "chat.pptxElements.previewFileMissing":
+    "参照しているプレゼンテーションは存在しません。",
+  "chat.pptxElements.previewPageMissing":
+    "スライド {pageNumber}は存在しません。代わりにプレゼンテーションを開きました。",
+  "chat.pptxElements.previewSourceChanged":
+    "プレゼンテーションが変更されています。スライド {pageNumber}を開きましたが、内容が異なる可能性があります。",
+  "chat.pptxElements.previewScopeUnavailable":
+    "このプレゼンテーションの参照は現在のワークスペースでは利用できません。",
   "chat.webElements.many": "{count} 個を選択",
   "chat.webElements.remove": "Web 要素のコンテキストを削除",
   "common.back": "戻る",
   "common.next": "次へ",
   "chat.history.loadingOlderMessages": "以前のメッセージを読み込み中...",
   "chat.history.loadOlderMessages": "以前のメッセージを読み込む",
-  "chat.pendingCommand.discarded": "CLI の再起動前に送信した入力が会話に届きませんでした。もう一度送信するか確認してください。",
+  "chat.pendingCommand.discarded":
+    "CLI の再起動前に送信した入力が会話に届きませんでした。もう一度送信するか確認してください。",
   "chat.pendingCommand.resend": "再送信",
   "chat.pendingCommand.dismiss": "後で",
-  "chat.workspaceHookPending.message": "{count} 個のワークスペースフック がレビュー待ちです。このセッションでは無効になっています",
+  "chat.workspaceHookPending.message":
+    "{count} 個のワークスペースフック がレビュー待ちです。このセッションでは無効になっています",
   "chat.workspaceHookPending.review": "レビュー",
   "chat.workspaceHookPending.dismiss": "閉じる",
   "chat.toolCall.agent.openInSidePane": "サイドペインで開く",
@@ -165,41 +437,62 @@ const jaJP: Record<string, string> = {
   "chat.changeSummary.filesChanged.other": "{count} 個のファイルを変更",
   "chat.changeSummary.expand": "変更されたファイルを展開",
   "chat.changeSummary.collapse": "変更されたファイルを折りたたむ",
-  "chat.changeSummary.diffUnavailable": "この差分プレビューは現在利用できません。",
+  "chat.changeSummary.diffUnavailable":
+    "この差分プレビューは現在利用できません。",
   "chat.changeSummary.review": "レビュー",
   "chat.changeSummary.openInEditor": "エディターで開く",
   "chat.changeSummary.rewind": "元に戻す",
   "chat.changeSummary.reapply": "再適用",
   "chat.changeSummary.reverted": "元に戻しました",
   "chat.changeSummary.rewindDialog.title": "ファイルの変更を元に戻す",
-  "chat.changeSummary.rewindDialog.description": "Quin は書き込む前に現在のファイル内容を再確認します。別のプロセスがファイルを変更していた場合、ファイルは一切書き込まれません。",
+  "chat.changeSummary.rewindDialog.description":
+    "Quin は書き込む前に現在のファイル内容を再確認します。別のプロセスがファイルを変更していた場合、ファイルは一切書き込まれません。",
   "chat.changeSummary.rewindDialog.loading": "元に戻せるファイルを確認中…",
   "chat.changeSummary.rewindDialog.safeTitle": "安全に元に戻せるもの {count}",
-  "chat.changeSummary.rewindDialog.unsafeTitle": "安全に元に戻せないもの {count}",
+  "chat.changeSummary.rewindDialog.unsafeTitle":
+    "安全に元に戻せないもの {count}",
   "chat.changeSummary.rewindDialog.ignoredTitle": "無視 {count}",
-  "chat.changeSummary.rewindDialog.noSafeFiles": "安全に元に戻せるファイルはありません。",
-  "chat.changeSummary.rewindDialog.noUnsafeFiles": "安全でないファイルはありません。",
+  "chat.changeSummary.rewindDialog.noSafeFiles":
+    "安全に元に戻せるファイルはありません。",
+  "chat.changeSummary.rewindDialog.noUnsafeFiles":
+    "安全でないファイルはありません。",
   "chat.changeSummary.rewindDialog.noPreview": "まだプレビューはありません。",
   "chat.changeSummary.rewindDialog.confirm": "ファイルを元に戻す",
-  "chat.changeSummary.rewindDialog.cannotApply": "安全でないファイルが 1 つ以上あるため、ファイルは書き込まれませんでした。",
-  "chat.changeSummary.rewindDialog.error": "ファイルを元に戻すリクエストに失敗しました。もう一度お試しください。",
+  "chat.changeSummary.rewindDialog.cannotApply":
+    "安全でないファイルが 1 つ以上あるため、ファイルは書き込まれませんでした。",
+  "chat.changeSummary.rewindDialog.error":
+    "ファイルを元に戻すリクエストに失敗しました。もう一度お試しください。",
   "chat.changeSummary.rewindDialog.operationCount": "{count} 件の変更",
-  "chat.changeSummary.rewindDialog.reason.bashIgnored": "bash/shell による変更は無視されます",
-  "chat.changeSummary.rewindDialog.reason.checkpointMissing": "チェックポイントがありません",
-  "chat.changeSummary.rewindDialog.reason.checkpointUnreadable": "チェックポイントを読み取れません",
-  "chat.changeSummary.rewindDialog.reason.externalModified": "ファイルが外部で変更されました",
-  "chat.changeSummary.rewindDialog.reason.fileReadFailed": "現在のファイルを読み取れません",
-  "chat.changeSummary.rewindDialog.reason.unsupportedCheckpoint": "古いチェックポイントは安全に復元できません",
+  "chat.changeSummary.rewindDialog.reason.bashIgnored":
+    "bash/shell による変更は無視されます",
+  "chat.changeSummary.rewindDialog.reason.checkpointMissing":
+    "チェックポイントがありません",
+  "chat.changeSummary.rewindDialog.reason.checkpointUnreadable":
+    "チェックポイントを読み取れません",
+  "chat.changeSummary.rewindDialog.reason.externalModified":
+    "ファイルが外部で変更されました",
+  "chat.changeSummary.rewindDialog.reason.fileReadFailed":
+    "現在のファイルを読み取れません",
+  "chat.changeSummary.rewindDialog.reason.unsupportedCheckpoint":
+    "古いチェックポイントは安全に復元できません",
   "chat.edit.resetConversationAndFiles": "チャットとファイルをリセット",
   "chat.edit.resetConversationAndFiles.tooltip": "ファイルごとリセット",
-  "chat.edit.resetConversationAndFiles.available": "このターンのファイルを復元し、会話をリセットして送信します",
-  "chat.edit.resetConversationAndFiles.noFiles": "このターンには元に戻せるファイル変更がありません",
-  "chat.edit.resetConversationAndFiles.reverted": "このターンのファイル変更は既に元に戻されています",
-  "chat.edit.resetConversationAndFiles.running": "現在の処理が停止するまでお待ちください",
-  "chat.edit.resetConversationAndFiles.unavailable": "セッションの実行中、または保留中のリクエストがあります。完了後に元に戻せます。",
-  "chat.edit.workspaceConflict.title": "ファイルを安全にリセットできませんでした",
-  "chat.edit.workspaceConflict.description": "会話履歴は変更されていません。競合または無視されたファイルを確認してから、会話のみをリセットするかキャンセルしてください。",
-  "chat.edit.workspaceConflict.conversationOnly": "チャットのみリセットして送信",
+  "chat.edit.resetConversationAndFiles.available":
+    "このターンのファイルを復元し、会話をリセットして送信します",
+  "chat.edit.resetConversationAndFiles.noFiles":
+    "このターンには元に戻せるファイル変更がありません",
+  "chat.edit.resetConversationAndFiles.reverted":
+    "このターンのファイル変更は既に元に戻されています",
+  "chat.edit.resetConversationAndFiles.running":
+    "現在の処理が停止するまでお待ちください",
+  "chat.edit.resetConversationAndFiles.unavailable":
+    "セッションの実行中、または保留中のリクエストがあります。完了後に元に戻せます。",
+  "chat.edit.workspaceConflict.title":
+    "ファイルを安全にリセットできませんでした",
+  "chat.edit.workspaceConflict.description":
+    "会話履歴は変更されていません。競合または無視されたファイルを確認してから、会話のみをリセットするかキャンセルしてください。",
+  "chat.edit.workspaceConflict.conversationOnly":
+    "チャットのみリセットして送信",
   "chat.previewCards.website": "Web サイト",
   "chat.previewCards.htmlWebsite": "Web サイト · HTML",
   "chat.previewCards.markdown": "ドキュメント · MD",
@@ -217,7 +510,8 @@ const jaJP: Record<string, string> = {
   "chat.turnNavigator.emptyAssistant": "アシスタントのテキストはまだありません",
   "chat.turnNavigator.runningAssistant": "アシスタントはまだ作業中です",
   "chat.turnNavigator.userFallback": "ユーザーの質問",
-  "chat.rewind.conflictConfirm": "以下のファイルはこのターン以外で変更されています。強制的に巻き戻すと競合が発生する可能性があります:\n\n{paths}",
+  "chat.rewind.conflictConfirm":
+    "以下のファイルはこのターン以外で変更されています。強制的に巻き戻すと競合が発生する可能性があります:\n\n{paths}",
   "chat.empty.greeting.office": "今日のお仕事は何ですか？お任せください。",
   "chat.toolCall.execute.conciseCompleted": "コマンドを実行しました",
   "chat.contextOptimization.started": "会話を最適化中",
@@ -243,7 +537,8 @@ const jaJP: Record<string, string> = {
   "chat.planUsage.titleWithPlan": "{plan} プランの使用状況",
   "chat.planUsage.providerFallback": "現在のプロバイダー",
   "chat.planUsage.open": "詳細",
-  "chat.planUsage.noPlan": "このアカウントに有効な Coding Plan が見つかりませんでした。接続しているアカウントが購読済みであることを確認してください。",
+  "chat.planUsage.noPlan":
+    "このアカウントに有効な Coding Plan が見つかりませんでした。接続しているアカウントが購読済みであることを確認してください。",
   "chat.planUsage.contextWindow": "現在のコンテキストウィンドウ",
   "chat.planUsage.contextDetail": "{used} / {total}",
   "chat.planUsage.promptPool": "5 時間のプロンプトプール",
@@ -251,39 +546,56 @@ const jaJP: Record<string, string> = {
   "chat.planUsage.weeklyQuota": "週間クォータ",
   "chat.planUsage.weeklyReset": "リセット: {time}",
   "chat.planUsage.toolQuota": "月間 MCP / ツール使用量",
-  "chat.planUsage.toolRemaining": "残り {remaining} / {total} · リセット: {time}",
+  "chat.planUsage.toolRemaining":
+    "残り {remaining} / {total} · リセット: {time}",
   "chat.planUsage.toolUsed": "{used} / {total} 使用済み · リセット: {time}",
-  "chat.planUsage.noQuotaLimits": "Coding Plan のクォータが見つかりませんでした。接続しているアカウントに有効な Coding Plan があることを確認してください。",
+  "chat.planUsage.noQuotaLimits":
+    "Coding Plan のクォータが見つかりませんでした。接続しているアカウントに有効な Coding Plan があることを確認してください。",
   "chat.empty.title": "会話を始める",
   "chat.empty.description": "{workspace}で新しいタスクを開始",
   "chat.empty.description.beforeWorkspace": "次の場所で新しいタスクを開始:",
   "chat.empty.description.afterWorkspace": "",
-  "chat.empty.greeting.morningEarly": "おはようございます。いつでも始められます",
-  "chat.empty.greeting.morning": "おはようございます。何をお手伝いしましょうか？",
+  "chat.empty.greeting.morningEarly":
+    "おはようございます。いつでも始められます",
+  "chat.empty.greeting.morning":
+    "おはようございます。何をお手伝いしましょうか？",
   "chat.empty.greeting.noon": "お昼休みですか？",
   "chat.empty.greeting.afternoon": "こんにちは！あとはお任せください。",
   "chat.empty.greeting.evening": "こんばんは。今日もお疲れさまでした",
   "chat.empty.greeting.lateNight": "夜も遅いです。無理せず休んでくださいね。",
   "chat.draft.suggestedPrompt.recentCommits": "過去 7 日間のコミットをレビュー",
-  "chat.draft.suggestedPrompt.recentCommits.prompt": "このワークスペースの過去 7 日間の Git コミットをレビューし、主な変更点をまとめて、潜在的なリスクを特定してください。",
+  "chat.draft.suggestedPrompt.recentCommits.prompt":
+    "このワークスペースの過去 7 日間の Git コミットをレビューし、主な変更点をまとめて、潜在的なリスクを特定してください。",
   "chat.draft.suggestedPrompt.createPdf": "PDF を作成",
-  "chat.draft.suggestedPrompt.createPdf.prompt": "現在のワークスペースの内容をもとに PDF ドキュメントを作成してください。",
+  "chat.draft.suggestedPrompt.createPdf.prompt":
+    "現在のワークスペースの内容をもとに PDF ドキュメントを作成してください。",
   "chat.draft.suggestedPrompt.plugin.documentSkills": "Document Skills",
   "chat.draft.suggestedPrompt.plugin.github": "Github",
-  "chat.draft.suggestedPrompt.pluginUnavailable": "{pluginLabel} プラグインが有効になっていないか、インストールされていません",
-  "chat.draft.suggestedPrompt.pluginFlow.installing": "プラグインをインストール中…",
+  "chat.draft.suggestedPrompt.pluginUnavailable":
+    "{pluginLabel} プラグインが有効になっていないか、インストールされていません",
+  "chat.draft.suggestedPrompt.pluginFlow.installing":
+    "プラグインをインストール中…",
   "chat.draft.suggestedPrompt.pluginFlow.enabling": "プラグインを有効化中…",
   "chat.draft.suggestedPrompt.pluginFlow.checking": "プラグインの状態を確認中…",
-  "chat.draft.suggestedPrompt.pluginFlow.installConfirmation": "{pluginLabel} プラグインをインストール",
-  "chat.draft.suggestedPrompt.pluginFlow.enableConfirmation": "{pluginLabel} プラグインを有効化",
+  "chat.draft.suggestedPrompt.pluginFlow.installConfirmation":
+    "{pluginLabel} プラグインをインストール",
+  "chat.draft.suggestedPrompt.pluginFlow.enableConfirmation":
+    "{pluginLabel} プラグインを有効化",
   "chat.draft.suggestedPrompt.pluginFlow.confirm": "確認",
-  "chat.draft.suggestedPrompt.pluginFlow.installSucceeded": "インストールしました",
-  "chat.draft.suggestedPrompt.pluginFlow.installFailed": "プラグインのインストールに失敗しました",
-  "chat.draft.suggestedPrompt.pluginFlow.installFailureToast": "{pluginLabel}をインストールできませんでした: {error}",
-  "chat.draft.suggestedPrompt.pluginFlow.installTimedOut": "インストールがタイムアウトしました",
-  "chat.draft.suggestedPrompt.pluginFlow.installReturnedEmpty": "インストールされたプラグインが返されませんでした",
-  "chat.draft.suggestedPrompt.pluginFlow.enableSucceeded": "プラグインを有効にしました",
-  "chat.draft.suggestedPrompt.pluginFlow.enableFailed": "プラグインの有効化に失敗しました",
+  "chat.draft.suggestedPrompt.pluginFlow.installSucceeded":
+    "インストールしました",
+  "chat.draft.suggestedPrompt.pluginFlow.installFailed":
+    "プラグインのインストールに失敗しました",
+  "chat.draft.suggestedPrompt.pluginFlow.installFailureToast":
+    "{pluginLabel}をインストールできませんでした: {error}",
+  "chat.draft.suggestedPrompt.pluginFlow.installTimedOut":
+    "インストールがタイムアウトしました",
+  "chat.draft.suggestedPrompt.pluginFlow.installReturnedEmpty":
+    "インストールされたプラグインが返されませんでした",
+  "chat.draft.suggestedPrompt.pluginFlow.enableSucceeded":
+    "プラグインを有効にしました",
+  "chat.draft.suggestedPrompt.pluginFlow.enableFailed":
+    "プラグインの有効化に失敗しました",
   "chat.empty.workspaceMenu": "ワークスペースを選択",
   "chat.empty.selectProject": "プロジェクトを選択",
   "chat.empty.workOutsideProject": "プロジェクト外で作業",
@@ -296,17 +608,23 @@ const jaJP: Record<string, string> = {
   "chat.empty.createWorkspace.placeholder": "ワークスペース名",
   "chat.empty.createWorkspace.locationHint": "場所: {path}",
   "chat.empty.createWorkspace.error.required": "ワークスペース名は必須です。",
-  "chat.empty.createWorkspace.error.separator": "ワークスペース名に / や \\ は使用できません。",
-  "chat.empty.createWorkspace.error.createFailed": "ワークスペースを作成できませんでした。",
+  "chat.empty.createWorkspace.error.separator":
+    "ワークスペース名に / や \\ は使用できません。",
+  "chat.empty.createWorkspace.error.createFailed":
+    "ワークスペースを作成できませんでした。",
   "chat.emptyResult.title": "表示可能な出力はありません",
-  "chat.emptyResult.description": "このタスクはチャット内容なしで終了しました。モデルが応答を生成する前に停止された可能性があります。",
-  "chat.placeholder.newTask": "Quin に何でも質問できます。@ でコンテキストを追加、/ でコマンドや機能を呼び出せます",
+  "chat.emptyResult.description":
+    "このタスクはチャット内容なしで終了しました。モデルが応答を生成する前に停止された可能性があります。",
+  "chat.placeholder.newTask":
+    "Quin に何でも質問できます。@ でコンテキストを追加、/ でコマンドや機能を呼び出せます",
   "chat.placeholder.newTaskMobile": "Quin に何でも質問…",
   "chat.placeholder.followUpAsk": "追加の変更を依頼",
-  "chat.placeholder.followUpQueue": "入力を続けると、追加の変更をキューに入れられます",
+  "chat.placeholder.followUpQueue":
+    "入力を続けると、追加の変更をキューに入れられます",
   "chat.placeholder.loading": "タスクを初期化中...",
   "chat.attachments.dragHint": "ドロップして添付ファイルを追加",
-  "chat.composer.workspaceFileDragHint": "ドロップしてこのファイルまたはフォルダをメンション",
+  "chat.composer.workspaceFileDragHint":
+    "ドロップしてこのファイルまたはフォルダをメンション",
   "chat.send": "送信",
   "chat.scrollToBottom": "一番下へスクロール",
   "chat.message.link.openInQuin": "Quin Work で開く",
@@ -315,7 +633,8 @@ const jaJP: Record<string, string> = {
   "chat.message.restore": "復元",
   "chat.message.copy": "コピー",
   "chat.message.copy.copied": "コピーしました",
-  "chat.message.copy.requiresFull": "コピーする前にメッセージ全体を読み込んでください",
+  "chat.message.copy.requiresFull":
+    "コピーする前にメッセージ全体を読み込んでください",
   "chat.message.like": "高評価",
   "chat.message.liked": "高評価済み",
   "chat.message.dislike": "低評価",
@@ -323,18 +642,23 @@ const jaJP: Record<string, string> = {
   "chat.message.fork": "フォーク",
   "chat.message.forking": "フォーク中...",
   "chat.message.fork.unavailable": "タスク完了後にフォークできます",
-  "chat.message.fork.unsupported": "現在のエージェントはまだフォークをサポートしていません",
+  "chat.message.fork.unsupported":
+    "現在のエージェントはまだフォークをサポートしていません",
   "chat.message.fork.failed": "セッションをフォークできませんでした: {error}",
   "chat.message.fork.here": "現在のフォルダーでフォーク",
   "chat.message.fork.hereWorktree": "現在の worktree でフォーク",
   "chat.message.fork.toWorktree": "新しい worktree にフォーク",
   "chat.message.fork.toWorktreeHint": "未 commit の変更を含む",
-  "chat.message.fork.worktreeUnsupported": "この Agent バージョンでは対応していません",
+  "chat.message.fork.worktreeUnsupported":
+    "この Agent バージョンでは対応していません",
   "chat.message.fork.derivedFrom": "会話からフォーク",
-  "chat.message.fork.derivedFromMissing": "以前の会話からフォーク（追跡情報は失われました）",
+  "chat.message.fork.derivedFromMissing":
+    "以前の会話からフォーク（追跡情報は失われました）",
   "chat.message.fork.parentMissing": "元の会話は存在しません",
-  "chat.message.fork.noCheckpoint": "フォークのチェックポイントが見つかりません",
-  "chat.message.fork.targetMessageMissing": "元のメッセージは会話内に存在しません",
+  "chat.message.fork.noCheckpoint":
+    "フォークのチェックポイントが見つかりません",
+  "chat.message.fork.targetMessageMissing":
+    "元のメッセージは会話内に存在しません",
   "chat.hooks.label": "フック",
   "chat.hooks.source.user": "ユーザー",
   "chat.hooks.source.project": "ワークスペース",
@@ -349,15 +673,18 @@ const jaJP: Record<string, string> = {
   "chat.message.expand": "展開",
   "chat.message.collapse": "折りたたむ",
   "chat.userInput.epilogue.label": "ワークフローエンジンの指示",
-  "chat.message.bodyPreview.notice": "この返信は大きいため、プレビューのみ表示しています（{previewBytes} / {fullBytes}）。",
+  "chat.message.bodyPreview.notice":
+    "この返信は大きいため、プレビューのみ表示しています（{previewBytes} / {fullBytes}）。",
   "chat.message.bodyPreview.loadFull": "メッセージ全体を表示",
   "chat.message.bodyPreview.loading": "読み込み中...",
   "chat.message.bodyPreview.retry": "読み込みに失敗しました。再試行",
-  "chat.message.toolSlice.notice": "{shown} / {total} 件のツール呼び出しを表示しています。",
+  "chat.message.toolSlice.notice":
+    "{shown} / {total} 件のツール呼び出しを表示しています。",
   "chat.message.toolSlice.loadMore": "さらにツール呼び出しを読み込む",
   "chat.message.toolSlice.loading": "読み込み中...",
   "chat.message.toolSlice.retry": "読み込みに失敗しました。再試行",
-  "chat.message.toolSnapshot.notice": "ツール呼び出し {toolCount} 件（合計 {fullBytes}）、{previewBytes}をプレビュー中です。",
+  "chat.message.toolSnapshot.notice":
+    "ツール呼び出し {toolCount} 件（合計 {fullBytes}）、{previewBytes}をプレビュー中です。",
   "chat.message.toolSnapshot.loadAll": "すべてのツールデータを読み込む",
   "chat.message.toolSnapshot.loading": "読み込み中...",
   "chat.message.toolSnapshot.retry": "読み込みに失敗しました。再試行",
@@ -379,31 +706,40 @@ const jaJP: Record<string, string> = {
   "chat.stop": "停止",
   "chat.stop.short": "停止",
   "chat.promptEnhance.title": "プロンプトを強化",
-  "chat.promptEnhance.description": "選択したモデル構成で現在の下書きを改善します。",
+  "chat.promptEnhance.description":
+    "選択したモデル構成で現在の下書きを改善します。",
   "chat.promptEnhance.cancel": "強化をキャンセル",
-  "chat.promptEnhance.cancelDescription": "もう一度クリックすると、現在のプロンプト強化をキャンセルします。",
+  "chat.promptEnhance.cancelDescription":
+    "もう一度クリックすると、現在のプロンプト強化をキャンセルします。",
   "chat.promptEnhance.cancelled": "プロンプトの強化をキャンセルしました",
   "chat.promptEnhance.empty": "強化する前にプロンプトを入力してください",
-  "chat.promptEnhance.unsupported": "選択したモデルは現在、直接の強化構成を公開していません。",
-  "chat.promptEnhance.error": "プロンプトの強化に失敗しました。もう一度お試しください。",
-  "chat.promptEnhance.errorWithDetail": "プロンプトの強化に失敗しました: {error}",
+  "chat.promptEnhance.unsupported":
+    "選択したモデルは現在、直接の強化構成を公開していません。",
+  "chat.promptEnhance.error":
+    "プロンプトの強化に失敗しました。もう一度お試しください。",
+  "chat.promptEnhance.errorWithDetail":
+    "プロンプトの強化に失敗しました: {error}",
   "chat.queue.enqueue": "メッセージをキューに追加",
   "chat.queue.title": "キュー内のメッセージ（{count}）",
   "chat.queue.drag": "ドラッグして並べ替え",
   "chat.queue.sendNow": "軌道修正",
   "chat.queue.runNow": "今すぐ実行",
   "chat.queue.edit": "編集",
-  "chat.queue.editDraftConflict": "キューのメッセージを編集する前に、現在の下書きを送信するかクリアしてください。",
-  "chat.queue.editRestoreFailed": "キューのメッセージを入力欄に戻せませんでした。もう一度お試しください。",
+  "chat.queue.editDraftConflict":
+    "キューのメッセージを編集する前に、現在の下書きを送信するかクリアしてください。",
+  "chat.queue.editRestoreFailed":
+    "キューのメッセージを入力欄に戻せませんでした。もう一度お試しください。",
   "chat.queue.remove": "キュー内のメッセージを削除",
   "chat.queue.turnSteer.steering": "軌道修正中",
-  "chat.queue.paused.stopped": "現在の応答を停止したため、キューは一時停止されました",
+  "chat.queue.paused.stopped":
+    "現在の応答を停止したため、キューは一時停止されました",
   "chat.queue.paused.error": "応答が失敗したため、キューは一時停止されました",
   "chat.queue.paused.generic": "キューは一時停止中です",
   "chat.queue.resume": "続行",
   "chat.queue.resume.description": "キュー内の項目を順番に送信し続けます",
   "chat.queue.sendConfirm.title": "メッセージを送信しますか？",
-  "chat.queue.sendConfirm.description": "メッセージを送信しようとしています。以前にキューに入れた {count} 件のメッセージをクリアしますか？",
+  "chat.queue.sendConfirm.description":
+    "メッセージを送信しようとしています。以前にキューに入れた {count} 件のメッセージをクリアしますか？",
   "chat.queue.sendConfirm.clear": "キューをクリア",
   "chat.queue.sendConfirm.keep": "メッセージを送信",
   "chat.message.turnSteer.guided": "軌道修正しました",
@@ -411,7 +747,8 @@ const jaJP: Record<string, string> = {
   "chat.followup.guideCurrent": "現在の実行を軌道修正",
   "chat.followup.sendNow": "今すぐ送信",
   "chat.followup.addToQueue": "キューに追加",
-  "chat.modelChangeNotice.changed": "{fromModel} から {toModel}に切り替えました",
+  "chat.modelChangeNotice.changed":
+    "{fromModel} から {toModel}に切り替えました",
   "chat.preparing": "準備中...",
   "chat.remoteGenerating": "別のデバイスがメッセージを送信中です...",
   "chat.reasoning.thinking": "思考中",
@@ -420,7 +757,8 @@ const jaJP: Record<string, string> = {
   "chat.reasoning.durationSeconds": "{seconds} 秒",
   "chat.contextUsage": "コンテキスト使用量 {used} / {total}",
   "chat.contextUsage.title": "コンテキストウィンドウ",
-  "chat.contextUsageDescription": "プロンプトのテキスト、ツール呼び出し、応答はすべてこのコンテキストウィンドウを共有します。",
+  "chat.contextUsageDescription":
+    "プロンプトのテキスト、ツール呼び出し、応答はすべてこのコンテキストウィンドウを共有します。",
   "chat.contextUsage.cacheHitRate": "平均キャッシュヒット率",
   "chat.contextUsage.breakdown": "コンテキストのソース",
   "chat.contextUsage.breakdown.messages": "メッセージ",
@@ -431,9 +769,11 @@ const jaJP: Record<string, string> = {
   "chat.contextUsage.breakdown.systemTools": "システムツール",
   "chat.contextUsage.breakdown.mcpTools": "MCP ツール",
   "chat.contextUsage.compress": "圧縮",
-  "chat.contextUsage.compressDescription": "{command}を送信して現在のコンテキストを圧縮します",
+  "chat.contextUsage.compressDescription":
+    "{command}を送信して現在のコンテキストを圧縮します",
   "chat.contextCompaction.started": "コンテキストを圧縮中",
-  "chat.contextCompaction.retrying": "コンテキストの圧縮を再試行中（{attempt}/{maxAttempts}）",
+  "chat.contextCompaction.retrying":
+    "コンテキストの圧縮を再試行中（{attempt}/{maxAttempts}）",
   "chat.contextCompaction.skipped": "コンテキストは最新のため、圧縮は不要です",
   "chat.contextCompaction.completed": "コンテキストを圧縮しました",
   "chat.modelChange.switched": "モデルを切り替えました {from} → {to}",
@@ -473,10 +813,14 @@ const jaJP: Record<string, string> = {
   "chat.summaryGroup.run.completed.one": "{count} 件のコマンドを実行しました",
   "chat.summaryGroup.run.completed.other": "{count} 件のコマンドを実行しました",
   "chat.summaryGroup.change.completed.label": "変更済み",
-  "chat.summaryGroup.change.completed.one": "{count} 個のファイルを変更しました",
-  "chat.summaryGroup.change.completed.other": "{count} 個のファイルを変更しました",
-  "chat.summaryGroup.unresolved.completed.one": "{count} 回変更しました（パス不明）",
-  "chat.summaryGroup.unresolved.completed.other": "{count} 回変更しました（パス不明）",
+  "chat.summaryGroup.change.completed.one":
+    "{count} 個のファイルを変更しました",
+  "chat.summaryGroup.change.completed.other":
+    "{count} 個のファイルを変更しました",
+  "chat.summaryGroup.unresolved.completed.one":
+    "{count} 回変更しました（パス不明）",
+  "chat.summaryGroup.unresolved.completed.other":
+    "{count} 回変更しました（パス不明）",
   "chat.summaryPanel.title": "ステータス",
   "chat.summaryPanel.duration.hours": "時間",
   "chat.summaryPanel.duration.minutes": "分",
@@ -488,16 +832,23 @@ const jaJP: Record<string, string> = {
   "chat.summaryPanel.displayModeExpanded": "常に展開",
   "chat.summaryPanel.displayModeCollapsed": "常に折りたたむ",
   "chat.summaryPanel.runningBackgroundTasks": "実行中のバックグラウンドタスク",
-  "chat.summaryPanel.runningBackgroundTasksMiniValue": "バックグラウンド {count} 件",
-  "chat.summaryPanel.runningBackgroundTasksMiniValuePlural": "バックグラウンド {count} 件",
-  "chat.summaryPanel.stopRunningBackgroundTask": "実行中のバックグラウンドタスクを停止",
-  "chat.summaryPanel.openRunningSubagentSession": "サブエージェントのセッションを開く",
+  "chat.summaryPanel.runningBackgroundTasksMiniValue":
+    "バックグラウンド {count} 件",
+  "chat.summaryPanel.runningBackgroundTasksMiniValuePlural":
+    "バックグラウンド {count} 件",
+  "chat.summaryPanel.stopRunningBackgroundTask":
+    "実行中のバックグラウンドタスクを停止",
+  "chat.summaryPanel.openRunningSubagentSession":
+    "サブエージェントのセッションを開く",
   "chat.composer.backgroundWorks.tooltipTerminal": "実行中のターミナルを開く",
   "chat.composer.backgroundWorks.tooltipAgent": "実行中のエージェントを開く",
   "chat.composer.backgroundWorks.tooltipWorkflow": "実行中のワークフローを開く",
-  "chat.composer.backgroundWorks.tooltipWorkflowDetails": "ワークフローの詳細を開く",
-  "chat.composer.backgroundWorks.tooltipMixed": "実行中のターミナルとエージェントを開く",
-  "chat.composer.backgroundWorks.ariaLabel": "実行中のバックグラウンドタスクを開く: Bash {bashCount} 件、ワークフロー {workflowCount} 件、サブエージェント {subagentCount} 件、合計 {count} 件",
+  "chat.composer.backgroundWorks.tooltipWorkflowDetails":
+    "ワークフローの詳細を開く",
+  "chat.composer.backgroundWorks.tooltipMixed":
+    "実行中のターミナルとエージェントを開く",
+  "chat.composer.backgroundWorks.ariaLabel":
+    "実行中のバックグラウンドタスクを開く: Bash {bashCount} 件、ワークフロー {workflowCount} 件、サブエージェント {subagentCount} 件、合計 {count} 件",
   "chat.summaryPanel.goalIterationValue": "反復 {count}",
   "chat.summaryPanel.todoGoalIterationGroup": "反復 {count}",
   "chat.summaryPanel.todoSessionGroup": "セッション",
@@ -526,8 +877,10 @@ const jaJP: Record<string, string> = {
   "chat.statusPanel.runningAgentsValuePlural": "{count} 件実行中",
   "chat.statusPanel.runningStop": "停止",
   "chat.toolbar.model.label": "モデルを選択",
-  "chat.toolbar.draftConfigWriteFailed": "構成の更新に失敗しました。もう一度お試しください。",
-  "chat.toolbar.model.description": "このタスクで使用するモデルを選択します。ショートカットでモデルメニューを開けます。",
+  "chat.toolbar.draftConfigWriteFailed":
+    "構成の更新に失敗しました。もう一度お試しください。",
+  "chat.toolbar.model.description":
+    "このタスクで使用するモデルを選択します。ショートカットでモデルメニューを開けます。",
   "chat.agentSwitch.switchTo": "{provider}",
   "chat.agentSwitch.success": "{provider}に切り替えました",
   "chat.agentSwitch.failed": "エージェントを切り替えられませんでした",
@@ -539,37 +892,60 @@ const jaJP: Record<string, string> = {
   "chat.toolbar.model.searchPlaceholder": "モデルを検索...",
   "chat.toolbar.model.empty": "モデルが見つかりません",
   "chat.toolbar.modelSwitch.stage.settingModel": "モデルを切り替え中...",
-  "chat.toolbar.modelSwitch.stage.fallbackConfigOption": "構成オプション API にフォールバック中...",
-  "chat.toolbar.modelSwitch.stage.applyingCustomProvider": "カスタムモデルプロバイダーを適用中...",
-  "chat.toolbar.modelSwitch.stage.restartingRuntime": "モデルランタイムを再起動中...",
-  "chat.toolbar.modelSwitch.stage.syncingSession": "セッションのモデルを同期中...",
-  "chat.toolbar.modelSwitch.stage.persistingWorkspace": "ワークスペースのデフォルトモデルを保存中...",
-  "chat.toolbar.modelSwitch.lockedByRunningTask": "タスクを実行中です。モデルプロバイダーを切り替える前にタスクを完了してください。",
+  "chat.toolbar.modelSwitch.stage.fallbackConfigOption":
+    "構成オプション API にフォールバック中...",
+  "chat.toolbar.modelSwitch.stage.applyingCustomProvider":
+    "カスタムモデルプロバイダーを適用中...",
+  "chat.toolbar.modelSwitch.stage.restartingRuntime":
+    "モデルランタイムを再起動中...",
+  "chat.toolbar.modelSwitch.stage.syncingSession":
+    "セッションのモデルを同期中...",
+  "chat.toolbar.modelSwitch.stage.persistingWorkspace":
+    "ワークスペースのデフォルトモデルを保存中...",
+  "chat.toolbar.modelSwitch.lockedByRunningTask":
+    "タスクを実行中です。モデルプロバイダーを切り替える前にタスクを完了してください。",
   "chat.toolbar.modelSwitch.lockedByRunningTask.short": "実行中",
-  "chat.goal.runningBlocked": "現在のタスクが終了してからゴールを設定してください。",
-  "chat.goal.planModeBlocked": "プランモードではゴールを使用できません。続行するにはモードを切り替えてください。",
-  "chat.plan.attachmentsBlocked": "/plan ショートカットは現在テキストのみ対応しています。添付ファイルやコンテキストを外して再度お試しください。",
-  "chat.compact.runningBlocked": "現在のタスクが終了してからコンテキストを圧縮してください。",
+  "chat.goal.runningBlocked":
+    "現在のタスクが終了してからゴールを設定してください。",
+  "chat.goal.planModeBlocked":
+    "プランモードではゴールを使用できません。続行するにはモードを切り替えてください。",
+  "chat.plan.attachmentsBlocked":
+    "/plan ショートカットは現在テキストのみ対応しています。添付ファイルやコンテキストを外して再度お試しください。",
+  "chat.compact.runningBlocked":
+    "現在のタスクが終了してからコンテキストを圧縮してください。",
   "chat.compact.queued": "圧縮をキューに追加しました。順番に実行されます。",
-  "chat.compact.duplicateBlocked": "圧縮はすでに実行中またはキューに入っています。",
-  "chat.modelSwitch.contextWindowGuard.title": "モデルを切り替える前にコンテキストを圧縮してください",
-  "chat.modelSwitch.contextWindowGuard.description": "この会話では {used} トークンを使用しており、最大出力を確保した後の {modelName}の利用可能なコンテキスト {target} トークンを超えています。\nまず現在のモデルで現在の会話を圧縮してください。圧縮後のコンテキストが収まれば、Quin はモデルの切り替えを続行します。",
+  "chat.compact.duplicateBlocked":
+    "圧縮はすでに実行中またはキューに入っています。",
+  "chat.modelSwitch.contextWindowGuard.title":
+    "モデルを切り替える前にコンテキストを圧縮してください",
+  "chat.modelSwitch.contextWindowGuard.description":
+    "この会話では {used} トークンを使用しており、最大出力を確保した後の {modelName}の利用可能なコンテキスト {target} トークンを超えています。\nまず現在のモデルで現在の会話を圧縮してください。圧縮後のコンテキストが収まれば、Quin はモデルの切り替えを続行します。",
   "chat.modelSwitch.contextWindowGuard.compress": "圧縮",
-  "chat.modelSwitch.contextWindowGuard.runningBlocked": "この会話で使用しているコンテキストは、最大出力を確保した後の切り替え先モデルの利用可能なコンテキストを超えています。モデルを切り替える前に会話を圧縮する必要がありますが、現在のタスクがまだ実行中のため、今はコンテキストを圧縮できません。タスクの終了を待ってから、もう一度モデルを切り替えてください。",
-  "chat.modelSwitch.contextWindowGuard.stillTooLarge": "圧縮後も、この会話で使用しているコンテキストは、最大出力を確保した後の切り替え先モデルの利用可能なコンテキストより大きいままです。モデルの切り替えはキャンセルされました。",
+  "chat.modelSwitch.contextWindowGuard.runningBlocked":
+    "この会話で使用しているコンテキストは、最大出力を確保した後の切り替え先モデルの利用可能なコンテキストを超えています。モデルを切り替える前に会話を圧縮する必要がありますが、現在のタスクがまだ実行中のため、今はコンテキストを圧縮できません。タスクの終了を待ってから、もう一度モデルを切り替えてください。",
+  "chat.modelSwitch.contextWindowGuard.stillTooLarge":
+    "圧縮後も、この会話で使用しているコンテキストは、最大出力を確保した後の切り替え先モデルの利用可能なコンテキストより大きいままです。モデルの切り替えはキャンセルされました。",
   "chat.toolbar.mode.label": "モードを切り替え",
   "chat.toolbar.computerUse.label": "Computer Use",
-  "chat.toolbar.computerUse.tooltip.idle": "Computer Use は待機中です。初回使用時に自動的に起動します",
-  "chat.toolbar.computerUse.tooltip.starting": "Computer Use プラグインを有効化中…",
-  "chat.toolbar.computerUse.tooltip.ready": "Computer Use の準備ができました。Quin にしてほしいことを伝えてください",
-  "chat.toolbar.computerUse.tooltip.permissionRequired": "macOS の権限が不足しています。クリックして許可してください",
-  "chat.toolbar.computerUse.tooltip.error": "Computer Use の有効化に失敗しました。Quin アプリを再起動して再試行するか、Quin にログの調査を依頼してください",
-  "chat.toolbar.computerUse.tooltip.sessionBusy": "会話を実行中のため、今は Computer Use を切り替えられません。終了後にもう一度お試しください。",
-  "chat.toolbar.mode.description": "デフォルト、プラン、編集を承認など、タスクの権限と実行モードを切り替えます。",
+  "chat.toolbar.computerUse.tooltip.idle":
+    "Computer Use は待機中です。初回使用時に自動的に起動します",
+  "chat.toolbar.computerUse.tooltip.starting":
+    "Computer Use プラグインを有効化中…",
+  "chat.toolbar.computerUse.tooltip.ready":
+    "Computer Use の準備ができました。Quin にしてほしいことを伝えてください",
+  "chat.toolbar.computerUse.tooltip.permissionRequired":
+    "macOS の権限が不足しています。クリックして許可してください",
+  "chat.toolbar.computerUse.tooltip.error":
+    "Computer Use の有効化に失敗しました。Quin アプリを再起動して再試行するか、Quin にログの調査を依頼してください",
+  "chat.toolbar.computerUse.tooltip.sessionBusy":
+    "会話を実行中のため、今は Computer Use を切り替えられません。終了後にもう一度お試しください。",
+  "chat.toolbar.mode.description":
+    "デフォルト、プラン、編集を承認など、タスクの権限と実行モードを切り替えます。",
   "chat.toolbar.thoughtLevel.label": "推論の強度",
   "chat.toolbar.thoughtLevel.tooltip": "思考レベル",
   "chat.toolbar.thoughtLevel.placeholder": "推論レベルを選択",
-  "chat.toolbar.thoughtLevel.description": "エージェントが回答前にどれだけ考えるかを調整します。強度が高いほど安定しますが、通常は遅くなります。",
+  "chat.toolbar.thoughtLevel.description":
+    "エージェントが回答前にどれだけ考えるかを調整します。強度が高いほど安定しますが、通常は遅くなります。",
   "chat.toolbar.thoughtLevel.value.off": "オフ",
   "chat.toolbar.thoughtLevel.value.on": "オン",
   "chat.toolbar.thoughtLevel.value.minimal": "最小",
@@ -626,7 +1002,8 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.edit.editing": "編集中",
   "chat.toolCall.edit.edited": "編集完了",
   "chat.toolCall.edit.multipleFiles": "{count} 個のファイル",
-  "chat.toolCall.snapshot.notice": "{fields} 個のツールフィールドが切り詰められました。プレビュー {previewBytes} / {fullBytes}を表示しています。",
+  "chat.toolCall.snapshot.notice":
+    "{fields} 個のツールフィールドが切り詰められました。プレビュー {previewBytes} / {fullBytes}を表示しています。",
   "chat.toolCall.snapshot.loadFull": "ツールデータ全体を読み込む",
   "chat.toolCall.snapshot.loading": "読み込み中...",
   "chat.toolCall.snapshot.retry": "読み込みに失敗しました。再試行",
@@ -641,7 +1018,8 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.changesGroup.tool.other": "{count} 個のツール",
   "chat.toolCall.execute.terminal": "ターミナル",
   "chat.toolCall.fallback.noParameters": "パラメーターなし",
-  "chat.toolCall.fallback.copyFailed": "コピーに失敗しました。もう一度お試しください。",
+  "chat.toolCall.fallback.copyFailed":
+    "コピーに失敗しました。もう一度お試しください。",
   "chat.toolCall.webFetch.fetching": "取得中",
   "chat.toolCall.execute.expandCommand": "コマンド全体を表示",
   "chat.toolCall.execute.collapseCommand": "折りたたむ",
@@ -661,7 +1039,8 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.nodeRepl.resetFailed": "操作環境のリセットに失敗しました",
   "chat.toolCall.nodeRepl.configuring": "作業ディレクトリを構成中",
   "chat.toolCall.nodeRepl.configured": "作業ディレクトリを構成しました",
-  "chat.toolCall.nodeRepl.configureFailed": "作業ディレクトリの構成に失敗しました",
+  "chat.toolCall.nodeRepl.configureFailed":
+    "作業ディレクトリの構成に失敗しました",
   "chat.toolCall.nodeRepl.result": "結果",
   "chat.toolCall.nodeRepl.noResult": "表示する結果はありません。",
   "chat.toolCall.nodeRepl.details": "実行の詳細を表示",
@@ -713,7 +1092,8 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.taskStop.command": "コマンド",
   "chat.toolCall.taskStop.description": "タスクの説明",
   "chat.toolCall.taskStop.result": "結果",
-  "chat.toolCall.taskStop.truncated": "タスクの詳細の一部が切り詰められました。",
+  "chat.toolCall.taskStop.truncated":
+    "タスクの詳細の一部が切り詰められました。",
   "chat.toolCall.skill.running": "スキルを実行中",
   "chat.toolCall.skill.ran": "スキルを実行しました",
   "chat.toolCall.skill.label": "スキル",
@@ -737,8 +1117,10 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.ran": "ワークフロー",
   "chat.toolCall.workflow.fallbackName": "ワークフロースクリプト",
   "chat.toolCall.workflow.feedback": "コンパイラーのフィードバック",
-  "chat.toolCall.workflow.feedback.lede": "型チェックに通らなかったため、何も実行されませんでした。フィードバックはモデルに返され、修正して再提出されます。",
-  "chat.toolCall.workflow.feedback.lede.saved": "保存済みのワークフローファイルが型チェックに通らなかったため、何も実行されませんでした。フィードバックはモデルに返され、ファイルを修正するか修正版を保存します。",
+  "chat.toolCall.workflow.feedback.lede":
+    "型チェックに通らなかったため、何も実行されませんでした。フィードバックはモデルに返され、修正して再提出されます。",
+  "chat.toolCall.workflow.feedback.lede.saved":
+    "保存済みのワークフローファイルが型チェックに通らなかったため、何も実行されませんでした。フィードバックはモデルに返され、ファイルを修正するか修正版を保存します。",
   "chat.toolCall.workflow.feedback.count": "{count} 件の指摘",
   "chat.toolCall.workflow.feedback.countOne": "{count} 件の指摘",
   "chat.toolCall.workflow.feedback.rule": "ルール {code}",
@@ -746,12 +1128,15 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.toFix": "{count} 件要修正",
   "chat.toolCall.workflow.notRun": "未実行",
   "chat.toolCall.workflow.truncated": "一部の診断は省略されました。",
-  "chat.toolCall.workflow.noScript": "ワークフロースクリプトが指定されていません。",
-  "chat.toolCall.workflow.graph.truncated": "グラフが大きすぎるため、一部の参加者は省略されました。",
+  "chat.toolCall.workflow.noScript":
+    "ワークフロースクリプトが指定されていません。",
+  "chat.toolCall.workflow.graph.truncated":
+    "グラフが大きすぎるため、一部の参加者は省略されました。",
   "chat.toolCall.workflow.graph.lane.script": "スクリプト",
   "chat.toolCall.workflow.graph.lane.unresolved": "未解決",
   "chat.toolCall.workflow.graph.lane.anonymous": "匿名サブエージェント",
-  "chat.toolCall.workflow.graph.lane.anonymousIndexed": "匿名サブエージェント {index}",
+  "chat.toolCall.workflow.graph.lane.anonymousIndexed":
+    "匿名サブエージェント {index}",
   "chat.toolCall.workflow.graph.card.tasks": "{count} 件のタスク",
   "chat.toolCall.workflow.graph.card.reads": "{count} 件の読み取り",
   "chat.toolCall.workflow.graph.status.running": "実行中",
@@ -762,19 +1147,27 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.graph.phase.workflow": "ワークフロー",
   "chat.toolCall.workflow.timeline.rounds": "{count} 回訪問",
   "chat.toolCall.workflow.timeline.openAgent": "{name}のトランスクリプトを開く",
-  "chat.toolCall.workflow.timeline.openScript": "{phase}のスクリプトのステップを開く",
+  "chat.toolCall.workflow.timeline.openScript":
+    "{phase}のスクリプトのステップを開く",
   "chat.toolCall.workflow.timeline.roster.done": "{count} 件完了",
   "chat.toolCall.workflow.timeline.roster.running": "{count} 件実行中",
   "chat.toolCall.workflow.timeline.roster.failed": "{count} 件失敗",
   "chat.toolCall.workflow.timeline.roster.pending": "{count} 件保留中",
   "chat.toolCall.workflow.timeline.roster.more": "ほか {count} 件",
-  "chat.toolCall.workflow.timeline.roster.moreTitle": "ほか {count} 個のサブエージェント · 実行ペインで全員を表示",
-  "chat.toolCall.workflow.timeline.roster.door.list": "ほか {count} 個のサブエージェント · ここに一覧表示",
-  "chat.toolCall.workflow.timeline.roster.door.fold": "ほか {count} 個のサブエージェント · 折りたたむ",
-  "chat.toolCall.workflow.timeline.roster.unlisted.one": "一覧にないエージェントがほかに 1 個あります",
-  "chat.toolCall.workflow.timeline.roster.unlisted.many": "一覧にないエージェントがほかに {count} 個あります",
-  "chat.toolCall.workflow.timeline.ledge.earlier": "以前のフェーズ {count} 個（表示範囲外）",
-  "chat.toolCall.workflow.timeline.ledge.later": "以降のフェーズ {count} 個（表示範囲外）",
+  "chat.toolCall.workflow.timeline.roster.moreTitle":
+    "ほか {count} 個のサブエージェント · 実行ペインで全員を表示",
+  "chat.toolCall.workflow.timeline.roster.door.list":
+    "ほか {count} 個のサブエージェント · ここに一覧表示",
+  "chat.toolCall.workflow.timeline.roster.door.fold":
+    "ほか {count} 個のサブエージェント · 折りたたむ",
+  "chat.toolCall.workflow.timeline.roster.unlisted.one":
+    "一覧にないエージェントがほかに 1 個あります",
+  "chat.toolCall.workflow.timeline.roster.unlisted.many":
+    "一覧にないエージェントがほかに {count} 個あります",
+  "chat.toolCall.workflow.timeline.ledge.earlier":
+    "以前のフェーズ {count} 個（表示範囲外）",
+  "chat.toolCall.workflow.timeline.ledge.later":
+    "以降のフェーズ {count} 個（表示範囲外）",
   "chat.toolCall.workflow.timeline.scrollbar": "タイムラインのスクロール位置",
   "chat.toolCall.workflow.card.started": "ワークフローを開始しました",
   "chat.toolCall.workflow.card.running": "ワークフローを実行中",
@@ -788,8 +1181,10 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.card.phases": "{count} フェーズ",
   "chat.toolCall.workflow.card.agent": "{count} 個のエージェント",
   "chat.toolCall.workflow.card.agents": "{count} 個のエージェント",
-  "chat.toolCall.workflow.card.agentWorking": "{count} 個のエージェントが作業中",
-  "chat.toolCall.workflow.card.agentsWorking": "{count} 個のエージェントが作業中",
+  "chat.toolCall.workflow.card.agentWorking":
+    "{count} 個のエージェントが作業中",
+  "chat.toolCall.workflow.card.agentsWorking":
+    "{count} 個のエージェントが作業中",
   "chat.toolCall.workflow.card.tokens": "{count} トークン",
   "chat.toolCall.workflow.card.round": "ラウンド {count}",
   "chat.toolCall.workflow.card.rounds": "{count} ラウンド",
@@ -802,8 +1197,10 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.card.hole": "空欄 {count} 個",
   "chat.toolCall.workflow.card.holes": "空欄 {count} 個",
   "chat.toolCall.workflow.hole.waiting": "待機中",
-  "chat.toolCall.workflow.hole.head.title": "空欄「{name}」· エージェントが埋めました · {time}",
-  "chat.toolCall.workflow.hole.head.title.untimed": "空欄「{name}」· エージェントが埋めました",
+  "chat.toolCall.workflow.hole.head.title":
+    "空欄「{name}」· エージェントが埋めました · {time}",
+  "chat.toolCall.workflow.hole.head.title.untimed":
+    "空欄「{name}」· エージェントが埋めました",
   "chat.toolCall.workflow.hole.open": "「{name}」の穴埋めを開く",
   "chat.toolCall.workflow.hole.writing": "空欄を埋めています",
   "chat.toolCall.workflow.hole.revising": "空欄の記入を修正中",
@@ -812,19 +1209,26 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.hole.ran": "空欄の記入",
   "chat.toolCall.workflow.hole.filled": "空欄を埋めました",
   "chat.toolCall.workflow.hole.phasesAdded": "{count} フェーズ",
-  "chat.toolCall.workflow.hole.stands.between": "空欄は「{before}」の後、「{after}」の前にあります。",
-  "chat.toolCall.workflow.hole.stands.after": "空欄は「{before}」の後にあります。",
-  "chat.toolCall.workflow.hole.stands.before": "空欄は「{after}」の前にあります。",
+  "chat.toolCall.workflow.hole.stands.between":
+    "空欄は「{before}」の後、「{after}」の前にあります。",
+  "chat.toolCall.workflow.hole.stands.after":
+    "空欄は「{before}」の後にあります。",
+  "chat.toolCall.workflow.hole.stands.before":
+    "空欄は「{after}」の前にあります。",
   "chat.toolCall.workflow.hole.draftPath": "下書き",
   "chat.toolCall.workflow.hole.waited": "待機中 · {time}",
-  "chat.backgroundResult.workflow.hole.waiting": "ワークフローがコードを待っています",
+  "chat.backgroundResult.workflow.hole.waiting":
+    "ワークフローがコードを待っています",
   "chat.backgroundResult.workflow.hole.filled": "空欄を埋めました",
-  "chat.backgroundResult.workflow.hole.left": "ワークフローに空欄が残っています",
-  "chat.toolCall.workflow.run.hole.waitingFor": "エージェントが埋めるのを待っています",
+  "chat.backgroundResult.workflow.hole.left":
+    "ワークフローに空欄が残っています",
+  "chat.toolCall.workflow.run.hole.waitingFor":
+    "エージェントが埋めるのを待っています",
   "chat.toolCall.workflow.run.hole.filledAt": "埋めました · {time}",
   "chat.permission.workflow.hole.title": "この空欄を埋めますか？",
   "chat.permission.workflow.holes.label": "空欄",
-  "chat.permission.workflow.holes.note": "実行は、エージェントが空欄を埋めるまでその箇所で一時停止します。",
+  "chat.permission.workflow.holes.note":
+    "実行は、エージェントが空欄を埋めるまでその箇所で一時停止します。",
   "chat.toolCall.workflow.digest.showAgents": "サブエージェントを表示",
   "chat.toolCall.workflow.digest.hideAgents": "サブエージェントを非表示",
   "chat.toolCall.workflow.completion.time": "時間",
@@ -837,7 +1241,8 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.run.phase.collapse": "フェーズ {name}を非表示",
   "chat.workflowLaunch.scope.project": "プロジェクト",
   "chat.workflowLaunch.scope.global": "グローバル",
-  "chat.workflowLaunch.startedByYou": "ワークフローハブからあなたが開始しました",
+  "chat.workflowLaunch.startedByYou":
+    "ワークフローハブからあなたが開始しました",
   "chat.workflowLaunch.settingsChangedByYou": "あなたが設定を変更しました",
   "chat.workflowLaunch.settings.model": "サブエージェントのモデル",
   "chat.workflowLaunch.settings.limit": "最大同時実行数",
@@ -849,41 +1254,53 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.save.overwrite": "上書き",
   "chat.toolCall.workflow.save.scope.label": "スコープ",
   "chat.toolCall.workflow.save.scope.project": "プロジェクト",
-  "chat.toolCall.workflow.save.scope.global": "グローバル · すべてのプロジェクトから表示",
-  "chat.toolCall.workflow.save.scope.hidesGlobal": "同じ名前のグローバルワークフローは、このワークフローによって隠されます",
-  "chat.toolCall.workflow.save.scope.hiddenByProject": "このプロジェクトには同じ名前のワークフローがすでにあり、ここではそちらがこのワークフローを隠します",
+  "chat.toolCall.workflow.save.scope.global":
+    "グローバル · すべてのプロジェクトから表示",
+  "chat.toolCall.workflow.save.scope.hidesGlobal":
+    "同じ名前のグローバルワークフローは、このワークフローによって隠されます",
+  "chat.toolCall.workflow.save.scope.hiddenByProject":
+    "このプロジェクトには同じ名前のワークフローがすでにあり、ここではそちらがこのワークフローを隠します",
   "chat.toolCall.workflow.scope.global": "グローバル",
   "chat.toolCall.workflow.list.listing": "保存済みのワークフローを一覧表示中",
   "chat.toolCall.workflow.list.listed": "保存済みのワークフロー",
   "chat.toolCall.workflow.list.count": "{count} 個のワークフロー",
   "chat.toolCall.workflow.list.countOne": "{count} 個のワークフロー",
-  "chat.toolCall.workflow.list.empty": "このプロジェクトには保存済みのワークフローがありません",
-  "chat.toolCall.workflow.list.invalid": "{count} 個のファイルを読み取れませんでした",
-  "chat.toolCall.workflow.list.invalidOne": "{count} 個のファイルを読み取れませんでした",
+  "chat.toolCall.workflow.list.empty":
+    "このプロジェクトには保存済みのワークフローがありません",
+  "chat.toolCall.workflow.list.invalid":
+    "{count} 個のファイルを読み取れませんでした",
+  "chat.toolCall.workflow.list.invalidOne":
+    "{count} 個のファイルを読み取れませんでした",
   "chat.toolCall.workflow.models.listing": "モデルを一覧表示中",
   "chat.toolCall.workflow.models.listed": "利用可能なモデル",
   "chat.toolCall.workflow.models.count": "{count} 個のモデル",
   "chat.toolCall.workflow.models.countOne": "{count} 個のモデル",
-  "chat.toolCall.workflow.models.empty": "このホストにはモデルが構成されていません",
+  "chat.toolCall.workflow.models.empty":
+    "このホストにはモデルが構成されていません",
   "chat.toolCall.workflow.models.provider": "プロバイダー",
   "chat.toolCall.workflow.models.current": "現在",
-  "chat.toolCall.workflow.models.levels": "思考レベル: {levels}（デフォルト {default}）",
+  "chat.toolCall.workflow.models.levels":
+    "思考レベル: {levels}（デフォルト {default}）",
   "chat.toolCall.workflow.models.levelsNoDefault": "思考レベル: {levels}",
   "chat.toolCall.workflow.models.noLevels": "思考レベルなし",
   "chat.toolCall.workflow.models.truncated": "一部のモデルは表示されていません",
   "chat.toolCall.workflow.getRun.fetching": "ワークフローの状態を確認中",
   "chat.toolCall.workflow.getRun.runningNodes": "実行中のノード {count} 個",
   "chat.toolCall.workflow.getRun.fetched": "ワークフローの状態",
-  "chat.toolCall.workflow.getRun.nodesLine": "{observed} ノード · {done} 完了 · {running} 実行中 · {failed} 失敗",
+  "chat.toolCall.workflow.getRun.nodesLine":
+    "{observed} ノード · {done} 完了 · {running} 実行中 · {failed} 失敗",
   "chat.toolCall.workflow.getRun.section.actors": "サブエージェント",
   "chat.toolCall.workflow.getRun.section.logTail": "ログ",
   "chat.toolCall.workflow.getRun.section.result": "結果",
   "chat.toolCall.workflow.getRun.section.error": "エラー",
   "chat.toolCall.workflow.getRun.logEmpty": "ログはまだありません",
-  "chat.toolCall.workflow.getRun.interruptedHint": "このセッションでは、この実行がまだ動作中か確認できません。中断された可能性があります。",
+  "chat.toolCall.workflow.getRun.interruptedHint":
+    "このセッションでは、この実行がまだ動作中か確認できません。中断された可能性があります。",
   "chat.toolCall.workflow.getRun.age": "{age}前",
-  "chat.toolCall.workflow.getRun.truncated": "一部の行はこのカードに表示されていません。",
-  "chat.toolCall.workflow.getRun.questionsUnknown": "このセッションでは、この実行の保留中の質問を確認できません。実行を再開すると、サブエージェントが必要としている質問が再度行われます。",
+  "chat.toolCall.workflow.getRun.truncated":
+    "一部の行はこのカードに表示されていません。",
+  "chat.toolCall.workflow.getRun.questionsUnknown":
+    "このセッションでは、この実行の保留中の質問を確認できません。実行を再開すると、サブエージェントが必要としている質問が再度行われます。",
   "chat.toolCall.workflow.getRun.phase.state.done": "完了",
   "chat.toolCall.workflow.getRun.phase.state.current": "現在",
   "chat.toolCall.workflow.getRun.phase.state.ahead": "今後",
@@ -907,32 +1324,41 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.getRun.subagent.waitingBackoff": "バックオフ中",
   "chat.toolCall.workflow.getRun.subagent.waitedFor": "{age} 間",
   "chat.toolCall.workflow.getRun.subagent.retryIn": "{duration} 後に再試行",
-  "chat.toolCall.workflow.getRun.subagent.inFlightAtStop": "停止時に処理中でした",
+  "chat.toolCall.workflow.getRun.subagent.inFlightAtStop":
+    "停止時に処理中でした",
   "chat.toolCall.workflow.getRun.subagent.onStep": "このステップで {age}",
   "chat.toolCall.workflow.getRun.subagent.turn": "ターン {count}",
-  "chat.toolCall.workflow.getRun.subagent.toolCalls": "ツール呼び出し {count} 回",
-  "chat.toolCall.workflow.getRun.subagent.toolCallsOne": "ツール呼び出し {count} 回",
+  "chat.toolCall.workflow.getRun.subagent.toolCalls":
+    "ツール呼び出し {count} 回",
+  "chat.toolCall.workflow.getRun.subagent.toolCallsOne":
+    "ツール呼び出し {count} 回",
   "chat.toolCall.workflow.getRun.subagent.lastTool": "最後: {name}",
   "chat.toolCall.workflow.getRun.subagent.steps": "{count} ステップ",
   "chat.toolCall.workflow.getRun.subagent.stepsOne": "{count} ステップ",
   "chat.toolCall.workflow.getRun.subagent.stepsFailed": "{count} 件失敗",
   "chat.toolCall.workflow.getRun.subagent.task": "タスク: {task}",
   "chat.toolCall.workflow.getRun.health.lastProgress": "最後の進捗は {age}前",
-  "chat.toolCall.workflow.getRun.health.concurrency": "同時実行数 {effective}/{cap}",
+  "chat.toolCall.workflow.getRun.health.concurrency":
+    "同時実行数 {effective}/{cap}",
   "chat.toolCall.workflow.getRun.health.concurrencySince": "{age}前から",
   "chat.toolCall.workflow.getRun.health.stalled": "{age}前から停滞中",
   "chat.toolCall.workflow.getRun.health.stalledNoClock": "停滞中",
   "chat.toolCall.workflow.getRun.health.notStalled": "停滞なし",
   "chat.toolCall.workflow.getRun.health.failures": "{count} 回連続で失敗",
   "chat.toolCall.workflow.getRun.health.failuresOne": "{count} 回連続で失敗",
-  "chat.toolCall.workflow.getRun.health.cachedSteps": "キャッシュ済みステップ {count} 個",
-  "chat.toolCall.workflow.getRun.health.cachedStepsOne": "キャッシュ済みステップ {count} 個",
-  "chat.toolCall.workflow.getRun.health.leftover": "以下の実行中と表示されている {count} 個のステップは、終了したプロセスの残りであり、実際に動作しているものではありません。",
-  "chat.toolCall.workflow.getRun.health.leftoverOne": "以下の実行中と表示されているステップは、終了したプロセスの残りであり、実際に動作しているものではありません。",
+  "chat.toolCall.workflow.getRun.health.cachedSteps":
+    "キャッシュ済みステップ {count} 個",
+  "chat.toolCall.workflow.getRun.health.cachedStepsOne":
+    "キャッシュ済みステップ {count} 個",
+  "chat.toolCall.workflow.getRun.health.leftover":
+    "以下の実行中と表示されている {count} 個のステップは、終了したプロセスの残りであり、実際に動作しているものではありません。",
+  "chat.toolCall.workflow.getRun.health.leftoverOne":
+    "以下の実行中と表示されているステップは、終了したプロセスの残りであり、実際に動作しているものではありません。",
   "chat.toolCall.workflow.resumeRun.resuming": "ワークフローの実行を再開中",
   "chat.toolCall.workflow.resumeRun.label": "ワークフローの実行を再開しました",
   "chat.toolCall.workflow.resumeRun.inBackground": "バックグラウンドで実行中",
-  "chat.toolCall.workflow.resumeRun.hint": "実行は同じ実行 ID で継続されます。完了したステップはジャーナルから再生され、未完了のステップは再度ディスパッチされます。最終出力を含む完了通知が届きます。",
+  "chat.toolCall.workflow.resumeRun.hint":
+    "実行は同じ実行 ID で継続されます。完了したステップはジャーナルから再生され、未完了のステップは再度ディスパッチされます。最終出力を含む完了通知が届きます。",
   "chat.toolCall.workflow.listRuns.listing": "ワークフローの実行を一覧表示中",
   "chat.toolCall.workflow.listRuns.listed": "ワークフローの実行",
   "chat.toolCall.workflow.listRuns.count": "{count} 件の実行",
@@ -949,14 +1375,18 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.snippet.section.response": "戻り値",
   "chat.toolCall.workflow.snippet.logsEmpty": "ログはありません",
   "chat.backgroundResult.workflow.completed": "ワークフローが完了しました",
-  "chat.backgroundResult.workflow.errored": "ワークフローでエラーが発生しました",
+  "chat.backgroundResult.workflow.errored":
+    "ワークフローでエラーが発生しました",
   "chat.backgroundResult.workflow.stopped": "ワークフローが停止しました",
   "chat.backgroundResult.workflow.stall": "ワークフローがモデルを待っています",
-  "chat.backgroundResult.workflow.stall.body": "この実行では {minutes} 分間、モデルリクエストが 1 件も成功していません。実行は継続中で、バックオフしながら再試行しています。不要であれば実行カードから停止してください。",
+  "chat.backgroundResult.workflow.stall.body":
+    "この実行では {minutes} 分間、モデルリクエストが 1 件も成功していません。実行は継続中で、バックオフしながら再試行しています。不要であれば実行カードから停止してください。",
   "chat.backgroundResult.workflow.stall.reason": "再試行の理由",
   "chat.backgroundResult.workflow.stall.cap": "最大同時実行数",
-  "chat.backgroundResult.workflow.waiting": "サブエージェントが回答を待っています",
-  "chat.backgroundResult.workflow.answered": "サブエージェントの質問に回答しました",
+  "chat.backgroundResult.workflow.waiting":
+    "サブエージェントが回答を待っています",
+  "chat.backgroundResult.workflow.answered":
+    "サブエージェントの質問に回答しました",
   "chat.backgroundResult.workflow.asked": "サブエージェントが質問しました",
   "chat.backgroundResult.workflow.artifacts.more": "+{count}",
   "chat.toolCall.workflow.escalate.asking": "メインエージェントに質問中",
@@ -990,100 +1420,160 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.run.outcome.cancelled": "キャンセル",
   "chat.toolCall.workflow.run.usage.label": "使用量",
   "chat.toolCall.workflow.run.usage.tokens": "{tokens} トークン",
-  "chat.toolCall.workflow.run.usage.value": "{tokens} トークン · {steps} ステップ",
-  "chat.toolCall.workflow.run.truncated": "{total} ステップ中 {shown} ステップの詳細を表示",
+  "chat.toolCall.workflow.run.usage.value":
+    "{tokens} トークン · {steps} ステップ",
+  "chat.toolCall.workflow.run.truncated":
+    "{total} ステップ中 {shown} ステップの詳細を表示",
   "chat.toolCall.workflow.run.cancel": "実行を停止",
   "chat.toolCall.workflow.run.cancelling": "停止中…",
-  "chat.toolCall.workflow.run.cancelDisabled": "停止できるのは実行中のワークフローのみです。",
-  "chat.toolCall.workflow.run.stopHint": "後で再開できます。完了したステップは保持されます。",
-  "chat.toolCall.workflow.run.rejection.cancel.not_found": "この実行はこのエージェントで実行されていないため、何も停止されませんでした。",
-  "chat.toolCall.workflow.run.rejection.cancel.not_running": "この実行はすでに終了しているため、何も停止されませんでした。",
-  "chat.toolCall.workflow.run.rejection.cancel.cancel_not_supported": "この実行はここから停止できません。",
-  "chat.toolCall.workflow.run.rejection.cancel.unsupported": "このエージェントはワークフローの実行を停止できません。",
-  "chat.toolCall.workflow.run.rejection.cancel.generic": "実行を停止できませんでした（{code}）。",
-  "chat.toolCall.workflow.run.rejection.resume.compile_failed": "保存されたスクリプトは、このバージョンのワークフローファサードではコンパイルできなくなっています。再開する代わりに、エージェントにワークフローの変更を依頼してください。",
-  "chat.toolCall.workflow.run.rejection.resume.not_found": "この実行はこのセッションのジャーナルにありません。",
-  "chat.toolCall.workflow.run.rejection.resume.not_resumable": "再開できるのは停止した実行のみです。",
-  "chat.toolCall.workflow.run.rejection.resume.superseded": "変更後の実行がこの実行を置き換えました。代わりに後続の実行を開いてください。",
-  "chat.toolCall.workflow.run.rejection.resume.already_running": "この実行はすでに処理中です。",
-  "chat.toolCall.workflow.run.rejection.resume.script_missing": "この実行には再実行用に保存されたスクリプトがありません。",
-  "chat.toolCall.workflow.run.rejection.resume.script_mismatch": "保存されたスクリプトが記録されたハッシュと一致しなくなっています。",
-  "chat.toolCall.workflow.run.rejection.resume.unsupported": "このエージェントはワークフローの実行を再開できません。",
-  "chat.toolCall.workflow.run.rejection.resume.generic": "実行を再開できませんでした（{code}）。",
+  "chat.toolCall.workflow.run.cancelDisabled":
+    "停止できるのは実行中のワークフローのみです。",
+  "chat.toolCall.workflow.run.stopHint":
+    "後で再開できます。完了したステップは保持されます。",
+  "chat.toolCall.workflow.run.rejection.cancel.not_found":
+    "この実行はこのエージェントで実行されていないため、何も停止されませんでした。",
+  "chat.toolCall.workflow.run.rejection.cancel.not_running":
+    "この実行はすでに終了しているため、何も停止されませんでした。",
+  "chat.toolCall.workflow.run.rejection.cancel.cancel_not_supported":
+    "この実行はここから停止できません。",
+  "chat.toolCall.workflow.run.rejection.cancel.unsupported":
+    "このエージェントはワークフローの実行を停止できません。",
+  "chat.toolCall.workflow.run.rejection.cancel.generic":
+    "実行を停止できませんでした（{code}）。",
+  "chat.toolCall.workflow.run.rejection.resume.compile_failed":
+    "保存されたスクリプトは、このバージョンのワークフローファサードではコンパイルできなくなっています。再開する代わりに、エージェントにワークフローの変更を依頼してください。",
+  "chat.toolCall.workflow.run.rejection.resume.not_found":
+    "この実行はこのセッションのジャーナルにありません。",
+  "chat.toolCall.workflow.run.rejection.resume.not_resumable":
+    "再開できるのは停止した実行のみです。",
+  "chat.toolCall.workflow.run.rejection.resume.superseded":
+    "変更後の実行がこの実行を置き換えました。代わりに後続の実行を開いてください。",
+  "chat.toolCall.workflow.run.rejection.resume.already_running":
+    "この実行はすでに処理中です。",
+  "chat.toolCall.workflow.run.rejection.resume.script_missing":
+    "この実行には再実行用に保存されたスクリプトがありません。",
+  "chat.toolCall.workflow.run.rejection.resume.script_mismatch":
+    "保存されたスクリプトが記録されたハッシュと一致しなくなっています。",
+  "chat.toolCall.workflow.run.rejection.resume.unsupported":
+    "このエージェントはワークフローの実行を再開できません。",
+  "chat.toolCall.workflow.run.rejection.resume.generic":
+    "実行を再開できませんでした（{code}）。",
   "chat.toolCall.workflow.run.resume": "実行を再開",
-  "chat.toolCall.workflow.run.resumeHint": "停止した箇所から続行します。完了したステップは再利用され、中断されたステップは再実行されます。",
+  "chat.toolCall.workflow.run.resumeHint":
+    "停止した箇所から続行します。完了したステップは再利用され、中断されたステップは再実行されます。",
   "chat.toolCall.workflow.saveRun.action": "保存",
   "chat.toolCall.workflow.saveRun.runAgain": "再実行",
   "chat.toolCall.workflow.saveRun.starting": "開始中…",
   "chat.toolCall.workflow.saveRun.chip": "保存済み",
   "chat.toolCall.workflow.saveRun.chip.hint": "ワークフローハブで表示",
-  "chat.toolCall.workflow.saveRun.announce.project": "プロジェクトに保存しました",
-  "chat.toolCall.workflow.saveRun.announce.global": "グローバルワークフローとして保存しました",
+  "chat.toolCall.workflow.saveRun.announce.project":
+    "プロジェクトに保存しました",
+  "chat.toolCall.workflow.saveRun.announce.global":
+    "グローバルワークフローとして保存しました",
   "chat.toolCall.workflow.saveRun.title": "ワークフローを保存",
   "chat.toolCall.workflow.saveRun.lead": "Quin に改善して保存してもらう",
-  "chat.toolCall.workflow.saveRun.lead.hint": "Quin が再利用可能なワークフローを抽出し、確認を求めます。",
+  "chat.toolCall.workflow.saveRun.lead.hint":
+    "Quin が再利用可能なワークフローを抽出し、確認を求めます。",
   "chat.toolCall.workflow.saveRun.lead.sending": "Quin に渡しました…",
-  "chat.toolCall.workflow.saveRun.lead.unsupported": "このエージェントは直接保存できません。",
+  "chat.toolCall.workflow.saveRun.lead.unsupported":
+    "このエージェントは直接保存できません。",
   "chat.toolCall.workflow.saveRun.or": "またはそのまま保存",
   "chat.toolCall.workflow.saveRun.name": "名前",
   "chat.toolCall.workflow.saveRun.name.placeholder": "pr-layered-review",
-  "chat.toolCall.workflow.saveRun.name.helper": "英字、数字、- _ . のみ、最大 64 文字",
-  "chat.toolCall.workflow.saveRun.name.invalid": "英字、数字、- _ . のみ使用できます",
-  "chat.toolCall.workflow.saveRun.scope.remoteOnly": "リモートプロジェクトはプロジェクト内にのみ保存できます。",
+  "chat.toolCall.workflow.saveRun.name.helper":
+    "英字、数字、- _ . のみ、最大 64 文字",
+  "chat.toolCall.workflow.saveRun.name.invalid":
+    "英字、数字、- _ . のみ使用できます",
+  "chat.toolCall.workflow.saveRun.scope.remoteOnly":
+    "リモートプロジェクトはプロジェクト内にのみ保存できます。",
   "chat.toolCall.workflow.saveRun.description": "説明",
-  "chat.toolCall.workflow.saveRun.description.helper": "使用するタイミングと引数は、後でワークフローハブで追加できます。",
-  "chat.toolCall.workflow.saveRun.consequence": "{path}に書き込みます。以後は「オートメーション › ワークフロー」から名前を指定して再実行できます。",
-  "chat.toolCall.workflow.saveRun.overwrite": "このプロジェクトには同じ名前のワークフローがすでにあり、保存すると上書きされます。その実行記録は保持されます。",
+  "chat.toolCall.workflow.saveRun.description.helper":
+    "使用するタイミングと引数は、後でワークフローハブで追加できます。",
+  "chat.toolCall.workflow.saveRun.consequence":
+    "{path}に書き込みます。以後は「オートメーション › ワークフロー」から名前を指定して再実行できます。",
+  "chat.toolCall.workflow.saveRun.overwrite":
+    "このプロジェクトには同じ名前のワークフローがすでにあり、保存すると上書きされます。その実行記録は保持されます。",
   "chat.toolCall.workflow.saveRun.shadowing": "{text}。",
   "chat.toolCall.workflow.saveRun.submit": "そのまま保存",
   "chat.toolCall.workflow.saveRun.submit.overwrite": "上書きしてそのまま保存",
   "chat.toolCall.workflow.saveRun.submit.saving": "保存中…",
-  "chat.toolCall.workflow.saveRun.error.invalid_name": "英字、数字、- _ . のみ使用できます",
-  "chat.toolCall.workflow.saveRun.error.run_not_found": "この実行の記録がここにないため、直接保存できません。",
-  "chat.toolCall.workflow.saveRun.error.script_missing": "この実行はスクリプトを保持していないため、上の方法を使用してください。",
-  "chat.toolCall.workflow.saveRun.error.target_exists": "同じ名前のワークフローが存在します。上書きを確認してから、もう一度保存してください。",
-  "chat.toolCall.workflow.saveRun.error.compile_failed": "スクリプトが型チェックに通らなかったため、何も書き込まれませんでした。",
-  "chat.toolCall.workflow.saveRun.error.write_error": "書き込みに失敗したため、何も保存されませんでした。",
+  "chat.toolCall.workflow.saveRun.error.invalid_name":
+    "英字、数字、- _ . のみ使用できます",
+  "chat.toolCall.workflow.saveRun.error.run_not_found":
+    "この実行の記録がここにないため、直接保存できません。",
+  "chat.toolCall.workflow.saveRun.error.script_missing":
+    "この実行はスクリプトを保持していないため、上の方法を使用してください。",
+  "chat.toolCall.workflow.saveRun.error.target_exists":
+    "同じ名前のワークフローが存在します。上書きを確認してから、もう一度保存してください。",
+  "chat.toolCall.workflow.saveRun.error.compile_failed":
+    "スクリプトが型チェックに通らなかったため、何も書き込まれませんでした。",
+  "chat.toolCall.workflow.saveRun.error.write_error":
+    "書き込みに失敗したため、何も保存されませんでした。",
   "chat.toolCall.workflow.saveRun.error.generic": "保存に失敗しました。",
   "chat.toolCall.workflow.run.configure": "構成",
   "chat.toolCall.workflow.run.settings.title": "ワークフローを構成",
   "chat.toolCall.workflow.run.settings.model": "サブエージェントのモデル",
   "chat.toolCall.workflow.run.settings.model.session": "セッションのモデル",
-  "chat.toolCall.workflow.run.settings.model.sessionFallback": "セッションのモデル",
+  "chat.toolCall.workflow.run.settings.model.sessionFallback":
+    "セッションのモデル",
   "chat.toolCall.workflow.run.settings.model.unavailable": "利用不可",
-  "chat.toolCall.workflow.run.settings.model.noCatalog": "このエージェントにはモデルカタログがないため、サブエージェントはセッションのモデルを使い続けます。",
+  "chat.toolCall.workflow.run.settings.model.noCatalog":
+    "このエージェントにはモデルカタログがないため、サブエージェントはセッションのモデルを使い続けます。",
   "chat.toolCall.workflow.run.settings.limit": "最大同時実行数",
   "chat.toolCall.workflow.run.settings.limit.default": "デフォルト {n}",
   "chat.toolCall.workflow.run.settings.limit.atDefault": "= デフォルト",
-  "chat.toolCall.workflow.run.settings.limit.decrease": "最大同時実行数を下げる",
-  "chat.toolCall.workflow.run.settings.limit.increase": "最大同時実行数を上げる",
-  "chat.toolCall.workflow.run.settings.consequence.running": "この実行を停止し、この設定で新しい実行を開始します。完了したステップは保持されます。",
-  "chat.toolCall.workflow.run.settings.consequence.pending": "この設定で新しい実行を開始します。この実行はまだどのステップも開始していません。",
-  "chat.toolCall.workflow.run.settings.consequence.stopped": "この設定で新しい実行として続行します。完了したステップは保持されます。",
-  "chat.toolCall.workflow.run.settings.consequence.errored": "この設定で新しい実行として再試行します。完了したステップは保持されます。",
-  "chat.toolCall.workflow.run.settings.consequence.concurrencyLive": "この実行にすぐ適用されます。新しい実行は開始されません。",
+  "chat.toolCall.workflow.run.settings.limit.decrease":
+    "最大同時実行数を下げる",
+  "chat.toolCall.workflow.run.settings.limit.increase":
+    "最大同時実行数を上げる",
+  "chat.toolCall.workflow.run.settings.consequence.running":
+    "この実行を停止し、この設定で新しい実行を開始します。完了したステップは保持されます。",
+  "chat.toolCall.workflow.run.settings.consequence.pending":
+    "この設定で新しい実行を開始します。この実行はまだどのステップも開始していません。",
+  "chat.toolCall.workflow.run.settings.consequence.stopped":
+    "この設定で新しい実行として続行します。完了したステップは保持されます。",
+  "chat.toolCall.workflow.run.settings.consequence.errored":
+    "この設定で新しい実行として再試行します。完了したステップは保持されます。",
+  "chat.toolCall.workflow.run.settings.consequence.concurrencyLive":
+    "この実行にすぐ適用されます。新しい実行は開始されません。",
   "chat.toolCall.workflow.run.settings.apply": "適用",
   "chat.toolCall.workflow.run.settings.applying": "適用中…",
-  "chat.toolCall.workflow.run.settings.rejection.not_found": "この実行はこの会話の記録にありません。",
-  "chat.toolCall.workflow.run.settings.rejection.not_configurable": "この実行はもう構成できません。",
-  "chat.toolCall.workflow.run.settings.rejection.unchanged": "これは実行の現在の設定です。",
-  "chat.toolCall.workflow.run.settings.rejection.script_missing": "この実行には保存されたスクリプトがないため、ここで設定を変更できません。",
-  "chat.toolCall.workflow.run.settings.rejection.model_unavailable": "そのモデルは現在このエージェントで利用できません。",
-  "chat.toolCall.workflow.run.settings.rejection.compile_failed": "保存されたスクリプトは、このバージョンのワークフローファサードではコンパイルできなくなっています。エージェントにワークフローの変更を依頼してください。",
-  "chat.toolCall.workflow.run.settings.rejection.missing_boundaries": "この実行の記録は古すぎるため、完了した作業を引き継げません。",
-  "chat.toolCall.workflow.run.settings.rejection.start_failed": "新しい実行を開始できませんでした（{message}）。",
-  "chat.toolCall.workflow.run.settings.rejection.unsupported": "このエージェントはここからワークフローの設定を変更できません。",
-  "chat.toolCall.workflow.run.settings.rejection.generic": "設定を変更できませんでした（{code}）。",
+  "chat.toolCall.workflow.run.settings.rejection.not_found":
+    "この実行はこの会話の記録にありません。",
+  "chat.toolCall.workflow.run.settings.rejection.not_configurable":
+    "この実行はもう構成できません。",
+  "chat.toolCall.workflow.run.settings.rejection.unchanged":
+    "これは実行の現在の設定です。",
+  "chat.toolCall.workflow.run.settings.rejection.script_missing":
+    "この実行には保存されたスクリプトがないため、ここで設定を変更できません。",
+  "chat.toolCall.workflow.run.settings.rejection.model_unavailable":
+    "そのモデルは現在このエージェントで利用できません。",
+  "chat.toolCall.workflow.run.settings.rejection.compile_failed":
+    "保存されたスクリプトは、このバージョンのワークフローファサードではコンパイルできなくなっています。エージェントにワークフローの変更を依頼してください。",
+  "chat.toolCall.workflow.run.settings.rejection.missing_boundaries":
+    "この実行の記録は古すぎるため、完了した作業を引き継げません。",
+  "chat.toolCall.workflow.run.settings.rejection.start_failed":
+    "新しい実行を開始できませんでした（{message}）。",
+  "chat.toolCall.workflow.run.settings.rejection.unsupported":
+    "このエージェントはここからワークフローの設定を変更できません。",
+  "chat.toolCall.workflow.run.settings.rejection.generic":
+    "設定を変更できませんでした（{code}）。",
   "chat.toolCall.workflow.settingsChange.kind": "設定を変更しました",
-  "chat.toolCall.workflow.settingsChange.model": "サブエージェントは {model}を使用",
-  "chat.toolCall.workflow.settingsChange.modelSession": "サブエージェントはセッションのモデルに戻りました",
+  "chat.toolCall.workflow.settingsChange.model":
+    "サブエージェントは {model}を使用",
+  "chat.toolCall.workflow.settingsChange.modelSession":
+    "サブエージェントはセッションのモデルに戻りました",
   "chat.toolCall.workflow.settingsChange.limit": "同時に最大 {n} 個",
-  "chat.toolCall.workflow.settingsChange.limitDefault": "上限をデフォルトに戻しました",
+  "chat.toolCall.workflow.settingsChange.limitDefault":
+    "上限をデフォルトに戻しました",
   "chat.toolCall.workflow.run.result.title": "結果",
-  "chat.toolCall.workflow.run.result.completedHint": "この実行は完了しました。結果はバックグラウンド結果メッセージとして会話に届けられました。",
-  "chat.toolCall.workflow.run.result.erroredTitle": "実行でエラーが発生しました",
+  "chat.toolCall.workflow.run.result.completedHint":
+    "この実行は完了しました。結果はバックグラウンド結果メッセージとして会話に届けられました。",
+  "chat.toolCall.workflow.run.result.erroredTitle":
+    "実行でエラーが発生しました",
   "chat.toolCall.workflow.run.result.stoppedTitle": "実行が停止しました",
-  "chat.toolCall.workflow.run.result.noError": "エラーの詳細は記録されていません。",
+  "chat.toolCall.workflow.run.result.noError":
+    "エラーの詳細は記録されていません。",
   "chat.toolCall.workflow.run.artifacts.title": "成果物",
   "chat.toolCall.workflow.run.artifacts.expand": "成果物を表示",
   "chat.toolCall.workflow.run.artifacts.collapse": "成果物を非表示",
@@ -1104,28 +1594,41 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.run.artifacts.copied": "コピーしました",
   "chat.toolCall.workflow.run.artifacts.addToCanvas": "キャンバスに追加",
   "chat.toolCall.workflow.run.artifacts.removeFromCanvas": "キャンバスから削除",
-  "chat.toolCall.workflow.run.artifacts.canvasPinEvicted": "キャンバスのピン留め上限に達したため、最初にピン留めされた「{title}」が削除されました。",
+  "chat.toolCall.workflow.run.artifacts.canvasPinEvicted":
+    "キャンバスのピン留め上限に達したため、最初にピン留めされた「{title}」が削除されました。",
   "chat.toolCall.workflow.run.artifacts.openAsFile": "ファイルとして開く",
-  "chat.toolCall.workflow.run.artifacts.openAsFileFailed": "この成果物をファイルとして開けませんでした",
+  "chat.toolCall.workflow.run.artifacts.openAsFileFailed":
+    "この成果物をファイルとして開けませんでした",
   "chat.toolCall.workflow.run.artifacts.openInBrowser": "ブラウザで開く",
-  "chat.toolCall.workflow.run.artifacts.openInBrowserNote": "このバージョンに固定された内容ではなく、ワークスペース内のコピーを開きます。",
-  "chat.toolCall.workflow.run.artifacts.localOnly": "プレビューはローカルワークスペースでのみ利用できます。",
+  "chat.toolCall.workflow.run.artifacts.openInBrowserNote":
+    "このバージョンに固定された内容ではなく、ワークスペース内のコピーを開きます。",
+  "chat.toolCall.workflow.run.artifacts.localOnly":
+    "プレビューはローカルワークスペースでのみ利用できます。",
   "chat.toolCall.workflow.run.artifacts.loading": "成果物を読み込み中…",
-  "chat.toolCall.workflow.run.artifacts.missing": "この成果物は利用できなくなりました。",
-  "chat.toolCall.workflow.run.artifacts.loadError": "この成果物の読み込みに失敗しました。",
-  "chat.toolCall.workflow.run.artifacts.unsupported": "このファイル形式はプレビューできません。ワークスペースでは引き続き利用できます。",
-  "chat.toolCall.workflow.run.artifacts.presetInvalid": "このダッシュボード定義はレンダリングできません。",
-  "chat.toolCall.workflow.run.artifacts.unavailable": "この会話では成果物の詳細を利用できません。",
+  "chat.toolCall.workflow.run.artifacts.missing":
+    "この成果物は利用できなくなりました。",
+  "chat.toolCall.workflow.run.artifacts.loadError":
+    "この成果物の読み込みに失敗しました。",
+  "chat.toolCall.workflow.run.artifacts.unsupported":
+    "このファイル形式はプレビューできません。ワークスペースでは引き続き利用できます。",
+  "chat.toolCall.workflow.run.artifacts.presetInvalid":
+    "このダッシュボード定義はレンダリングできません。",
+  "chat.toolCall.workflow.run.artifacts.unavailable":
+    "この会話では成果物の詳細を利用できません。",
   "chat.toolCall.workflow.run.artifacts.preset.otherColumn": "その他",
   "chat.toolCall.workflow.run.artifacts.preset.empty": "データはまだありません",
   "chat.toolCall.workflow.run.artifacts.preset.items": "{count} 項目",
   "chat.toolCall.workflow.run.questions.title": "回答を待っています",
-  "chat.toolCall.workflow.run.graph.unavailable": "ワークフローのグラフは、この会話の表示可能な履歴にありません。",
+  "chat.toolCall.workflow.run.graph.unavailable":
+    "ワークフローのグラフは、この会話の表示可能な履歴にありません。",
   "chat.toolCall.workflow.run.untracked.title": "ライブ追跡は終了しました",
-  "chat.toolCall.workflow.run.untracked.body": "この実行は、ライブ状態を保持する最新の実行の範囲外です。記録は引き続き完全な状態で残っています。",
+  "chat.toolCall.workflow.run.untracked.body":
+    "この実行は、ライブ状態を保持する最新の実行の範囲外です。記録は引き続き完全な状態で残っています。",
   "chat.toolCall.workflow.script.title": "スクリプト",
-  "chat.toolCall.workflow.script.notStarted.title": "スクリプトはまだ何も実行していません",
-  "chat.toolCall.workflow.script.notStarted.body": "スクリプトがプロジェクトにアクセスすると、読み取り、検索、コマンドがすぐにここに表示されます。",
+  "chat.toolCall.workflow.script.notStarted.title":
+    "スクリプトはまだ何も実行していません",
+  "chat.toolCall.workflow.script.notStarted.body":
+    "スクリプトがプロジェクトにアクセスすると、読み取り、検索、コマンドがすぐにここに表示されます。",
   "chat.toolCall.workflow.script.summary.phases": "{count} フェーズ",
   "chat.toolCall.workflow.script.summary.phases.one": "1 フェーズ",
   "chat.toolCall.workflow.script.summary.steps": "{count} ステップ",
@@ -1136,25 +1639,33 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.script.startedAgo": "{ago}前に開始",
   "chat.toolCall.workflow.script.now": "現在",
   "chat.toolCall.workflow.script.result.more": "… ほか {count} 件",
-  "chat.toolCall.workflow.script.unavailable": "このセッションではスクリプトのステップを表示できません。表示するには CLI を更新してください。",
-  "chat.toolCall.workflow.script.loadFailed": "スクリプトのステップを読み込めませんでした: {error}",
-  "chat.toolCall.workflow.script.listTruncated": "最初の {count} ステップのみ表示しています。",
+  "chat.toolCall.workflow.script.unavailable":
+    "このセッションではスクリプトのステップを表示できません。表示するには CLI を更新してください。",
+  "chat.toolCall.workflow.script.loadFailed":
+    "スクリプトのステップを読み込めませんでした: {error}",
+  "chat.toolCall.workflow.script.listTruncated":
+    "最初の {count} ステップのみ表示しています。",
   "chat.toolCall.workflow.script.kind.step": "ステップ",
   "chat.toolCall.workflow.script.status.exit": "終了コード {code}",
   "chat.toolCall.workflow.script.status.timedOut": "タイムアウト",
   "chat.toolCall.workflow.script.status.replayed": "再生",
-  "chat.toolCall.workflow.script.status.replayedHint": "以前の実行のジャーナルから再生されました。コマンドは再実行されていません。",
+  "chat.toolCall.workflow.script.status.replayedHint":
+    "以前の実行のジャーナルから再生されました。コマンドは再実行されていません。",
   "chat.toolCall.workflow.script.result.files": "{count} 個のファイル",
   "chat.toolCall.workflow.script.result.matches": "{count} 件の一致",
   "chat.toolCall.workflow.script.result.lines": "{count} 行",
   "chat.toolCall.workflow.script.result.empty": "一致するものはありません。",
   "chat.toolCall.workflow.script.result.loading": "読み込み中…",
-  "chat.toolCall.workflow.script.result.loadFailed": "結果を読み込めませんでした: {error}",
-  "chat.toolCall.workflow.script.result.truncated": "{total} 件中最初の {shown} 件を表示しています。完全な結果はジャーナルに残っています。",
+  "chat.toolCall.workflow.script.result.loadFailed":
+    "結果を読み込めませんでした: {error}",
+  "chat.toolCall.workflow.script.result.truncated":
+    "{total} 件中最初の {shown} 件を表示しています。完全な結果はジャーナルに残っています。",
   "chat.toolCall.workflow.script.result.stderr": "stderr",
-  "chat.toolCall.workflow.script.args.truncated": "引数はジャーナルに記録する前に短縮されました。",
+  "chat.toolCall.workflow.script.args.truncated":
+    "引数はジャーナルに記録する前に短縮されました。",
   "chat.toolCall.workflow.run.actor.notStarted.title": "未開始",
-  "chat.toolCall.workflow.run.actor.notStarted.body": "このサブエージェントにはまだ何も依頼されていません。最初のステップがディスパッチされると、ここにトランスクリプトが表示されます。",
+  "chat.toolCall.workflow.run.actor.notStarted.body":
+    "このサブエージェントにはまだ何も依頼されていません。最初のステップがディスパッチされると、ここにトランスクリプトが表示されます。",
   "chat.toolCall.workflow.run.event.runStarted": "実行を開始",
   "chat.toolCall.workflow.run.event.actorCreated": "サブエージェントを作成",
   "chat.toolCall.workflow.run.event.nodeQueued": "キューに追加",
@@ -1162,21 +1673,27 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeRepairing": "修復中（試行 {attempt}）",
   "chat.toolCall.workflow.run.event.nodeNudged": "催促",
   "chat.toolCall.workflow.run.event.nodeSettled": "確定 · {outcome}",
-  "chat.toolCall.workflow.run.event.nodeSettledCached": "確定 · {outcome}（キャッシュ）",
+  "chat.toolCall.workflow.run.event.nodeSettledCached":
+    "確定 · {outcome}（キャッシュ）",
   "chat.toolCall.workflow.run.event.usageUpdated": "使用量を更新",
   "chat.toolCall.workflow.run.event.log": "ログ",
-  "chat.toolCall.workflow.run.event.importCacheClosed": "ワークスペースへの書き込みによりキャッシュがクローズされました",
+  "chat.toolCall.workflow.run.event.importCacheClosed":
+    "ワークスペースへの書き込みによりキャッシュがクローズされました",
   "chat.toolCall.workflow.run.event.report": "報告",
   "chat.toolCall.workflow.run.event.phaseEntered": "フェーズに入りました",
-  "chat.toolCall.workflow.run.event.escalationRaised": "メインエージェントに質問",
+  "chat.toolCall.workflow.run.event.escalationRaised":
+    "メインエージェントに質問",
   "chat.toolCall.workflow.run.event.escalationResolved": "回答済み",
   "chat.toolCall.workflow.run.event.runSettled": "実行が確定 · {status}",
   "chat.toolCall.workflow.run.event.unknown": "{type}",
   "chat.toolCall.workflow.run.event.nodeWaitingSlot": "スロット待ち",
-  "chat.toolCall.workflow.run.event.nodeWaitingBackoff": "プロバイダーを待機中（{reason}）· {seconds}秒後に再試行",
+  "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
+    "プロバイダーを待機中（{reason}）· {seconds}秒後に再試行",
   "chat.toolCall.workflow.run.event.nodeExecuting": "リクエストを送信しました",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "同時実行数 {previous} → {next}",
-  "chat.toolCall.workflow.run.event.runCapsChanged": "同時実行数の上限 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "同時実行数 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "同時実行数の上限 {previous} → {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "レート制限",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "過負荷",
   "chat.toolCall.workflow.run.throttle.reason.offpeak": "オフピークキュー",
@@ -1185,7 +1702,8 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.run.concurrency.cooldown": "{time}までクールダウン中",
   "chat.toolCall.workflow.run.subagentModel.label": "サブエージェント {model}",
   "chat.toolCall.workflow.subagentModel.withLevel": "{model} · 思考 {level}",
-  "chat.toolCall.workflow.subagentModel.tooltip": "サブエージェントは {model}で実行されます。メインエージェントはセッションのモデルのままです。",
+  "chat.toolCall.workflow.subagentModel.tooltip":
+    "サブエージェントは {model}で実行されます。メインエージェントはセッションのモデルのままです。",
   "chat.toolCall.todo.updating": "ToDo を更新中",
   "chat.toolCall.todo.updated": "ToDo を更新しました",
   "chat.toolCall.search.find": "検索",
@@ -1215,38 +1733,59 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.agent.label": "サブエージェント",
   "chat.toolCall.agent.prompt": "プロンプト",
   "chat.toolCall.agent.fallback": "サブエージェント",
-  "chat.toolCall.agent.backgroundProcess": "バックグラウンドエージェントプロセス",
+  "chat.toolCall.agent.backgroundProcess":
+    "バックグラウンドエージェントプロセス",
   "chat.toolCall.agent.backgroundLaunch": "起動",
   "chat.toolCall.agent.backgroundLaunchFailed": "起動に失敗しました",
   "chat.toolCall.agent.backgroundLaunching": "起動中",
   "chat.toolCall.agent.backgroundLaunched": "起動しました",
   "chat.toolCall.agent.backgroundActivity": "アクティビティ",
-  "chat.toolCall.agent.backgroundActivityStreaming": "バックグラウンドで実行中。出力を同期しています",
-  "chat.toolCall.agent.backgroundActivityRunningWaiting": "バックグラウンドで実行中。出力を待っています",
-  "chat.toolCall.agent.backgroundActivityReceived": "サブエージェントの出力を受信しました",
-  "chat.toolCall.agent.backgroundActivityWaiting": "サブエージェントの出力を待っています",
+  "chat.toolCall.agent.backgroundActivityStreaming":
+    "バックグラウンドで実行中。出力を同期しています",
+  "chat.toolCall.agent.backgroundActivityRunningWaiting":
+    "バックグラウンドで実行中。出力を待っています",
+  "chat.toolCall.agent.backgroundActivityReceived":
+    "サブエージェントの出力を受信しました",
+  "chat.toolCall.agent.backgroundActivityWaiting":
+    "サブエージェントの出力を待っています",
   "chat.toolCall.agent.outputFile": "出力ファイル",
   "chat.toolCall.agent.thought": "サブエージェントの思考",
   "chat.toolCall.agent.output": "サブエージェントの出力",
   "chat.toolCall.agent.output.syncing": "同期中",
   "chat.toolCall.agent.output.error": "同期に失敗しました: {error}",
   "chat.toolCall.agent.output.recentRows": "最新 {visible} 行 / 全 {total} 行",
-  "chat.toolCall.agent.output.hiddenRows": "以前の {count} 行は省略されています。完全な出力は分割ビューで開いてください",
+  "chat.toolCall.agent.output.hiddenRows":
+    "以前の {count} 行は省略されています。完全な出力は分割ビューで開いてください",
   "chat.toolCall.agent.output.empty": "出力はまだありません",
   "chat.toolCall.copyError": "コピー",
   "chat.toolCall.copyError.copied": "コピーしました",
   "chat.attachments.add": "添付ファイルを追加",
-  "chat.attachments.add.description": "現在のメッセージにファイルを添付します。画像は直接貼り付けることもできます。",
+  "chat.attachments.add.description":
+    "現在のメッセージにファイルを添付します。画像は直接貼り付けることもできます。",
   "chat.attachments.remove": "添付ファイルを削除",
   "chat.attachments.maxFiles": "添付ファイルは最大 {count} 個までです",
-  "chat.attachments.maxFileSize": "添付ファイルは {sizeMb} MB 以下にしてください",
-  "chat.attachments.readFailed": "添付ファイルの読み込みに失敗しました: {message}",
-  "chat.attachments.missingInlineImageContent": "画像の添付ファイル {filename}の内容がありません。もう一度追加してください。",
-  "chat.attachments.missingInlinePdfContent": "PDF の添付ファイル {filename}の内容がありません。もう一度追加してください。",
-  "chat.attachments.oversizedInlineImage": "画像の添付ファイル {filename}が大きすぎます（{size}）。{maxSize} 以下に圧縮してから、もう一度お試しください。",
-  "chat.attachments.oversizedInlineVideo": "動画の添付ファイル {filename}が大きすぎます（{size}）。{maxSize} 以下に圧縮してから、もう一度お試しください。",
-  "chat.attachments.oversizedInlinePdf": "PDF の添付ファイル {filename}が大きすぎます（{size}）。{maxSize} 以下に圧縮してから、もう一度お試しください。",
-  "chat.attachments.restoreDropped": "再起動後、一部の下書きの添付ファイルを復元できませんでした。もう一度追加してください: {filenames}",
+  "chat.attachments.maxFileSize":
+    "添付ファイルは {sizeMb} MB 以下にしてください",
+  "chat.attachments.readFailed":
+    "添付ファイルの読み込みに失敗しました: {message}",
+  "chat.attachments.missingInlineImageContent":
+    "画像の添付ファイル {filename}の内容がありません。もう一度追加してください。",
+  "chat.attachments.unreadable.missingContent":
+    "添付ファイル {filename} に読み取れる内容がありません。もう一度追加してください。",
+  "chat.attachments.unreadable.malformedData":
+    "添付ファイル {filename} のデータ形式が正しくありません。もう一度追加してください。",
+  "chat.attachments.unreadable.readFailed":
+    "添付ファイル {filename} を読み込めませんでした。もう一度追加してください。",
+  "chat.attachments.missingInlinePdfContent":
+    "PDF の添付ファイル {filename}の内容がありません。もう一度追加してください。",
+  "chat.attachments.oversizedInlineImage":
+    "画像の添付ファイル {filename}が大きすぎます（{size}）。{maxSize} 以下に圧縮してから、もう一度お試しください。",
+  "chat.attachments.oversizedInlineVideo":
+    "動画の添付ファイル {filename}が大きすぎます（{size}）。{maxSize} 以下に圧縮してから、もう一度お試しください。",
+  "chat.attachments.oversizedInlinePdf":
+    "PDF の添付ファイル {filename}が大きすぎます（{size}）。{maxSize} 以下に圧縮してから、もう一度お試しください。",
+  "chat.attachments.restoreDropped":
+    "再起動後、一部の下書きの添付ファイルを復元できませんでした。もう一度追加してください: {filenames}",
   "chat.attachments.clipboardText": "貼り付けたテキスト",
   "chat.attachments.clipboardText.description": "{lineCount} 行",
   "chat.attachments.preview.open": "画像のプレビューを開く",
@@ -1254,23 +1793,33 @@ const jaJP: Record<string, string> = {
   "chat.attachments.preview.openText": "テキストの添付ファイルを開く",
   "chat.attachments.topicHistory": "トピックの履歴 · {count} 件のメッセージ",
   "chat.attachments.preview.openPdf": "PDF のプレビューを開く",
+  "chat.attachments.preview.openFile": "ファイルのプレビューを開く",
+  "chat.attachments.preview.attachmentUnavailable":
+    "この添付ファイルはプレビューできなくなりました。",
   "chat.attachments.preview.title": "画像のプレビュー",
   "chat.attachments.preview.pdfLoading": "PDF のプレビューを読み込み中…",
-  "chat.attachments.preview.pdfUnavailable": "この PDF はプレビューできなくなりました。",
+  "chat.attachments.preview.pdfUnavailable":
+    "この PDF はプレビューできなくなりました。",
   "chat.attachments.preview.loading": "画像のプレビューを読み込み中…",
   "chat.attachments.preview.videoLoading": "動画のプレビューを読み込み中…",
-  "chat.attachments.preview.unavailable": "この画像はプレビューできなくなりました。",
-  "chat.attachments.preview.videoUnavailable": "この動画はプレビューできなくなりました。",
-  "chat.attachments.preview.videoUnsupported": "この動画は送信できますが、このデバイスではその形式またはコーデックをプレビューできません。",
+  "chat.attachments.preview.unavailable":
+    "この画像はプレビューできなくなりました。",
+  "chat.attachments.preview.videoUnavailable":
+    "この動画はプレビューできなくなりました。",
+  "chat.attachments.preview.videoUnsupported":
+    "この動画は送信できますが、このデバイスではその形式またはコーデックをプレビューできません。",
   "chat.attachments.upload.waitingSession": "セッションを待機中",
   "chat.attachments.upload.queued": "アップロード待ち",
   "chat.attachments.upload.uploading": "アップロード中 {progress}%",
   "chat.attachments.upload.committing": "アップロードを完了中",
   "chat.attachments.upload.ready": "アップロード完了",
   "chat.attachments.upload.failed": "アップロードに失敗しました: {message}",
-  "chat.attachments.upload.runtimeRestarted": "ランタイムが再起動したため、この添付ファイルは無効になりました",
-  "chat.composer.draftRuntimeRebuilding": "セッションを再構築中です。しばらくお待ちください",
-  "chat.attachments.upload.remoteMaterializationRequired": "このリモートの添付ファイルをステージングできなかったため、ローカルパスは送信されませんでした。",
+  "chat.attachments.upload.runtimeRestarted":
+    "ランタイムが再起動したため、この添付ファイルは無効になりました",
+  "chat.composer.draftRuntimeRebuilding":
+    "セッションを再構築中です。しばらくお待ちください",
+  "chat.attachments.upload.remoteMaterializationRequired":
+    "このリモートの添付ファイルをステージングできなかったため、ローカルパスは送信されませんでした。",
   "chat.attachments.upload.retry": "アップロードを再試行",
   "chat.composer.actionMenu": "コンテキストを追加",
   "chat.composer.inputPrediction.acceptHint": "入力予測を採用",
@@ -1279,8 +1828,10 @@ const jaJP: Record<string, string> = {
   "chat.composer.insertSlashShortcut": "/ で機能を呼び出す",
   "chat.composer.insertSkillShortcut": "$ でスキルを呼び出す",
   "chat.send.description": "現在のテキストと添付ファイルを送信します。",
-  "chat.queue.enqueue.description": "現在の下書きをキューに入れ、現在の応答が終わった後に自動的に送信します。",
-  "chat.stop.description": "現在の応答のみを停止します。キュー内のメッセージは、続行するまで保留されます。",
+  "chat.queue.enqueue.description":
+    "現在の下書きをキューに入れ、現在の応答が終わった後に自動的に送信します。",
+  "chat.stop.description":
+    "現在の応答のみを停止します。キュー内のメッセージは、続行するまで保留されます。",
   "chat.mention.title": "メンション",
   "chat.mention.back": "カテゴリに戻る",
   "chat.mention.selectItem": "エディターに挿入する項目を選択してください",
@@ -1289,8 +1840,10 @@ const jaJP: Record<string, string> = {
   "chat.mention.emptyResults": "一致するメンション結果はありません",
   "chat.mention.category.empty": "利用可能なメンションカテゴリはありません",
   "chat.mention.category.files": "ファイル",
-  "chat.mention.category.files.description": "ワークスペースのファイルを検索して参照を挿入",
-  "chat.mention.category.files.searching": "ワークスペースのファイルから「{query}」を検索",
+  "chat.mention.category.files.description":
+    "ワークスペースのファイルを検索して参照を挿入",
+  "chat.mention.category.files.searching":
+    "ワークスペースのファイルから「{query}」を検索",
   "chat.mention.category.loading": "検索中...",
   "chat.mention.category.results": "{count} 件の一致",
   "chat.mention.files.title": "ファイル",
@@ -1317,7 +1870,8 @@ const jaJP: Record<string, string> = {
   "chat.slash.skills.empty": "一致するスキルはありません",
   "chat.slash.subagents.title": "エージェント",
   "chat.slash.subagents.empty": "一致するエージェントはありません",
-  "chat.slash.emptyUnavailable": "現在の Quin Agent セッションではスラッシュコマンドが配信されていません",
+  "chat.slash.emptyUnavailable":
+    "現在の Quin Agent セッションではスラッシュコマンドが配信されていません",
   "chat.slash.emptyResults": "一致するスラッシュコマンドはありません",
   "chat.error.connectionLost": "エージェントとの接続が切断されました",
   "chat.error.processExited": "エージェントのプロセスが予期せず終了しました",
@@ -1335,22 +1889,36 @@ const jaJP: Record<string, string> = {
   "chat.error.expandDetails": "詳細を表示",
   "chat.error.collapseDetails": "詳細を非表示",
   "chat.error.feedback": "問題を報告",
-  "chat.error.feedbackOpened": "エラーのコンテキストを添付してフィードバックを開きました",
-  "chat.error.noAvailableModel": "利用可能なモデルがありません。アップグレードするか、カスタムモデルを設定してください。",
-  "chat.error.sendFailed": "送信に失敗しました。しばらくしてからもう一度お試しください。",
+  "chat.error.feedbackOpened":
+    "エラーのコンテキストを添付してフィードバックを開きました",
+  "chat.error.noAvailableModel":
+    "利用可能なモデルがありません。アップグレードするか、カスタムモデルを設定してください。",
+  "chat.error.sendFailed":
+    "送信に失敗しました。しばらくしてからもう一度お試しください。",
   "chat.error.modelSettings": "モデル設定",
   "chat.error.setModels": "設定",
-  "chat.quota.startPlan.bucketDailyLow": "{model}の 1 日のクォータの残りは {percent}です（{remaining} トークン）。",
-  "chat.quota.startPlan.bucketActivityLow": "{model}のプロモーションクォータの残りは {percent}です（{remaining} トークン）。",
-  "chat.quota.startPlan.modelVeryLow": "{model}のプランクォータの残りは {percent}です（{remaining} トークン）。",
-  "chat.quota.startPlan.modelExhausted": "{model}の利用可能なクォータをすべて使い切りました。別のモデルまたは Coding Plan サブスクリプションに切り替えてください。",
-  "chat.quota.startPlan.dailyExhausted": "Start Plan のクォータを使い切りました。Coding Plan サブスクリプションに切り替えるか、クォータのリセットをお待ちください。",
-  "chat.quota.startPlan.concurrentLimit": "システムが混雑しています。モデルを切り替えるか、Coding Plan サブスクリプションに切り替えるか、しばらくしてからもう一度お試しください。",
-  "chat.quota.startPlan.concurrentLimit.retryExhausted": "システムが混雑しており、自動再試行が上限回数に達しました。しばらくしてからもう一度お試しいただくか、Coding Plan サブスクリプションに切り替えてください。",
-  "chat.quota.startPlan.concurrentLimit.switchModel": "現在のモデルのリクエスト同時実行数の上限に達しました。モデルを切り替えて現在のタスクを続行してください。",
-  "chat.quota.mcp.quotaExhausted": "Quin MCP「{server}」の本日のクォータを使い切りました。明日リセットされます。",
-  "chat.quota.mcp.codingPlanRequired": "Quin MCP「{server}」のクォータがありません。使用するにはサインインするか、Coding Plan を入手してください。",
-  "chat.quota.providerLimited": "現在のアカウントのクォータまたはプランの上限に達しました。続行するにはアップグレードするか、プランを調整してください。",
+  "chat.quota.startPlan.bucketDailyLow":
+    "{model}の 1 日のクォータの残りは {percent}です（{remaining} トークン）。",
+  "chat.quota.startPlan.bucketActivityLow":
+    "{model}のプロモーションクォータの残りは {percent}です（{remaining} トークン）。",
+  "chat.quota.startPlan.modelVeryLow":
+    "{model}のプランクォータの残りは {percent}です（{remaining} トークン）。",
+  "chat.quota.startPlan.modelExhausted":
+    "{model}の利用可能なクォータをすべて使い切りました。別のモデルまたは Coding Plan サブスクリプションに切り替えてください。",
+  "chat.quota.startPlan.dailyExhausted":
+    "Start Plan のクォータを使い切りました。Coding Plan サブスクリプションに切り替えるか、クォータのリセットをお待ちください。",
+  "chat.quota.startPlan.concurrentLimit":
+    "システムが混雑しています。モデルを切り替えるか、Coding Plan サブスクリプションに切り替えるか、しばらくしてからもう一度お試しください。",
+  "chat.quota.startPlan.concurrentLimit.retryExhausted":
+    "システムが混雑しており、自動再試行が上限回数に達しました。しばらくしてからもう一度お試しいただくか、Coding Plan サブスクリプションに切り替えてください。",
+  "chat.quota.startPlan.concurrentLimit.switchModel":
+    "現在のモデルのリクエスト同時実行数の上限に達しました。モデルを切り替えて現在のタスクを続行してください。",
+  "chat.quota.mcp.quotaExhausted":
+    "Quin MCP「{server}」の本日のクォータを使い切りました。明日リセットされます。",
+  "chat.quota.mcp.codingPlanRequired":
+    "Quin MCP「{server}」のクォータがありません。使用するにはサインインするか、Coding Plan を入手してください。",
+  "chat.quota.providerLimited":
+    "現在のアカウントのクォータまたはプランの上限に達しました。続行するにはアップグレードするか、プランを調整してください。",
   "chat.quota.action.upgrade": "アップグレード",
   "chat.quota.action.renew": "更新",
   "chat.quota.action.switchModel": "モデルを切り替え",
@@ -1361,17 +1929,23 @@ const jaJP: Record<string, string> = {
   "chat.permission.approve": "許可",
   "chat.permission.approveAlways": "常に許可",
   "chat.permission.allowForSession": "このセッションで許可",
-  "chat.permission.responseFailed": "承認が完了しませんでした。もう一度お試しください。",
+  "chat.permission.responseFailed":
+    "承認が完了しませんでした。もう一度お試しください。",
   "chat.permission.fullAccess": "フルアクセス",
-  "chat.permission.fullAccess.description": "以降の確認なしで、エージェントにフルアクセスを許可します。",
+  "chat.permission.fullAccess.description":
+    "以降の確認なしで、エージェントにフルアクセスを許可します。",
   "chat.permission.switchAction": "許可してモードを変更",
   "chat.permission.allowAndSwitch": "{mode}に切り替えて許可",
-  "chat.permission.switchProjectHint": "このプロジェクトの新しいセッションにも適用されます。",
-  "chat.permission.allowCommand.description": "このプロジェクトでは、一致するコマンドについて今後確認しません",
+  "chat.permission.switchProjectHint":
+    "このプロジェクトの新しいセッションにも適用されます。",
+  "chat.permission.allowCommand.description":
+    "このプロジェクトでは、一致するコマンドについて今後確認しません",
   "chat.permission.allowCommand": "このコマンドを常に許可",
   "chat.permission.allowForProject": "このプロジェクトで常に許可",
-  "chat.permission.cua.allowForProject": "このプロジェクトで Computer Use を常に許可",
-  "chat.permission.cua.allowForProject.description": "このプロジェクトでは、公式の Computer Use 操作について今後確認しません",
+  "chat.permission.cua.allowForProject":
+    "このプロジェクトで Computer Use を常に許可",
+  "chat.permission.cua.allowForProject.description":
+    "このプロジェクトでは、公式の Computer Use 操作について今後確認しません",
   "chat.permission.deny": "拒否",
   "chat.permission.denyAlways": "常に拒否",
   "chat.permission.files": "ファイル",
@@ -1382,34 +1956,47 @@ const jaJP: Record<string, string> = {
   "chat.permission.workflow.showScript": "スクリプト全体を表示",
   "chat.permission.workflow.hideScript": "スクリプト全体を非表示",
   "chat.permission.workflow.refine": "改善",
-  "chat.permission.workflow.refine.placeholder": "ワークフローをどのように変更するか記述してください…",
+  "chat.permission.workflow.refine.placeholder":
+    "ワークフローをどのように変更するか記述してください…",
   "chat.permission.workflow.allowForSession": "このセッションで常に許可",
-  "chat.permission.workflow.allowForSession.description": "このセッションでは、ワークフローについて今後確認しません",
+  "chat.permission.workflow.allowForSession.description":
+    "このセッションでは、ワークフローについて今後確認しません",
   "chat.permission.workflow.amend.title": "このワークフローを変更しますか？",
   "chat.permission.workflow.amends": "変更対象の実行",
   "chat.permission.workflow.amends.running": "まだ実行中のため、停止されます",
   "chat.permission.workflow.amends.scriptUnchanged": "スクリプトは変更なし",
-  "chat.permission.workflow.maxConcurrency": "同時に最大 {count} 個のサブエージェント",
+  "chat.permission.workflow.maxConcurrency":
+    "同時に最大 {count} 個のサブエージェント",
   "chat.permission.workflow.subagentModel": "サブエージェントは {model}で実行",
-  "chat.permission.workflow.subagentModelDefault": "デフォルトでは、サブエージェントは {model}で実行",
-  "chat.permission.workflow.settings.model.lead": "サブエージェントの実行モデル:",
-  "chat.permission.workflow.settings.model.noCatalog": "サブエージェントはセッションのモデルのまま",
-  "chat.permission.workflow.settings.model.noCatalogReason": "このエージェントにはモデルカタログがありません",
-  "chat.permission.workflow.settings.model.leadDefault": "デフォルトのサブエージェントの実行モデル:",
-  "chat.permission.workflow.settings.model.noCatalogDefault": "デフォルトでは、サブエージェントはセッションのモデルのまま",
+  "chat.permission.workflow.subagentModelDefault":
+    "デフォルトでは、サブエージェントは {model}で実行",
+  "chat.permission.workflow.settings.model.lead":
+    "サブエージェントの実行モデル:",
+  "chat.permission.workflow.settings.model.noCatalog":
+    "サブエージェントはセッションのモデルのまま",
+  "chat.permission.workflow.settings.model.noCatalogReason":
+    "このエージェントにはモデルカタログがありません",
+  "chat.permission.workflow.settings.model.leadDefault":
+    "デフォルトのサブエージェントの実行モデル:",
+  "chat.permission.workflow.settings.model.noCatalogDefault":
+    "デフォルトでは、サブエージェントはセッションのモデルのまま",
   "chat.permission.workflow.settings.limit.lead": "同時に最大",
   "chat.permission.workflow.settings.limit.trail": "個のサブエージェント",
   "chat.permission.workflow.settings.limit.none": "独自の上限なし",
   "chat.permission.workflow.settings.was": "変更前: {value}",
   "chat.permission.workflow.settings.reset": "提案された値に戻す",
   "chat.permission.workflow.allowOnce.adjusted": "調整した設定で 1 回実行",
-  "chat.permission.workflow.allowForSession.adjusted": "調整した設定で今回実行し、以降の実行は確認せずそれぞれの設定を使用します",
+  "chat.permission.workflow.allowForSession.adjusted":
+    "調整した設定で今回実行し、以降の実行は確認せずそれぞれの設定を使用します",
   "chat.permission.workflow.saved.badge": "保存済みのワークフロー",
   "chat.permission.workflow.saved.scope.project": "プロジェクト",
   "chat.permission.workflow.saved.args": "引数",
-  "chat.permission.workflow.save.title": "このワークフローをプロジェクトに保存しますか？",
-  "chat.permission.workflow.save.overwriteTitle": "既存の保存済みワークフローを上書きしますか？",
-  "chat.permission.workflow.save.overwriteHint": "このパスには同じ名前のワークフローがすでに存在します。保存するとファイル全体が置き換えられます。",
+  "chat.permission.workflow.save.title":
+    "このワークフローをプロジェクトに保存しますか？",
+  "chat.permission.workflow.save.overwriteTitle":
+    "既存の保存済みワークフローを上書きしますか？",
+  "chat.permission.workflow.save.overwriteHint":
+    "このパスには同じ名前のワークフローがすでに存在します。保存するとファイル全体が置き換えられます。",
   "chat.permission.workflow.save.path": "パス",
   "chat.permission.workflow.save.description": "説明",
   "chat.permission.workflow.save.whenToUse": "使用するタイミング",
@@ -1421,15 +2008,18 @@ const jaJP: Record<string, string> = {
   "chat.permission.workflow.save.args.requiredNo": "任意",
   "chat.permission.workflow.save.args.default": "デフォルト",
   "chat.interactionOrigin.subagent": "サブエージェント",
-  "chat.interactionOrigin.subagent.title": "サブエージェントからのリクエスト: {agentType}",
+  "chat.interactionOrigin.subagent.title":
+    "サブエージェントからのリクエスト: {agentType}",
   "chat.interactionOrigin.subagent.named": "サブエージェント · {description}",
-  "chat.interactionOrigin.subagent.titleNamed": "サブエージェントからのリクエスト: {agentType} · {description}",
+  "chat.interactionOrigin.subagent.titleNamed":
+    "サブエージェントからのリクエスト: {agentType} · {description}",
   "chat.cuaPermission.openAccessibility": "アクセシビリティ設定を開く",
   "chat.cuaPermission.openScreenRecording": "画面収録を開く",
   "chat.cuaPermission.opening": "開いています...",
   "chat.cuaPermission.openFailed": "CUA の権限設定を開けませんでした: {error}",
   "chat.elicitation.title": "入力が必要です",
-  "chat.elicitation.keyboardHint": "Tab / 矢印キーで選択し、Enter または Space で決定します",
+  "chat.elicitation.keyboardHint":
+    "Tab / 矢印キーで選択し、Enter または Space で決定します",
   "chat.elicitation.customAnswer": "カスタム回答",
   "chat.elicitation.customAnswer.placeholder": "回答を入力してください...",
   "chat.elicitation.noAnswerProvided": "回答なし",
@@ -1446,28 +2036,37 @@ const jaJP: Record<string, string> = {
   "chat.elicitation.expandDialog": "質問ダイアログを展開",
   "chat.elicitation.collapseDialog": "質問ダイアログを折りたたむ",
   "chat.elicitation.planApproval.approve": "承認",
-  "chat.elicitation.planApproval.approveDescription": "プランモードを終了して実装を開始します。",
+  "chat.elicitation.planApproval.approveDescription":
+    "プランモードを終了して実装を開始します。",
   "chat.askQuestion.asking": "質問しています",
   "chat.askQuestion.asked": "質問しました",
   "chat.askQuestion.questionsCount": "{count} 件の質問",
   "chat.askQuestion.noAnswerProvided": "回答なし",
   "chat.askQuestion.autoContinued": "回答がなかったため、自動的に続行しました",
   "chat.permission.allowOnce.description": "今回のみ許可します",
-  "chat.permission.allowAlways.description.command": "同じコマンドについて今後確認しません",
-  "chat.permission.allowAlways.description.file": "同じファイル操作について今後確認しません",
-  "chat.permission.allowAlways.description.generic": "同じ権限リクエストについて今後確認しません",
+  "chat.permission.allowAlways.description.command":
+    "同じコマンドについて今後確認しません",
+  "chat.permission.allowAlways.description.file":
+    "同じファイル操作について今後確認しません",
+  "chat.permission.allowAlways.description.generic":
+    "同じ権限リクエストについて今後確認しません",
   "chat.permission.denyOnce.description": "今回は拒否します",
-  "chat.permission.denyAlways.description.command": "今後、同じコマンドを常に拒否します",
-  "chat.permission.denyAlways.description.file": "今後、同じファイル操作を常に拒否します",
-  "chat.permission.denyAlways.description.generic": "今後、同じ権限リクエストを常に拒否します",
+  "chat.permission.denyAlways.description.command":
+    "今後、同じコマンドを常に拒否します",
+  "chat.permission.denyAlways.description.file":
+    "今後、同じファイル操作を常に拒否します",
+  "chat.permission.denyAlways.description.generic":
+    "今後、同じ権限リクエストを常に拒否します",
   "chat.permission.fileChange.add": "作成",
   "chat.permission.fileChange.update": "編集",
   "chat.permission.fileChange.addMany": "{count} 個のファイルを作成",
   "chat.permission.fileChange.updateMany": "{count} 個のファイルを更新",
   "chat.permission.fileChange.mixedMany": "{count} 個のファイルを更新",
   "chat.permission.switchMode.placeholder": "実装計画",
-  "chat.cuaReadiness.toolsNotLoaded": "Quin Computer Use はまだ準備中です。ツールはまだ読み込まれていません（{count} 個読み込み済み）。以下の権限を許可してください。ヘルパーの準備ができるとツールが表示されます。",
-  "chat.cuaReadiness.toolsPreparing": "Quin Computer Use はまだ準備中です。ツールはまだ読み込まれていません。以下の権限を許可してください。ヘルパーの準備ができるとツールが表示されます。",
+  "chat.cuaReadiness.toolsNotLoaded":
+    "Quin Computer Use はまだ準備中です。ツールはまだ読み込まれていません（{count} 個読み込み済み）。以下の権限を許可してください。ヘルパーの準備ができるとツールが表示されます。",
+  "chat.cuaReadiness.toolsPreparing":
+    "Quin Computer Use はまだ準備中です。ツールはまだ読み込まれていません。以下の権限を許可してください。ヘルパーの準備ができるとツールが表示されます。",
   "chat.toolCall.cua.requestAccess": "Computer Use のアクセス権を確認",
   "chat.toolCall.cua.appName": "Computer Use",
   "chat.toolCall.cua.group.completedLabel": "Computer Use",
@@ -1489,7 +2088,8 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.cua.leftClick": "クリック",
   "chat.toolCall.cua.elementTarget": "要素 #{index}",
   "chat.toolCall.cua.clickElement": "要素 #{index}をクリック",
-  "chat.toolCall.cua.clickElementFailed": "要素 #{index}のクリックに失敗しました",
+  "chat.toolCall.cua.clickElementFailed":
+    "要素 #{index}のクリックに失敗しました",
   "chat.toolCall.cua.clickTarget": "{target}をクリック",
   "chat.toolCall.cua.clickTargetFailed": "{target}のクリックに失敗しました",
   "chat.toolCall.cua.doubleClick": "ダブルクリック",
@@ -1524,9 +2124,11 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.cua.details.keyPressed": "ショートカットを送信しました",
   "chat.toolCall.cua.details.opened": "対象を開きました",
   "chat.toolCall.cua.details.observed": "アプリの画面を読み取りました",
-  "chat.toolCall.cua.details.appsFound": "実行中のアプリが {count} 個見つかりました",
+  "chat.toolCall.cua.details.appsFound":
+    "実行中のアプリが {count} 個見つかりました",
   "chat.toolCall.cua.details.noApps": "実行中のアプリは見つかりません",
-  "chat.toolCall.cua.details.windowsFound": "ウィンドウが {count} 個見つかりました",
+  "chat.toolCall.cua.details.windowsFound":
+    "ウィンドウが {count} 個見つかりました",
   "chat.toolCall.cua.details.noWindows": "ウィンドウは見つかりません",
   "chat.toolCall.cua.details.appList": "アプリ一覧",
   "chat.toolCall.cua.details.windowList": "ウィンドウ一覧",
@@ -1535,7 +2137,8 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.cua.details.focused": "フォーカス中",
   "chat.toolCall.cua.details.untitledWindow": "無題のウィンドウ",
   "chat.toolCall.cua.details.accessReady": "Computer Use の準備ができました",
-  "chat.toolCall.cua.details.accessIncomplete": "Computer Use の権限が不足しています",
+  "chat.toolCall.cua.details.accessIncomplete":
+    "Computer Use の権限が不足しています",
   "chat.toolCall.cua.details.permissions": "権限の状態",
   "chat.toolCall.cua.details.environment": "環境",
   "chat.toolCall.cua.details.accessibility": "アクセシビリティ",
@@ -1550,22 +2153,27 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.cua.details.permissionOwner": "権限の所有者",
   "chat.toolCall.cua.details.elementStale": "要素が古くなっています",
   "chat.toolCall.cua.details.failureReason": "失敗の理由",
-  "chat.toolCall.cua.details.elementStaleReason": "画面が変更されたため、元の要素は利用できなくなりました。",
+  "chat.toolCall.cua.details.elementStaleReason":
+    "画面が変更されたため、元の要素は利用できなくなりました。",
   "chat.toolCall.cua.details.suggestedAction": "推奨される操作",
-  "chat.toolCall.cua.details.elementStaleAction": "アプリの画面をもう一度読み取り、新しい状態から対象を選択してください。",
+  "chat.toolCall.cua.details.elementStaleAction":
+    "アプリの画面をもう一度読み取り、新しい状態から対象を選択してください。",
   "chat.toolCall.cua.details.duration": "待機時間",
   "chat.toolCall.cua.details.waited": "{duration} 秒待機しました",
   "chat.toolCall.cua.details.screenshotCaptured": "画面をキャプチャしました",
   "chat.toolCall.cua.details.screenshot": "スクリーンショット",
-  "chat.toolCall.cua.details.screenshotUnavailable": "スクリーンショットのデータを取得できません",
-  "chat.toolCall.cua.details.openScreenshot": "スクリーンショットのプレビューを開く",
+  "chat.toolCall.cua.details.screenshotUnavailable":
+    "スクリーンショットのデータを取得できません",
+  "chat.toolCall.cua.details.openScreenshot":
+    "スクリーンショットのプレビューを開く",
   "chat.toolCall.cua.details.scope": "範囲",
   "chat.toolCall.cua.details.fullScreen": "全画面",
   "chat.toolCall.cua.details.dimensions": "サイズ",
   "chat.toolCall.cua.details.format": "形式",
   "chat.toolCall.cua.details.zoomed": "画面の領域を拡大しました",
   "chat.toolCall.cua.details.zoomPreview": "拡大プレビュー",
-  "chat.toolCall.cua.details.zoomUnavailable": "拡大画像のデータを取得できません",
+  "chat.toolCall.cua.details.zoomUnavailable":
+    "拡大画像のデータを取得できません",
   "chat.toolCall.cua.details.region": "元の領域",
   "chat.toolCall.cua.details.bounds": "境界の処理",
   "chat.toolCall.cua.details.clamped": "画面の境界内に収めました",
@@ -1592,74 +2200,117 @@ const jaJP: Record<string, string> = {
   "chat.highspeed.shareAction": "共有",
   "chat.highspeed.viewAction": "表示",
   "chat.highspeed.share": "この高速化された実行を共有",
-  "chat.highspeed.shareFailed": "共有できませんでした。しばらくしてからもう一度お試しください。",
+  "chat.highspeed.shareFailed":
+    "共有できませんでした。しばらくしてからもう一度お試しください。",
   "chat.highspeed.savedDuration": "約 {duration} 短縮",
   "chat.highspeed.statusTag": "HighSpeed",
-  "chat.highspeed.cardExpiredFallback": "Highspeed カードの有効期限が切れました。このターンの残りは元のモデルで続行します。",
-  "chat.highspeed.requestFailedFallback": "Highspeed は一時的に利用できません。このターンの残りは元のモデルで続行します。",
+  "chat.highspeed.cardExpiredFallback":
+    "Highspeed カードの有効期限が切れました。このターンの残りは元のモデルで続行します。",
+  "chat.highspeed.requestFailedFallback":
+    "Highspeed は一時的に利用できません。このターンの残りは元のモデルで続行します。",
   "chat.previewCards.openDefaultApp": "既定のアプリで開く",
   "chat.previewCards.openCard": "{title}を開く",
-  "chat.row.unreadable": "このメッセージは新しいバージョンの Quin Work からのもので、ここでは表示できません。",
+  "chat.row.unreadable":
+    "このメッセージは新しいバージョンの Quin Work からのもので、ここでは表示できません。",
   "chat.composerEdit.editingUserQuery": "最後のメッセージを編集中",
   "chat.composerEdit.editingQueueItem": "キュー内のメッセージを編集中",
-  "chat.composerEdit.invalid.notLatest": "このメッセージは最後のメッセージではなくなりました。送信すると新しいメッセージになります。",
-  "chat.composerEdit.invalid.queueItemRemoved": "このメッセージはもうキューにありません。送信すると新しいメッセージになります。",
-  "chat.composerEdit.invalid.editLockLost": "別のデバイスで編集が解除されました。送信すると新しいメッセージになります。",
+  "chat.composerEdit.invalid.notLatest":
+    "このメッセージは最後のメッセージではなくなりました。送信すると新しいメッセージになります。",
+  "chat.composerEdit.invalid.queueItemRemoved":
+    "このメッセージはもうキューにありません。送信すると新しいメッセージになります。",
+  "chat.composerEdit.invalid.editLockLost":
+    "別のデバイスで編集が解除されました。送信すると新しいメッセージになります。",
   "chat.composerEdit.inComposerHint": "下で編集中",
-  "chat.composerEdit.busy": "現在の送信またはアップロードが完了してから編集してください。",
+  "chat.composerEdit.busy":
+    "現在の送信またはアップロードが完了してから編集してください。",
   "chat.composerEdit.switchTitle": "現在の編集を破棄しますか？",
-  "chat.composerEdit.switchDescription": "別のメッセージに切り替えると、現在の編集内容は破棄されます。",
+  "chat.composerEdit.switchDescription":
+    "別のメッセージに切り替えると、現在の編集内容は破棄されます。",
   "chat.composerEdit.switchConfirm": "破棄して切り替え",
-  "chat.composerEdit.lockFailed.reserved": "このメッセージは送信中のため編集できません。",
-  "chat.composerEdit.lockFailed.locked": "このメッセージは別のウィンドウまたはデバイスで編集中です。",
-  "chat.composerEdit.lockFailed.generic": "このメッセージを編集できませんでした。もう一度お試しください。",
-  "chat.composerEdit.saveFailed": "編集を保存できませんでした。もう一度お試しください。",
-  "chat.composerEdit.applyQueue.title": "キュー内のメッセージにも適用しますか？",
-  "chat.composerEdit.applyQueue.modelAndMode": "実行権限を{mode}、モデルを{model}に変更しました。キュー内のすべてのメッセージにも適用しますか？",
-  "chat.composerEdit.applyQueue.model": "モデルを{model}に変更しました。キュー内のすべてのメッセージにも適用しますか？",
-  "chat.composerEdit.applyQueue.mode": "実行権限を{mode}に変更しました。キュー内のすべてのメッセージにも適用しますか？",
+  "chat.composerEdit.lockFailed.reserved":
+    "このメッセージは送信中のため編集できません。",
+  "chat.composerEdit.lockFailed.locked":
+    "このメッセージは別のウィンドウまたはデバイスで編集中です。",
+  "chat.composerEdit.lockFailed.generic":
+    "このメッセージを編集できませんでした。もう一度お試しください。",
+  "chat.composerEdit.saveFailed":
+    "編集を保存できませんでした。もう一度お試しください。",
+  "chat.composerEdit.applyQueue.title":
+    "キュー内のメッセージにも適用しますか？",
+  "chat.composerEdit.applyQueue.modelAndMode":
+    "実行権限を{mode}、モデルを{model}に変更しました。キュー内のすべてのメッセージにも適用しますか？",
+  "chat.composerEdit.applyQueue.model":
+    "モデルを{model}に変更しました。キュー内のすべてのメッセージにも適用しますか？",
+  "chat.composerEdit.applyQueue.mode":
+    "実行権限を{mode}に変更しました。キュー内のすべてのメッセージにも適用しますか？",
   "chat.composerEdit.applyQueue.confirm": "キューに適用",
   "chat.composerEdit.applyQueue.cancel": "このメッセージのみ",
-  "chat.composerEdit.applyQueue.failed": "キュー内のメッセージに適用できませんでした",
-  "chat.composerEdit.kindMismatch.goal": "ゴールメッセージは /goal で始める必要があります。",
-  "chat.composerEdit.kindMismatch.text": "通常のメッセージを /goal コマンドに変更することはできません。",
+  "chat.composerEdit.applyQueue.failed":
+    "キュー内のメッセージに適用できませんでした",
+  "chat.composerEdit.kindMismatch.goal":
+    "ゴールメッセージは /goal で始める必要があります。",
+  "chat.composerEdit.kindMismatch.text":
+    "通常のメッセージを /goal コマンドに変更することはできません。",
   "chat.queue.editLockedByOther": "別のウィンドウまたはデバイスで編集中",
   "chat.queue.releaseEdit": "解除",
-  "settings.modelProvider.connectionMode.switchToStartPlan": "Start Plan に切り替え",
+  "settings.modelProvider.connectionMode.switchToStartPlan":
+    "Start Plan に切り替え",
   "settings.selfHostedEntitlement.title": "セルフホストインスタンス",
   "settings.selfHostedEntitlement.connect.label": "インスタンスを接続",
-  "settings.selfHostedEntitlement.connect.description": "ブラウザでセルフホストインスタンスにサインインしてください。戻ってくると、アドレスと認証情報がここに書き込まれます。token をコピー＆ペーストする必要はありません。",
+  "settings.selfHostedEntitlement.connect.description":
+    "ブラウザでセルフホストインスタンスにサインインしてください。戻ってくると、アドレスと認証情報がここに書き込まれます。token をコピー＆ペーストする必要はありません。",
   "settings.selfHostedEntitlement.connect.action": "接続",
-  "settings.selfHostedEntitlement.connect.waiting": "ブラウザが開いています。そこでサインインを完了してください。",
-  "settings.selfHostedEntitlement.connect.success": "接続しました。このインスタンスの認証情報を保存しました。",
-  "settings.selfHostedEntitlement.connect.needsBaseUrl": "先にセルフホストのアドレスを入力してから接続してください。",
-  "settings.selfHostedEntitlement.connect.failed": "接続できませんでした: {reason}",
+  "settings.selfHostedEntitlement.connect.waiting":
+    "ブラウザが開いています。そこでサインインを完了してください。",
+  "settings.selfHostedEntitlement.connect.success":
+    "接続しました。このインスタンスの認証情報を保存しました。",
+  "settings.selfHostedEntitlement.connect.needsBaseUrl":
+    "先にセルフホストのアドレスを入力してから接続してください。",
+  "settings.selfHostedEntitlement.connect.failed":
+    "接続できませんでした: {reason}",
   "settings.selfHostedEntitlement.baseUrl.label": "セルフホストサービスの URL",
-  "settings.selfHostedEntitlement.baseUrl.description": "チーム管理とセルフホストのサインインは、どちらもここからインスタンスに接続します。セルフホストサービスに接続しない場合は空のままにしてください。",
+  "settings.selfHostedEntitlement.baseUrl.description":
+    "チーム管理とセルフホストのサインインは、どちらもここからインスタンスに接続します。セルフホストサービスに接続しない場合は空のままにしてください。",
   "settings.selfHostedEntitlement.token.label": "アクセス token",
-  "settings.selfHostedEntitlement.token.description": "ループバック環境では省略できます。それ以外の場合は、セルフホストインスタンスが発行した token を使用してください。",
+  "settings.selfHostedEntitlement.token.description":
+    "ループバック環境では省略できます。それ以外の場合は、セルフホストインスタンスが発行した token を使用してください。",
   "settings.selfHostedEntitlement.status.label": "現在の状態",
-  "settings.selfHostedEntitlement.unconfigured": "セルフホストサービスがまだありません。URL を設定して保存すると、Teams セクションがインスタンスを読み取れるようになります。",
-  "settings.selfHostedEntitlement.configured": "このインスタンスに接続済みです。認証情報は保存されています。",
+  "settings.selfHostedEntitlement.unconfigured":
+    "セルフホストサービスがまだありません。URL を設定して保存すると、Teams セクションがインスタンスを読み取れるようになります。",
+  "settings.selfHostedEntitlement.configured":
+    "このインスタンスに接続済みです。認証情報は保存されています。",
   "settings.selfHostedEntitlement.save": "保存",
   "settings.computerUse.grants.title": "許可されたアプリ",
-  "settings.computerUse.grants.hint": "これらのアプリは Computer Use（クリック、入力）で操作できる場合があります。取り消しは次の操作からすぐに反映され、再起動は不要です。",
-  "settings.computerUse.grants.empty": "まだ許可されたアプリはありません。書き込み操作（クリック／入力）は拒否されますが、読み取り専用の操作（スクリーンショット、ウィンドウ一覧）は引き続き利用できます。",
+  "settings.computerUse.grants.hint":
+    "これらのアプリは Computer Use（クリック、入力）で操作できる場合があります。取り消しは次の操作からすぐに反映され、再起動は不要です。",
+  "settings.computerUse.grants.empty":
+    "まだ許可されたアプリはありません。書き込み操作（クリック／入力）は拒否されますが、読み取り専用の操作（スクリーンショット、ウィンドウ一覧）は引き続き利用できます。",
   "settings.computerUse.grants.count": "{count}",
   "settings.computerUse.grants.revoke": "取り消す",
-  "settings.computerUse.sandboxBlocksWrites": "現在の sandbox レベルには **読み取り専用** が含まれています。Computer Use の書き込み操作（クリック、入力）は、許可されたアプリであっても一律に拒否されます。このレベルはセッション単位のハード境界であり、許可テーブルで上書きすることはできません。",
-  "settings.computerUse.sandboxBlocksProcess": "現在の sandbox レベルは **strict**（no-process を含む）です。新しいアプリの起動は一律に拒否されます。",
-  "settings.computerUse.disabledToast": "Computer Use を無効にしました。既存の会話に反映するには Quin の再起動が必要です。",
-  "settings.modelProvider.connectionUnavailableNotice": "現在のプランは利用できません。",
+  "settings.computerUse.sandboxBlocksWrites":
+    "現在の sandbox レベルには **読み取り専用** が含まれています。Computer Use の書き込み操作（クリック、入力）は、許可されたアプリであっても一律に拒否されます。このレベルはセッション単位のハード境界であり、許可テーブルで上書きすることはできません。",
+  "settings.computerUse.sandboxBlocksProcess":
+    "現在の sandbox レベルは **strict**（no-process を含む）です。新しいアプリの起動は一律に拒否されます。",
+  "settings.computerUse.disabledToast":
+    "Computer Use を無効にしました。既存の会話に反映するには Quin の再起動が必要です。",
+  "settings.modelProvider.connectionUnavailableNotice":
+    "現在のプランは利用できません。",
   "settings.modelProvider.switchConnection": "「{connection}」に切り替え",
-  "settings.modelProvider.connectionSuggestionStale": "プランの利用状況が変わりました。モデル設定で接続を選択してください。",
-  "settings.modelProvider.connectionSwitchFailed": "プランを切り替えられませんでした。元の接続は変更されていません。再試行してください。",
-  "settings.modelProvider.connectionUnavailable": "選択した接続は利用できません。別の接続を選択してください。",
-  "settings.modelProvider.navigationUnavailable": "指定されたプロバイダーは利用できません。別のプロバイダーを選択してください。",
+  "settings.modelProvider.connectionSuggestionStale":
+    "プランの利用状況が変わりました。モデル設定で接続を選択してください。",
+  "settings.modelProvider.connectionSwitchFailed":
+    "プランを切り替えられませんでした。元の接続は変更されていません。再試行してください。",
+  "settings.modelProvider.connectionUnavailable":
+    "選択した接続は利用できません。別の接続を選択してください。",
+  "settings.modelProvider.navigationUnavailable":
+    "指定されたプロバイダーは利用できません。別のプロバイダーを選択してください。",
   "settings.browser.open.section": "開き方",
-  "settings.browser.htmlClickOpensBrowser": "HTML ファイルをクリックで内蔵ブラウザで開く",
-  "settings.browser.htmlClickOpensBrowserDescription": "オンにすると、ファイルツリーでローカルの .html ファイルをクリックしたときに内蔵ブラウザで開きます。オフのときはソースのプレビューを開きます。右クリックメニューの「開く」は常にソースのプレビューを開きます。",
-  "settings.browser.htmlClickOpensBrowserSaveError": "設定を保存できませんでした。もう一度お試しください。",
+  "settings.browser.htmlClickOpensBrowser":
+    "HTML ファイルをクリックで内蔵ブラウザで開く",
+  "settings.browser.htmlClickOpensBrowserDescription":
+    "オンにすると、ファイルツリーでローカルの .html ファイルをクリックしたときに内蔵ブラウザで開きます。オフのときはソースのプレビューを開きます。右クリックメニューの「開く」は常にソースのプレビューを開きます。",
+  "settings.browser.htmlClickOpensBrowserSaveError":
+    "設定を保存できませんでした。もう一度お試しください。",
   "settings.resourceGroup.item.one": "{count} 件",
   "settings.resourceGroup.item.other": "{count} 件",
   "settings.create.action": "新規",
@@ -1667,7 +2318,8 @@ const jaJP: Record<string, string> = {
   "settings.resourceActions.export": "エクスポート",
   "settings.resourceActions.more": "その他の操作",
   "settings.onboarding": "オンボーディング",
-  "settings.onboardingDescription": "役割、インターフェースモード、各種設定を選び直します。データのインポートには移行設定を使用してください。",
+  "settings.onboardingDescription":
+    "役割、インターフェースモード、各種設定を選び直します。データのインポートには移行設定を使用してください。",
   "settings.onboardingOpen": "オンボーディングを開く",
   "settings.subagents.modelLoadFailed": "モデル一覧を読み込めませんでした。",
   "settings.voice.microphone": "マイク",
@@ -1675,47 +2327,141 @@ const jaJP: Record<string, string> = {
   "settings.voice.microphoneDefault": "システムの既定",
   "settings.voice.dictation.title": "ディクテーション",
   "settings.voice.dictation.hold": "長押しでディクテーション",
-  "settings.voice.dictation.holdHint": "アプリ内で長押しすると入力ボックスにディクテーションします",
-  "settings.voice.dictation.toggle": "ディクテーションのショートカットを切り替え",
-  "settings.voice.dictation.toggleHint": "1 回押すとディクテーションを開始し、もう一度押すと停止します",
+  "settings.voice.dictation.holdHint":
+    "アプリ内で長押しすると入力ボックスにディクテーションします",
+  "settings.voice.dictation.toggle":
+    "ディクテーションのショートカットを切り替え",
+  "settings.voice.dictation.toggleHint":
+    "1 回押すとディクテーションを開始し、もう一度押すと停止します",
   "settings.voice.dictation.unset": "未設定",
   "settings.voice.dictation.recording": "ショートカットを押してください…",
+  "settings.voice.local.title": "ローカル文字起こし",
+  "settings.voice.local.remoteProvider": "リモートプロバイダー",
+  "settings.voice.local.remotePreset.deepseek": "DeepSeek ASR",
+  "settings.voice.local.remotePreset.siliconflow": "SiliconFlow（SenseVoice）",
+  "settings.voice.local.remotePreset.groq": "Groq（Whisper Turbo）",
+  "settings.voice.local.remotePreset.openai": "OpenAI Transcribe",
+  "settings.voice.local.remotePreset.custom": "OpenAI 互換 / 自建サービス",
+  "settings.voice.local.remoteTest": "接続テスト",
+  "settings.voice.local.remoteSave": "保存して適用",
+  "settings.voice.local.remoteSaved": "保存しました",
+  "settings.voice.local.remoteModelCustom": "カスタム…",
+  "settings.voice.local.remoteBaseUrlRequired": "インターフェース URL を入力してください",
+  "settings.voice.local.remoteTestUnavailable":
+    "このプラットフォームでは接続テストを利用できません",
+  "settings.voice.local.remoteProtocol": "インターフェースプロトコル",
+  "settings.voice.local.remoteProtocolOpenai": "OpenAI 互換",
+  "settings.voice.local.remoteProtocolDeepseek": "DeepSeek",
+  "settings.voice.local.remoteBaseUrl": "インターフェース URL",
+  "settings.voice.local.remoteBaseUrlHint":
+    "オリジン、…/v1、完全なエンドポイントのいずれでも可。OpenAI 互換は /audio/transcriptions、DeepSeek は /v1/tools/asr に送信します。",
+  "settings.voice.local.remoteApiKey": "API Key",
+  "settings.voice.local.remoteApiKeyHint":
+    "この端末の暗号化された資格情報に保存され、設定ファイルには書き込みません。",
+  "settings.voice.local.remoteApiKeySaved": "保存済み（新しい値を入力すると置き換え）",
+  "settings.voice.local.remoteModel": "モデル",
+  "settings.voice.local.remoteModelHint":
+    "例：whisper-1、FunAudioLLM/SenseVoiceSmall。空欄ならサーバーが決定します。",
+  "settings.voice.local.remoteDirectDescription":
+    "リモート ASR は上記のエンドポイントに直接リクエストします。録音はそこに送信され、約 {timeout} 秒でタイムアウトし、結果が入力欄に挿入されます。",
+  "settings.voice.local.recommendation":
+    "日常の中国語・英語・日本語・韓国語・広東語の会議には SenseVoice を推奨（句読点が完全で最速）。ロシア語・ドイツ語・フランス語などの小言語では Whisper に切り替えてください。",
+  "settings.voice.local.remoteProviderHint":
+    "API エンドポイントが設定されたプロバイダーのみ表示します。リモート文字起こしは OpenAI 互換の /audio/transcriptions に送信します。",
+  "settings.voice.local.tab.local": "ローカル認識",
+  "settings.voice.local.tab.remote": "リモート ASR",
+  "settings.voice.local.whisperBaseDescription":
+    "99 言語 · 軽量で高速 · 低スペック端末向け",
+  "settings.voice.local.remoteDescription":
+    "リモート ASR は「モデル設定」で構成した文字起こしプロバイダーを使用します。録音はそのプロバイダーにアップロードされ、結果が入力欄に挿入されます。",
+  "settings.voice.local.sensevoiceDescription":
+    "中・英・日・韓・広東語に最適 · 句読点が完全 · 認識が非常に高速",
+  "settings.voice.local.whisperDescription": "99 言語 · 精度が高い · サイズ大",
+  "settings.voice.local.inUse": "使用中",
+  "settings.voice.local.use": "使用する",
+  "settings.voice.local.description":
+    "音声はこのデバイス内でのみ処理され、外部に送信されません。初回利用時にエンジンとモデル（約 200〜300 MB）をダウンロードします。ローカル認識に失敗した場合は文字起こしプロバイダーにフォールバックし、原因を表示します。",
+  "settings.voice.local.enabled": "ローカル文字起こしを有効にする",
+  "settings.voice.local.model": "認識モデル",
+  "settings.voice.local.ready": "準備完了 · {size}",
+  "settings.voice.local.download": "ダウンロードして有効化",
+  "settings.voice.local.remove": "削除（{size} を解放）",
+  "settings.voice.local.enginePath": "エンジンフォルダー（空欄で既定値）",
   "settings.voice.title": "音声",
-  "settings.mobile.title": "モバイル",
+
+  "settings.meeting.title": "会議アシスタント",
+  "settings.meeting.detectEnabled": "会議アプリを検出したら通知",
+  "settings.meeting.detectEnabledHint": "検出はシステムのマイク使用状態を読むだけで、「録音を開始」を押すまで音声は取得しません。",
+  "settings.meeting.cooldown": "通知のクールダウン",
+  "settings.meeting.cooldownHint": "同じアプリにはクールダウン中に再通知しません。",
+  "settings.meeting.cooldownOption": "{minutes} 分",
+  "settings.meeting.systemAudio": "システム音声を取得",
+  "settings.meeting.systemAudioHint": "リモート参加者も記録します。システム音声の権限がない場合はマイクのみに降格します。",
+  "settings.meeting.retention": "履歴の保持",
+  "settings.meeting.retentionHint": "保持期間を過ぎた終了済み会議は自動で削除されます（字幕と議事録を含む）。",
+  "settings.meeting.retentionForever": "永久に保持",
+  "settings.meeting.retentionDays": "{days} 日",
+  "settings.meeting.extraAppsHint": "任意：上記にない会議ソフトのプロセス名をカンマ区切りで。",
+  "settings.meeting.apps": "認識する会議アプリ",
+  "settings.meeting.appsHint": "選択したアプリがマイクを使うと通知します（通知のみ、自動録音はしません）。",
+  "settings.meeting.extraAppsAdvanced": "カスタムアプリ（詳細）",
+  "settings.meeting.engine": "ローカル音声エンジン",
+
+  "settings.meeting.engineHint": "会議のリアルタイム字幕は設定に従います：ローカル文字起こしが有効ならローカルエンジンが必要で、無効なら「音声認識（ASR）」能力をオンにしたモデルプロバイダーを使用します。未準備でも録音はできますが字幕は生成されません。",
+  "settings.meeting.engineRecheck": "エンジンを再確認",
+
+  "settings.meeting.engineStatus.ready": "準備完了",
+  "settings.meeting.engineStatus.missing": "未準備",
+  "settings.meeting.engineStatus.checking": "確認中",  "settings.meeting.appsAll": "すべてのアプリ",
+  "settings.meeting.appsSelected": "{count} 件選択中",
+  "settings.meeting.appsNone": "未選択",
+  "settings.meeting.appsSelectAll": "すべて選択",
+  "settings.meeting.appsClear": "クリア",  "settings.meeting.engineChecking": "エンジン状態を確認中…",
+  "settings.meeting.engineReady": "準備完了：会議でリアルタイム字幕を生成できます。",
+  "settings.meeting.engineMissing": "未準備：録音はできますが字幕は生成されません。「音声」でローカル文字起こしを有効にするか、「モデル」で音声認識（ASR）能力をオンにしてください。",
+  "settings.meeting.privacy": "プライバシー：音声はローカルで処理され保存されません。会議記録はローカルデータベースに保存されます。",
+  "settings.meeting.platformNote": "Windows はシステムのマイク使用状況で正確に検出します。macOS / Linux の初版は既知の会議アプリのプロセスで通知します。",  "settings.mobile.title": "モバイル",
   "settings.title": "設定",
   "settings.breadcrumbLabel": "設定のパス",
-  "settings.subtitle": "左側で大項目を切り替え、右側のパネルで詳細を編集します。",
+  "settings.subtitle":
+    "左側で大項目を切り替え、右側のパネルで詳細を編集します。",
   "settings.navLabel": "セクション",
   "settings.sidebar.group.basics": "基本",
   "settings.sidebar.group.agentCapabilities": "エージェントの機能",
   "settings.sidebar.group.dataAndStats": "データと統計",
   "settings.nav.generalDescription": "言語と現在のウィンドウの使い勝手",
-  "settings.nav.appearanceDescription": "テーマ、UI のフォントサイズ、コードの表示",
+  "settings.nav.appearanceDescription":
+    "テーマ、UI のフォントサイズ、コードの表示",
   "settings.themeCardTitle": "テーマ",
   "settings.themeCardDescription": "ライト、ダーク、またはシステム設定に従う",
   "settings.interfaceMode": "インターフェースモード",
   "settings.interfaceMode.office": "オフィスモード",
   "settings.interfaceMode.coding": "コーディングモード",
-  "settings.interfaceMode.description": "オフィスモードは要約と結果に重点を置きます。コーディングモードはコマンド、出力、コードの変更を表示します。",
+  "settings.interfaceMode.description":
+    "オフィスモードは要約と結果に重点を置きます。コーディングモードはコマンド、出力、コードの変更を表示します。",
   "settings.themeMode": "アプリのテーマ",
-  "settings.themeModeDescription": "ライト、ダーク、またはシステムのテーマに従うかを選択します。",
+  "settings.themeModeDescription":
+    "ライト、ダーク、またはシステムのテーマに従うかを選択します。",
   "settings.themeMode.light": "ライト",
   "settings.themeMode.dark": "ダーク",
   "settings.themeMode.zai-light": "ライト",
   "settings.themeMode.zai-dark": "ダーク",
   "settings.themeMode.system": "システム",
   "settings.appearanceTitle": "外観",
-"settings.agentBehavior.title": "動作とツール",
+  "settings.agentBehavior.title": "動作とツール",
   "settings.shortcuts.title": "キーボードショートカット",
   "settings.shortcuts.searchPlaceholder": "ショートカットを検索",
   "settings.shortcuts.keySearchAria": "キーの組み合わせで検索",
   "settings.shortcuts.keySearchPlaceholder": "キーの組み合わせを押して検索…",
   "settings.shortcuts.keySearchClearAria": "キー検索をクリア",
-  "settings.shortcuts.keySearchEmpty": "{keys}に割り当てられたコマンドはありません",
+  "settings.shortcuts.keySearchEmpty":
+    "{keys}に割り当てられたコマンドはありません",
   "settings.shortcuts.searchEmpty": "一致するコマンドはありません",
   "settings.shortcuts.resetAll": "すべてデフォルトに戻す",
-  "settings.shortcuts.resetAllConfirmTitle": "すべてのショートカットをデフォルトに戻しますか？",
-  "settings.shortcuts.resetAllConfirmDescription": "カスタムのキー割り当てをすべてクリアし、すべてのコマンドをデフォルトの割り当てに戻します。",
+  "settings.shortcuts.resetAllConfirmTitle":
+    "すべてのショートカットをデフォルトに戻しますか？",
+  "settings.shortcuts.resetAllConfirmDescription":
+    "カスタムのキー割り当てをすべてクリアし、すべてのコマンドをデフォルトの割り当てに戻します。",
   "settings.shortcuts.columnHeaderCommand": "コマンド",
   "settings.shortcuts.columnHeaderBinding": "キー割り当て",
   "settings.shortcuts.columnHeaderActions": "操作",
@@ -1725,17 +2471,23 @@ const jaJP: Record<string, string> = {
   "settings.shortcuts.scopeComposer": "入力欄",
   "settings.shortcuts.scopeGlobal": "グローバル",
   "settings.shortcuts.recording": "新しい組み合わせを押してください…",
-  "settings.shortcuts.recordingHint": "Esc でキャンセル · Backspace でリセット · 競合時は新しい組み合わせを押す",
-  "settings.shortcuts.conflictReserved": "この組み合わせはシステムで予約されています",
+  "settings.shortcuts.recordingHint":
+    "Esc でキャンセル · Backspace でリセット · 競合時は新しい組み合わせを押す",
+  "settings.shortcuts.conflictReserved":
+    "この組み合わせはシステムで予約されています",
   "settings.shortcuts.conflictOccupied": "「{command}」で既に使用されています",
-  "settings.shortcuts.clearConflict": "デフォルトのキーは既に「{command}」で使用されているため、戻すと競合が発生します。先にそのコマンドを調整してください",
-  "settings.shortcuts.stealConfirm": "それでも割り当てる（現在のコマンドからは解除されます）",
-  "settings.shortcuts.invalidNoModifier": "修飾キー（Ctrl / Cmd / Alt）が少なくとも 1 つ必要です",
+  "settings.shortcuts.clearConflict":
+    "デフォルトのキーは既に「{command}」で使用されているため、戻すと競合が発生します。先にそのコマンドを調整してください",
+  "settings.shortcuts.stealConfirm":
+    "それでも割り当てる（現在のコマンドからは解除されます）",
+  "settings.shortcuts.invalidNoModifier":
+    "修飾キー（Ctrl / Cmd / Alt）が少なくとも 1 つ必要です",
   "settings.shortcuts.invalidKey": "対応していないキーです",
   "settings.shortcuts.rebindAria": "「{command}」のショートカットを再割り当て",
   "settings.shortcuts.addAria": "「{command}」に割り当てを追加",
   "settings.shortcuts.removeBindingAria": "「{command}」のこの割り当てを削除",
-  "settings.shortcuts.duplicateBinding": "このコマンドに既に割り当てられています",
+  "settings.shortcuts.duplicateBinding":
+    "このコマンドに既に割り当てられています",
   "settings.shortcuts.clearAria": "「{command}」のショートカットをクリア",
   "settings.shortcuts.command.newTask": "新しいタスク",
   "settings.shortcuts.command.composerSend": "メッセージを送信",
@@ -1745,12 +2497,16 @@ const jaJP: Record<string, string> = {
   "settings.shortcuts.command.toggleSidebar": "サイドバーの表示切り替え",
   "settings.shortcuts.command.switchTheme": "ライト/ダークテーマの切り替え",
   "settings.shortcuts.command.toggleSidePane": "サイドペインの表示切り替え",
-  "settings.shortcuts.command.toggleSidePaneFullView": "サイドパネルの全画面表示を切り替え",
+  "settings.shortcuts.command.toggleSidePaneFullView":
+    "サイドパネルの全画面表示を切り替え",
   "settings.shortcuts.command.toggleTerminal": "ターミナルの表示切り替え",
   "settings.shortcuts.command.previousConversation": "前のタスク",
   "settings.shortcuts.command.nextConversation": "次のタスク",
-  "settings.shortcuts.command.toggleInterfaceMode": "コーディング/オフィスモードの切り替え",
+  "settings.shortcuts.command.toggleInterfaceMode":
+    "コーディング/オフィスモードの切り替え",
   "settings.shortcuts.command.openOnboarding": "オンボーディングの切り替え",
+  "settings.shortcuts.command.voiceDictationHold": "長押しでディクテーション",
+  "settings.shortcuts.command.voiceDictationToggle": "ディクテーションのショートカットを切り替え",
   "settings.shortcuts.command.navigateBack": "戻る",
   "settings.shortcuts.command.navigateForward": "進む",
   "settings.shortcuts.command.openModelMenu": "モデルメニューを開く",
@@ -1764,175 +2520,258 @@ const jaJP: Record<string, string> = {
   "settings.shortcuts.command.resetZoom": "ズームをリセット",
   "settings.shortcuts.command.toggleFullScreen": "全画面表示を切り替え",
   "settings.appearance.interfaceTitle": "インターフェース設定",
-  "settings.appearance.interfaceDescription": "アプリのテーマとインターフェースの文字サイズを選択します。",
+  "settings.appearance.interfaceDescription":
+    "アプリのテーマとインターフェースの文字サイズを選択します。",
   "settings.appearance.codeTitle": "コードの設定",
-  "settings.appearance.codeDescription": "インターフェースのフォントサイズとは別に、コードのテーマ、フォントサイズ、表示オプションを選択します。",
+  "settings.appearance.codeDescription":
+    "インターフェースのフォントサイズとは別に、コードのテーマ、フォントサイズ、表示オプションを選択します。",
   "settings.uiFontSize": "UI のフォントサイズ",
-  "settings.uiFontSizeDescription": "アイコンやレイアウトのサイズを変えずに、インターフェースの文字サイズを調整します。",
+  "settings.uiFontSizeDescription":
+    "アイコンやレイアウトのサイズを変えずに、インターフェースの文字サイズを調整します。",
   "settings.systemTitle": "一般",
   "settings.remoteDevicesTitle": "リモートデバイス",
-  "settings.systemDescription": "これらの設定は現在のウィンドウの使い勝手に影響します。",
+  "settings.systemDescription":
+    "これらの設定は現在のウィンドウの使い勝手に影響します。",
   "settings.desktopPet.title": "デスクトップペット",
-  "settings.desktopPet.description": "マスコットをデスクトップに表示し、タスクの進捗と未確認の確認事項を示します。",
+  "settings.desktopPet.description":
+    "マスコットをデスクトップに表示し、タスクの進捗と未確認の確認事項を示します。",
   "settings.desktopPet.show": "デスクトップペットを表示",
-  "settings.desktopPet.showDescription": "オフにするとペットのウィンドウとタスクのポップアップが非表示になります。ここからいつでも再び有効にできます。",
-  "settings.desktopPet.unavailable": "このセッションではデスクトップペットを利用できません。アプリを再起動して再度お試しください。",
+  "settings.desktopPet.showDescription":
+    "オフにするとペットのウィンドウとタスクのポップアップが非表示になります。ここからいつでも再び有効にできます。",
+  "settings.desktopPet.unavailable":
+    "このセッションではデスクトップペットを利用できません。アプリを再起動して再度お試しください。",
   "settings.desktopPet.size": "サイズ",
-  "settings.desktopPet.sizeDescription": "フローティングペットのサイズのみを調整します。ダイナミックアイランドには影響しません。",
+  "settings.desktopPet.sizeDescription":
+    "フローティングペットのサイズのみを調整します。ダイナミックアイランドには影響しません。",
   "settings.desktopPet.sizeValue": "{value}%",
   "settings.desktopPet.walkEnabled": "ペットを歩き回らせる",
-  "settings.desktopPet.walkEnabledDescription": "オフにすると、ペットはその場にとどまり、自分で歩き回らなくなります。",
+  "settings.desktopPet.walkEnabledDescription":
+    "オフにすると、ペットはその場にとどまり、自分で歩き回らなくなります。",
   "settings.locale": "言語",
   "settings.localeDescription": "アプリケーション UI の表示言語を選択します。",
   "settings.terminalProfile": "システムのターミナルプロファイルを継承",
-  "settings.terminalProfileDescription": "内蔵ターミナルの起動時に、可能な限りログインシェルの環境、プロキシ、Kubernetes 変数、ローカルのターミナルフォントを継承します。",
+  "settings.terminalProfileDescription":
+    "内蔵ターミナルの起動時に、可能な限りログインシェルの環境、プロキシ、Kubernetes 変数、ローカルのターミナルフォントを継承します。",
   "settings.terminalFontFamily": "ターミナルのフォント",
-  "settings.terminalFontFamilyDescription": "空欄の場合はシステムのターミナル設定を自動検出します。値を設定すると Quin のターミナルフォントを上書きします。",
-  "settings.terminalFontFamilyPlaceholder": "空欄で継承（例: MesloLGS NF, monospace）",
+  "settings.terminalFontFamilyDescription":
+    "空欄の場合はシステムのターミナル設定を自動検出します。値を設定すると Quin のターミナルフォントを上書きします。",
+  "settings.terminalFontFamilyPlaceholder":
+    "空欄で継承（例: MesloLGS NF, monospace）",
   "settings.integratedTerminalShell": "統合ターミナルのシェル",
-  "settings.integratedTerminalShellDescription": "新しいセッションとアプリ再起動後に復元されたセッションで使用します。実行中のセッションは現在のシェルを維持します。Windows では Bash がこのシェルを使用します。「自動」は Git Bash、次に cmd.exe を試します。",
+  "settings.integratedTerminalShellDescription":
+    "新しいセッションとアプリ再起動後に復元されたセッションで使用します。実行中のセッションは現在のシェルを維持します。Windows では Bash がこのシェルを使用します。「自動」は Git Bash、次に cmd.exe を試します。",
   "settings.integratedTerminalShell.auto": "自動",
   "settings.toolSearch": "ツール検索",
-  "settings.toolSearchDescription": "「自動」はモデルに応じてネイティブ検索またはローカル検索を選択します。「ローカル」は必要に応じてツールを読み込みます。「オフ」はツールカタログ全体を送信します。新しいセッションとアプリ再起動後に復元されたセッションに適用され、実行中のセッションは現在の設定を維持します。",
+  "settings.toolSearchDescription":
+    "「自動」はモデルに応じてネイティブ検索またはローカル検索を選択します。「ローカル」は必要に応じてツールを読み込みます。「オフ」はツールカタログ全体を送信します。新しいセッションとアプリ再起動後に復元されたセッションに適用され、実行中のセッションは現在の設定を維持します。",
   "settings.toolSearch.auto": "自動",
   "settings.toolSearch.local": "ローカル",
   "settings.toolSearch.off": "オフ",
   "settings.nativeSearchEnhancements": "Find と Grep の強化",
-  "settings.nativeSearchEnhancementsDescription": "新しいセッションとアプリ再起動後に復元されたセッションで、強化版の Find と Grep を使用します。実行中のセッションは現在の設定を維持します。Windows では Find は変更されません。",
-  "settings.agentAlwaysBackground": "サブエージェントを常にバックグラウンドで実行",
-  "settings.agentAlwaysBackgroundDescription": "サブエージェントは常にバックグラウンドで起動し、結果は後のターンで届きます。実行中も他の作業を続けられます。オフにするとモデルが選択し、要求しない限りフォアグラウンドで実行します。新しいセッションとアプリ再起動後に復元されたセッションで有効です。実行中のセッションは現在の設定を維持します。",
+  "settings.nativeSearchEnhancementsDescription":
+    "新しいセッションとアプリ再起動後に復元されたセッションで、強化版の Find と Grep を使用します。実行中のセッションは現在の設定を維持します。Windows では Find は変更されません。",
+  "settings.agentAlwaysBackground":
+    "サブエージェントを常にバックグラウンドで実行",
+  "settings.agentAlwaysBackgroundDescription":
+    "サブエージェントは常にバックグラウンドで起動し、結果は後のターンで届きます。実行中も他の作業を続けられます。オフにするとモデルが選択し、要求しない限りフォアグラウンドで実行します。新しいセッションとアプリ再起動後に復元されたセッションで有効です。実行中のセッションは現在の設定を維持します。",
   "settings.replyLanguage": "応答言語",
-  "settings.replyLanguageDescription": "エージェントはこの言語で応答します。空欄の場合は会話の言語に合わせます。",
+  "settings.replyLanguageDescription":
+    "エージェントはこの言語で応答します。空欄の場合は会話の言語に合わせます。",
   "settings.replyLanguagePlaceholder": "例：日本語、English、简体中文",
   "settings.replyLanguageSaveError": "応答言語を保存できませんでした",
-  "settings.replyLanguageLocalOnly": "返信言語はローカルのデスクトップアプリの「一般」設定でのみ設定できます。",
+  "settings.replyLanguageLocalOnly":
+    "返信言語はローカルのデスクトップアプリの「一般」設定でのみ設定できます。",
   "settings.totalTokensReminder": "トークン予算リマインダー",
-  "settings.totalTokensReminderDescription": "新しいセッションとアプリ再起動後に復元されたセッションで、固定のトークン予算とターンごとの残量をモデルに伝えます。通知のみで、実際の使用量は制限しません。実行中のセッションは現在の設定を維持します。",
+  "settings.totalTokensReminderDescription":
+    "新しいセッションとアプリ再起動後に復元されたセッションで、固定のトークン予算とターンごとの残量をモデルに伝えます。通知のみで、実際の使用量は制限しません。実行中のセッションは現在の設定を維持します。",
   "settings.pluginAutoRecommendation": "プラグインの自動おすすめ",
-  "settings.pluginAutoRecommendationDescription": "Agent が会話中にプラグインを検索・おすすめできるようにします。オフにしても設定ページから手動でインストールできます。次の入力から反映され、インストールには確認が必要です。",
-  "settings.pluginAutoRecommendationSaveError": "保存できませんでした。もう一度お試しください。",
+  "settings.pluginAutoRecommendationDescription":
+    "Agent が会話中にプラグインを検索・おすすめできるようにします。オフにしても設定ページから手動でインストールできます。次の入力から反映され、インストールには確認が必要です。",
+  "settings.pluginAutoRecommendationSaveError":
+    "保存できませんでした。もう一度お試しください。",
   "settings.memory": "メモリ",
   "settings.persona.title": "呼称とアイデンティティ",
   "settings.hostFacts.title": "このマシン",
-  "settings.hostFacts.description": "これはこのマシンに関する情報です（エージェントがディスクに書き込みます）。このページは読み取るだけで、リモートワークスペースや Web クライアントからは参照できません。",
+  "settings.hostFacts.description":
+    "これはこのマシンに関する情報です（エージェントがディスクに書き込みます）。このページは読み取るだけで、リモートワークスペースや Web クライアントからは参照できません。",
   "settings.hostFacts.copiesLabel": "sandbox ワークスペースのコピー",
-  "settings.hostFacts.copies": "{count} 件のコピー、合計 {humanBytes}、{staleCount} 件が古い",
-  "settings.hostFacts.copiesEmpty": "sandbox ワークスペースのコピーはまだありません（OS の sandbox を有効にしてセッションを実行すると表示されます）",
+  "settings.hostFacts.copies":
+    "{count} 件のコピー、合計 {humanBytes}、{staleCount} 件が古い",
+  "settings.hostFacts.copiesEmpty":
+    "sandbox ワークスペースのコピーはまだありません（OS の sandbox を有効にしてセッションを実行すると表示されます）",
   "settings.hostFacts.imageWorkflowLabel": "画像ワークフローテンプレート",
-  "settings.hostFacts.videoWorkflowLabel": "動画ワークフローテンプレート（試験的）",
+  "settings.hostFacts.videoWorkflowLabel":
+    "動画ワークフローテンプレート（試験的）",
   "settings.hostFacts.workflowPresent": "配置済み: {path}",
   "settings.hostFacts.workflowMissing": "見つかりません: {path}",
-  "settings.hostFacts.workflowHowTo": "ローカルでの画像生成にはもう 1 ステップ必要です。ComfyUI から「保存（API 形式）」でワークフローをエクスポートし、上記のパスに配置してください（再起動は不要です）。",
+  "settings.hostFacts.workflowHowTo":
+    "ローカルでの画像生成にはもう 1 ステップ必要です。ComfyUI から「保存（API 形式）」でワークフローをエクスポートし、上記のパスに配置してください（再起動は不要です）。",
   "settings.imageSafety.title": "生成コンテンツフィルター",
-  "settings.imageSafety.description": "ローカルの画像生成は上流のモデレーションを経由しないため、これはマシン内だけの安全網です。判定は指定したローカルレビューサービスに委ねられ、Quin Work は呼び出すタイミングだけを決め、呼び出せない場合は生成を拒否します。キーワードリスト方式のチェックは組み込まれていません。",
+  "settings.imageSafety.description":
+    "ローカルの画像生成は上流のモデレーションを経由しないため、これはマシン内だけの安全網です。判定は指定したローカルレビューサービスに委ねられ、Quin Work は呼び出すタイミングだけを決め、呼び出せない場合は生成を拒否します。キーワードリスト方式のチェックは組み込まれていません。",
   "settings.imageSafety.enabled": "コンテンツフィルターを有効化",
-  "settings.imageSafety.enabledHint": "生成されたすべての画像は保存前にレビューサービスへ送信されます。1 枚でもブロックされた場合、この実行の結果は一切保存されません。",
+  "settings.imageSafety.enabledHint":
+    "生成されたすべての画像は保存前にレビューサービスへ送信されます。1 枚でもブロックされた場合、この実行の結果は一切保存されません。",
   "settings.imageSafety.classifierUrl": "レビューサービスの URL",
-  "settings.imageSafety.classifierUrlHint": "この URL に { imageBase64, mimeType } を POST し、{ blocked, reason?, score? } を返してください。ローカルサービスなら 20 行程度でこの形式に対応できます。",
-  "settings.imageSafety.classifierUrlMissing": "URL を指定せずに有効化しています。生成は一律に拒否されます（未チェックのものは生成されません）。",
+  "settings.imageSafety.classifierUrlHint":
+    "この URL に { imageBase64, mimeType } を POST し、{ blocked, reason?, score? } を返してください。ローカルサービスなら 20 行程度でこの形式に対応できます。",
+  "settings.imageSafety.classifierUrlMissing":
+    "URL を指定せずに有効化しています。生成は一律に拒否されます（未チェックのものは生成されません）。",
   "settings.imageSafety.threshold": "ブロックのしきい値",
-  "settings.imageSafety.thresholdHint": "0〜1、既定値は 0.5。サービスがスコアを返した場合にのみ使用されます（明示的な blocked フラグが優先されます）。空欄の場合は既定値を使用します。",
+  "settings.imageSafety.thresholdHint":
+    "0〜1、既定値は 0.5。サービスがスコアを返した場合にのみ使用されます（明示的な blocked フラグが優先されます）。空欄の場合は既定値を使用します。",
   "settings.imageSafety.save": "保存",
   "settings.imageSafety.saved": "保存しました",
-  "settings.voice.description": "マイク入力の文字起こしに使用するプロバイダー、話す言語、文字起こし結果を自動送信するかどうかを設定します。両方の文字起こし項目を「自動」のままにすると、文字起こしは機能に応じて振り分けられ、言語も自動検出されます。",
+  "settings.voice.description":
+    "マイク入力の文字起こしに使用するプロバイダー、話す言語、文字起こし結果を自動送信するかどうかを設定します。両方の文字起こし項目を「自動」のままにすると、文字起こしは機能に応じて振り分けられ、言語も自動検出されます。",
   "settings.voice.autoSend": "自動送信",
-  "settings.voice.autoSendHint.confirm": "文字起こし結果は入力ボックスに挿入されるだけで、送信はご自身で行います。聞き間違いは修正でき、何を送信するかは常にご自身で決められます。",
-  "settings.voice.autoSendHint.auto": "文字起こし結果は準備ができ次第すぐに送信されます。ご自身で送信ボタンを押した場合と同じです。画面を見ていないと、聞き間違えたメッセージはすでに送信されてしまいます。",
-  "settings.voice.autoSendHint.autoWithUndo": "文字起こし結果は {seconds} 秒後に送信されます。それまでは入力ボックスの上に元に戻すバーが表示され、元に戻すを押すと送信されません（テキストは入力ボックスに残ります）。",
+  "settings.voice.autoSendHint.confirm":
+    "文字起こし結果は入力ボックスに挿入されるだけで、送信はご自身で行います。聞き間違いは修正でき、何を送信するかは常にご自身で決められます。",
+  "settings.voice.autoSendHint.auto":
+    "文字起こし結果は準備ができ次第すぐに送信されます。ご自身で送信ボタンを押した場合と同じです。画面を見ていないと、聞き間違えたメッセージはすでに送信されてしまいます。",
+  "settings.voice.autoSendHint.autoWithUndo":
+    "文字起こし結果は {seconds} 秒後に送信されます。それまでは入力ボックスの上に元に戻すバーが表示され、元に戻すを押すと送信されません（テキストは入力ボックスに残ります）。",
   "settings.voice.autoSendOption.confirm": "挿入のみ、確認を待つ（既定）",
   "settings.voice.autoSendOption.auto": "自動で送信",
-  "settings.voice.autoSendOption.autoWithUndo": "元に戻せる時間を設けて自動送信",
-  "settings.voice.autoSendWarn.auto": "内容はそのままモデルに送信されます。聞き間違えた単語や、まだ言い終えていない文も確認のために止められることはありません。",
-  "settings.voice.autoSendWarn.autoWithUndo": "送信済みのメッセージを会話から取り戻すことはできません。ここでの「元に戻す」は送信前に考え直すためのもので、時間が過ぎるとメッセージは送信済みになります。",
+  "settings.voice.autoSendOption.autoWithUndo":
+    "元に戻せる時間を設けて自動送信",
+  "settings.voice.autoSendWarn.auto":
+    "内容はそのままモデルに送信されます。聞き間違えた単語や、まだ言い終えていない文も確認のために止められることはありません。",
+  "settings.voice.autoSendWarn.autoWithUndo":
+    "送信済みのメッセージを会話から取り戻すことはできません。ここでの「元に戻す」は送信前に考え直すためのもので、時間が過ぎるとメッセージは送信済みになります。",
   "settings.voice.undoSeconds": "元に戻せる時間",
-  "settings.voice.undoSecondsHint": "自動送信前に考え直せる時間（1〜30 秒）。「元に戻せる時間を設けて自動送信」の場合にのみ適用されます。",
+  "settings.voice.undoSecondsHint":
+    "自動送信前に考え直せる時間（1〜30 秒）。「元に戻せる時間を設けて自動送信」の場合にのみ適用されます。",
   "settings.voice.provider": "文字起こしプロバイダー",
-  "settings.voice.providerHint": "「モデルプロバイダー」で「音声テキスト化」機能が有効なプロバイダーのみを表示します。",
-  "settings.voice.providerEmpty": "「音声テキスト化」機能が有効なプロバイダーがまだありません。モデルプロバイダーでいずれかを有効にしないと、音声入力は動作しません。",
+  "settings.voice.providerHint":
+    "「モデルプロバイダー」で「音声テキスト化」機能が有効なプロバイダーのみを表示します。",
+  "settings.voice.providerEmpty":
+    "「音声テキスト化」機能が有効なプロバイダーがまだありません。モデルプロバイダーでいずれかを有効にしないと、音声入力は動作しません。",
   "settings.voice.providerAuto": "自動（機能に応じて振り分け）",
   "settings.voice.destination": "録音データの送信先",
-  "settings.voice.destination.machine": "録音データはローカルのエンドポイント {host} にのみ送信され、このマシンの外には出ません。",
-  "settings.voice.destination.lan": "録音データはプライベートネットワークのエンドポイント {host} にのみ送信され、ネットワークの外には出ません。",
-  "settings.voice.destination.public": "録音データは {host} にアップロードされます。",
-  "settings.voice.destination.providers": "録音データは設定済みの文字起こしプロバイダーのいずれかにアップロードされます: {labels}。",
-  "settings.voice.destinationFact": "文字起こしの間、録音データはワークスペース内の .quin/voice/ フォルダーに一時的に書き込まれ、成功・失敗にかかわらず文字起こしが終わり次第削除されます。Quin Work はコピーを保持せず、どこかへ中継することもありません。",
+  "settings.voice.destination.machine":
+    "録音データはローカルのエンドポイント {host} にのみ送信され、このマシンの外には出ません。",
+  "settings.voice.destination.lan":
+    "録音データはプライベートネットワークのエンドポイント {host} にのみ送信され、ネットワークの外には出ません。",
+  "settings.voice.destination.public":
+    "録音データは {host} にアップロードされます。",
+  "settings.voice.destination.providers":
+    "録音データは設定済みの文字起こしプロバイダーのいずれかにアップロードされます: {labels}。",
+  "settings.voice.destinationFact":
+    "文字起こしの間、録音データはワークスペース内の .quin/voice/ フォルダーに一時的に書き込まれ、成功・失敗にかかわらず文字起こしが終わり次第削除されます。Quin Work はコピーを保持せず、どこかへ中継することもありません。",
   "settings.voice.language": "話す言語",
-  "settings.voice.languageHint": "自動検出は短いフレーズ（例:「2 列にして」）を誤認識することがあります。普段使う言語を固定したほうが確実です。",
+  "settings.voice.languageHint":
+    "自動検出は短いフレーズ（例:「2 列にして」）を誤認識することがあります。普段使う言語を固定したほうが確実です。",
   "settings.voice.languageAuto": "自動検出",
   "settings.voice.synthesisProvider": "音声プロバイダー",
-  "settings.voice.synthesisProviderHint": "「モデルプロバイダー」で「音声合成」機能が有効なプロバイダーのみを表示します。",
-  "settings.voice.synthesisProviderEmpty": "「音声合成」機能が有効なプロバイダーがまだありません。モデルプロバイダーでいずれかを有効にしないと、読み上げは動作しません。",
+  "settings.voice.synthesisProviderHint":
+    "「モデルプロバイダー」で「音声合成」機能が有効なプロバイダーのみを表示します。",
+  "settings.voice.synthesisProviderEmpty":
+    "「音声合成」機能が有効なプロバイダーがまだありません。モデルプロバイダーでいずれかを有効にしないと、読み上げは動作しません。",
   "settings.voice.voice": "音声",
-  "settings.voice.voiceHint": "プロバイダーの音声名（例: alloy）。名前はプロバイダーごとに異なるため自由入力です。空欄の場合はプロバイダーの既定値を使用します。",
+  "settings.voice.voiceHint":
+    "プロバイダーの音声名（例: alloy）。名前はプロバイダーごとに異なるため自由入力です。空欄の場合はプロバイダーの既定値を使用します。",
   "settings.voice.voicePlaceholder": "空欄 = プロバイダーの既定の音声",
   "settings.voice.speed": "速度",
-  "settings.voice.speedHint": "読み上げの再生速度の倍率です。空欄の場合はプロバイダーの既定値を使用します。",
+  "settings.voice.speedHint":
+    "読み上げの再生速度の倍率です。空欄の場合はプロバイダーの既定値を使用します。",
   "settings.voice.speedAuto": "自動",
-  "settings.voice.saved": "保存しました。次回の録音または読み上げから適用されます。",
+  "settings.voice.saved":
+    "保存しました。次回の録音または読み上げから適用されます。",
   "settings.voice.globalHotkey": "グローバルホットキー",
-  "settings.voice.globalHotkeyHint": "オンの場合、アプリが非アクティブ（別のウィンドウを操作中）でもこの組み合わせで音声入力を開始・停止できます。既定ではオフです。",
-  "settings.voice.globalHotkeyPrivacy": "アプリが非アクティブのときにこの組み合わせを押すと録音が始まりますが、音声は設定した文字起こしサービスにのみ送信されます。",
+  "settings.voice.globalHotkeyHint":
+    "オンの場合、アプリが非アクティブ（別のウィンドウを操作中）でもこの組み合わせで音声入力を開始・停止できます。既定ではオフです。",
+  "settings.voice.globalHotkeyPrivacy":
+    "アプリが非アクティブのときにこの組み合わせを押すと録音が始まりますが、音声は設定した文字起こしサービスにのみ送信されます。",
   "settings.voice.globalHotkeyKey": "キーの組み合わせ",
-  "settings.voice.globalHotkeyKeyHint": "「記録」をクリックして組み合わせを 1 回押してください。修飾キー（Ctrl / Cmd / Alt）が少なくとも 1 つ必要です（例: Ctrl+Shift+V）。",
+  "settings.voice.globalHotkeyKeyHint":
+    "「記録」をクリックして組み合わせを 1 回押してください。修飾キー（Ctrl / Cmd / Alt）が少なくとも 1 つ必要です（例: Ctrl+Shift+V）。",
   "settings.voice.globalHotkeyRecord": "記録",
   "settings.voice.globalHotkeyRecording": "キーを押してください…",
-  "settings.voice.globalHotkeyRecordingHint": "Esc でキャンセル · Backspace でクリア",
+  "settings.voice.globalHotkeyRecordingHint":
+    "Esc でキャンセル · Backspace でクリア",
   "settings.voice.globalHotkeyClearAria": "グローバルホットキーをクリア",
-  "settings.voice.globalHotkeyDisabledHint": "トグルがオフの間は、システム全体のショートカットは登録されません。",
+  "settings.voice.globalHotkeyDisabledHint":
+    "トグルがオフの間は、システム全体のショートカットは登録されません。",
   "settings.voice.globalHotkeyPendingSave": "保存後に反映されます。",
   "settings.voice.globalHotkey.status.off": "オフ",
-  "settings.voice.globalHotkey.status.needKey": "組み合わせがまだ記録されていないため、何も登録されていません。",
+  "settings.voice.globalHotkey.status.needKey":
+    "組み合わせがまだ記録されていないため、何も登録されていません。",
   "settings.voice.globalHotkey.status.registered": "{hotkey} を登録しました",
-  "settings.voice.globalHotkey.status.unavailable": "この組み合わせはシステムまたは他のアプリが使用しているため、登録されませんでした。別の組み合わせをお試しください。",
-  "settings.voice.globalHotkey.status.invalidKey": "この組み合わせは受け付けられないため、何も登録されていません。",
-  "settings.voice.globalHotkey.status.invalid": "保存されている組み合わせが無効です（修飾キーが少なくとも 1 つ必要です）。何も登録されていません。",
+  "settings.voice.globalHotkey.status.unavailable":
+    "この組み合わせはシステムまたは他のアプリが使用しているため、登録されませんでした。別の組み合わせをお試しください。",
+  "settings.voice.globalHotkey.status.invalidKey":
+    "この組み合わせは受け付けられないため、何も登録されていません。",
+  "settings.voice.globalHotkey.status.invalid":
+    "保存されている組み合わせが無効です（修飾キーが少なくとも 1 つ必要です）。何も登録されていません。",
   "settings.voice.globalHotkey.status.unregistered": "まだ登録されていません。",
-  "settings.voice.globalHotkey.status.failed": "登録リクエストに失敗しました。もう一度お試しください。",
-  "settings.persona.description": "自分の名乗り方とあなたの呼び方、口調、仕事の進め方を設定します。エージェント設定に保存され、次回のセッションから適用されます。",
+  "settings.voice.globalHotkey.status.failed":
+    "登録リクエストに失敗しました。もう一度お試しください。",
+  "settings.persona.description":
+    "自分の名乗り方とあなたの呼び方、口調、仕事の進め方を設定します。エージェント設定に保存され、次回のセッションから適用されます。",
   "settings.persona.assistantName": "アシスタント名",
-  "settings.persona.assistantNameHint": "自己紹介に使う名前です。空欄の場合は既定の Quin Work を使用します。",
+  "settings.persona.assistantNameHint":
+    "自己紹介に使う名前です。空欄の場合は既定の Quin Work を使用します。",
   "settings.persona.assistantNamePlaceholder": "例: Quin Work",
   "settings.persona.userName": "あなたの呼び方",
-  "settings.persona.userNameHint": "会話の中で使うあなたの呼称です。空欄の場合は使用しません。",
+  "settings.persona.userNameHint":
+    "会話の中で使うあなたの呼称です。空欄の場合は使用しません。",
   "settings.persona.userNamePlaceholder": "例: boss",
   "settings.persona.tone": "口調",
-  "settings.persona.toneHint": "言い回しだけを変え、事実は変えません。失敗をやわらげる口調は許可されません。",
+  "settings.persona.toneHint":
+    "言い回しだけを変え、事実は変えません。失敗をやわらげる口調は許可されません。",
   "settings.persona.tone.unset": "未設定",
   "settings.persona.tone.neutral": "ニュートラル: 簡潔で率直",
   "settings.persona.tone.concise": "簡潔: 挨拶は省き、可能な限り短く",
-  "settings.persona.tone.warm": "温かい: 励ましつつも、失敗をやわらげることはしない",
+  "settings.persona.tone.warm":
+    "温かい: 励ましつつも、失敗をやわらげることはしない",
   "settings.persona.tone.playful": "遊び心: 軽快に、ただし正確さを優先",
   "settings.persona.tone.formal": "フォーマル: 書き言葉で丁寧、完全な文で",
   "settings.persona.autonomy": "仕事の進め方",
-  "settings.persona.autonomyHint": "いつ先に確認するかを決めます。これは気分ではなく、プロンプトに書き込まれる指示です。",
+  "settings.persona.autonomyHint":
+    "いつ先に確認するかを決めます。これは気分ではなく、プロンプトに書き込まれる指示です。",
   "settings.persona.autonomy.unset": "未設定",
-  "settings.persona.autonomy.ask-first": "まず確認: 計画を提示し、副作用の前に確認を待つ",
-  "settings.persona.autonomy.balanced": "バランス: 定型作業は実行し、破壊的または取り消せない操作の前に確認する",
-  "settings.persona.autonomy.act-first": "まず実行: 破壊的、取り消せない、または明らかに範囲外の操作のときだけ止まる",
+  "settings.persona.autonomy.ask-first":
+    "まず確認: 計画を提示し、副作用の前に確認を待つ",
+  "settings.persona.autonomy.balanced":
+    "バランス: 定型作業は実行し、破壊的または取り消せない操作の前に確認する",
+  "settings.persona.autonomy.act-first":
+    "まず実行: 破壊的、取り消せない、または明らかに範囲外の操作のときだけ止まる",
   "settings.persona.hardBottomLines": "絶対的な下限（上書き不可）",
-  "settings.persona.bottom.destructive": "破壊的なツールは常に承認が必要です（ペルソナが承認を回避することはできません）",
-  "settings.persona.bottom.planMode": "プランモードの読み取り専用の制約が解除されることはありません（ペルソナがエージェントにファイルを直接編集させることはできません）",
-  "settings.persona.bottom.sandbox": "テストの自動実行も sandbox とネットワークポリシーの範囲内で動作します",
+  "settings.persona.bottom.destructive":
+    "破壊的なツールは常に承認が必要です（ペルソナが承認を回避することはできません）",
+  "settings.persona.bottom.planMode":
+    "プランモードの読み取り専用の制約が解除されることはありません（ペルソナがエージェントにファイルを直接編集させることはできません）",
+  "settings.persona.bottom.sandbox":
+    "テストの自動実行も sandbox とネットワークポリシーの範囲内で動作します",
   "settings.persona.preview": "モデルに注入される段落（原文どおり）",
-  "settings.persona.previewEmpty": "まだ注入する内容がありません。名前、口調、仕事の進め方を設定すると、正確なテキストがここに表示されます。",
+  "settings.persona.previewEmpty":
+    "まだ注入する内容がありません。名前、口調、仕事の進め方を設定すると、正確なテキストがここに表示されます。",
   "settings.persona.saved": "保存しました。次回のセッションから適用されます。",
   "settings.personalization.title": "パーソナライズ",
-  "settings.personalization.description": "カスタム指示を追加してエージェントの応答をパーソナライズします。指示はローカルエージェントの今後の会話に適用されます。リモートデバイスは別途構成が必要です。",
+  "settings.personalization.description":
+    "カスタム指示を追加してエージェントの応答をパーソナライズします。指示はローカルエージェントの今後の会話に適用されます。リモートデバイスは別途構成が必要です。",
   "settings.personalization.placeholder": "カスタム指示を追加...",
   "settings.personalization.editorLabel": "カスタム指示エディター",
-  "settings.personalization.saved": "保存しました。新しい会話から有効になります",
-  "settings.personalization.saveFailed": "保存できませんでした。ログを確認してください",
-  "settings.personalization.loadFailed": "カスタム指示を読み込めませんでした。ログを確認してください",
-  "settings.personalization.localOnly": "カスタム指示はローカルのデスクトップでのみ編集できます。デスクトップアプリで 設定 → パーソナライズ を開いてください。",
+  "settings.personalization.saved":
+    "保存しました。新しい会話から有効になります",
+  "settings.personalization.saveFailed":
+    "保存できませんでした。ログを確認してください",
+  "settings.personalization.loadFailed":
+    "カスタム指示を読み込めませんでした。ログを確認してください",
+  "settings.personalization.localOnly":
+    "カスタム指示はローカルのデスクトップでのみ編集できます。デスクトップアプリで 設定 → パーソナライズ を開いてください。",
   "settings.personalization.unsaved": "未保存の変更",
   "settings.personalization.sizeCount": "{used} / {limit}",
-  "settings.personalization.sizeOverLimit": "内容がエージェントの読み込み上限 100 KB を超えています。超過分は無視されます。保存する前に削ってください。",
+  "settings.personalization.sizeOverLimit":
+    "内容がエージェントの読み込み上限 100 KB を超えています。超過分は無視されます。保存する前に削ってください。",
   "settings.sourceServers.title": "デバイス",
   "settings.sourceServers.summary": "{count} 台のデバイス",
   "settings.sourceServers.refresh": "更新",
   "settings.sourceServers.loading": "デバイスの状態を読み取り中…",
   "settings.sourceServers.empty": "デバイスはまだ追加されていません。",
-  "settings.sourceServers.localOnly": "デバイス管理はローカルのデスクトップでのみ利用できます。",
+  "settings.sourceServers.localOnly":
+    "デバイス管理はローカルのデスクトップでのみ利用できます。",
   "settings.sourceServers.workspaceCount": "{count} 個のワークスペース",
   "settings.sourceServers.status.online": "オンライン",
   "settings.sourceServers.status.offline": "オフライン",
@@ -1943,40 +2782,55 @@ const jaJP: Record<string, string> = {
   "settings.sourceServers.status.needs-upgrade": "アップグレードが必要",
   "settings.sourceServers.status.updating": "更新中",
   "settings.sourceServers.status.retrying": "再試行中",
-  "settings.sourceServers.status.identity-change-pending": "アイデンティティの変更待ち",
+  "settings.sourceServers.status.identity-change-pending":
+    "アイデンティティの変更待ち",
   "settings.memory.workspaceMemory": "ワークスペースメモリ",
-  "settings.memoryDescription": "ワークスペースで長期的なコンテキストを保存して再利用します。新しいセッションに適用され、モデルへのリクエストとトークンのコストが増える場合があります。",
-  "settings.memory.sweep.title": "{count} 件のメモリを整理することをおすすめします",
-  "settings.memory.sweep.reason.invalidated": "より新しい情報に置き換えられました",
+  "settings.memoryDescription":
+    "ワークスペースで長期的なコンテキストを保存して再利用します。新しいセッションに適用され、モデルへのリクエストとトークンのコストが増える場合があります。",
+  "settings.memory.sweep.title":
+    "{count} 件のメモリを整理することをおすすめします",
+  "settings.memory.sweep.reason.invalidated":
+    "より新しい情報に置き換えられました",
   "settings.memory.sweep.reason.expired": "期限切れ（{date}）",
   "settings.memory.sweep.apply": "これらのエントリを整理",
   "settings.memory.sweep.dismiss": "後で",
-  "settings.memory.viewer.disabled": "保存済みのメモリを表示するには、ワークスペースメモリを有効にしてください。",
+  "settings.memory.viewer.disabled":
+    "保存済みのメモリを表示するには、ワークスペースメモリを有効にしてください。",
   "settings.memory.sweepInterval": "スイープ間隔（時間）",
-  "settings.memory.sweepIntervalDescription": "メモリの期限切れ、無効化、重複を確認する頻度です。報告のみを行い、自動で削除されるものはありません。0 にすると定期スイープを無効にします。",
-  "settings.memory.viewer.localOnly": "メモリの詳細はローカルのデスクトップアプリでのみ表示できます。そちらでメモリ設定を開いて確認してください。",
+  "settings.memory.sweepIntervalDescription":
+    "メモリの期限切れ、無効化、重複を確認する頻度です。報告のみを行い、自動で削除されるものはありません。0 にすると定期スイープを無効にします。",
+  "settings.memory.viewer.localOnly":
+    "メモリの詳細はローカルのデスクトップアプリでのみ表示できます。そちらでメモリ設定を開いて確認してください。",
   "settings.memory.viewer.title": "保存済みのワークスペースメモリ",
-  "settings.memory.viewer.description": "このデバイスでワークスペースごとに保存されたメモリを閲覧します。",
-  "settings.memory.viewer.projectsDescription": "プロジェクトを選択すると、保存済みのメモリをすべて表示します。",
+  "settings.memory.viewer.description":
+    "このデバイスでワークスペースごとに保存されたメモリを閲覧します。",
+  "settings.memory.viewer.projectsDescription":
+    "プロジェクトを選択すると、保存済みのメモリをすべて表示します。",
   "settings.memory.viewer.refresh": "更新",
   "settings.memory.clear": "メモリを消去",
   "settings.memory.mergeInto": "統合先…",
-  "settings.memory.mergeConfirm": "「{source}」を「{target}」に統合しますか？{source} の内容はソースの目印付きで {target} に追記され、その後 {source} は削除されます。",
-  "settings.memory.clearConfirm": "このワークスペースの {count} 件のメモリをすべて消去しますか？エクスポートしたコピーには影響しませんが、消去は元に戻せません。",
+  "settings.memory.mergeConfirm":
+    "「{source}」を「{target}」に統合しますか？{source} の内容はソースの目印付きで {target} に追記され、その後 {source} は削除されます。",
+  "settings.memory.clearConfirm":
+    "このワークスペースの {count} 件のメモリをすべて消去しますか？エクスポートしたコピーには影響しませんが、消去は元に戻せません。",
   "settings.memory.viewer.loading": "メモリを読み込み中…",
   "settings.memory.viewer.empty": "保存済みのワークスペースメモリはありません",
   "settings.memory.viewer.workspaces": "ワークスペース",
   "settings.memory.viewer.files": "ファイル",
   "settings.memory.viewer.searchPlaceholder": "メモリファイルを検索…",
   "settings.memory.viewer.searchEmpty": "メモリファイルが見つかりません。",
-  "settings.memory.viewer.filesEmpty": "このワークスペースにはまだメモリのエントリがありません。",
-  "settings.memory.viewer.searchReading": "検索のためにエントリの内容を読み取り中…",
-  "settings.memory.viewer.searchSkipped": "{count} 件のエントリは検索されませんでした（内容を読み取れませんでした）。",
+  "settings.memory.viewer.filesEmpty":
+    "このワークスペースにはまだメモリのエントリがありません。",
+  "settings.memory.viewer.searchReading":
+    "検索のためにエントリの内容を読み取り中…",
+  "settings.memory.viewer.searchSkipped":
+    "{count} 件のエントリは検索されませんでした（内容を読み取れませんでした）。",
   "settings.memory.viewer.match.name": "一致: 名前",
   "settings.memory.viewer.match.description": "一致: 説明",
   "settings.memory.viewer.match.content": "一致: 内容",
   "settings.memory.viewer.workspaceSearchPlaceholder": "ワークスペースを検索…",
-  "settings.memory.viewer.workspaceSearchEmpty": "ワークスペースが見つかりません。",
+  "settings.memory.viewer.workspaceSearchEmpty":
+    "ワークスペースが見つかりません。",
   "settings.memory.viewer.itemCount.one": "{count} 件",
   "settings.memory.viewer.itemCount.other": "{count} 件",
   "settings.memory.viewer.memoryCount.one": "{count} 件のメモリ",
@@ -1995,30 +2849,41 @@ const jaJP: Record<string, string> = {
   "settings.memory.viewer.collapse": "メモリ項目を折りたたむ",
   "settings.memory.viewer.expand": "メモリ項目を展開",
   "settings.memory.viewer.fileLoading": "ファイルを読み込み中…",
-  "settings.memory.viewer.fileDeleted": "このメモリファイルは削除されました。ファイル一覧を更新してください。",
-  "settings.memory.viewer.fileTooLarge": "このメモリファイルはプレビューの上限 5 MiB を超えています。",
-  "settings.memory.viewer.fileChanged": "読み込み中にこのメモリファイルが更新されました。開き直すか、ファイル一覧を更新してください。",
-  "settings.memory.viewer.noSelection": "メモリファイルを選択するとプレビューできます。",
-  "settings.evolution.unavailable": "このホストは進化サービスを公開していません（ローカルのデスクトップホストが必要です）。",
+  "settings.memory.viewer.fileDeleted":
+    "このメモリファイルは削除されました。ファイル一覧を更新してください。",
+  "settings.memory.viewer.fileTooLarge":
+    "このメモリファイルはプレビューの上限 5 MiB を超えています。",
+  "settings.memory.viewer.fileChanged":
+    "読み込み中にこのメモリファイルが更新されました。開き直すか、ファイル一覧を更新してください。",
+  "settings.memory.viewer.noSelection":
+    "メモリファイルを選択するとプレビューできます。",
+  "settings.evolution.unavailable":
+    "このホストは進化サービスを公開していません（ローカルのデスクトップホストが必要です）。",
   "settings.evolution.autoCycleInterval": "自動進化の間隔（時間）",
-  "settings.evolution.autoCycleIntervalDescription": "期限が来ると、シグナル → 候補 → 提案の生成を自動で実行します。既定では週次（168）です。0 にすると無効になります。提案は承認を待ち、適用時にリプレイ検証が行われ、アセットが自動で変更されることはありません。",
+  "settings.evolution.autoCycleIntervalDescription":
+    "期限が来ると、シグナル → 候補 → 提案の生成を自動で実行します。既定では週次（168）です。0 にすると無効になります。提案は承認を待ち、適用時にリプレイ検証が行われ、アセットが自動で変更されることはありません。",
   "settings.evolution.title": "進化",
   "settings.evolution.workspaceLabel": "ワークスペースのパス",
-  "settings.evolution.workspacePlaceholder": "レビュー対象のワークスペースの絶対パス",
-  "settings.evolution.description": "提案、リプレイの証跡、適用の記録はワークスペースの .evolution ディレクトリに保存されます。適用のたびにリプレイが実行され、劣化または判定不能な結果は既定で拒否されます。",
+  "settings.evolution.workspacePlaceholder":
+    "レビュー対象のワークスペースの絶対パス",
+  "settings.evolution.description":
+    "提案、リプレイの証跡、適用の記録はワークスペースの .evolution ディレクトリに保存されます。適用のたびにリプレイが実行され、劣化または判定不能な結果は既定で拒否されます。",
   "settings.evolution.refresh": "更新",
   "settings.evolution.loading": "読み込み中…",
-  "settings.evolution.empty": "このワークスペースにはまだレビューする提案がありません。",
+  "settings.evolution.empty":
+    "このワークスペースにはまだレビューする提案がありません。",
   "settings.evolution.proposalsTitle": "レビュー待ちの提案",
   "settings.evolution.applicationsTitle": "適用済みの変更",
   "settings.evolution.runsTitle": "最近の進化サイクル",
   "settings.evolution.before": "現在の内容",
   "settings.evolution.after": "適用後",
-  "settings.evolution.beforeMissing": "（対象ファイルが存在しません。新規に作成されます）",
+  "settings.evolution.beforeMissing":
+    "（対象ファイルが存在しません。新規に作成されます）",
   "settings.evolution.apply": "適用",
   "settings.evolution.forceApply": "それでも適用する（記録されます）",
   "settings.evolution.revert": "元に戻す",
-  "settings.evolution.applied": "{path} を適用しました（リプレイ判定: {verdict}）",
+  "settings.evolution.applied":
+    "{path} を適用しました（リプレイ判定: {verdict}）",
   "settings.evolution.reverted": "{path} を元に戻しました",
   "settings.evolution.refused": "適用を拒否しました: {reason}",
   "settings.evolution.replayVerdict": "リプレイ: {verdict}",
@@ -2028,21 +2893,28 @@ const jaJP: Record<string, string> = {
   "settings.memory.editor.back": "メモリ一覧に戻る",
   "settings.memory.editor.content": "メモリの内容",
   "settings.memory.editor.pin": "ピン留め",
-  "settings.memory.editor.pinDescription": "検索スコアを競うことなく、このメモリを毎回のリクエストに含めます。",
+  "settings.memory.editor.pinDescription":
+    "検索スコアを競うことなく、このメモリを毎回のリクエストに含めます。",
   "settings.memory.editor.ignore": "無視",
-  "settings.memory.editor.ignoreDescription": "このメモリを検索対象から外します。ファイルはディスクに残り、いつでも元に戻せます。",
+  "settings.memory.editor.ignoreDescription":
+    "このメモリを検索対象から外します。ファイルはディスクに残り、いつでも元に戻せます。",
   "settings.memory.editor.invalidated": "無効としてマーク",
-  "settings.memory.editor.invalidatedDescription": "新しい情報がこのメモリを上書きしました。ファイルはディスクに残りますが、注入されなくなります。",
+  "settings.memory.editor.invalidatedDescription":
+    "新しい情報がこのメモリを上書きしました。ファイルはディスクに残りますが、注入されなくなります。",
   "settings.memory.editor.expiresAt": "有効期限",
-  "settings.memory.editor.expiresAtDescription": "その日の終わりに注入されなくなります。空欄の場合は期限切れになりません。",
+  "settings.memory.editor.expiresAtDescription":
+    "その日の終わりに注入されなくなります。空欄の場合は期限切れになりません。",
   "settings.memory.editor.confidence": "信頼度",
-  "settings.memory.editor.confidenceDescription": "このメモリが有用であり続ける確信度です。「未評価」は「低」とは異なるため、未評価のエントリが低信頼として廃止されることはありません。",
+  "settings.memory.editor.confidenceDescription":
+    "このメモリが有用であり続ける確信度です。「未評価」は「低」とは異なるため、未評価のエントリが低信頼として廃止されることはありません。",
   "settings.memory.editor.confidence.unrated": "未評価",
   "settings.memory.editor.confidence.low": "低",
   "settings.memory.editor.confidence.medium": "中",
   "settings.memory.editor.confidence.high": "高",
-  "settings.memory.editor.indexReadOnly": "MEMORY.md は Quin Work が自動で管理するため、ここでは編集も削除もできません。",
-  "settings.memory.editor.conflict": "ディスク上のファイルが変更されました（メモリ抽出が書き込んだ可能性があります）。保存する前に再読み込みしてください。",
+  "settings.memory.editor.indexReadOnly":
+    "MEMORY.md は Quin Work が自動で管理するため、ここでは編集も削除もできません。",
+  "settings.memory.editor.conflict":
+    "ディスク上のファイルが変更されました（メモリ抽出が書き込んだ可能性があります）。保存する前に再読み込みしてください。",
   "settings.memory.editor.reload": "再読み込み",
   "settings.memory.editor.revert": "変更を元に戻す",
   "settings.memory.editor.saving": "保存中…",
@@ -2051,126 +2923,194 @@ const jaJP: Record<string, string> = {
   "settings.memory.editor.copySessionId": "セッション ID をコピー",
   "settings.memory.editor.sessionCopied": "コピーしました",
   "settings.memory.editor.jumpSession": "セッションに戻る",
-  "settings.memory.editor.jumpOtherWorkspace": "このメモリが現在のワークスペースに属するか確認できないため、ここでは開きません（セッション ID をコピーして探してください）。",
-  "settings.memory.editor.deleteConfirm": "このメモリを削除しますか？この操作は元に戻せません。",
+  "settings.memory.editor.jumpOtherWorkspace":
+    "このメモリが現在のワークスペースに属するか確認できないため、ここでは開きません（セッション ID をコピーして探してください）。",
+  "settings.memory.editor.deleteConfirm":
+    "このメモリを削除しますか？この操作は元に戻せません。",
   "settings.httpProxy": "HTTP プロキシ",
-  "settings.httpProxyDescription": "モデル、MCP、コマンドツール、アプリのレンダラーからの外向き通信をこのプロキシ経由にします。システムの環境変数は読み込みません。空欄の場合、これらの通信は直接接続され、内蔵ブラウザはシステムのプロキシ設定に従います。反映にはアプリの再起動が必要です。",
-  "settings.httpProxyPlaceholder": "空欄の場合、内蔵ブラウザはシステムのプロキシに従います（例: http://127.0.0.1:7890）",
+  "settings.httpProxyDescription":
+    "モデル、MCP、コマンドツール、アプリのレンダラーからの外向き通信をこのプロキシ経由にします。システムの環境変数は読み込みません。空欄の場合、これらの通信は直接接続され、内蔵ブラウザはシステムのプロキシ設定に従います。反映にはアプリの再起動が必要です。",
+  "settings.httpProxyPlaceholder":
+    "空欄の場合、内蔵ブラウザはシステムのプロキシに従います（例: http://127.0.0.1:7890）",
   "settings.httpProxyNoProxy": "プロキシを使用しない",
-  "settings.httpProxyNoProxyDescription": "これらのホストに一致するリクエストは HTTP プロキシを使わずに直接接続します。ルールはカンマで区切ってください。反映にはアプリの再起動が必要です。",
-  "settings.httpProxyNoProxyPlaceholder": "例: localhost,127.0.0.1,::1,.example.com,*.corp.com",
+  "settings.httpProxyNoProxyDescription":
+    "これらのホストに一致するリクエストは HTTP プロキシを使わずに直接接続します。ルールはカンマで区切ってください。反映にはアプリの再起動が必要です。",
+  "settings.httpProxyNoProxyPlaceholder":
+    "例: localhost,127.0.0.1,::1,.example.com,*.corp.com",
   "settings.httpProxyCaCertPath": "カスタム証明書",
-  "settings.httpProxyCaCertPathDescription": "任意。PEM ルート証明書のパスを設定すると、モデル、MCP、コマンドツールに NODE_EXTRA_CA_CERTS として注入され、レンダラーの証明書検証でも信頼されます。反映にはアプリの再起動が必要です。",
-  "settings.httpProxyCaCertPathPlaceholder": "例: /Users/name/certs/root-ca.pem",
+  "settings.httpProxyCaCertPathDescription":
+    "任意。PEM ルート証明書のパスを設定すると、モデル、MCP、コマンドツールに NODE_EXTRA_CA_CERTS として注入され、レンダラーの証明書検証でも信頼されます。反映にはアプリの再起動が必要です。",
+  "settings.httpProxyCaCertPathPlaceholder":
+    "例: /Users/name/certs/root-ca.pem",
   "settings.offlineMode": "オフラインモード",
-  "settings.offlineModeDescription": "このマシン（localhost、127.x、::1）と許可リストのホスト以外へのすべての外向きリクエストをブロックします。実行を完全にローカルに保つために使用します。反映にはアプリの再起動が必要です。",
+  "settings.offlineModeDescription":
+    "このマシン（localhost、127.x、::1）と許可リストのホスト以外へのすべての外向きリクエストをブロックします。実行を完全にローカルに保つために使用します。反映にはアプリの再起動が必要です。",
   "settings.networkAllowlist": "許可するホスト",
-  "settings.networkAllowlistDescription": "オフラインモードがオンのときのみ有効です。エントリはホストとそのサブドメインに一致します。カンマまたはスペースで区切ってください。",
-  "settings.networkAllowlistPlaceholder": "例: api.internal.example, registry.corp.test",
-  "settings.httpProxySavedHint": "ネットワークプロキシの設定を保存しました。反映にはアプリの再起動が必要です。",
-  "settings.desktopChromiumHardwareAcceleration": "Chrome のハードウェアアクセラレーション",
-  "settings.desktopChromiumHardwareAccelerationDescription": "一部の GPU やドライバーが原因の白い画面、クラッシュ、描画の問題を回避するにはオフにしてください。反映にはアプリの再起動が必要です。",
-  "settings.desktopChromiumHardwareAccelerationSavedHint": "Chrome のハードウェアアクセラレーション設定を保存しました。反映にはアプリの再起動が必要です。",
+  "settings.networkAllowlistDescription":
+    "オフラインモードがオンのときのみ有効です。エントリはホストとそのサブドメインに一致します。カンマまたはスペースで区切ってください。",
+  "settings.networkAllowlistPlaceholder":
+    "例: api.internal.example, registry.corp.test",
+  "settings.httpProxySavedHint":
+    "ネットワークプロキシの設定を保存しました。反映にはアプリの再起動が必要です。",
+  "settings.desktopChromiumHardwareAcceleration":
+    "Chrome のハードウェアアクセラレーション",
+  "settings.desktopChromiumHardwareAccelerationDescription":
+    "一部の GPU やドライバーが原因の白い画面、クラッシュ、描画の問題を回避するにはオフにしてください。反映にはアプリの再起動が必要です。",
+  "settings.desktopChromiumHardwareAccelerationSavedHint":
+    "Chrome のハードウェアアクセラレーション設定を保存しました。反映にはアプリの再起動が必要です。",
   "settings.receivePreviewUpdates": "プレビュー版の更新を早めに受け取る",
-  "settings.receivePreviewUpdatesDescription": "有効にすると、新機能や改善をいち早く利用できます。無効にすると、通常のリリーススケジュールに従って更新が配信されます。",
-  "settings.autoDownloadAndInstallUpdates": "更新を自動でダウンロードしてインストール",
-  "settings.autoDownloadAndInstallUpdatesDescription": "有効にすると、更新が見つかり次第ダウンロードを開始します。タスクの実行中は、再起動の前に確認が必要です。",
+  "settings.receivePreviewUpdatesDescription":
+    "有効にすると、新機能や改善をいち早く利用できます。無効にすると、通常のリリーススケジュールに従って更新が配信されます。",
+  "settings.autoDownloadAndInstallUpdates":
+    "更新を自動でダウンロードしてインストール",
+  "settings.autoDownloadAndInstallUpdatesDescription":
+    "有効にすると、更新が見つかり次第ダウンロードを開始します。タスクの実行中は、再起動の前に確認が必要です。",
   "settings.notification": "タスクの通知",
-  "settings.notificationDescription": "タスクの完了、失敗、承認が必要なときにデスクトップ通知を送信します。",
+  "settings.notificationDescription":
+    "タスクの完了、失敗、承認が必要なときにデスクトップ通知を送信します。",
   "settings.notificationSound": "通知音",
-  "settings.notificationSoundDescription": "通知が有効な場合、タスク通知の音だけを個別にミュートできます。",
+  "settings.notificationSoundDescription":
+    "通知が有効な場合、タスク通知の音だけを個別にミュートできます。",
   "settings.webPush": "ブラウザプッシュ",
-  "settings.webPushDescription": "有効にすると、ページがバックグラウンドにあるときでもセッションの進捗がシステム通知に表示されます。通知をクリックするとそのセッションに戻ります。",
-  "settings.webPushDenied": "ブラウザが通知の許可を拒否しました。サイト設定で通知を許可してから、再度お試しください。",
-  "settings.webPushFailed": "プッシュ通知を有効にできませんでした。もう一度お試しください。",
-  "settings.webPushServerUnavailable": "プッシュキーを取得するためにサーバーへ接続できませんでした。このサーバーにサインインしていることを確認してから、再度お試しください。",
-  "settings.webPushUnsupported": "このブラウザまたは環境はプッシュ通知に対応していません。",
+  "settings.webPushDescription":
+    "有効にすると、ページがバックグラウンドにあるときでもセッションの進捗がシステム通知に表示されます。通知をクリックするとそのセッションに戻ります。",
+  "settings.webPushDenied":
+    "ブラウザが通知の許可を拒否しました。サイト設定で通知を許可してから、再度お試しください。",
+  "settings.webPushFailed":
+    "プッシュ通知を有効にできませんでした。もう一度お試しください。",
+  "settings.webPushServerUnavailable":
+    "プッシュキーを取得するためにサーバーへ接続できませんでした。このサーバーにサインインしていることを確認してから、再度お試しください。",
+  "settings.webPushUnsupported":
+    "このブラウザまたは環境はプッシュ通知に対応していません。",
   "settings.closeToTrayOnWindows": "ウィンドウを閉じるときにトレイに格納",
-  "settings.closeToTrayOnWindowsDescription": "閉じるボタンとウィンドウを閉じるショートカットはウィンドウを非表示にし、トレイの「終了」でアプリを終了します。Windows ではデフォルトでオン、Linux ではデスクトップ環境がシステムトレイを提供するかどうかによります。",
-  "settings.closeToTrayUnavailable": "お使いのデスクトップ環境にはシステムトレイがないため、トレイへの格納を有効にできません。",
-  "settings.closeToTrayGnomeHint": "GNOME では、AppIndicator 拡張機能をインストールしてアプリを再起動すると有効にできます。",
+  "settings.closeToTrayOnWindowsDescription":
+    "閉じるボタンとウィンドウを閉じるショートカットはウィンドウを非表示にし、トレイの「終了」でアプリを終了します。Windows ではデフォルトでオン、Linux ではデスクトップ環境がシステムトレイを提供するかどうかによります。",
+  "settings.closeToTrayUnavailable":
+    "お使いのデスクトップ環境にはシステムトレイがないため、トレイへの格納を有効にできません。",
+  "settings.closeToTrayGnomeHint":
+    "GNOME では、AppIndicator 拡張機能をインストールしてアプリを再起動すると有効にできます。",
   "settings.keepAwakeWhileRunning": "コンピューターを稼働させ続ける",
-  "settings.keepAwakeWhileRunningDescription": "アイドル状態によるシステムのスリープを防ぎます。手動やふたを閉じることでのスリープは引き続き可能です。デスクトップのみ。",
+  "settings.keepAwakeWhileRunningDescription":
+    "アイドル状態によるシステムのスリープを防ぎます。手動やふたを閉じることでのスリープは引き続き可能です。デスクトップのみ。",
   "settings.autoLaunchOnStartup": "起動時に起動",
-  "settings.autoLaunchOnStartupDescription": "サインイン時に Quin Work を自動で起動します。Windows ではメインウィンドウを開かずにシステムトレイに常駐し、トレイアイコンをクリックするとアプリが開きます。",
+  "settings.autoLaunchOnStartupDescription":
+    "サインイン時に Quin Work を自動で起動します。Windows ではメインウィンドウを開かずにシステムトレイに常駐し、トレイアイコンをクリックするとアプリが開きます。",
   "settings.messageStreamShowReasoning": "推論を表示",
-  "settings.messageStreamShowReasoningDescription": "メッセージストリームに推論の全文を表示します。オフの場合も、各ターンの最初の推論項目は表示されます。",
+  "settings.messageStreamShowReasoningDescription":
+    "メッセージストリームに推論の全文を表示します。オフの場合も、各ターンの最初の推論項目は表示されます。",
   "settings.messageStreamShowTodos": "ToDo を表示",
-  "settings.messageStreamShowTodosDescription": "メッセージストリームに ToDo ツールのカードを表示します。",
+  "settings.messageStreamShowTodosDescription":
+    "メッセージストリームに ToDo ツールのカードを表示します。",
   "settings.toolGroupingExplore": "探索ツールをグループ化",
-  "settings.toolGroupingExploreDescription": "連続する読み取りと検索を「探索」セクションにまとめます。",
+  "settings.toolGroupingExploreDescription":
+    "連続する読み取りと検索を「探索」セクションにまとめます。",
   "settings.toolGroupingTerminal": "ターミナルコマンドをグループ化",
-  "settings.toolGroupingTerminalDescription": "連続する読み取り専用ではないシェルコマンドを「ターミナル」セクションにまとめます。",
+  "settings.toolGroupingTerminalDescription":
+    "連続する読み取り専用ではないシェルコマンドを「ターミナル」セクションにまとめます。",
   "settings.toolGroupingChanges": "ファイル変更をグループ化",
-  "settings.toolGroupingChangesDescription": "連続する Write、Edit、ApplyPatch の呼び出しを「変更」セクションにまとめます。",
+  "settings.toolGroupingChangesDescription":
+    "連続する Write、Edit、ApplyPatch の呼び出しを「変更」セクションにまとめます。",
   "settings.quinInteractionBehavior": "操作の挙動",
-  "settings.quinInteractionBehaviorDescription": "Quin Work の実行中に、追加の指示をキューに積むか、次のツール呼び出しの後に実行するよう誘導します。",
+  "settings.quinInteractionBehaviorDescription":
+    "Quin Work の実行中に、追加の指示をキューに積むか、次のツール呼び出しの後に実行するよう誘導します。",
   "settings.quinInteractionBehavior.option.queue": "キュー",
   "settings.quinInteractionBehavior.option.guide": "誘導",
   "settings.askUserQuestionAutoResolution": "質問を自動で続行",
-  "settings.askUserQuestionAutoResolutionDescription": "有効にすると、エージェントの質問に 5 分間回答がない場合に自動で続行します。無効にすると、現在および今後の質問はあなたの回答を待ちます。",
+  "settings.askUserQuestionAutoResolutionDescription":
+    "有効にすると、エージェントの質問に 5 分間回答がない場合に自動で続行します。無効にすると、現在および今後の質問はあなたの回答を待ちます。",
   "settings.modelIoPersist": "モデルの I/O をディスクに書き込む",
-  "settings.modelIoPersistDescription": "既定ではオフです。オンの場合、モデルのリクエストとレスポンスがデバッグ用にこのマシンに保存されます。書き込みを止めるには再びオフにしてください。",
+  "settings.modelIoPersistDescription":
+    "既定ではオフです。オンの場合、モデルのリクエストとレスポンスがデバッグ用にこのマシンに保存されます。書き込みを止めるには再びオフにしてください。",
   "settings.offPeakTasks": "オフピークタスク",
-  "settings.offPeakTasksDescription": "オフピークタスクには Coding Plan アカウントとオフピークゲートウェイが必要ですが、Quin Work はこれらを提供しないため、この機能は廃止されました。",
-  "settings.offPeakTasks.saveError": "オフピークタスクの設定を保存できませんでした",
+  "settings.offPeakTasksDescription":
+    "オフピークタスクには Coding Plan アカウントとオフピークゲートウェイが必要ですが、Quin Work はこれらを提供しないため、この機能は廃止されました。",
+  "settings.offPeakTasks.saveError":
+    "オフピークタスクの設定を保存できませんでした",
   "settings.dynamicWorkflow": "動的ワークフロー",
-  "settings.dynamicWorkflowDescription": "モデルが多数のサブエージェントを並列で編成できるようにし、複雑なタスクに取り組んで完成度の高い結果を出せるようにします。",
+  "settings.dynamicWorkflowDescription":
+    "モデルが多数のサブエージェントを並列で編成できるようにし、複雑なタスクに取り組んで完成度の高い結果を出せるようにします。",
   "settings.dynamicWorkflow.option.disabled": "オフ",
-  "settings.dynamicWorkflow.option.disabled.description": "ワークフローをオフにします。モデルは新しいワークフローを開始できず、「ワークフロー」タブは自動化ページから消えます。会話内の既存のワークフローは引き続き閲覧できます。",
+  "settings.dynamicWorkflow.option.disabled.description":
+    "ワークフローをオフにします。モデルは新しいワークフローを開始できず、「ワークフロー」タブは自動化ページから消えます。会話内の既存のワークフローは引き続き閲覧できます。",
   "settings.dynamicWorkflow.option.onDemand": "コマンド時のみ",
-  "settings.dynamicWorkflow.option.onDemand.description": "/workflow と入力したときのみ、モデルがワークフローを開始します。",
+  "settings.dynamicWorkflow.option.onDemand.description":
+    "/workflow と入力したときのみ、モデルがワークフローを開始します。",
   "settings.dynamicWorkflow.option.alwaysOn": "常にオン",
-  "settings.dynamicWorkflow.option.alwaysOn.description": "/workflow と入力できるほか、リクエストに必要な場合はモデルが自らワークフローを開始することもできます。",
+  "settings.dynamicWorkflow.option.alwaysOn.description":
+    "/workflow と入力できるほか、リクエストに必要な場合はモデルが自らワークフローを開始することもできます。",
   "settings.dynamicWorkflow.defaultTag": "デフォルト",
-  "settings.dynamicWorkflow.saveError": "動的ワークフローの設定を保存できませんでした",
+  "settings.dynamicWorkflow.saveError":
+    "動的ワークフローの設定を保存できませんでした",
   "settings.modelIoFullRetention": "モデルの入出力を完全に保持",
-  "settings.modelIoFullRetentionDescription": "圧縮、サイズ制限、自動削除なしで、モデルのリクエストと応答を完全に保持します。",
+  "settings.modelIoFullRetentionDescription":
+    "圧縮、サイズ制限、自動削除なしで、モデルのリクエストと応答を完全に保持します。",
   "settings.performanceMode": "パフォーマンスモード",
-  "settings.performanceModeDescription": "描画する出力を簡素化してパフォーマンスを向上させます。",
+  "settings.performanceModeDescription":
+    "描画する出力を簡素化してパフォーマンスを向上させます。",
   "settings.taskAutoArchive": "古いセッションを自動アーカイブ",
-  "settings.taskAutoArchiveDescription": "最終アクティビティが保持期間より古いセッションを定期的にアーカイブします。ピン留め中および実行中のセッションは対象外です。",
+  "settings.taskAutoArchiveDescription":
+    "最終アクティビティが保持期間より古いセッションを定期的にアーカイブします。ピン留め中および実行中のセッションは対象外です。",
   "settings.taskAutoArchiveDays": "アーカイブまでの保持期間",
-  "settings.taskAutoArchiveDaysDescription": "最終更新がこの期間より古くなったセッションのみ、自動アーカイブの対象になります。",
+  "settings.taskAutoArchiveDaysDescription":
+    "最終更新がこの期間より古くなったセッションのみ、自動アーカイブの対象になります。",
   "settings.taskAutoArchiveDays.option.3": "3 日後にアーカイブ",
   "settings.taskAutoArchiveDays.option.7": "7 日後にアーカイブ",
   "settings.taskAutoArchiveDays.option.14": "14 日後にアーカイブ",
   "settings.taskAutoArchiveDays.option.30": "30 日後にアーカイブ",
   "settings.dataBaseDir": "データの保存先",
-  "settings.dataBaseDirDescription": "アプリデータのルートディレクトリ（デフォルトはユーザーのホームディレクトリ）。既存のデータは新しい場所にコピーされます。.quin/v2 のサフィックスは変更できません。",
+  "settings.dataBaseDirDescription":
+    "アプリデータのルートディレクトリ（デフォルトはユーザーのホームディレクトリ）。既存のデータは新しい場所にコピーされます。.quin/v2 のサフィックスは変更できません。",
   "settings.dataBaseDirPlaceholder": "デフォルト: ユーザーのホームディレクトリ",
   "settings.dataBaseDirBrowse": "フォルダを選択",
   "settings.dataBaseDirSave": "保存",
-  "settings.dataBaseDirCopying": "データをコピー中です。アプリを閉じないでください...",
-  "settings.dataBaseDirCopyFailed": "データのコピーに失敗しました。パスは変更されていません。",
-  "settings.dataBaseDirForbiddenInstallDir": "Windows では、データディレクトリを Quin のインストールフォルダにすることはできません。アプリのインストール先以外のフォルダを選択してください。",
-  "settings.dataBaseDirRestartRequired": "データを保存しました。反映するにはアプリを再起動してください。",
+  "settings.dataBaseDirCopying":
+    "データをコピー中です。アプリを閉じないでください...",
+  "settings.dataBaseDirCopyFailed":
+    "データのコピーに失敗しました。パスは変更されていません。",
+  "settings.dataBaseDirMigrationCorrupt":
+    "データベースの整合性チェックに失敗しました。パスと元のファイルは変更されていません。",
+  "settings.dataBaseDirMigrationSymlink":
+    "移行元のデータディレクトリにシンボリックリンクが含まれています。パスは変更されていません。移行するリンクを実際のファイルまたはフォルダに置き換えてから、もう一度お試しください。",
+  "settings.dataBaseDirMigrationUnverified":
+    "移行データの完全性を確認できませんでした。パスは変更されていません。元のファイルを保持したまま確認して再試行するか、別のフォルダを選択してください。",
+  "settings.dataBaseDirForbiddenInstallDir":
+    "Windows では、データディレクトリを Quin のインストールフォルダにすることはできません。アプリのインストール先以外のフォルダを選択してください。",
+  "settings.dataBaseDirRestartRequired":
+    "データを保存しました。反映するにはアプリを再起動してください。",
   "settings.usageDataRetention": "使用状況データの保持",
-  "settings.usageDataRetentionDescription": "モデルのリクエスト、ターン、ツール呼び出しの使用状況の詳細を保持する期間です。無期限にするとディスク使用量が増え続けます。期間を限定すると、古いレコードは次回の使用状況の書き込み時に削除され、変更は次回のエージェント起動後に適用されます。",
+  "settings.usageDataRetentionDescription":
+    "モデルのリクエスト、ターン、ツール呼び出しの使用状況の詳細を保持する期間です。無期限にするとディスク使用量が増え続けます。期間を限定すると、古いレコードは次回の使用状況の書き込み時に削除され、変更は次回のエージェント起動後に適用されます。",
   "settings.usageDataRetention.option.forever": "無期限に保持",
   "settings.usageDataRetention.option.30": "30 日",
   "settings.usageDataRetention.option.90": "90 日",
   "settings.usageDataRetention.option.180": "180 日",
   "settings.usageDataRetention.option.365": "365 日",
-  "settings.usageDataRetention.saveError": "使用状況データの保持設定を保存できませんでした。",
+  "settings.usageDataRetention.saveError":
+    "使用状況データの保持設定を保存できませんでした。",
   "settings.locale.system": "システムのデフォルト",
   "settings.locale.zh-CN": "中文简体",
   "settings.locale.en-US": "English",
   "settings.migration.title": "移行",
   "settings.migration.sectionTitle": "Claude 履歴の移行",
-  "settings.migration.sectionDescription": "このマシン上の Claude Code のネイティブ履歴をスキャンし、必要に応じてワークスペースとアクティビティ期間で絞り込んでから、選択したセッションを対応する Quin のタスク一覧にインポートします。",
+  "settings.migration.sectionDescription":
+    "このマシン上の Claude Code のネイティブ履歴をスキャンし、必要に応じてワークスペースとアクティビティ期間で絞り込んでから、選択したセッションを対応する Quin のタスク一覧にインポートします。",
   "settings.migration.badge.localOnly": "ローカルの Claude 記録",
   "settings.migration.badge.manualOnly": "手動のみ",
   "settings.migration.currentWorkspace": "現在のワークスペース",
-  "settings.migration.currentWorkspaceDescription": "これは任意の絞り込み条件です。現在のワークスペースを選ばない場合、すべての Claude 記録がスキャン対象になります。",
-  "settings.migration.workspaceEmpty": "このページには有効なワークスペースがありません。すべての記録をスキャンすることはできます。",
+  "settings.migration.currentWorkspaceDescription":
+    "これは任意の絞り込み条件です。現在のワークスペースを選ばない場合、すべての Claude 記録がスキャン対象になります。",
+  "settings.migration.workspaceEmpty":
+    "このページには有効なワークスペースがありません。すべての記録をスキャンすることはできます。",
   "settings.migration.sourceDirectory": "ソースディレクトリ",
   "settings.migration.noticeTitle": "移行のしくみ",
-  "settings.migration.noticeDescription": "移行ではネイティブの jsonl ファイルをコピーし、最小限のタスクスナップショットを生成します。ワークスペースで絞り込まない場合、すべての Claude 記録をスキャンし、各セッションを元のワークスペースにインポートします。",
+  "settings.migration.noticeDescription":
+    "移行ではネイティブの jsonl ファイルをコピーし、最小限のタスクスナップショットを生成します。ワークスペースで絞り込まない場合、すべての Claude 記録をスキャンし、各セッションを元のワークスペースにインポートします。",
   "settings.migration.unsupported.title": "ここでは移行を利用できません",
-  "settings.migration.unsupported.desktopOnly": "移行は現在デスクトップ版でのみ利用できます。",
+  "settings.migration.unsupported.desktopOnly":
+    "移行は現在デスクトップ版でのみ利用できます。",
   "settings.migration.filtersTitle": "絞り込み",
-  "settings.migration.filtersDescription": "ワークスペース、最近のアクティビティ、結果の件数で絞り込み、候補のセッションを手動で取得します。",
+  "settings.migration.filtersDescription":
+    "ワークスペース、最近のアクティビティ、結果の件数で絞り込み、候補のセッションを手動で取得します。",
   "settings.migration.workspaceFilterLabel": "ワークスペースの絞り込み",
   "settings.migration.workspaceFilter.all": "すべてのワークスペース",
   "settings.migration.workspaceFilter.current": "現在のワークスペースのみ",
@@ -2180,15 +3120,20 @@ const jaJP: Record<string, string> = {
   "settings.migration.range.90d": "過去 90 日間",
   "settings.migration.range.all": "全期間",
   "settings.migration.limitLabel": "最大件数",
-  "settings.migration.limitHint": "今回のスキャンでは最大 {max} 件のセッションを返します。",
+  "settings.migration.limitHint":
+    "今回のスキャンでは最大 {max} 件のセッションを返します。",
   "settings.dataImport.title": "データのインポート",
   "settings.privacy.title": "プライバシー",
-  "settings.privacy.description": "このマシンから送信されたリクエストです。記録されるのは宛先ホストのみで、パス、クエリパラメーター、ヘッダー、ペイロードは記録されません。",
-  "settings.privacy.retention": "直近 200 件をメモリ内にのみ保持します。ディスクには書き込まれず、テレメトリーとして送信されることもありません。",
-  "settings.privacy.unavailable": "この接続は外向き通信の記録を提供しません（ローカルの Host のみが記録します）。",
+  "settings.privacy.description":
+    "このマシンから送信されたリクエストです。記録されるのは宛先ホストのみで、パス、クエリパラメーター、ヘッダー、ペイロードは記録されません。",
+  "settings.privacy.retention":
+    "直近 200 件をメモリ内にのみ保持します。ディスクには書き込まれず、テレメトリーとして送信されることもありません。",
+  "settings.privacy.unavailable":
+    "この接続は外向き通信の記録を提供しません（ローカルの Host のみが記録します）。",
   "settings.privacy.failed": "外向き通信の記録を読み取れませんでした。",
   "settings.privacy.empty": "まだ何も記録されていません。",
-  "settings.privacy.summary": "{total} 件のリクエスト、{blocked} 件をブロック。",
+  "settings.privacy.summary":
+    "{total} 件のリクエスト、{blocked} 件をブロック。",
   "settings.privacy.blockedCount": "{count} 件をブロック",
   "settings.privacy.column.host": "ホスト",
   "settings.privacy.column.count": "リクエスト数",
@@ -2201,34 +3146,48 @@ const jaJP: Record<string, string> = {
   "settings.privacy.refresh": "更新",
   "settings.privacy.clear": "クリア",
   "settings.legacyImport.title": "以前のバージョンからデータをインポート",
-  "settings.legacyImport.description": "以前のバージョンのデータディレクトリから、セッション、タスクインデックス、スキル、ワークフロー、メモリを現在のディレクトリにコピーします。ソースディレクトリは読み取りのみで、変更されることはありません。",
+  "settings.legacyImport.description":
+    "以前のバージョンのデータディレクトリから、セッション、タスクインデックス、スキル、ワークフロー、メモリを現在のディレクトリにコピーします。ソースディレクトリは読み取りのみで、変更されることはありません。",
   "settings.legacyImport.sourceLabel": "ソースデータディレクトリ",
-  "settings.legacyImport.sourcePlaceholder": "以前のデータディレクトリの絶対パス",
+  "settings.legacyImport.sourcePlaceholder":
+    "以前のデータディレクトリの絶対パス",
   "settings.legacyImport.inspect": "確認",
   "settings.legacyImport.targetHint": "インポート先: {target}",
-  "settings.legacyImport.unsupportedTitle": "ソースディレクトリを利用できません",
+  "settings.legacyImport.unsupportedTitle":
+    "ソースディレクトリを利用できません",
   "settings.legacyImport.conflictLabel": "同じデータがすでに存在する場合",
   "settings.legacyImport.conflict.skip": "スキップして報告（既定）",
-  "settings.legacyImport.conflict.merge": "統合: 不足しているものを補い、既存のデータを保持",
-  "settings.legacyImport.conflict.overwrite": "上書き: 既存のデータをソースで置き換え",
+  "settings.legacyImport.conflict.merge":
+    "統合: 不足しているものを補い、既存のデータを保持",
+  "settings.legacyImport.conflict.overwrite":
+    "上書き: 既存のデータをソースで置き換え",
   "settings.legacyImport.credentialsLabel": "認証情報もインポートする",
-  "settings.legacyImport.credentialsHint": "既定ではスキップされます。古い認証情報はすでに無効になっている可能性があるため、再度サインインが必要になる場合があります。",
+  "settings.legacyImport.credentialsHint":
+    "既定ではスキップされます。古い認証情報はすでに無効になっている可能性があるため、再度サインインが必要になる場合があります。",
   "settings.legacyImport.preview": "プレビュー",
   "settings.legacyImport.start": "インポートを開始",
   "settings.legacyImport.errorTitle": "インポートに失敗しました",
   "settings.legacyImport.reportTitle": "インポートが完了しました",
-  "settings.legacyImport.reportTitleDryRun": "プレビュー結果（何も書き込まれていません）",
-  "settings.legacyImport.reportCounts": "インポート {copied}、スキップ {skipped}、失敗 {failed}",
+  "settings.legacyImport.reportTitleDryRun":
+    "プレビュー結果（何も書き込まれていません）",
+  "settings.legacyImport.reportCounts":
+    "インポート {copied}、スキップ {skipped}、失敗 {failed}",
   "settings.legacyImport.rollback": "インポート前に戻す",
-  "settings.legacyImport.rollbackConfirmTitle": "現在のデータをスナップショットで上書きしますか？",
-  "settings.legacyImport.rollbackConfirmDescription": "インポート前に取得したスナップショットで {target} を置き換えます。それ以降に書き込まれたものは失われ、この操作は元に戻せません。",
-  "settings.legacyImport.rollbackDone": "スナップショットから復元しました: {target}",
-  "settings.legacyImport.reportSnapshot": "ロールバック用スナップショット: {snapshot}",
+  "settings.legacyImport.rollbackConfirmTitle":
+    "現在のデータをスナップショットで上書きしますか？",
+  "settings.legacyImport.rollbackConfirmDescription":
+    "インポート前に取得したスナップショットで {target} を置き換えます。それ以降に書き込まれたものは失われ、この操作は元に戻せません。",
+  "settings.legacyImport.rollbackDone":
+    "スナップショットから復元しました: {target}",
+  "settings.legacyImport.reportSnapshot":
+    "ロールバック用スナップショット: {snapshot}",
   "settings.migration.scan": "セッションをスキャン",
   "settings.migration.scanFailedTitle": "スキャンに失敗しました",
-  "settings.migration.scanFailedDescription": "Claude のネイティブ履歴を読み込めませんでした: {error}",
+  "settings.migration.scanFailedDescription":
+    "Claude のネイティブ履歴を読み込めませんでした: {error}",
   "settings.migration.candidatesTitle": "候補",
-  "settings.migration.candidatesDescription": "インポートするセッションを 1 つ以上選択してください。インポートした各セッションは、それぞれのワークスペースのタスク一覧に書き戻されます。",
+  "settings.migration.candidatesDescription":
+    "インポートするセッションを 1 つ以上選択してください。インポートした各セッションは、それぞれのワークスペースのタスク一覧に書き戻されます。",
   "settings.migration.candidatesCount": "{count} 件の候補",
   "settings.migration.selectedCount": "{count} 件選択中",
   "settings.migration.selectAll": "すべて選択",
@@ -2237,83 +3196,152 @@ const jaJP: Record<string, string> = {
   "settings.migration.importFailedTitle": "インポートに失敗しました",
   "settings.migration.importFailedDescription": "移行に失敗しました: {error}",
   "settings.migration.resultTitle": "最新の移行結果",
-  "settings.migration.resultSummary": "インポート {imported} 件、スキップ {skipped} 件、失敗 {failed} 件。",
+  "settings.migration.resultSummary":
+    "インポート {imported} 件、スキップ {skipped} 件、失敗 {failed} 件。",
   "settings.migration.emptyTitle": "候補のセッションはまだありません",
-  "settings.migration.emptyDescription": "絞り込み条件を調整してから「セッションをスキャン」をクリックすると、一致する結果が読み込まれます。",
+  "settings.migration.emptyDescription":
+    "絞り込み条件を調整してから「セッションをスキャン」をクリックすると、一致する結果が読み込まれます。",
   "settings.migration.workspacePathLabel": "ワークスペース",
   "settings.migration.updatedAt": "最終アクティブ: {time}",
   "settings.migration.skippedTitle": "スキップ",
   "settings.migration.failedTitle": "失敗",
-  "settings.migration.reason.session_not_found_or_workspace_mismatch": "元のセッションが見つからないか、現在のワークスペースの絞り込み条件に一致しなくなりました。",
+  "settings.migration.reason.session_not_found_or_workspace_mismatch":
+    "元のセッションが見つからないか、現在のワークスペースの絞り込み条件に一致しなくなりました。",
   "settings.usageTitle": "使用状況",
-  "settings.usageDescription": "ローカルのセッションから集計したおおよそのアクティビティとモデルの使用量を確認します。",
+  "settings.usageDescription":
+    "ローカルのセッションから集計したおおよそのアクティビティとモデルの使用量を確認します。",
   "settings.browser.title": "Browser Use",
   "settings.browser.control.title": "内蔵ブラウザの操作を有効にする",
-  "settings.browser.control.description": "公式の Browser Use プラグインを有効にし、新しいセッションが内蔵ブラウザで Web ページにアクセス・操作できるようにします。",
+  "settings.browser.control.description":
+    "公式の Browser Use プラグインを有効にし、新しいセッションが内蔵ブラウザで Web ページにアクセス・操作できるようにします。",
   "settings.browser.control.enabledToast": "内蔵ブラウザの操作を有効にしました",
-  "settings.browser.control.disabledToast": "内蔵ブラウザの操作を無効にしました",
+  "settings.browser.control.disabledToast":
+    "内蔵ブラウザの操作を無効にしました",
   "settings.browser.security.section": "セキュリティ",
   "settings.embeddedBrowserAllowInsecureCertificates": "証明書エラーを無視",
-  "settings.embeddedBrowserAllowInsecureCertificatesDescription": "有効にすると、内蔵ブラウザは HTTPS 証明書の検証を行いません。内蔵ブラウザのみに影響します。反映には再起動が必要です。",
-  "settings.embeddedBrowserAllowInsecureCertificatesSavedHint": "証明書の設定を保存しました。反映にはアプリの再起動が必要です。",
+  "settings.embeddedBrowserAllowInsecureCertificatesDescription":
+    "有効にすると、内蔵ブラウザは HTTPS 証明書の検証を行いません。内蔵ブラウザのみに影響します。反映には再起動が必要です。",
+  "settings.embeddedBrowserAllowInsecureCertificatesSavedHint":
+    "証明書の設定を保存しました。反映にはアプリの再起動が必要です。",
   "settings.browser.data.section": "ブラウザデータ",
-  "settings.browser.desktopOnly": "ブラウザデータは Quin デスクトップアプリでのみ管理できます。",
+  "settings.browser.desktopOnly":
+    "ブラウザデータは Quin デスクトップアプリでのみ管理できます。",
+  "settings.browser.otherBrowser.defaultBrowser": "デフォルトブラウザ",
+  "settings.browser.otherBrowser.defaultBrowserDescription":
+    "内蔵ブラウザか、Google Chrome などの外部ブラウザを選択します。",
+  "settings.browser.otherBrowser.option.iab": "内蔵ブラウザ",
+  "settings.browser.otherBrowser.option.chrome": "Google Chrome",
+  "settings.browser.otherBrowser.option.edge": "Microsoft Edge",
+  "settings.browser.otherBrowser.saveError":
+    "デフォルトブラウザの設定を保存できませんでした。",
+  "settings.browser.otherBrowser.control.chrome": "Google Chrome を操作する",
+  "settings.browser.otherBrowser.control.edge": "Microsoft Edge を操作する",
+  "settings.browser.otherBrowser.connected": "接続済み",
+  "settings.browser.otherBrowser.notInstalled":
+    "拡張機能が見つかりません。{browser} に「Quin ブラウザブリッジ」拡張機能をインストールしてください。",
+  "settings.browser.otherBrowser.steps.chrome":
+    "インストール方法：ブラウザで {url} を開き、ページ右上の「デベロッパーモード」をオンにして、左上に表示される「パッケージ化されていない拡張機能を読み込む」をクリックし、下のフォルダを選択します。",
+  "settings.browser.otherBrowser.steps.edge":
+    "インストール方法：ブラウザで {url} を開き、左サイドバー下部の「開発者モード」をオンにして、ページ上部の「開発者向けオプション」にある「展開されていない拡張機能を読み込む」をクリックし、下のフォルダを選択します。",
+  "settings.browser.otherBrowser.extensionsPageCopied":
+    "コピーしました。ブラウザに貼り付けて開いてください。",
+  "settings.browser.otherBrowser.extensionsPageFailed":
+    "拡張機能ページを開けませんでした。ブラウザのアドレスバーに {url} を入力してください。",
+  "settings.browser.otherBrowser.openFolder": "拡張機能フォルダを開く",
+  "settings.browser.otherBrowser.openFailed":
+    "拡張機能フォルダを開けませんでした。",
+  "settings.browser.otherBrowser.unavailable":
+    "接続ポートが使用中です。余分な Quin のウィンドウやインスタンスを閉じて、Quin を再起動してください。",
   "settings.browser.import.title": "Chrome のサインイン状態をインポート",
-  "settings.browser.import.description": "Chrome のサインイン状態を内蔵ブラウザに一度取り込むと、AI がサインイン済みのサイトを開けるようになり、作業がスムーズになります。",
+  "settings.browser.import.description":
+    "Chrome のサインイン状態を内蔵ブラウザに一度取り込むと、AI がサインイン済みのサイトを開けるようになり、作業がスムーズになります。",
   "settings.browser.import.action": "ブラウザデータをインポート",
-  "settings.browser.import.notFound": "インポート可能な Chrome プロファイルが見つかりません。Chrome を開き、プロファイルに閲覧データがあることを確認してください。",
-  "settings.browser.import.ambiguous": "複数の Chrome プロファイルが見つかりましたが、最後に使用したプロファイルを特定できませんでした。インポートしたいプロファイルを開いてからもう一度お試しください。",
-  "settings.browser.import.executableNotFound": "Chrome が見つかりません。Chrome をインストールしてからもう一度お試しください。",
-  "settings.browser.import.accessDenied": "インポートをキャンセルしました: macOS キーチェーンの Chrome Safe Storage へのアクセスが許可されませんでした。Chrome のデータはインポートされていません。",
-  "settings.browser.import.elevationRequired": "App-Bound 暗号化で保護された Chrome の Cookie をインポートする前に、管理者権限を確認してください。",
-  "settings.browser.import.elevationCancelled": "Windows の管理者権限がキャンセルされました。Cookie はインポートされていません。",
-  "settings.browser.import.helperVerificationFailed": "Quin の Windows 用セキュアインポートコンポーネントを検証できませんでした。Cookie をインポートする前に Quin を再インストールまたは更新してください。",
-  "settings.browser.import.appBoundFailed": "Windows で Chrome の App-Bound Cookie のロックを解除できませんでした。Cookie はインポートされていません。",
-  "settings.browser.import.adminConfirmTitle": "Chrome の Cookie をインポートするために管理者権限を許可しますか？",
-  "settings.browser.import.adminConfirmDescription": "Windows の Chrome は App-Bound 暗号化で Cookie を保護しています。今回のインポートに限り、Quin は管理者権限を要求して一時的なシステムサービスを起動し、終了後すぐに削除します。Chrome のパスワードが読み取られたりインポートされたりすることはありません。",
-  "settings.browser.import.adminConsent": "今回の Cookie インポートに限り管理者権限を許可します",
+  "settings.browser.import.notFound":
+    "インポート可能な Chrome プロファイルが見つかりません。Chrome を開き、プロファイルに閲覧データがあることを確認してください。",
+  "settings.browser.import.ambiguous":
+    "複数の Chrome プロファイルが見つかりましたが、最後に使用したプロファイルを特定できませんでした。インポートしたいプロファイルを開いてからもう一度お試しください。",
+  "settings.browser.import.executableNotFound":
+    "Chrome が見つかりません。Chrome をインストールしてからもう一度お試しください。",
+  "settings.browser.import.accessDenied":
+    "インポートをキャンセルしました: macOS キーチェーンの Chrome Safe Storage へのアクセスが許可されませんでした。Chrome のデータはインポートされていません。",
+  "settings.browser.import.elevationRequired":
+    "App-Bound 暗号化で保護された Chrome の Cookie をインポートする前に、管理者権限を確認してください。",
+  "settings.browser.import.elevationCancelled":
+    "Windows の管理者権限がキャンセルされました。Cookie はインポートされていません。",
+  "settings.browser.import.helperVerificationFailed":
+    "Quin の Windows 用セキュアインポートコンポーネントを検証できませんでした。Cookie をインポートする前に Quin を再インストールまたは更新してください。",
+  "settings.browser.import.appBoundFailed":
+    "Windows で Chrome の App-Bound Cookie のロックを解除できませんでした。Cookie はインポートされていません。",
+  "settings.browser.import.adminConfirmTitle":
+    "Chrome の Cookie をインポートするために管理者権限を許可しますか？",
+  "settings.browser.import.adminConfirmDescription":
+    "Windows の Chrome は App-Bound 暗号化で Cookie を保護しています。今回のインポートに限り、Quin は管理者権限を要求して一時的なシステムサービスを起動し、終了後すぐに削除します。Chrome のパスワードが読み取られたりインポートされたりすることはありません。",
+  "settings.browser.import.adminConsent":
+    "今回の Cookie インポートに限り管理者権限を許可します",
   "settings.browser.import.adminConfirmAction": "続行して権限を要求",
-  "settings.browser.import.cookieProtected": "Chrome の Cookie はアプリケーションバインド暗号化で保護されているため、安全にインポートできません。インポート可能な LocalStorage データもありませんでした。",
-  "settings.browser.import.profileLocked": "Chrome プロファイルが使用中のため、一貫したスナップショットを作成できませんでした。Chrome を閉じてからもう一度お試しください。",
-  "settings.browser.import.localStorageFailed": "Chrome の LocalStorage のスナップショットを読み込めませんでした。Chrome を閉じてからもう一度お試しください。",
-  "settings.browser.import.failed": "Chrome のブラウザデータをインポートできませんでした。",
-  "settings.browser.import.success": "{origins} サイトから Cookie {cookies} 件と LocalStorage エントリ {entries} 件をインポートしました。",
-  "settings.browser.import.successWithSkipped": "{origins} サイトから Cookie {cookies} 件と LocalStorage エントリ {entries} 件をインポートしました。{skipped} 件の Cookie はインポートされませんでした。",
-  "settings.browser.import.partialCookieProtected": "{origins} サイトから Cookie {cookies} 件と LocalStorage エントリ {entries} 件をインポートしました。{skipped} 件の Cookie は Chrome によって保護されていたためインポートされませんでした。",
-  "settings.browser.import.partialAppBound": "{origins} サイトから LocalStorage エントリ {entries} 件をインポートしましたが、Windows の App-Bound Cookie はインポートされませんでした。",
-  "settings.browser.import.partialLocalStorage": "Cookie {cookies} 件をインポートしましたが、一部の LocalStorage データはインポートされませんでした。Chrome を閉じてから再試行すると改善する場合があります。",
+  "settings.browser.import.cookieProtected":
+    "Chrome の Cookie はアプリケーションバインド暗号化で保護されているため、安全にインポートできません。インポート可能な LocalStorage データもありませんでした。",
+  "settings.browser.import.profileLocked":
+    "Chrome プロファイルが使用中のため、一貫したスナップショットを作成できませんでした。Chrome を閉じてからもう一度お試しください。",
+  "settings.browser.import.localStorageFailed":
+    "Chrome の LocalStorage のスナップショットを読み込めませんでした。Chrome を閉じてからもう一度お試しください。",
+  "settings.browser.import.failed":
+    "Chrome のブラウザデータをインポートできませんでした。",
+  "settings.browser.import.success":
+    "{origins} サイトから Cookie {cookies} 件と LocalStorage エントリ {entries} 件をインポートしました。",
+  "settings.browser.import.successWithSkipped":
+    "{origins} サイトから Cookie {cookies} 件と LocalStorage エントリ {entries} 件をインポートしました。{skipped} 件の Cookie はインポートされませんでした。",
+  "settings.browser.import.partialCookieProtected":
+    "{origins} サイトから Cookie {cookies} 件と LocalStorage エントリ {entries} 件をインポートしました。{skipped} 件の Cookie は Chrome によって保護されていたためインポートされませんでした。",
+  "settings.browser.import.partialAppBound":
+    "{origins} サイトから LocalStorage エントリ {entries} 件をインポートしましたが、Windows の App-Bound Cookie はインポートされませんでした。",
+  "settings.browser.import.partialLocalStorage":
+    "Cookie {cookies} 件をインポートしましたが、一部の LocalStorage データはインポートされませんでした。Chrome を閉じてから再試行すると改善する場合があります。",
   "settings.browser.clearCache.title": "内蔵ブラウザのキャッシュを消去",
-  "settings.browser.clearCache.description": "Cookie とローカルのサイトデータは残したまま、HTTP キャッシュ、Cache Storage、Service Worker を消去します。",
+  "settings.browser.clearCache.description":
+    "Cookie とローカルのサイトデータは残したまま、HTTP キャッシュ、Cache Storage、Service Worker を消去します。",
   "settings.browser.clearCache.action": "キャッシュを消去",
-  "settings.browser.clearCache.success": "内蔵ブラウザのキャッシュを消去しました",
+  "settings.browser.clearCache.success":
+    "内蔵ブラウザのキャッシュを消去しました",
   "settings.browser.clearAll.title": "すべてのブラウザデータを消去",
-  "settings.browser.clearAll.description": "内蔵ブラウザの Cookie、サイトデータ、キャッシュを削除します。この操作は元に戻せません。",
+  "settings.browser.clearAll.description":
+    "内蔵ブラウザの Cookie、サイトデータ、キャッシュを削除します。この操作は元に戻せません。",
   "settings.browser.clearAll.action": "すべて消去",
-  "settings.browser.clearAll.success": "内蔵ブラウザのデータをすべて消去しました",
-  "settings.browser.clear.failed": "内蔵ブラウザのデータを消去できませんでした。",
-  "settings.browser.clearAll.confirmTitle": "内蔵ブラウザのデータをすべて消去しますか？",
-  "settings.browser.clearAll.confirmDescription": "内蔵ブラウザでサイトからサインアウトされ、Cookie、サイトデータ、キャッシュが削除されます。この操作は元に戻せません。",
+  "settings.browser.clearAll.success":
+    "内蔵ブラウザのデータをすべて消去しました",
+  "settings.browser.clear.failed":
+    "内蔵ブラウザのデータを消去できませんでした。",
+  "settings.browser.clearAll.confirmTitle":
+    "内蔵ブラウザのデータをすべて消去しますか？",
+  "settings.browser.clearAll.confirmDescription":
+    "内蔵ブラウザでサイトからサインアウトされ、Cookie、サイトデータ、キャッシュが削除されます。この操作は元に戻せません。",
   "settings.browser.clearAll.confirmAction": "データを消去",
   "settings.lightTheme": "ライトのコードテーマ",
-  "settings.lightThemeDescription": "ライトインターフェースでコードに使用するハイライトテーマ。",
+  "settings.lightThemeDescription":
+    "ライトインターフェースでコードに使用するハイライトテーマ。",
   "settings.darkTheme": "ダークのコードテーマ",
-  "settings.darkThemeDescription": "ダークインターフェースでコードに使用するハイライトテーマ。",
+  "settings.darkThemeDescription":
+    "ダークインターフェースでコードに使用するハイライトテーマ。",
   "settings.showLineNumbers": "行番号を表示",
-  "settings.showLineNumbersDescription": "コードと差分のビューに行番号を表示します。",
+  "settings.showLineNumbersDescription":
+    "コードと差分のビューに行番号を表示します。",
   "settings.wrapLongLines": "長い行を折り返す",
   "settings.wrapLongLinesDescription": "長いコード行を自動で折り返します。",
   "settings.fontSize": "コードのフォントサイズ",
-  "settings.fontSizeDescription": "コードブロック、ファイルプレビュー、差分ビューのデフォルトのフォントサイズを調整します。",
+  "settings.fontSizeDescription":
+    "コードブロック、ファイルプレビュー、差分ビューのデフォルトのフォントサイズを調整します。",
   "settings.previewSectionTitle": "コードのプレビュー",
   "settings.previewLight": "ライトのプレビュー",
   "settings.previewDark": "ダークのプレビュー",
-  "settings.previewDescription": "ライトとダークのコードテーマを並べてプレビューします。現在のインターフェースで使用中のテーマには「使用中」と表示されます。",
+  "settings.previewDescription":
+    "ライトとダークのコードテーマを並べてプレビューします。現在のインターフェースで使用中のテーマには「使用中」と表示されます。",
   "settings.previewBadge.active": "使用中",
   "settings.previewBadge.light": "ライト",
   "settings.previewBadge.dark": "ダーク",
   "settings.modelProviderTitle": "モデル設定",
   "settings.mcpTitle": "MCP サーバー",
-  "settings.mcp.description": "Quin Agent が使用する MCP サーバーの構成を管理します。",
+  "settings.mcp.description":
+    "Quin Agent が使用する MCP サーバーの構成を管理します。",
   "settings.mcp.trust.action": "信頼する",
   "settings.mcp.trust.revoke": "信頼を取り消す",
   "settings.mcp.trust.deny": "拒否",
@@ -2327,22 +3355,28 @@ const jaJP: Record<string, string> = {
   "settings.mcp.import.open": "外部エージェントから MCP サーバーをインポート",
   "settings.mcp.import.action": "インポート",
   "settings.mcp.emptyTitle": "MCP サーバーはまだありません",
-  "settings.mcp.emptyDescription": "MCP サーバーを追加すると、エージェントに追加の機能を与えられます。",
+  "settings.mcp.emptyDescription":
+    "MCP サーバーを追加すると、エージェントに追加の機能を与えられます。",
   "settings.mcp.searchPlaceholder": "MCP サーバーを検索…",
   "settings.mcp.group.local": "構成済みの MCP サーバー",
   "settings.mcp.group.plugin": "プラグインの MCP サーバー",
   "settings.remoteSync.open": "同期",
   "settings.remoteSync.preflighting": "リモートの書き込み権限を確認中...",
-  "settings.remoteSync.preflightTimeout": "リモートの書き込み確認が {seconds} 秒でタイムアウトしました。リモート接続を確認して再度お試しください。",
-  "settings.remoteSync.preflightFailed": "リモートの宛先に書き込めません: {path}。{error}",
+  "settings.remoteSync.preflightTimeout":
+    "リモートの書き込み確認が {seconds} 秒でタイムアウトしました。リモート接続を確認して再度お試しください。",
+  "settings.remoteSync.preflightFailed":
+    "リモートの宛先に書き込めません: {path}。{error}",
   "settings.mcp.remoteSync.open": "MCP を同期",
   "settings.mcp.remoteSync.title": "MCP サーバーをリモートの宛先に同期",
   "settings.mcp.remoteSync.warningTitle": "MCP データと環境の可用性",
-  "settings.mcp.remoteSync.warningDescription": "同期はローカルのユーザー MCP サーバー設定をリモートホストにコピーします。HTTP の MCP URL はコピーされ、ファイルシステムの MCP パスは選択したリモートワークスペース向けに書き換えられますが、依存するすべてのデータやシステム環境の機能を保証できるわけではありません。リモート環境、権限、依存関係の不足などにより MCP サーバーが利用できない場合は、リモートサーバー側でインストールするか依存関係を追加してください。",
+  "settings.mcp.remoteSync.warningDescription":
+    "同期はローカルのユーザー MCP サーバー設定をリモートホストにコピーします。HTTP の MCP URL はコピーされ、ファイルシステムの MCP パスは選択したリモートワークスペース向けに書き換えられますが、依存するすべてのデータやシステム環境の機能を保証できるわけではありません。リモート環境、権限、依存関係の不足などにより MCP サーバーが利用できない場合は、リモートサーバー側でインストールするか依存関係を追加してください。",
   "settings.mcp.remoteSync.target": "宛先: {target}",
   "settings.mcp.remoteSync.loading": "ローカルの MCP サーバーを読み込み中...",
-  "settings.mcp.remoteSync.empty": "ローカルのユーザー MCP サーバーが見つかりません。",
-  "settings.mcp.remoteSync.filteredEmpty": "ローカルのユーザー MCP サーバーはすべてリモートホストにすでに存在します。",
+  "settings.mcp.remoteSync.empty":
+    "ローカルのユーザー MCP サーバーが見つかりません。",
+  "settings.mcp.remoteSync.filteredEmpty":
+    "ローカルのユーザー MCP サーバーはすべてリモートホストにすでに存在します。",
   "settings.mcp.remoteSync.showExisting": "既存のリモート MCP サーバーを表示",
   "settings.mcp.remoteSync.selectAll": "すべて選択",
   "settings.mcp.remoteSync.start": "選択項目を同期",
@@ -2353,16 +3387,20 @@ const jaJP: Record<string, string> = {
   "settings.mcp.remoteSync.failed": "失敗",
   "settings.mcp.remoteSync.resultEmpty": "MCP の同期結果が返されませんでした。",
   "settings.mcp.remoteSync.selectionCount": "{selected}/{total} 件を選択中",
-  "settings.mcp.remoteSync.noSelection": "不足している MCP サーバーを 1 つ以上選択してください。",
+  "settings.mcp.remoteSync.noSelection":
+    "不足している MCP サーバーを 1 つ以上選択してください。",
   "settings.plugins.remoteContext": "現在のリモートワークスペース: {target}",
   "settings.plugins.remoteSync.open": "プラグインを同期",
   "settings.plugins.remoteSync.title": "プラグインをリモートの宛先に同期",
   "settings.plugins.remoteSync.warningTitle": "リモート実行に関する注意",
-  "settings.plugins.remoteSync.warningDescription": "同期したプラグインは、リモート環境でスキル、コマンド、フック、MCP サーバーを読み込んだり実行したりできます。マーケットプレイスのプラグインはリモートの宛先に再インストールされ、そのマーケットプレイスのソースへのリモートからのアクセスが必要です。",
+  "settings.plugins.remoteSync.warningDescription":
+    "同期したプラグインは、リモート環境でスキル、コマンド、フック、MCP サーバーを読み込んだり実行したりできます。マーケットプレイスのプラグインはリモートの宛先に再インストールされ、そのマーケットプレイスのソースへのリモートからのアクセスが必要です。",
   "settings.plugins.remoteSync.target": "宛先: {target}",
   "settings.plugins.remoteSync.loading": "ローカルのプラグインを読み込み中...",
-  "settings.plugins.remoteSync.empty": "リモート同期に利用できるローカルのプラグインがありません。",
-  "settings.plugins.remoteSync.filteredEmpty": "ローカルのプラグインはすべてリモートホストにすでに存在します。",
+  "settings.plugins.remoteSync.empty":
+    "リモート同期に利用できるローカルのプラグインがありません。",
+  "settings.plugins.remoteSync.filteredEmpty":
+    "ローカルのプラグインはすべてリモートホストにすでに存在します。",
   "settings.plugins.remoteSync.showExisting": "既存のリモートプラグインを表示",
   "settings.plugins.remoteSync.selectAll": "すべて選択",
   "settings.plugins.remoteSync.start": "選択項目を同期",
@@ -2375,64 +3413,99 @@ const jaJP: Record<string, string> = {
   "settings.plugins.remoteSync.stopped": "停止",
   "settings.plugins.remoteSync.stop": "同期を停止",
   "settings.plugins.remoteSync.logTooltip": "同期ログ",
-  "settings.plugins.remoteSync.optionsSummary": "オプション: {syncable} 件を試行します。{manual} 件はリモートで手動設定が必要です",
-  "settings.plugins.remoteSync.resultEmpty": "プラグインの同期結果が返されませんでした。",
+  "settings.plugins.remoteSync.optionsSummary":
+    "オプション: {syncable} 件を試行します。{manual} 件はリモートで手動設定が必要です",
+  "settings.plugins.remoteSync.resultEmpty":
+    "プラグインの同期結果が返されませんでした。",
   "settings.plugins.remoteSync.selectionCount": "{selected}/{total} 件を選択中",
-  "settings.plugins.remoteSync.noSelection": "不足しているプラグインを 1 つ以上選択してください。",
+  "settings.plugins.remoteSync.noSelection":
+    "不足しているプラグインを 1 つ以上選択してください。",
   "settings.mcp.remoteContext": "現在のリモートワークスペース: {target}",
   "settings.mcp.plugin.active": "組み込み",
-  "settings.mcp.plugin.activeDescription": "この MCP サーバーは有効なプラグインによって提供され、そのプラグインが管理しています。",
+  "settings.mcp.plugin.activeDescription":
+    "この MCP サーバーは有効なプラグインによって提供され、そのプラグインが管理しています。",
   "settings.mcp.plugin.connecting": "接続中",
-  "settings.mcp.plugin.connectingDescription": "このプラグインの MCP サーバーはランタイムに接続中です。",
+  "settings.mcp.plugin.connectingDescription":
+    "このプラグインの MCP サーバーはランタイムに接続中です。",
   "settings.mcp.plugin.connected": "接続済み",
-  "settings.mcp.plugin.connectedDescription": "このプラグインの MCP サーバーは接続済みで利用できます。",
+  "settings.mcp.plugin.connectedDescription":
+    "このプラグインの MCP サーバーは接続済みで利用できます。",
   "settings.mcp.plugin.disconnected": "切断",
-  "settings.mcp.plugin.disconnectedDescription": "このプラグインの MCP サーバーは読み込まれていますが、現在接続されていません。",
+  "settings.mcp.plugin.disconnectedDescription":
+    "このプラグインの MCP サーバーは読み込まれていますが、現在接続されていません。",
   "settings.mcp.host.active": "ホスト内蔵",
-  "settings.mcp.host.activeDescription": "この MCP サーバーは {pluginName} プラグイン向けに Quin Work が提供しています。実行時の識別情報はホストが管理します。",
+  "settings.mcp.host.activeDescription":
+    "この MCP サーバーは {pluginName} プラグイン向けに Quin Work が提供しています。実行時の識別情報はホストが管理します。",
   "settings.mcp.plugin.disabled": "プラグインが無効",
-  "settings.mcp.plugin.disabledDescription": "この MCP サーバーはプラグインに組み込まれています。読み込むにはプラグインを有効にしてください。",
+  "settings.mcp.plugin.disabledDescription":
+    "この MCP サーバーはプラグインに組み込まれています。読み込むにはプラグインを有効にしてください。",
   "settings.mcp.plugin.unavailable": "未読み込み",
-  "settings.mcp.plugin.unavailableDescription": "このプラグインは MCP サーバーを宣言していますが、現在読み込まれていません。プラグインの診断を確認してください。",
+  "settings.mcp.plugin.unavailableDescription":
+    "このプラグインは MCP サーバーを宣言していますが、現在読み込まれていません。プラグインの診断を確認してください。",
   "settings.mcp.plugin.authorizationRequired": "認可が必要",
-  "settings.mcp.plugin.authorizationRequiredDescription": "認可を開いて、このプラグインの MCP サーバーへの接続を完了してください。",
+  "settings.mcp.plugin.authorizationRequiredDescription":
+    "認可を開いて、このプラグインの MCP サーバーへの接続を完了してください。",
   "settings.mcp.oauth.openAuthorization": "認可を開く",
-  "settings.mcp.statusOnlyUnsupported": "この Quin Agent は OAuth の状態を更新できません。Quin をアップグレードまたは再起動してから、MCP 設定を開き直して完全な更新を実行してください。",
+  "settings.mcp.statusOnlyUnsupported":
+    "この Quin Agent は OAuth の状態を更新できません。Quin をアップグレードまたは再起動してから、MCP 設定を開き直して完全な更新を実行してください。",
   "settings.mcp.refreshFailed": "MCP の状態を更新できませんでした: {error}",
   "settings.mcp.status.toolCount": "{count} 個のツール",
   "settings.mcp.status.connectedReason": "接続済みで利用できます。",
   "settings.mcp.status.connectingReason": "MCP ランタイムに接続中です。",
   "settings.mcp.status.errorReason": "MCP サーバーに接続できませんでした。",
-  "settings.mcp.status.disconnectedReason": "MCP サーバーは接続されていません。",
+  "settings.mcp.status.disconnectedReason":
+    "MCP サーバーは接続されていません。",
   "settings.mcp.status.unknownReason": "MCP サーバーの状態を取得できません。",
-  "settings.mcp.failure.config_invalid": "MCP の設定が無効です。サーバーの設定を確認してください。",
-  "settings.mcp.failure.runtime_unavailable": "MCP ランタイムを利用できません。プラグインとローカルの依存関係を確認してください。",
-  "settings.mcp.failure.process_start_failed": "MCP プロセスを起動できませんでした。",
-  "settings.mcp.failure.network_unreachable": "MCP サーバーに接続できません。ネットワーク、プロキシ、サーバー URL を確認してください。",
-  "settings.mcp.failure.connection_timeout": "MCP サーバーへの接続がタイムアウトしました。しばらくしてからもう一度お試しください。",
-  "settings.mcp.failure.protocol_negotiation_failed": "MCP プロトコルのネゴシエーションに失敗しました。サーバーのバージョンに互換性がない可能性があります。このサーバーを編集し、プロトコルバージョンを「レガシー互換」に切り替えてみてください。",
-  "settings.mcp.failure.tool_list_failed": "MCP サーバーに接続しましたが、ツール一覧を取得できませんでした。",
-  "settings.mcp.failure.unexpected_disconnect": "MCP 接続が予期せず閉じられました。",
-  "settings.mcp.failure.oauth_authorization_failed": "MCP の認可が完了しなかったか、タイムアウトしました。もう一度認可してください。",
-  "settings.mcp.failure.official_origin_untrusted": "MCP サーバーの URL がセキュリティチェックを通過しなかったため、接続をブロックしました。",
-  "settings.mcp.failure.not_authenticated": "サインインしていません。この MCP サーバーを使用するには Quin にサインインしてください。",
-  "settings.mcp.failure.coding_plan_required": "このアカウントには Coding Plan がありません。この MCP サーバーを使用するには Coding Plan を購入または構成してください。",
-  "settings.mcp.failure.server_not_found": "MCP サーバーが見つかりません。プラグインまたはサーバーの構成を確認してください。",
-  "settings.mcp.failure.server_unavailable": "MCP サービスは一時的に利用できません。しばらくしてからもう一度お試しください。",
-  "settings.mcp.failure.rate_limited": "MCP へのリクエストが多すぎます。しばらくしてからもう一度お試しください。",
-  "settings.mcp.failure.server_internal_error": "MCP サービスで内部エラーが発生しました。しばらくしてからもう一度お試しください。",
-  "settings.mcp.failure.protocol_error": "MCP プロトコルのリクエストに失敗しました。クライアントとサーバーに互換性がない可能性があります。",
-  "settings.mcp.failure.status_unavailable": "MCP の状態を取得できません。更新するかエージェントを再起動してください。",
-  "settings.mcp.failure.connection_failed": "MCP サーバーに接続できませんでした。しばらくしてからもう一度お試しください。",
+  "settings.mcp.failure.config_invalid":
+    "MCP の設定が無効です。サーバーの設定を確認してください。",
+  "settings.mcp.failure.runtime_unavailable":
+    "MCP ランタイムを利用できません。プラグインとローカルの依存関係を確認してください。",
+  "settings.mcp.failure.process_start_failed":
+    "MCP プロセスを起動できませんでした。",
+  "settings.mcp.failure.network_unreachable":
+    "MCP サーバーに接続できません。ネットワーク、プロキシ、サーバー URL を確認してください。",
+  "settings.mcp.failure.connection_timeout":
+    "MCP サーバーへの接続がタイムアウトしました。しばらくしてからもう一度お試しください。",
+  "settings.mcp.failure.protocol_negotiation_failed":
+    "MCP プロトコルのネゴシエーションに失敗しました。サーバーのバージョンに互換性がない可能性があります。このサーバーを編集し、プロトコルバージョンを「レガシー互換」に切り替えてみてください。",
+  "settings.mcp.failure.tool_list_failed":
+    "MCP サーバーに接続しましたが、ツール一覧を取得できませんでした。",
+  "settings.mcp.failure.unexpected_disconnect":
+    "MCP 接続が予期せず閉じられました。",
+  "settings.mcp.failure.oauth_authorization_failed":
+    "MCP の認可が完了しなかったか、タイムアウトしました。もう一度認可してください。",
+  "settings.mcp.failure.official_origin_untrusted":
+    "MCP サーバーの URL がセキュリティチェックを通過しなかったため、接続をブロックしました。",
+  "settings.mcp.failure.not_authenticated":
+    "サインインしていません。この MCP サーバーを使用するには Quin にサインインしてください。",
+  "settings.mcp.failure.coding_plan_required":
+    "このアカウントには Coding Plan がありません。この MCP サーバーを使用するには Coding Plan を購入または構成してください。",
+  "settings.mcp.failure.server_not_found":
+    "MCP サーバーが見つかりません。プラグインまたはサーバーの構成を確認してください。",
+  "settings.mcp.failure.server_unavailable":
+    "MCP サービスは一時的に利用できません。しばらくしてからもう一度お試しください。",
+  "settings.mcp.failure.rate_limited":
+    "MCP へのリクエストが多すぎます。しばらくしてからもう一度お試しください。",
+  "settings.mcp.failure.server_internal_error":
+    "MCP サービスで内部エラーが発生しました。しばらくしてからもう一度お試しください。",
+  "settings.mcp.failure.protocol_error":
+    "MCP プロトコルのリクエストに失敗しました。クライアントとサーバーに互換性がない可能性があります。",
+  "settings.mcp.failure.status_unavailable":
+    "MCP の状態を取得できません。更新するかエージェントを再起動してください。",
+  "settings.mcp.failure.connection_failed":
+    "MCP サーバーに接続できませんでした。しばらくしてからもう一度お試しください。",
   "settings.mcp.failure.technicalDetails": "詳細",
   "settings.mcp.deleteConfirmTitle": "MCP サーバー「{name}」を削除しますか？",
-  "settings.mcp.deleteConfirmDescription": "この操作は元に戻せません。サーバーの構成はファイルから削除されます。",
+  "settings.mcp.deleteConfirmDescription":
+    "この操作は元に戻せません。サーバーの構成はファイルから削除されます。",
   "settings.mcp.deleteConfirmAction": "サーバーを削除",
   "settings.mcp.form.backToList": "戻る",
   "settings.mcp.form.createTitle": "新しい MCP サーバー",
   "settings.mcp.form.editTitle": "MCP サーバーを編集",
-  "settings.mcp.form.createDescription": "新しい MCP の構成を入力し、保存すると一覧に戻ります。",
-  "settings.mcp.form.editDescription": "現在の MCP の構成を変更し、保存すると一覧に戻ります。",
+  "settings.mcp.form.createDescription":
+    "新しい MCP の構成を入力し、保存すると一覧に戻ります。",
+  "settings.mcp.form.editDescription":
+    "現在の MCP の構成を変更し、保存すると一覧に戻ります。",
   "settings.mcp.form.jsonParseError": "JSON の解析に失敗しました",
   "settings.mcp.form.envOptional": "環境変数（任意）",
   "settings.mcp.form.headersOptional": "ヘッダー（任意）",
@@ -2453,24 +3526,33 @@ const jaJP: Record<string, string> = {
   "settings.mcp.form.command": "コマンド",
   "settings.mcp.form.args": "引数（スペース区切り）",
   "settings.mcp.form.add": "追加",
-  "settings.mcpServers.import.open": "外部エージェントから MCP サーバーをインポート",
-  "settings.mcpServers.import.title": "外部エージェントの MCP サーバーをインポート",
-  "settings.mcpServers.import.scanning": "インポート可能な MCP サーバーをスキャン中...",
-  "settings.mcpServers.import.empty": "インポート可能な MCP サーバーが見つかりません。外部エージェントの MCP 構成ファイルを確認して、もう一度スキャンしてください。",
-  "settings.mcpServers.import.summary": "インポート可能な MCP サーバーが {count} 個見つかりました",
+  "settings.mcpServers.import.open":
+    "外部エージェントから MCP サーバーをインポート",
+  "settings.mcpServers.import.title":
+    "外部エージェントの MCP サーバーをインポート",
+  "settings.mcpServers.import.scanning":
+    "インポート可能な MCP サーバーをスキャン中...",
+  "settings.mcpServers.import.empty":
+    "インポート可能な MCP サーバーが見つかりません。外部エージェントの MCP 構成ファイルを確認して、もう一度スキャンしてください。",
+  "settings.mcpServers.import.summary":
+    "インポート可能な MCP サーバーが {count} 個見つかりました",
   "settings.mcpServers.import.scopeLabel": "範囲",
   "settings.mcpServers.import.scope.global": "グローバル",
   "settings.mcpServers.import.scope.project": "プロジェクト",
-  "settings.mcpServers.import.scopeEmpty": "この範囲に MCP サーバーは見つかりません。",
+  "settings.mcpServers.import.scopeEmpty":
+    "この範囲に MCP サーバーは見つかりません。",
   "settings.mcpServers.import.selectAll": "すべて選択",
   "settings.mcpServers.import.clearAll": "すべてクリア",
   "settings.mcpServers.import.selectionCount": "{selected}/{total} 件選択中",
   "settings.mcpServers.import.expandSource": "MCP サーバーを表示",
   "settings.mcpServers.import.collapseSource": "MCP サーバーを非表示",
-  "settings.mcpServers.import.selectSource": "このソースの MCP サーバーをすべて選択",
-  "settings.mcpServers.import.deselectSource": "このソースの MCP サーバーの選択をすべて解除",
+  "settings.mcpServers.import.selectSource":
+    "このソースの MCP サーバーをすべて選択",
+  "settings.mcpServers.import.deselectSource":
+    "このソースの MCP サーバーの選択をすべて解除",
   "settings.mcpServers.import.itemCount": "{count} 個の MCP サーバー",
-  "settings.mcpServers.import.skipReason.sameNameExists": "サーバーが既に存在します",
+  "settings.mcpServers.import.skipReason.sameNameExists":
+    "サーバーが既に存在します",
   "settings.mcpServers.import.start": "選択した MCP サーバーをインポート",
   "settings.mcpServers.import.targetLabel": "インポート先",
   "settings.mcpServers.import.target.global": "グローバルにインポート",
@@ -2480,7 +3562,8 @@ const jaJP: Record<string, string> = {
   "settings.mcpServers.import.skipped": "スキップ",
   "settings.mcpServers.import.failed": "失敗",
   "settings.mcpServers.import.resultList": "MCP サーバーの結果",
-  "settings.mcpServers.import.resultEmpty": "MCP サーバーの結果は返されませんでした。",
+  "settings.mcpServers.import.resultEmpty":
+    "MCP サーバーの結果は返されませんでした。",
   "settings.mcpServers.import.finish": "完了",
   "settings.scope.label": "範囲",
   "settings.scope.user": "ユーザー",
@@ -2490,40 +3573,54 @@ const jaJP: Record<string, string> = {
   "settings.plugins.scope.userDefault": "ユーザーの既定",
   "settings.plugins.scope.workspaceOverride": "ワークスペースでの上書き",
   "settings.plugins.scope.restoreUserDefault": "ユーザーのデフォルトに戻す",
-  "settings.plugins.scope.restored": "{plugin}をユーザーのデフォルトに戻しました",
-  "settings.plugins.scope.workspaceHint": "ここでの変更はこのワークスペースにのみ適用され、ユーザーのデフォルトを上書きします。",
+  "settings.plugins.scope.restored":
+    "{plugin}をユーザーのデフォルトに戻しました",
+  "settings.plugins.scope.workspaceHint":
+    "ここでの変更はこのワークスペースにのみ適用され、ユーザーのデフォルトを上書きします。",
   "settings.plugins.toggle.enable": "{plugin}を有効にする",
   "settings.plugins.toggle.disable": "{plugin}を無効にする",
   "settings.plugins.toggle.pending": "{plugin} を更新中...",
   "settings.plugins.toggle.enabled": "{plugin}を有効にしました",
   "settings.plugins.toggle.disabled": "{plugin}を無効にしました",
-  "settings.plugins.toggle.workspaceEnabled": "このワークスペースで {plugin}を有効にしました（ユーザーのデフォルトを上書き）",
-  "settings.plugins.toggle.workspaceDisabled": "このワークスペースで {plugin}を無効にしました（ユーザーのデフォルトを上書き）",
-  "settings.plugins.toggle.failed": "{plugin}を更新できませんでした。もう一度お試しください。",
-  "settings.modelProviderDescription": "カスタムモデルプロバイダーを管理します。構成すると、チャット中に選択できるようになります。",
+  "settings.plugins.toggle.workspaceEnabled":
+    "このワークスペースで {plugin}を有効にしました（ユーザーのデフォルトを上書き）",
+  "settings.plugins.toggle.workspaceDisabled":
+    "このワークスペースで {plugin}を無効にしました（ユーザーのデフォルトを上書き）",
+  "settings.plugins.toggle.failed":
+    "{plugin}を更新できませんでした。もう一度お試しください。",
+  "settings.modelProviderDescription":
+    "カスタムモデルプロバイダーを管理します。構成すると、チャット中に選択できるようになります。",
   "settings.modelProvider.add": "プロバイダーを追加",
   "settings.modelProvider.createCustomProvider": "カスタムプロバイダー",
-  "settings.modelProvider.templateCreateFailed": "プロバイダーを作成できませんでした: 個人用プロバイダーの構成が無効です",
+  "settings.modelProvider.templateCreateFailed":
+    "プロバイダーを作成できませんでした: 個人用プロバイダーの構成が無効です",
   "settings.modelProvider.templateCreateRetry": "再試行",
   "settings.modelProvider.edit": "編集",
   "settings.modelProvider.editModel": "モデル設定を編集",
-  "settings.modelProvider.editModelDescription": "このモデルのコンテキストウィンドウを編集します。",
+  "settings.modelProvider.editModelDescription":
+    "このモデルのコンテキストウィンドウを編集します。",
   "settings.modelProvider.delete": "削除",
   "settings.modelProvider.save": "保存",
   "settings.modelProvider.providerSaveSuccess": "{provider}を保存しました",
   "settings.modelProvider.providerSaving": "{provider}を保存中",
-  "settings.modelProvider.providerSaveFailure": "{provider}を保存できませんでした: {error}",
+  "settings.modelProvider.providerSaveFailure":
+    "{provider}を保存できませんでした: {error}",
   "settings.modelProvider.modelSaving": "{provider} / {model}を保存中",
-  "settings.modelProvider.modelSaveSuccess": "{provider} / {model}を保存しました",
+  "settings.modelProvider.modelSaveSuccess":
+    "{provider} / {model}を保存しました",
   "settings.modelProvider.modelDeleting": "{provider} / {model}を削除中",
-  "settings.modelProvider.modelDeleteSuccess": "{provider} / {model}を削除しました",
-  "settings.modelProvider.modelDeleteFailure": "{provider} / {model}を削除できませんでした: {error}",
-  "settings.modelProvider.modelSaveFailure": "{provider} / {model}を保存できませんでした: {error}",
+  "settings.modelProvider.modelDeleteSuccess":
+    "{provider} / {model}を削除しました",
+  "settings.modelProvider.modelDeleteFailure":
+    "{provider} / {model}を削除できませんでした: {error}",
+  "settings.modelProvider.modelSaveFailure":
+    "{provider} / {model}を保存できませんでした: {error}",
   "settings.modelProvider.cancel": "キャンセル",
   "settings.modelProvider.name": "名前",
   "settings.modelProvider.namePlaceholder": "例: Z.ai GLM",
   "settings.modelProvider.addProviderTitle": "モデルプロバイダーを追加",
-  "settings.modelProvider.addProviderDescription": "カスタム API エンドポイントと初期モデルを構成します。",
+  "settings.modelProvider.addProviderDescription":
+    "カスタム API エンドポイントと初期モデルを構成します。",
   "settings.modelProvider.addFromCatalog": "プロバイダーカタログ",
   "settings.modelProvider.addPureCustom": "カスタムエンドポイント",
   "settings.modelProvider.catalogProviderSelect": "プロバイダーを選択",
@@ -2534,51 +3631,75 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "その他",
   "settings.modelProvider.templatePickerBack": "プロバイダーの詳細に戻る",
-  "settings.modelProvider.addProviderModelReminder": "プロバイダーを追加する前に、モデルを少なくとも 1 つ追加してください。",
+  "settings.modelProvider.addProviderModelReminder":
+    "プロバイダーを追加する前に、モデルを少なくとも 1 つ追加してください。",
   "settings.modelProvider.baseUrl": "Base URL",
   "settings.modelProvider.baseUrlPlaceholder": "https://api.example.com/v1",
   "settings.modelProvider.readOnlyField": "{field}（読み取り専用）",
   "settings.modelProvider.endpointPath": "エンドポイントのパス: {format}",
   "settings.modelProvider.apiFormat": "API 形式",
-  "settings.modelProvider.apiFormat.chatCompletions": "Chat completions (/v1/chat/completions)",
+  "settings.modelProvider.apiFormat.chatCompletions":
+    "Chat completions (/v1/chat/completions)",
   "settings.modelProvider.apiFormat.responses": "Responses (/responses)",
-  "settings.modelProvider.apiFormat.anthropicMessages": "Anthropic messages (/anthropic/v1/messages)",
+  "settings.modelProvider.apiFormat.anthropicMessages":
+    "Anthropic messages (/anthropic/v1/messages)",
   "settings.modelProvider.apiFormat.short.chatCompletions": "Chat",
   "settings.modelProvider.apiFormat.short.responses": "Responses",
   "settings.modelProvider.apiFormat.short.anthropicMessages": "Anthropic",
   "settings.modelProvider.apiFormat.title.chatCompletions": "Chat completions",
   "settings.modelProvider.apiFormat.title.responses": "Responses",
-  "settings.modelProvider.apiFormat.title.anthropicMessages": "Anthropic messages",
+  "settings.modelProvider.apiFormat.title.googleInteractions":
+    "Google Interactions",
+  "settings.modelProvider.apiFormat.title.googleGenerateContent":
+    "Google generateContent",
+  "settings.modelProvider.apiFormat.title.anthropicMessages":
+    "Anthropic messages",
   "settings.modelProvider.anthropicEndpoint": "Anthropic エンドポイント",
-  "settings.modelProvider.anthropicEndpointPlaceholder": "例: https://api.anthropic.com",
+  "settings.modelProvider.anthropicEndpointPlaceholder":
+    "例: https://api.anthropic.com",
   "settings.modelProvider.openaiEndpoint": "OpenAI エンドポイント",
-  "settings.modelProvider.openaiEndpointPlaceholder": "例: https://api.openai.com/v1",
+  "settings.modelProvider.openaiEndpointPlaceholder":
+    "例: https://api.openai.com/v1",
   "settings.modelProvider.geminiEndpoint": "Gemini エンドポイント",
-  "settings.modelProvider.geminiEndpointPlaceholder": "例: https://generativelanguage.googleapis.com",
-  "settings.modelProvider.endpointNoMatch": "一致するエンドポイントはありません",
+  "settings.modelProvider.geminiEndpointPlaceholder":
+    "例: https://generativelanguage.googleapis.com",
+  "settings.modelProvider.endpointNoMatch":
+    "一致するエンドポイントはありません",
   "settings.modelProvider.apiKey": "API Key",
   "settings.modelProvider.apiKeyPlaceholder": "API Key を入力",
   "settings.modelProvider.usageQuery.title": "使用量クォータの照会",
-  "settings.modelProvider.usageQuery.description": "コンポーザーの使用量バーに、このプロバイダーの残りクォータを表示します。",
+  "settings.modelProvider.usageQuery.description":
+    "コンポーザーの使用量バーに、このプロバイダーの残りクォータを表示します。",
   "settings.modelProvider.usageQuery.enabled": "クォータ照会を有効化",
-  "settings.modelProvider.usageQuery.reuseApiKey": "現在の API キーを自動で再利用",
-  "settings.modelProvider.usageQuery.accountOauth": "現在のアカウントセッションを使用",
-  "settings.modelProvider.usageQuery.dedicatedHint": "クォータの照会には別の認証情報が必要で、暗号化して保存されます。",
-  "settings.modelProvider.usageQuery.placeholder": "設定済み。空欄のままにすると現在の値を維持します",
+  "settings.modelProvider.usageQuery.reuseApiKey":
+    "現在の API キーを自動で再利用",
+  "settings.modelProvider.usageQuery.accountOauth":
+    "現在のアカウントセッションを使用",
+  "settings.modelProvider.usageQuery.dedicatedHint":
+    "クォータの照会には別の認証情報が必要で、暗号化して保存されます。",
+  "settings.modelProvider.usageQuery.placeholder":
+    "設定済み。空欄のままにすると現在の値を維持します",
   "settings.modelProvider.usageQuery.configured": "設定済み",
-  "settings.modelProvider.usageQuery.unverified": "このプロバイダーのエンドポイントは未検証です",
+  "settings.modelProvider.usageQuery.unverified":
+    "このプロバイダーのエンドポイントは未検証です",
   "settings.modelProvider.usageQuery.save": "認証情報を保存",
   "settings.modelProvider.usageQuery.saving": "認証情報を保存中…",
-  "settings.modelProvider.usageQuery.saved": "使用量照会用の認証情報を保存しました",
-  "settings.modelProvider.usageQuery.saveFailed": "使用量照会用の認証情報を保存できませんでした: {error}",
-  "settings.modelProvider.usageQuery.needAllFields": "認証情報の項目をすべて入力してください",
+  "settings.modelProvider.usageQuery.saved":
+    "使用量照会用の認証情報を保存しました",
+  "settings.modelProvider.usageQuery.saveFailed":
+    "使用量照会用の認証情報を保存できませんでした: {error}",
+  "settings.modelProvider.usageQuery.needAllFields":
+    "認証情報の項目をすべて入力してください",
   "settings.modelProvider.usageQuery.test": "照会をテスト",
   "settings.modelProvider.usageQuery.testing": "クォータを照会中…",
-  "settings.modelProvider.usageQuery.testSuccess": "クォータの照会に成功しました",
+  "settings.modelProvider.usageQuery.testSuccess":
+    "クォータの照会に成功しました",
   "settings.modelProvider.usageQuery.testSucceeded": "照会に成功しました",
-  "settings.modelProvider.usageQuery.testFailed": "テストに失敗しました: {error}",
+  "settings.modelProvider.usageQuery.testFailed":
+    "テストに失敗しました: {error}",
   "settings.modelProvider.usageQuery.unsupported": "まだ利用できません",
-  "settings.modelProvider.apiKeyDisabledHint": "このプロバイダーを有効にするには API Key を設定してください。",
+  "settings.modelProvider.apiKeyDisabledHint":
+    "このプロバイダーを有効にするには API Key を設定してください。",
   "settings.modelProvider.getApiKey": "API Key を取得",
   "settings.modelProvider.viewUsage": "使用量を表示",
   "settings.modelProvider.useSubscription": "サブスクリプションを使用",
@@ -2587,22 +3708,31 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.connectionMode.oauth": "OAuth",
   "settings.modelProvider.connectionMode.codingPlan": "個人プラン",
   "settings.modelProvider.connectionMode.startPlan": "Start Plan",
-  "settings.modelProvider.connectionMode.startPlanCount": "Start Plan × {count}",
-  "settings.modelProvider.connectionMode.switchToStartPlanPrefix": "切り替え先:",
+  "settings.modelProvider.connectionMode.startPlanCount":
+    "Start Plan × {count}",
+  "settings.modelProvider.connectionMode.switchToStartPlanPrefix":
+    "切り替え先:",
   "settings.modelProvider.connectionMode.teamPlan": "チームプラン",
   "settings.modelProvider.connectionMode.apiKeyBadge": "API",
   "settings.modelProvider.connectionMode.usageBasedApi": "従量課金 API",
   "settings.modelProvider.connectionMode.codingPlanBadge": "個人",
   "settings.modelProvider.connectionMode.startPlanBadge": "無料",
   "settings.modelProvider.connectionMode.teamPlanBadge": "チーム",
-  "settings.modelProvider.connectionMode.loadFailed": "接続設定を読み込めませんでした",
-  "settings.modelProvider.connectionMode.noAvailablePlan": "利用可能なプランはありません",
-  "settings.modelProvider.accountProviderConfigMissing": "アカウントプロバイダーの構成を利用できません。更新してもう一度お試しください。",
+  "settings.modelProvider.connectionMode.loadFailed":
+    "接続設定を読み込めませんでした",
+  "settings.modelProvider.connectionMode.noAvailablePlan":
+    "利用可能なプランはありません",
+  "settings.modelProvider.accountProviderConfigMissing":
+    "アカウントプロバイダーの構成を利用できません。更新してもう一度お試しください。",
   "settings.modelProvider.startPlan.login": "サインイン",
-  "settings.modelProvider.startPlan.status.loginRequired": "Start Plan を表示・使用するにはサインインしてください",
-  "settings.modelProvider.startPlan.status.expired": "Start Plan の有効期限が切れました",
-  "settings.modelProvider.startPlan.status.noPlan": "利用可能な Start Plan はありません",
-  "settings.modelProvider.startPlan.status.loginExpired": "サインインの有効期限が切れました。もう一度サインインしてください。",
+  "settings.modelProvider.startPlan.status.loginRequired":
+    "Start Plan を表示・使用するにはサインインしてください",
+  "settings.modelProvider.startPlan.status.expired":
+    "Start Plan の有効期限が切れました",
+  "settings.modelProvider.startPlan.status.noPlan":
+    "利用可能な Start Plan はありません",
+  "settings.modelProvider.startPlan.status.loginExpired":
+    "サインインの有効期限が切れました。もう一度サインインしてください。",
   "settings.modelProvider.startPlan.title": "{provider} - Coding Plan",
   "settings.modelProvider.startPlan.meta.today": "今日",
   "settings.modelProvider.startPlan.meta.tomorrow": "明日",
@@ -2610,51 +3740,76 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.startPlan.eligibleNewUser": "新規ユーザー",
   "settings.modelProvider.startPlan.preview.unit.tokens": "トークン",
   "settings.modelProvider.startPlan.preview.period.daily": "1 日あたり {unit}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.daily": "毎日のクォータ · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.generic": "クォータ · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.single": "{model} {quota}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.each": "{models} 各 {quota}",
+  "settings.modelProvider.startPlan.preview.entitlementSummary.daily":
+    "毎日のクォータ · {details}",
+  "settings.modelProvider.startPlan.preview.entitlementSummary.generic":
+    "クォータ · {details}",
+  "settings.modelProvider.startPlan.preview.entitlementGroup.single":
+    "{model} {quota}",
+  "settings.modelProvider.startPlan.preview.entitlementGroup.each":
+    "{models} 各 {quota}",
   "settings.modelProvider.startPlan.balance.title": "本日の残高",
   "settings.modelProvider.startPlan.balance.remaining": "残り {value} トークン",
   "settings.modelProvider.startPlan.balance.used": "{value} 使用済み",
   "settings.modelProvider.startPlan.highlight.trial.label": "トライアル期間",
   "settings.modelProvider.startPlan.highlight.trial.value": "5 日間（暦日）",
-  "settings.modelProvider.startPlan.highlight.trial.description": "Quin 3.x にサインインした時点から計算されます。",
+  "settings.modelProvider.startPlan.highlight.trial.description":
+    "Quin 3.x にサインインした時点から計算されます。",
   "settings.modelProvider.startPlan.highlight.quota.label": "毎日のクォータ",
   "settings.modelProvider.startPlan.highlight.quota.value": "毎日 3M トークン",
-  "settings.modelProvider.startPlan.highlight.quota.description": "プラットフォームの GLM フラッグシップモデルで、毎日 3M トークンのトライアルクォータを共有します。",
+  "settings.modelProvider.startPlan.highlight.quota.description":
+    "プラットフォームの GLM フラッグシップモデルで、毎日 3M トークンのトライアルクォータを共有します。",
   "settings.modelProvider.startPlan.highlight.metering.label": "計測",
-  "settings.modelProvider.startPlan.highlight.metering.value": "プラットフォームのモデル使用後",
-  "settings.modelProvider.startPlan.highlight.metering.description": "プラットフォームの GLM フラッグシップモデルを使用した場合にのみ計測されます。",
-  "settings.modelProvider.startPlan.compatibility": "BYOK と BYOA に対応しています。Base URL、API 形式、API Key は Quin が自動で管理します。",
+  "settings.modelProvider.startPlan.highlight.metering.value":
+    "プラットフォームのモデル使用後",
+  "settings.modelProvider.startPlan.highlight.metering.description":
+    "プラットフォームの GLM フラッグシップモデルを使用した場合にのみ計測されます。",
+  "settings.modelProvider.startPlan.compatibility":
+    "BYOK と BYOA に対応しています。Base URL、API 形式、API Key は Quin が自動で管理します。",
   "settings.modelProvider.codingPlan.title": "{provider} - Coding Plan",
   "settings.modelProvider.codingPlan.webview.title": "プランをアップグレード",
-  "settings.modelProvider.codingPlan.webview.authInjectFailed": "プランページにサインインできませんでした。再試行してください。",
+  "settings.modelProvider.codingPlan.webview.authInjectFailed":
+    "プランページにサインインできませんでした。再試行してください。",
   "settings.modelProvider.codingPlan.webview.retry": "再試行",
-  "settings.modelProvider.codingPlan.webview.loadFailed": "プランページを読み込めませんでした。",
+  "settings.modelProvider.codingPlan.webview.loadFailed":
+    "プランページを読み込めませんでした。",
   "settings.modelProvider.codingPlan.webview.openWebsite": "公式サイトで購入",
   "settings.modelProvider.codingPlan.status.loginRequired": "未サインイン",
   "settings.modelProvider.codingPlan.status.disconnected": "未接続",
   "settings.modelProvider.codingPlan.status.checking": "確認中",
-  "settings.modelProvider.codingPlan.status.notPurchased": "未購読。購読後に有効になります",
+  "settings.modelProvider.codingPlan.status.notPurchased":
+    "未購読。購読後に有効になります",
   "settings.modelProvider.codingPlan.status.purchased": "購読済み",
   "settings.modelProvider.codingPlan.status.unavailable": "取得に失敗しました",
-  "settings.modelProvider.codingPlan.status.teamExpired": "チームプランの有効期限が切れました。チームの管理者にお問い合わせください。",
-  "settings.modelProvider.codingPlan.status.teamUnavailable": "チームプランが割り当てられていません。チームの管理者にお問い合わせください。",
-  "settings.modelProvider.codingPlan.status.unsupported": "まだ対応していません",
-  "settings.modelProvider.codingPlan.bigmodel.unregisteredHint": "この BigModel アカウントはまだ登録されていません。先に登録してください。",
+  "settings.modelProvider.codingPlan.status.teamExpired":
+    "チームプランの有効期限が切れました。チームの管理者にお問い合わせください。",
+  "settings.modelProvider.codingPlan.status.teamUnavailable":
+    "チームプランが割り当てられていません。チームの管理者にお問い合わせください。",
+  "settings.modelProvider.codingPlan.status.unsupported":
+    "まだ対応していません",
+  "settings.modelProvider.codingPlan.bigmodel.unregisteredHint":
+    "この BigModel アカウントはまだ登録されていません。先に登録してください。",
   "settings.modelProvider.codingPlan.bigmodel.registerAction": "登録",
-  "settings.modelProvider.codingPlan.description.disconnected": "Coding Plan の利用権を表示するには接続してください。",
-  "settings.modelProvider.codingPlan.description.checking": "現在のプロバイダーの API Key で Coding Plan の利用権を確認しています。",
-  "settings.modelProvider.codingPlan.description.notPurchased": "現在の API Key またはアカウントに有効な Coding Plan が見つかりませんでした。",
-  "settings.modelProvider.codingPlan.description.purchased": "Coding Plan は有効で、このプロバイダーで使用できます。",
-  "settings.modelProvider.codingPlan.description.credentialFailed": "プランを取得できませんでした。もう一度サインインして再試行してください。",
-  "settings.modelProvider.codingPlan.description.unavailable": "Coding Plan の利用権を確認できませんでした。再度接続して再試行してください。",
-  "settings.modelProvider.codingPlan.description.unsupported": "このプロバイダーは Coding Plan の状態確認にまだ対応していません。",
+  "settings.modelProvider.codingPlan.description.disconnected":
+    "Coding Plan の利用権を表示するには接続してください。",
+  "settings.modelProvider.codingPlan.description.checking":
+    "現在のプロバイダーの API Key で Coding Plan の利用権を確認しています。",
+  "settings.modelProvider.codingPlan.description.notPurchased":
+    "現在の API Key またはアカウントに有効な Coding Plan が見つかりませんでした。",
+  "settings.modelProvider.codingPlan.description.purchased":
+    "Coding Plan は有効で、このプロバイダーで使用できます。",
+  "settings.modelProvider.codingPlan.description.credentialFailed":
+    "プランを取得できませんでした。もう一度サインインして再試行してください。",
+  "settings.modelProvider.codingPlan.description.unavailable":
+    "Coding Plan の利用権を確認できませんでした。再度接続して再試行してください。",
+  "settings.modelProvider.codingPlan.description.unsupported":
+    "このプロバイダーは Coding Plan の状態確認にまだ対応していません。",
   "settings.modelProvider.codingPlan.login": "{provider}にサインイン",
   "settings.modelProvider.codingPlan.connect": "{provider}に接続",
-  "settings.modelProvider.codingPlan.purchaseLoginRequiredShort": "サインインして購入",
-  "settings.modelProvider.codingPlan.purchaseConnectRequiredShort": "接続して購入",
+  "settings.modelProvider.codingPlan.purchaseLoginRequiredShort":
+    "サインインして購入",
+  "settings.modelProvider.codingPlan.purchaseConnectRequiredShort":
+    "接続して購入",
   "settings.modelProvider.codingPlan.disconnect": "連携を解除",
   "settings.modelProvider.codingPlan.subscribe": "購読",
   "settings.modelProvider.codingPlan.upgrade": "アップグレード",
@@ -2664,71 +3819,113 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.codingPlan.startPlan.expiredBadge": "期限切れ",
   "settings.modelProvider.codingPlan.startPlan.expiredAction": "終了",
   "settings.modelProvider.codingPlan.cancelUpgrade": "戻る",
-  "settings.modelProvider.codingPlan.purchase.title": "Coding Plan をアップグレード",
+  "settings.modelProvider.codingPlan.purchase.title":
+    "Coding Plan をアップグレード",
   "settings.modelProvider.codingPlan.purchase.pricingTitle": "料金",
-  "settings.modelProvider.codingPlan.purchase.pricingDescription": "最適なプランを見つけて、AI コーディングを始めましょう。",
+  "settings.modelProvider.codingPlan.purchase.pricingDescription":
+    "最適なプランを見つけて、AI コーディングを始めましょう。",
   "settings.modelProvider.codingPlan.purchase.moreInfo": "詳細",
-  "settings.modelProvider.codingPlan.purchase.billingCycleTitle": "請求サイクルを選択",
-  "settings.modelProvider.codingPlan.purchase.paymentConfirmTitle": "支払いを確認",
+  "settings.modelProvider.codingPlan.purchase.billingCycleTitle":
+    "請求サイクルを選択",
+  "settings.modelProvider.codingPlan.purchase.paymentConfirmTitle":
+    "支払いを確認",
   "settings.modelProvider.codingPlan.purchase.paymentTitle": "支払い",
   "settings.modelProvider.codingPlan.purchase.personal": "個人",
   "settings.modelProvider.codingPlan.purchase.team": "チーム",
-  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "個人向け",
+  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle":
+    "個人向け",
   "settings.modelProvider.codingPlan.purchase.teamsSectionTitle": "チーム向け",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Start Plan",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanDescription": "プラットフォームの GLM フラッグシップモデルのクォータを無料で試せます。",
+  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle":
+    "Start Plan",
+  "settings.modelProvider.codingPlan.purchaseBanner.startPlanDescription":
+    "プラットフォームの GLM フラッグシップモデルのクォータを無料で試せます。",
   "settings.modelProvider.codingPlan.purchaseBanner.personalTitle": "個人向け",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalDescription": "専用の Coding Plan クォータを持つ個人開発者向け。",
-  "settings.modelProvider.codingPlan.purchaseBanner.temporarilySoldOut": "一時的に売り切れ",
+  "settings.modelProvider.codingPlan.purchaseBanner.personalDescription":
+    "専用の Coding Plan クォータを持つ個人開発者向け。",
+  "settings.modelProvider.codingPlan.purchaseBanner.temporarilySoldOut":
+    "一時的に売り切れ",
   "settings.modelProvider.codingPlan.purchaseBanner.teamTitle": "チーム向け",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamDescription": "シートと一括請求でチームでの共同作業に。",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamStandardDescription": "共有のクォータとシート管理が必要な小規模チーム向け。",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamAdvancedDescription": "より多くのクォータと柔軟なシートが必要な、高スループットのエンジニアリングチーム向け。",
+  "settings.modelProvider.codingPlan.purchaseBanner.teamDescription":
+    "シートと一括請求でチームでの共同作業に。",
+  "settings.modelProvider.codingPlan.purchaseBanner.teamStandardDescription":
+    "共有のクォータとシート管理が必要な小規模チーム向け。",
+  "settings.modelProvider.codingPlan.purchaseBanner.teamAdvancedDescription":
+    "より多くのクォータと柔軟なシートが必要な、高スループットのエンジニアリングチーム向け。",
   "settings.modelProvider.codingPlan.purchase.choosePlan": "プランを選択",
-  "settings.modelProvider.codingPlan.purchase.choosePlanDescription": "まずプランの容量を比較してください。請求サイクルと最終的な支払いは次のステップで確認します。",
+  "settings.modelProvider.codingPlan.purchase.choosePlanDescription":
+    "まずプランの容量を比較してください。請求サイクルと最終的な支払いは次のステップで確認します。",
   "settings.modelProvider.codingPlan.purchase.selectPlan": "選択",
   "settings.modelProvider.codingPlan.purchase.select": "選択",
   "settings.modelProvider.codingPlan.purchase.selected": "選択済み",
   "settings.modelProvider.codingPlan.purchase.fromPrice": "{price}〜",
   "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "",
-  "settings.modelProvider.codingPlan.purchase.previewLoading": "支払い金額を計算中",
-  "settings.modelProvider.codingPlan.purchase.previewLoadingDescription": "しばらくお待ちください。確認と支払いには同じ支払い情報が使用されます。",
-  "settings.modelProvider.codingPlan.purchase.previewUnavailableDescription": "支払い金額を取得できません。戻って請求サイクルを選び直してください。",
+  "settings.modelProvider.codingPlan.purchase.previewLoading":
+    "支払い金額を計算中",
+  "settings.modelProvider.codingPlan.purchase.previewLoadingDescription":
+    "しばらくお待ちください。確認と支払いには同じ支払い情報が使用されます。",
+  "settings.modelProvider.codingPlan.purchase.previewUnavailableDescription":
+    "支払い金額を取得できません。戻って請求サイクルを選び直してください。",
   "settings.modelProvider.codingPlan.purchase.teamTitle": "チームプラン",
-  "settings.modelProvider.codingPlan.purchase.teamDescription": "シート、共有のクォータ、一括請求は今後提供予定です。",
-  "settings.modelProvider.codingPlan.purchase.teamCardDescription": "共有のクォータ、シート管理、一括請求。",
+  "settings.modelProvider.codingPlan.purchase.teamDescription":
+    "シート、共有のクォータ、一括請求は今後提供予定です。",
+  "settings.modelProvider.codingPlan.purchase.teamCardDescription":
+    "共有のクォータ、シート管理、一括請求。",
   "settings.modelProvider.codingPlan.purchase.comingSoon": "近日公開",
-  "settings.modelProvider.codingPlan.purchase.chooseBillingCycle": "{plan}の請求サイクルを選択",
-  "settings.modelProvider.codingPlan.purchase.billingCycleDescription": "価格と割引は支払い前に更新されます。最終金額は支払いのステップで確認します。",
-  "settings.modelProvider.codingPlan.purchase.continueToPayment": "支払いに進む",
+  "settings.modelProvider.codingPlan.purchase.chooseBillingCycle":
+    "{plan}の請求サイクルを選択",
+  "settings.modelProvider.codingPlan.purchase.billingCycleDescription":
+    "価格と割引は支払い前に更新されます。最終金額は支払いのステップで確認します。",
+  "settings.modelProvider.codingPlan.purchase.continueToPayment":
+    "支払いに進む",
   "settings.modelProvider.codingPlan.purchase.summaryPlan": "プラン",
-  "settings.modelProvider.codingPlan.purchase.summaryBillingCycle": "請求サイクル",
-  "settings.modelProvider.codingPlan.purchase.summaryDueToday": "本日のお支払い",
+  "settings.modelProvider.codingPlan.purchase.summaryBillingCycle":
+    "請求サイクル",
+  "settings.modelProvider.codingPlan.purchase.summaryDueToday":
+    "本日のお支払い",
   "settings.modelProvider.codingPlan.purchase.summaryStatus": "ステータス",
   "settings.modelProvider.codingPlan.purchase.servicePeriod": "サービス期間",
-  "settings.modelProvider.codingPlan.purchase.durationValue": "{duration} {unit}",
-  "settings.modelProvider.codingPlan.purchase.autoRenewPeriod": "{period}ごとに自動更新",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyTitle": "更新ポリシー",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCharge": "キャンセルしない限り、サブスクリプションは {price}{unit}で自動更新されます。",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyPreview": "最終的な割引、クレジット、支払い金額は次の支払いプレビューで確認します。",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel": "次回の更新前に、プラン管理から自動更新をオフにできます。",
-  "settings.modelProvider.codingPlan.purchase.termsAccepted": "更新ポリシーとサブスクリプション規約を理解し、同意します。",
-  "settings.modelProvider.codingPlan.purchase.paymentPreparing": "支払いを準備中",
-  "settings.modelProvider.codingPlan.purchase.securityChecking": "セキュリティ認証を待っています",
-  "settings.modelProvider.codingPlan.purchase.paymentPolling": "支払いの確認を待っています",
-  "settings.modelProvider.codingPlan.purchase.paymentStarted": "この支払いページで支払いを完了してください",
-  "settings.modelProvider.codingPlan.purchase.paymentStartedDescription": "支払いチャネルの処理が終わるまで、このパネルを開いたままにしてください。支払いが成功する前であれば、支払い確認ページに戻れます。",
-  "settings.modelProvider.codingPlan.purchase.paymentInProgress": "支払い処理中",
-  "settings.modelProvider.codingPlan.purchase.successTitle": "支払いが完了しました",
-  "settings.modelProvider.codingPlan.purchase.successDescription": "Coding Plan の支払いが完了しました。このパネルを閉じると、プロバイダーの状態が更新されます。",
-  "settings.modelProvider.codingPlan.purchase.successRefreshingDescription": "支払いが完了しました。プランの状態を更新中です。このパネルを閉じても、プロバイダーのページで更新が続きます。",
+  "settings.modelProvider.codingPlan.purchase.durationValue":
+    "{duration} {unit}",
+  "settings.modelProvider.codingPlan.purchase.autoRenewPeriod":
+    "{period}ごとに自動更新",
+  "settings.modelProvider.codingPlan.purchase.renewalPolicyTitle":
+    "更新ポリシー",
+  "settings.modelProvider.codingPlan.purchase.renewalPolicyCharge":
+    "キャンセルしない限り、サブスクリプションは {price}{unit}で自動更新されます。",
+  "settings.modelProvider.codingPlan.purchase.renewalPolicyPreview":
+    "最終的な割引、クレジット、支払い金額は次の支払いプレビューで確認します。",
+  "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel":
+    "次回の更新前に、プラン管理から自動更新をオフにできます。",
+  "settings.modelProvider.codingPlan.purchase.termsAccepted":
+    "更新ポリシーとサブスクリプション規約を理解し、同意します。",
+  "settings.modelProvider.codingPlan.purchase.paymentPreparing":
+    "支払いを準備中",
+  "settings.modelProvider.codingPlan.purchase.securityChecking":
+    "セキュリティ認証を待っています",
+  "settings.modelProvider.codingPlan.purchase.paymentPolling":
+    "支払いの確認を待っています",
+  "settings.modelProvider.codingPlan.purchase.paymentStarted":
+    "この支払いページで支払いを完了してください",
+  "settings.modelProvider.codingPlan.purchase.paymentStartedDescription":
+    "支払いチャネルの処理が終わるまで、このパネルを開いたままにしてください。支払いが成功する前であれば、支払い確認ページに戻れます。",
+  "settings.modelProvider.codingPlan.purchase.paymentInProgress":
+    "支払い処理中",
+  "settings.modelProvider.codingPlan.purchase.successTitle":
+    "支払いが完了しました",
+  "settings.modelProvider.codingPlan.purchase.successDescription":
+    "Coding Plan の支払いが完了しました。このパネルを閉じると、プロバイダーの状態が更新されます。",
+  "settings.modelProvider.codingPlan.purchase.successRefreshingDescription":
+    "支払いが完了しました。プランの状態を更新中です。このパネルを閉じても、プロバイダーのページで更新が続きます。",
   "settings.modelProvider.codingPlan.purchase.statusSyncing": "同期中",
   "settings.modelProvider.codingPlan.purchase.statusActive": "有効",
   "settings.modelProvider.codingPlan.purchase.refreshNow": "今すぐ更新",
   "settings.modelProvider.codingPlan.purchase.done": "完了",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle": "チームプランにメンバーを割り当てる",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription": "BigModel のチームプラン管理ページで、自分または他のメンバーを追加してください。割り当てが完了すると、Quin でチームのクォータを使用できるようになります。",
-  "settings.modelProvider.codingPlan.purchase.manageTeamPlan": "チームプランを管理",
+  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle":
+    "チームプランにメンバーを割り当てる",
+  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription":
+    "BigModel のチームプラン管理ページで、自分または他のメンバーを追加してください。割り当てが完了すると、Quin でチームのクォータを使用できるようになります。",
+  "settings.modelProvider.codingPlan.purchase.manageTeamPlan":
+    "チームプランを管理",
   "settings.modelProvider.codingPlan.manage": "管理",
   "settings.modelProvider.planCard.codingPlan": "Coding Plan",
   "settings.modelProvider.planCard.startPlan": "Start Plan",
@@ -2745,9 +3942,11 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.startPlan.pendingUntil": "保留中: {date}",
   "settings.modelProvider.startPlan.refreshEntitlement": "アクセス権を更新",
   "settings.modelProvider.startPlan.expiresAt": "有効期限: {date}",
-  "settings.modelProvider.codingPlan.openApiKeyProvider": "BigModel - API Key を開く",
+  "settings.modelProvider.codingPlan.openApiKeyProvider":
+    "BigModel - API Key を開く",
   "settings.modelProvider.codingPlan.plansTitle": "Coding Plan",
-  "settings.modelProvider.codingPlan.billingDiscountInfo.open": "150% クォータキャンペーンの詳細を表示",
+  "settings.modelProvider.codingPlan.billingDiscountInfo.open":
+    "150% クォータキャンペーンの詳細を表示",
   "settings.modelProvider.codingPlan.audience.personal": "個人",
   "settings.modelProvider.codingPlan.audience.enterprise": "法人",
   "settings.modelProvider.codingPlan.period.monthly": "月額",
@@ -2761,82 +3960,137 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.codingPlan.unit.cny.year": "/年",
   "settings.modelProvider.codingPlan.monthlyEquivalent": "月額 {price} 相当",
   "settings.modelProvider.codingPlan.monthlyFlexibleBilling": "柔軟な月額課金",
-  "settings.modelProvider.codingPlan.providerFormDescription": "これらの設定は Coding Plan によって管理されています。キーを手動で設定する場合は API Key の項目を使用してください。",
+  "settings.modelProvider.codingPlan.providerFormDescription":
+    "これらの設定は Coding Plan によって管理されています。キーを手動で設定する場合は API Key の項目を使用してください。",
   "settings.modelProvider.codingPlan.retry": "再試行",
   "settings.modelProvider.codingPlan.viewPrices": "料金を表示",
-  "settings.modelProvider.codingPlan.productsLoading": "Coding Plan を読み込み中",
-  "settings.modelProvider.codingPlan.productsLoadingDescription": "{provider}から最新のプランと料金を取得しています。",
-  "settings.modelProvider.codingPlan.purchase.authStateError": "サインイン状態を取得できませんでした。もう一度お試しください。",
-  "settings.modelProvider.codingPlan.purchase.authStateRetry": "サインイン状態を再取得",
-  "settings.modelProvider.codingPlan.productsError": "プランを読み込めませんでした",
-  "settings.modelProvider.codingPlan.productsReconnectTitle": "接続してプランを表示",
+  "settings.modelProvider.codingPlan.productsLoading":
+    "Coding Plan を読み込み中",
+  "settings.modelProvider.codingPlan.productsLoadingDescription":
+    "{provider}から最新のプランと料金を取得しています。",
+  "settings.modelProvider.codingPlan.purchase.authStateError":
+    "サインイン状態を取得できませんでした。もう一度お試しください。",
+  "settings.modelProvider.codingPlan.purchase.authStateRetry":
+    "サインイン状態を再取得",
+  "settings.modelProvider.codingPlan.productsError":
+    "プランを読み込めませんでした",
+  "settings.modelProvider.codingPlan.productsReconnectTitle":
+    "接続してプランを表示",
   "settings.modelProvider.codingPlan.reconnectToViewPlans": "再接続",
-  "settings.modelProvider.codingPlan.productsLoginRequired": "{provider} アカウントを再接続すると、料金と利用可能な Coding Plan 製品が更新されます。",
-  "settings.modelProvider.codingPlan.purchaseLoginRequired": "アカウントを再接続してから、もう一度お試しください。",
-  "settings.modelProvider.codingPlan.productsEmpty": "利用可能なプランはありません",
-  "settings.modelProvider.codingPlan.productsEmptyDescription": "{provider}から、このアカウントで購入可能な Coding Plan 製品が返されませんでした。",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedTitle": "動的プランは利用できません",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedDescription": "アプリ内サブスクリプションは現在、Z.ai / BigModel の Coding Plan のみに対応しています。",
+  "settings.modelProvider.codingPlan.productsLoginRequired":
+    "{provider} アカウントを再接続すると、料金と利用可能な Coding Plan 製品が更新されます。",
+  "settings.modelProvider.codingPlan.purchaseLoginRequired":
+    "アカウントを再接続してから、もう一度お試しください。",
+  "settings.modelProvider.codingPlan.productsEmpty":
+    "利用可能なプランはありません",
+  "settings.modelProvider.codingPlan.productsEmptyDescription":
+    "{provider}から、このアカウントで購入可能な Coding Plan 製品が返されませんでした。",
+  "settings.modelProvider.codingPlan.dynamicUnsupportedTitle":
+    "動的プランは利用できません",
+  "settings.modelProvider.codingPlan.dynamicUnsupportedDescription":
+    "アプリ内サブスクリプションは現在、Z.ai / BigModel の Coding Plan のみに対応しています。",
   "settings.modelProvider.codingPlan.priceUnavailable": "料金を取得できません",
-  "settings.modelProvider.codingPlan.systemBusy": "システムが混雑しています。しばらくしてからもう一度お試しください。",
-  "settings.modelProvider.codingPlan.subscriptionBusy": "サブスクリプションが混雑しています",
+  "settings.modelProvider.codingPlan.systemBusy":
+    "システムが混雑しています。しばらくしてからもう一度お試しください。",
+  "settings.modelProvider.codingPlan.subscriptionBusy":
+    "サブスクリプションが混雑しています",
   "settings.modelProvider.codingPlan.subscriptionBusyButton": "システム混雑中",
-  "settings.modelProvider.codingPlan.pendingOrder": "未完了の注文があります。新たに購入する前に、その注文を完了またはキャンセルしてください。",
-  "settings.modelProvider.codingPlan.paymentTimeout": "お支払いはまだ保留中です。支払いページでの手続きが完了したら、Coding Plan のステータスを再確認してください。",
-  "settings.modelProvider.codingPlan.zaiOverseasPaymentRequired": "Z.ai のグローバルプランは、Alipay の契約フローではなく、PayPal または Z.ai 公式の支払いページでお支払いいただく必要があります。",
-  "settings.modelProvider.codingPlan.paypalSetupRequired": "お支払いを続ける前に PayPal を承認してください。",
-  "settings.modelProvider.codingPlan.paypalApproveUrlMissing": "PayPal から承認リンクが返されませんでした。しばらくしてからもう一度お試しください。",
-  "settings.modelProvider.codingPlan.paypalUnsupported": "このアカウントまたは地域では PayPal はサポートされていません。",
-  "settings.modelProvider.codingPlan.paypalCancelled": "PayPal の承認がキャンセルされました。再試行するには、もう一度 PayPal を選択してください。",
-  "settings.modelProvider.codingPlan.paypalSubscribeFailed": "PayPal サブスクリプションを作成できませんでした。PayPal の承認が完了していることを確認してから再試行するか、カードでお支払いください。",
-  "settings.modelProvider.codingPlan.securityVerificationRequired": "購入を続けるには、セキュリティ認証を完了してください。",
-  "settings.modelProvider.codingPlan.securityVerificationCancelled": "セキュリティ認証がキャンセルされました。",
-  "settings.modelProvider.codingPlan.securityVerificationFailed": "セキュリティ認証に失敗しました。しばらくしてからもう一度お試しください。",
+  "settings.modelProvider.codingPlan.pendingOrder":
+    "未完了の注文があります。新たに購入する前に、その注文を完了またはキャンセルしてください。",
+  "settings.modelProvider.codingPlan.paymentTimeout":
+    "お支払いはまだ保留中です。支払いページでの手続きが完了したら、Coding Plan のステータスを再確認してください。",
+  "settings.modelProvider.codingPlan.zaiOverseasPaymentRequired":
+    "Z.ai のグローバルプランは、Alipay の契約フローではなく、PayPal または Z.ai 公式の支払いページでお支払いいただく必要があります。",
+  "settings.modelProvider.codingPlan.paypalSetupRequired":
+    "お支払いを続ける前に PayPal を承認してください。",
+  "settings.modelProvider.codingPlan.paypalApproveUrlMissing":
+    "PayPal から承認リンクが返されませんでした。しばらくしてからもう一度お試しください。",
+  "settings.modelProvider.codingPlan.paypalUnsupported":
+    "このアカウントまたは地域では PayPal はサポートされていません。",
+  "settings.modelProvider.codingPlan.paypalCancelled":
+    "PayPal の承認がキャンセルされました。再試行するには、もう一度 PayPal を選択してください。",
+  "settings.modelProvider.codingPlan.paypalSubscribeFailed":
+    "PayPal サブスクリプションを作成できませんでした。PayPal の承認が完了していることを確認してから再試行するか、カードでお支払いください。",
+  "settings.modelProvider.codingPlan.securityVerificationRequired":
+    "購入を続けるには、セキュリティ認証を完了してください。",
+  "settings.modelProvider.codingPlan.securityVerificationCancelled":
+    "セキュリティ認証がキャンセルされました。",
+  "settings.modelProvider.codingPlan.securityVerificationFailed":
+    "セキュリティ認証に失敗しました。しばらくしてからもう一度お試しください。",
   "settings.modelProvider.codingPlan.start.loginEnable": "接続して有効化",
   "settings.modelProvider.codingPlan.start.loginTrial": "Z.ai に接続",
   "settings.modelProvider.codingPlan.start.enabled": "有効",
   "settings.modelProvider.codingPlan.start.freeBadge": "無料",
   "settings.modelProvider.codingPlan.start.freeEquityTitle": "無料プランを開始",
-  "settings.modelProvider.codingPlan.start.freeEquityDetails": "サインインすると基本的なコーディング機能を利用できます。",
-  "settings.modelProvider.codingPlan.paymentDialog.title": "{product} 自動更新プラン",
-  "settings.modelProvider.codingPlan.paymentDialog.close": "支払いダイアログを閉じる",
-  "settings.modelProvider.codingPlan.paymentDialog.originalAmount": "プラン料金",
+  "settings.modelProvider.codingPlan.start.freeEquityDetails":
+    "サインインすると基本的なコーディング機能を利用できます。",
+  "settings.modelProvider.codingPlan.paymentDialog.title":
+    "{product} 自動更新プラン",
+  "settings.modelProvider.codingPlan.paymentDialog.close":
+    "支払いダイアログを閉じる",
+  "settings.modelProvider.codingPlan.paymentDialog.originalAmount":
+    "プラン料金",
   "settings.modelProvider.codingPlan.paymentDialog.discountActivity": "割引",
-  "settings.modelProvider.codingPlan.paymentDialog.currentPlanCredit": "現在のプランの残存価値",
+  "settings.modelProvider.codingPlan.paymentDialog.currentPlanCredit":
+    "現在のプランの残存価値",
   "settings.modelProvider.codingPlan.paymentDialog.payAmount": "お支払い金額",
   "settings.modelProvider.codingPlan.paymentDialog.deductions": "差し引き",
-  "settings.modelProvider.codingPlan.paymentDialog.alipayScan": "Alipay でスキャンして支払う",
-  "settings.modelProvider.codingPlan.paymentDialog.polling": "支払いの確認を待っています",
+  "settings.modelProvider.codingPlan.paymentDialog.alipayScan":
+    "Alipay でスキャンして支払う",
+  "settings.modelProvider.codingPlan.paymentDialog.polling":
+    "支払いの確認を待っています",
   "settings.modelProvider.codingPlan.paymentDialog.qrAlt": "支払い用 QR コード",
-  "settings.modelProvider.codingPlan.paymentDialog.qrLoading": "QR コードを生成中",
-  "settings.modelProvider.codingPlan.paymentDialog.qrError": "QR コードを生成できませんでした。もう一度お試しください。",
-  "settings.modelProvider.codingPlan.paymentDialog.qrExpired": "QR コードの有効期限が切れました",
-  "settings.modelProvider.codingPlan.paymentDialog.refreshQr": "QR コードを更新",
-  "settings.modelProvider.codingPlan.paymentDialog.tipAutoRenew": "サブスクリプションは月額 {price}で自動更新されます。",
-  "settings.modelProvider.codingPlan.paymentDialog.tipDeduction": "差し引きの優先順位: クレジット、残高、Alipay の順です。",
-  "settings.modelProvider.codingPlan.paymentDialog.tipPeriodic": "プランは、サービス規約に従って解約するまで毎月更新されます。",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancel": "自動更新は、更新日の 3 日前までにプランの概要からオフにできます。",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelPrefix": "自動更新は、更新日の 3 日前までに次の画面からオフにできます:",
-  "settings.modelProvider.codingPlan.paymentDialog.planOverviewLink": "プランの概要",
+  "settings.modelProvider.codingPlan.paymentDialog.qrLoading":
+    "QR コードを生成中",
+  "settings.modelProvider.codingPlan.paymentDialog.qrError":
+    "QR コードを生成できませんでした。もう一度お試しください。",
+  "settings.modelProvider.codingPlan.paymentDialog.qrExpired":
+    "QR コードの有効期限が切れました",
+  "settings.modelProvider.codingPlan.paymentDialog.refreshQr":
+    "QR コードを更新",
+  "settings.modelProvider.codingPlan.paymentDialog.tipAutoRenew":
+    "サブスクリプションは月額 {price}で自動更新されます。",
+  "settings.modelProvider.codingPlan.paymentDialog.tipDeduction":
+    "差し引きの優先順位: クレジット、残高、Alipay の順です。",
+  "settings.modelProvider.codingPlan.paymentDialog.tipPeriodic":
+    "プランは、サービス規約に従って解約するまで毎月更新されます。",
+  "settings.modelProvider.codingPlan.paymentDialog.tipCancel":
+    "自動更新は、更新日の 3 日前までにプランの概要からオフにできます。",
+  "settings.modelProvider.codingPlan.paymentDialog.tipCancelPrefix":
+    "自動更新は、更新日の 3 日前までに次の画面からオフにできます:",
+  "settings.modelProvider.codingPlan.paymentDialog.planOverviewLink":
+    "プランの概要",
   "settings.modelProvider.codingPlan.paymentDialog.tipCancelSuffix": "。",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleTitle": "アカウント利用ポリシー",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleDescription": "サブスクリプションを契約したアカウントは、公式に許可された製品の範囲内でのみご利用ください。第三者への貸与、譲渡、提供は禁止されており、不正または規約違反の行為に使用することもできません。違反が確認された場合、プラットフォームは返金なしでアカウントを制限または停止することがあります。",
-  "settings.modelProvider.codingPlan.paymentDialog.agreement": "お支払いをもって、サービス規約およびサブスクリプション自動更新規約に同意したものとみなされます。デジタル商品はお支払い後の返金はできません。",
+  "settings.modelProvider.codingPlan.paymentDialog.ruleTitle":
+    "アカウント利用ポリシー",
+  "settings.modelProvider.codingPlan.paymentDialog.ruleDescription":
+    "サブスクリプションを契約したアカウントは、公式に許可された製品の範囲内でのみご利用ください。第三者への貸与、譲渡、提供は禁止されており、不正または規約違反の行為に使用することもできません。違反が確認された場合、プラットフォームは返金なしでアカウントを制限または停止することがあります。",
+  "settings.modelProvider.codingPlan.paymentDialog.agreement":
+    "お支払いをもって、サービス規約およびサブスクリプション自動更新規約に同意したものとみなされます。デジタル商品はお支払い後の返金はできません。",
   "settings.modelProvider.codingPlan.enterprise.purchaseMethod": "サービス方式",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipTitle": "サービス方式の詳細",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipDescription": "1. 月単位の一括購入は 1、3、6、12 か月のみ対応しています。12 か月の場合は 10% 割引になります。\n2. 継続サブスクリプション: 自動更新時は、ギフト残高 > 残高 > Alipay の順に差し引かれます。",
+  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipTitle":
+    "サービス方式の詳細",
+  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipDescription":
+    "1. 月単位の一括購入は 1、3、6、12 か月のみ対応しています。12 か月の場合は 10% 割引になります。\n2. 継続サブスクリプション: 自動更新時は、ギフト残高 > 残高 > Alipay の順に差し引かれます。",
   "settings.modelProvider.codingPlan.enterprise.tier.lite": "Lite",
   "settings.modelProvider.codingPlan.enterprise.tier.pro": "Pro",
   "settings.modelProvider.codingPlan.enterprise.tier.max": "Max",
-  "settings.modelProvider.codingPlan.enterprise.configTitle": "チームプランの構成",
+  "settings.modelProvider.codingPlan.enterprise.configTitle":
+    "チームプランの構成",
   "settings.modelProvider.codingPlan.enterprise.packageType": "プランの種類",
-  "settings.modelProvider.codingPlan.enterprise.packageSeats": "プランのシート数",
-  "settings.modelProvider.codingPlan.enterprise.autoRenewAuthorization": "自動更新の有効化を当社に許可します",
-  "settings.modelProvider.codingPlan.enterprise.seatMonthlyPrice": "{price} / シート / 月",
+  "settings.modelProvider.codingPlan.enterprise.packageSeats":
+    "プランのシート数",
+  "settings.modelProvider.codingPlan.enterprise.autoRenewAuthorization":
+    "自動更新の有効化を当社に許可します",
+  "settings.modelProvider.codingPlan.enterprise.seatMonthlyPrice":
+    "{price} / シート / 月",
   "settings.modelProvider.codingPlan.enterprise.refresh": "更新",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatPrice": "1 シートあたりの料金",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatFrom": "1 シートあたりの料金",
-  "settings.modelProvider.codingPlan.enterprise.unitPrice": "1 シートあたりの料金",
+  "settings.modelProvider.codingPlan.enterprise.singleSeatPrice":
+    "1 シートあたりの料金",
+  "settings.modelProvider.codingPlan.enterprise.singleSeatFrom":
+    "1 シートあたりの料金",
+  "settings.modelProvider.codingPlan.enterprise.unitPrice":
+    "1 シートあたりの料金",
   "settings.modelProvider.codingPlan.enterprise.seats": "シート数",
   "settings.modelProvider.codingPlan.enterprise.seatInputUnit": "シート",
   "settings.modelProvider.codingPlan.enterprise.seatsUnit": "シート",
@@ -2844,171 +4098,294 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.codingPlan.enterprise.durationUnit.month": "か月",
   "settings.modelProvider.codingPlan.enterprise.durationUnit.quarter": "四半期",
   "settings.modelProvider.codingPlan.enterprise.durationUnit.year": "年",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.month": "か月",
+  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.month":
+    "か月",
   "settings.modelProvider.codingPlan.enterprise.durationInputUnit.year": "年",
-  "settings.modelProvider.codingPlan.enterprise.durationDiscountOption": "10% オフ",
+  "settings.modelProvider.codingPlan.enterprise.durationDiscountOption":
+    "10% オフ",
   "settings.modelProvider.codingPlan.enterprise.calculating": "計算中",
-  "settings.modelProvider.codingPlan.enterprise.productsLoadingDescription": "BigModel からチームプランの料金を読み込んでいます。",
-  "settings.modelProvider.codingPlan.enterprise.productsEmptyDescription": "現在利用可能なチームプラン製品はありません。",
-  "settings.modelProvider.codingPlan.enterprise.productsError": "チームプランを読み込めませんでした",
-  "settings.modelProvider.codingPlan.enterprise.choosePurchaseMethod": "サービス方式",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodDescription": "自動更新の有効化を当社に許可します。お支払いを確定する前に、サービス方式、シート数、一括購入の期間を選択してください。",
-  "settings.modelProvider.codingPlan.enterprise.continuousDescription": "選択した請求期間で自動更新されます。",
-  "settings.modelProvider.codingPlan.enterprise.oneTimeDescription": "選択した期間分を一括で購入します。",
+  "settings.modelProvider.codingPlan.enterprise.productsLoadingDescription":
+    "BigModel からチームプランの料金を読み込んでいます。",
+  "settings.modelProvider.codingPlan.enterprise.productsEmptyDescription":
+    "現在利用可能なチームプラン製品はありません。",
+  "settings.modelProvider.codingPlan.enterprise.productsError":
+    "チームプランを読み込めませんでした",
+  "settings.modelProvider.codingPlan.enterprise.choosePurchaseMethod":
+    "サービス方式",
+  "settings.modelProvider.codingPlan.enterprise.purchaseMethodDescription":
+    "自動更新の有効化を当社に許可します。お支払いを確定する前に、サービス方式、シート数、一括購入の期間を選択してください。",
+  "settings.modelProvider.codingPlan.enterprise.continuousDescription":
+    "選択した請求期間で自動更新されます。",
+  "settings.modelProvider.codingPlan.enterprise.oneTimeDescription":
+    "選択した期間分を一括で購入します。",
   "settings.modelProvider.codingPlan.enterprise.unit.monthly": "/ シート / 月",
-  "settings.modelProvider.codingPlan.enterprise.unit.quarterly": "/ シート / 四半期",
+  "settings.modelProvider.codingPlan.enterprise.unit.quarterly":
+    "/ シート / 四半期",
   "settings.modelProvider.codingPlan.enterprise.unit.yearly": "/ シート / 年",
-  "settings.modelProvider.codingPlan.enterprise.benefitSeats": "シート単位のチームアクセス",
-  "settings.modelProvider.codingPlan.enterprise.benefitBilling": "請求と支払いの一元管理",
-  "settings.modelProvider.codingPlan.enterprise.benefitQuota": "チームのコーディングクォータ",
-  "settings.modelProvider.codingPlan.enterprise.balanceTitle": "残高からの差し引き",
-  "settings.modelProvider.codingPlan.enterprise.useGiftBalance": "ギフト残高を使用",
+  "settings.modelProvider.codingPlan.enterprise.benefitSeats":
+    "シート単位のチームアクセス",
+  "settings.modelProvider.codingPlan.enterprise.benefitBilling":
+    "請求と支払いの一元管理",
+  "settings.modelProvider.codingPlan.enterprise.benefitQuota":
+    "チームのコーディングクォータ",
+  "settings.modelProvider.codingPlan.enterprise.balanceTitle":
+    "残高からの差し引き",
+  "settings.modelProvider.codingPlan.enterprise.useGiftBalance":
+    "ギフト残高を使用",
   "settings.modelProvider.codingPlan.enterprise.useCashBalance": "残高を使用",
-  "settings.modelProvider.codingPlan.enterprise.currentGiftBalance": "現在のギフト残高 {amount}",
-  "settings.modelProvider.codingPlan.enterprise.currentCashBalance": "現在のアカウント残高 {amount}",
+  "settings.modelProvider.codingPlan.enterprise.currentGiftBalance":
+    "現在のギフト残高 {amount}",
+  "settings.modelProvider.codingPlan.enterprise.currentCashBalance":
+    "現在のアカウント残高 {amount}",
   "settings.modelProvider.codingPlan.enterprise.recharge": "チャージ",
   "settings.modelProvider.codingPlan.enterprise.giftBalance": "ギフト残高",
   "settings.modelProvider.codingPlan.enterprise.cashBalance": "現金残高",
-  "settings.modelProvider.codingPlan.enterprise.balanceAvailable": "利用可能 {amount}",
-  "settings.modelProvider.codingPlan.enterprise.giftBalanceDeduction": "ギフト残高からの差し引き",
-  "settings.modelProvider.codingPlan.enterprise.cashBalanceDeduction": "現金残高からの差し引き",
-  "settings.modelProvider.codingPlan.enterprise.calculateDescription": "注文の見積もりが完了すると、お支払い金額が更新されます。",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesTitle": "お支払いに関する注意事項",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesDescription": "残高およびギフトからの差し引き額は BigModel による見積もりです。継続サブスクリプションでは、必要な最低額を第三者決済で支払う必要があります。",
+  "settings.modelProvider.codingPlan.enterprise.balanceAvailable":
+    "利用可能 {amount}",
+  "settings.modelProvider.codingPlan.enterprise.giftBalanceDeduction":
+    "ギフト残高からの差し引き",
+  "settings.modelProvider.codingPlan.enterprise.cashBalanceDeduction":
+    "現金残高からの差し引き",
+  "settings.modelProvider.codingPlan.enterprise.calculateDescription":
+    "注文の見積もりが完了すると、お支払い金額が更新されます。",
+  "settings.modelProvider.codingPlan.enterprise.paymentNotesTitle":
+    "お支払いに関する注意事項",
+  "settings.modelProvider.codingPlan.enterprise.paymentNotesDescription":
+    "残高およびギフトからの差し引き額は BigModel による見積もりです。継続サブスクリプションでは、必要な最低額を第三者決済で支払う必要があります。",
   "settings.modelProvider.codingPlan.enterprise.amountDetails": "金額の内訳",
   "settings.modelProvider.codingPlan.enterprise.seatQuantity": "シート数",
-  "settings.modelProvider.codingPlan.enterprise.seatCountValue": "{count} シート",
-  "settings.modelProvider.codingPlan.enterprise.orderOriginalAmount": "注文の元の金額",
-  "settings.modelProvider.codingPlan.enterprise.orderDiscount": "{discount} 割引",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementPrefix": "次の内容に同意します:",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementLink": "チームプラン購入契約",
+  "settings.modelProvider.codingPlan.enterprise.seatCountValue":
+    "{count} シート",
+  "settings.modelProvider.codingPlan.enterprise.orderOriginalAmount":
+    "注文の元の金額",
+  "settings.modelProvider.codingPlan.enterprise.orderDiscount":
+    "{discount} 割引",
+  "settings.modelProvider.codingPlan.enterprise.teamAgreementPrefix":
+    "次の内容に同意します:",
+  "settings.modelProvider.codingPlan.enterprise.teamAgreementLink":
+    "チームプラン購入契約",
   "settings.modelProvider.codingPlan.enterprise.cancel": "キャンセル",
   "settings.modelProvider.codingPlan.enterprise.confirmPay": "確認して支払う",
-  "settings.modelProvider.codingPlan.enterprise.confirmTitle": "{product} 法人プランを購入",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.title": "{product} 法人プランのお支払い",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipTotal": "QR コードの金額は、シート数と購入期間から算出された合計額です。",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipDeduction": "残高およびギフトからの差し引きは、支払い確認ページで確定した見積もりに従います。",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipComplete": "お支払いが完了すると、法人向け料金と Coding Plan の利用権が自動的に更新されます。",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle": "未払いの注文があります",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription": "この注文を続行しますか？この注文をキャンセルして新しいプランを選ぶか、元の注文の支払いを続けることができます。",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel": "注文をキャンセル",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue": "支払いを続ける",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing": "この未払い注文のプランが見つかりませんでした。プランを更新してから、もう一度お試しください。",
-  "settings.modelProvider.codingPlan.overseasPayment.title": "{product} グローバルお支払い",
-  "settings.modelProvider.codingPlan.overseasPayment.description": "お支払い金額: {price}。PayPal を選択するか、Z.ai 公式の支払いページで続行してください。",
+  "settings.modelProvider.codingPlan.enterprise.confirmTitle":
+    "{product} 法人プランを購入",
+  "settings.modelProvider.codingPlan.enterprise.paymentDialog.title":
+    "{product} 法人プランのお支払い",
+  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipTotal":
+    "QR コードの金額は、シート数と購入期間から算出された合計額です。",
+  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipDeduction":
+    "残高およびギフトからの差し引きは、支払い確認ページで確定した見積もりに従います。",
+  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipComplete":
+    "お支払いが完了すると、法人向け料金と Coding Plan の利用権が自動的に更新されます。",
+  "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle":
+    "未払いの注文があります",
+  "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription":
+    "この注文を続行しますか？この注文をキャンセルして新しいプランを選ぶか、元の注文の支払いを続けることができます。",
+  "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel":
+    "注文をキャンセル",
+  "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue":
+    "支払いを続ける",
+  "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing":
+    "この未払い注文のプランが見つかりませんでした。プランを更新してから、もう一度お試しください。",
+  "settings.modelProvider.codingPlan.overseasPayment.title":
+    "{product} グローバルお支払い",
+  "settings.modelProvider.codingPlan.overseasPayment.description":
+    "お支払い金額: {price}。PayPal を選択するか、Z.ai 公式の支払いページで続行してください。",
   "settings.modelProvider.codingPlan.overseasPayment.paypal": "PayPal",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalDescription": "PayPal の承認画面を開き、完了したらここに戻って続行してください。",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalAuthorize": "PayPal へ進む",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalContinue": "PayPal を承認しました。支払いを続ける",
-  "settings.modelProvider.codingPlan.overseasPayment.selectPaymentMethod": "支払い方法",
-  "settings.modelProvider.codingPlan.overseasPayment.cardPayment": "クレジットカード / デビットカード",
-  "settings.modelProvider.codingPlan.overseasPayment.savedCards": "保存済みのカード",
-  "settings.modelProvider.codingPlan.overseasPayment.refreshCards": "カードを更新",
-  "settings.modelProvider.codingPlan.overseasPayment.deleteCard": "カードを削除",
-  "settings.modelProvider.codingPlan.overseasPayment.cardsLoading": "保存済みのカードを読み込み中...",
-  "settings.modelProvider.codingPlan.overseasPayment.noSavedCards": "保存済みのカードはまだありません。",
+  "settings.modelProvider.codingPlan.overseasPayment.paypalDescription":
+    "PayPal の承認画面を開き、完了したらここに戻って続行してください。",
+  "settings.modelProvider.codingPlan.overseasPayment.paypalAuthorize":
+    "PayPal へ進む",
+  "settings.modelProvider.codingPlan.overseasPayment.paypalContinue":
+    "PayPal を承認しました。支払いを続ける",
+  "settings.modelProvider.codingPlan.overseasPayment.selectPaymentMethod":
+    "支払い方法",
+  "settings.modelProvider.codingPlan.overseasPayment.cardPayment":
+    "クレジットカード / デビットカード",
+  "settings.modelProvider.codingPlan.overseasPayment.savedCards":
+    "保存済みのカード",
+  "settings.modelProvider.codingPlan.overseasPayment.refreshCards":
+    "カードを更新",
+  "settings.modelProvider.codingPlan.overseasPayment.deleteCard":
+    "カードを削除",
+  "settings.modelProvider.codingPlan.overseasPayment.cardsLoading":
+    "保存済みのカードを読み込み中...",
+  "settings.modelProvider.codingPlan.overseasPayment.noSavedCards":
+    "保存済みのカードはまだありません。",
   "settings.modelProvider.codingPlan.overseasPayment.addCard": "カードを追加",
-  "settings.modelProvider.codingPlan.overseasPayment.changeCard": "カードを変更",
-  "settings.modelProvider.codingPlan.overseasPayment.cardExpires": "有効期限 {month}/{year}",
-  "settings.modelProvider.codingPlan.overseasPayment.cardInformation": "カード情報",
+  "settings.modelProvider.codingPlan.overseasPayment.changeCard":
+    "カードを変更",
+  "settings.modelProvider.codingPlan.overseasPayment.cardExpires":
+    "有効期限 {month}/{year}",
+  "settings.modelProvider.codingPlan.overseasPayment.cardInformation":
+    "カード情報",
   "settings.modelProvider.codingPlan.overseasPayment.nameOnCard": "カード名義",
-  "settings.modelProvider.codingPlan.overseasPayment.billingAddress": "請求先住所",
+  "settings.modelProvider.codingPlan.overseasPayment.billingAddress":
+    "請求先住所",
   "settings.modelProvider.codingPlan.overseasPayment.country": "国",
-  "settings.modelProvider.codingPlan.overseasPayment.countryRequired": "請求先の国または地域を選択してください。",
-  "settings.modelProvider.codingPlan.overseasPayment.addressLine1": "住所 1 行目",
+  "settings.modelProvider.codingPlan.overseasPayment.countryRequired":
+    "請求先の国または地域を選択してください。",
+  "settings.modelProvider.codingPlan.overseasPayment.addressLine1":
+    "住所 1 行目",
   "settings.modelProvider.codingPlan.overseasPayment.city": "市区町村",
   "settings.modelProvider.codingPlan.overseasPayment.postalCode": "郵便番号",
-  "settings.modelProvider.codingPlan.overseasPayment.payWithCard": "カードで支払う",
+  "settings.modelProvider.codingPlan.overseasPayment.payWithCard":
+    "カードで支払う",
   "settings.modelProvider.codingPlan.overseasPayment.saveCard": "カードを保存",
   "settings.modelProvider.codingPlan.overseasPayment.confirm": "確認",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.originalAmount": "元の価格",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.discountActivity": "割引",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.currentPlanCredit": "現在のプランのクレジット",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.payAmount": "お支払い金額",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.deductions": "差し引き",
-  "settings.modelProvider.codingPlan.overseasPayment.addCardBeforeConfirm": "確認する前にカードを追加してください。",
-  "settings.modelProvider.codingPlan.overseasPayment.stripeNotReady": "Stripe を読み込み中です。しばらくしてからもう一度お試しください。",
-  "settings.modelProvider.codingPlan.overseasPayment.cardElementMissing": "カード入力の準備ができていません。更新してからもう一度お試しください。",
-  "settings.modelProvider.codingPlan.overseasPayment.stripe3dsFailed": "Stripe 3DS 認証に失敗しました。",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePaymentMethodFailed": "Stripe の支払い方法でエラーが発生しました。",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePublishableKeyMissing": "このビルドでは Stripe のカード入力が構成されていません。",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.originalAmount":
+    "元の価格",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.discountActivity":
+    "割引",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.currentPlanCredit":
+    "現在のプランのクレジット",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.payAmount":
+    "お支払い金額",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.deductions":
+    "差し引き",
+  "settings.modelProvider.codingPlan.overseasPayment.addCardBeforeConfirm":
+    "確認する前にカードを追加してください。",
+  "settings.modelProvider.codingPlan.overseasPayment.stripeNotReady":
+    "Stripe を読み込み中です。しばらくしてからもう一度お試しください。",
+  "settings.modelProvider.codingPlan.overseasPayment.cardElementMissing":
+    "カード入力の準備ができていません。更新してからもう一度お試しください。",
+  "settings.modelProvider.codingPlan.overseasPayment.stripe3dsFailed":
+    "Stripe 3DS 認証に失敗しました。",
+  "settings.modelProvider.codingPlan.overseasPayment.stripePaymentMethodFailed":
+    "Stripe の支払い方法でエラーが発生しました。",
+  "settings.modelProvider.codingPlan.overseasPayment.stripePublishableKeyMissing":
+    "このビルドでは Stripe のカード入力が構成されていません。",
   "settings.modelProvider.codingPlan.overseasPayment.close": "あとで",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalPolicyTitle": "更新ポリシー",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyTitle": "アカウント利用ポリシー",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalPolicyTitle":
+    "更新ポリシー",
+  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyTitle":
+    "アカウント利用ポリシー",
   "settings.modelProvider.codingPlan.overseasPayment.period.month": "月",
   "settings.modelProvider.codingPlan.overseasPayment.period.quarter": "四半期",
   "settings.modelProvider.codingPlan.overseasPayment.period.year": "年",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.month": "毎月",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.quarter": "四半期ごと",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.year": "毎年",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCharge": "{period}ごとに {price}が自動的に請求されます。",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalChargeFallback": "今後の更新は、選択したサブスクリプションの周期に従います。実際の更新金額は更新時の請求書に基づきます。",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalDeduction": "お支払いは、ボーナスクレジット、アカウント残高、クレジットカードの順に差し引かれます。",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalMinimum": "クレジットカードへの請求には少額の最低金額が適用されます。残りの金額がこれを下回る場合は、最低金額まで切り上げて請求されます。",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalRecurring": "{period}の請求は、利用規約に従って解約するまで継続的に行われます。",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelPrefix": "自動更新は、更新日の 1 日前までに次の画面から無効にできます:",
-  "settings.modelProvider.codingPlan.overseasPayment.subscriptionSettingLink": "サブスクリプション設定",
+  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.month":
+    "毎月",
+  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.quarter":
+    "四半期ごと",
+  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.year":
+    "毎年",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalCharge":
+    "{period}ごとに {price}が自動的に請求されます。",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalChargeFallback":
+    "今後の更新は、選択したサブスクリプションの周期に従います。実際の更新金額は更新時の請求書に基づきます。",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalDeduction":
+    "お支払いは、ボーナスクレジット、アカウント残高、クレジットカードの順に差し引かれます。",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalMinimum":
+    "クレジットカードへの請求には少額の最低金額が適用されます。残りの金額がこれを下回る場合は、最低金額まで切り上げて請求されます。",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalRecurring":
+    "{period}の請求は、利用規約に従って解約するまで継続的に行われます。",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelPrefix":
+    "自動更新は、更新日の 1 日前までに次の画面から無効にできます:",
+  "settings.modelProvider.codingPlan.overseasPayment.subscriptionSettingLink":
+    "サブスクリプション設定",
   "settings.modelProvider.codingPlan.overseasPayment.renewalCancelSuffix": "。",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyPrefix": "GLM Coding Plan は、契約者本人による次の範囲内での利用に厳しく限定されています:",
-  "settings.modelProvider.codingPlan.overseasPayment.supportedProductsLink": "公式にサポートされている製品",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyAfterSupportedProducts": "。共有、転売、譲渡、第三者によるアクセスは固く禁止されています。不適切、無許可、またはポリシーに違反する利用が確認された場合、返金なしで直ちにアカウントが制限または停止されることがあります。次の内容を遵守してください:",
+  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyPrefix":
+    "GLM Coding Plan は、契約者本人による次の範囲内での利用に厳しく限定されています:",
+  "settings.modelProvider.codingPlan.overseasPayment.supportedProductsLink":
+    "公式にサポートされている製品",
+  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyAfterSupportedProducts":
+    "。共有、転売、譲渡、第三者によるアクセスは固く禁止されています。不適切、無許可、またはポリシーに違反する利用が確認された場合、返金なしで直ちにアカウントが制限または停止されることがあります。次の内容を遵守してください:",
   "settings.modelProvider.codingPlan.overseasPayment.termsLink": "利用規約",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyBetween": " および",
+  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyBetween":
+    " および",
   "settings.modelProvider.codingPlan.overseasPayment.policyLink": "ポリシー",
   "settings.modelProvider.codingPlan.overseasPayment.accountPolicySuffix": "。",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationPrefix": "お客様は、Z.ai が上記金額を現在およびサブスクリプションプランに従って継続的にカードへ請求することに同意します。この請求は、次の規定に従って解約するまで続きます:",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationTermsLink": "規約",
+  "settings.modelProvider.codingPlan.overseasPayment.authorizationPrefix":
+    "お客様は、Z.ai が上記金額を現在およびサブスクリプションプランに従って継続的にカードへ請求することに同意します。この請求は、次の規定に従って解約するまで続きます:",
+  "settings.modelProvider.codingPlan.overseasPayment.authorizationTermsLink":
+    "規約",
   "settings.modelProvider.codingPlan.overseasPayment.authorizationSuffix": "。",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementPrefix": "お支払いをもって、次の内容に同意したものとみなされます:",
-  "settings.modelProvider.codingPlan.paymentDialog.serviceAgreementLink": "サービス契約",
+  "settings.modelProvider.codingPlan.paymentDialog.agreementPrefix":
+    "お支払いをもって、次の内容に同意したものとみなされます:",
+  "settings.modelProvider.codingPlan.paymentDialog.serviceAgreementLink":
+    "サービス契約",
   "settings.modelProvider.codingPlan.paymentDialog.agreementBetween": " および",
-  "settings.modelProvider.codingPlan.paymentDialog.subscriptionAgreementLink": "サブスクリプションおよび自動更新契約",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementSuffix": "。デジタル商品はお支払い後の返金はできません。",
+  "settings.modelProvider.codingPlan.paymentDialog.subscriptionAgreementLink":
+    "サブスクリプションおよび自動更新契約",
+  "settings.modelProvider.codingPlan.paymentDialog.agreementSuffix":
+    "。デジタル商品はお支払い後の返金はできません。",
   "settings.modelProvider.codingPlan.product.soldOut": "売り切れ",
-  "settings.modelProvider.codingPlan.product.forbidden": "このアカウントでは利用できません",
+  "settings.modelProvider.codingPlan.product.forbidden":
+    "このアカウントでは利用できません",
   "settings.modelProvider.codingPlan.product.unavailable": "利用不可",
   "settings.modelProvider.codingPlan.product.subscribeNow": "今すぐ購読",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipPrefix": "このプランは購入できません。",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipLink": "詳細を表示",
+  "settings.modelProvider.codingPlan.product.unavailableTooltipPrefix":
+    "このプランは購入できません。",
+  "settings.modelProvider.codingPlan.product.unavailableTooltipLink":
+    "詳細を表示",
   "settings.modelProvider.codingPlan.product.included": "含まれています",
   "settings.modelProvider.codingPlan.product.firstPromo": "初回購読割引",
   "settings.modelProvider.codingPlan.product.delay": "{time}から有効",
   "settings.modelProvider.codingPlan.zai.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.zai.plan.lite.summary": "基本の使用量の上限",
+  "settings.modelProvider.codingPlan.zai.plan.lite.summary":
+    "基本の使用量の上限",
   "settings.modelProvider.codingPlan.zai.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.zai.plan.pro.summary": "Lite のすべての機能に加え、Lite の 5 倍の利用量",
+  "settings.modelProvider.codingPlan.zai.plan.pro.summary":
+    "Lite のすべての機能に加え、Lite の 5 倍の利用量",
   "settings.modelProvider.codingPlan.zai.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.zai.plan.max.summary": "Pro のすべての機能に加え、Lite の 20 倍の利用量",
+  "settings.modelProvider.codingPlan.zai.plan.max.summary":
+    "Pro のすべての機能に加え、Lite の 20 倍の利用量",
   "settings.modelProvider.codingPlan.bigmodel.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.summary": "基本の利用クォータ",
+  "settings.modelProvider.codingPlan.bigmodel.plan.lite.summary":
+    "基本の利用クォータ",
   "settings.modelProvider.codingPlan.bigmodel.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.bigmodel.plan.pro.summary": "Lite の 5 倍の利用クォータ + Lite のすべての特典",
+  "settings.modelProvider.codingPlan.bigmodel.plan.pro.summary":
+    "Lite の 5 倍の利用クォータ + Lite のすべての特典",
   "settings.modelProvider.codingPlan.bigmodel.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.bigmodel.plan.max.summary": "Lite の 20 倍の利用クォータ + Pro のすべての特典",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail0": "基本の利用枠",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail1": "小規模リポジトリでの軽めの反復作業",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail2": "最新モデルを順次提供",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail3": "20 以上のコーディングツール",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail0": "Lite の 5 倍の利用枠",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail1": "中規模リポジトリでの日常的な開発",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail2": "最新モデルへの優先アクセス",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail3": "厳選された MCP ツール",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail0": "Lite の 20 倍の利用枠",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail1": "中〜大規模リポジトリでの本格的な作業",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail2": "最新モデルへの先行アクセス",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail3": "ピーク時のリソース優先",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail0": "基本の利用量を含む",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail1": "小規模リポジトリでの反復作業",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail2": "最新モデルを順次提供",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail3": "20 以上のコーディングツール",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail0": "Lite の 5 倍の利用量",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail1": "中規模リポジトリの開発",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail2": "モデルへの優先アクセス",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail3": "厳選された MCP ツール",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail0": "Lite の 20 倍の利用量",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail1": "中〜大規模リポジトリでの作業",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail2": "モデルへの先行アクセス",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail3": "ピーク時の優先",
+  "settings.modelProvider.codingPlan.bigmodel.plan.max.summary":
+    "Lite の 20 倍の利用クォータ + Pro のすべての特典",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail0":
+    "基本の利用枠",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail1":
+    "小規模リポジトリでの軽めの反復作業",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail2":
+    "最新モデルを順次提供",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail3":
+    "20 以上のコーディングツール",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail0":
+    "Lite の 5 倍の利用枠",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail1":
+    "中規模リポジトリでの日常的な開発",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail2":
+    "最新モデルへの優先アクセス",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail3":
+    "厳選された MCP ツール",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail0":
+    "Lite の 20 倍の利用枠",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail1":
+    "中〜大規模リポジトリでの本格的な作業",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail2":
+    "最新モデルへの先行アクセス",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail3":
+    "ピーク時のリソース優先",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail0":
+    "基本の利用量を含む",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail1":
+    "小規模リポジトリでの反復作業",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail2":
+    "最新モデルを順次提供",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail3":
+    "20 以上のコーディングツール",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail0":
+    "Lite の 5 倍の利用量",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail1":
+    "中規模リポジトリの開発",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail2":
+    "モデルへの優先アクセス",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail3":
+    "厳選された MCP ツール",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail0":
+    "Lite の 20 倍の利用量",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail1":
+    "中〜大規模リポジトリでの作業",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail2":
+    "モデルへの先行アクセス",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail3":
+    "ピーク時の優先",
   "settings.modelProvider.enabledStatus": "有効",
   "settings.modelProvider.enableModel": "有効にする",
   "settings.modelProvider.disabledStatus": "無効",
@@ -3025,19 +4402,30 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.restoreConfig": "元に戻す",
   "settings.modelProvider.resetForm": "フォームをリセット",
   "settings.modelProvider.fieldHelp": "{field}について",
-  "settings.modelProvider.help.contextWindow": "モデルが一度に処理できるコンテキストの容量（トークン単位）です。Quin はこの値を使ってコンテキストを管理します。\nモデルの実際の上限を超えないようにしてください。",
-  "settings.modelProvider.help.maxOutputTokens": "1 回のモデルリクエストで生成できるトークンの最大数です。\nモデルの実際の上限を超えないようにしてください。",
-  "settings.modelProvider.help.inputModalities": "モデルが受け取れるコンテンツの種類を設定します:\n\n- **テキスト**: テキストを受け取ります。必須です。\n- **画像**: 画像を受け取ります。\n- **動画**: 動画を受け取ります。\n- **PDF**: PDF ドキュメントを直接受け取ります。",
-  "settings.modelProvider.help.outputModalities": "モデルの応答のコンテンツの種類です。現在はテキストのみサポートしています。",
-  "settings.modelProvider.help.capabilities": "- **構造化出力**: 出力のフィールド、型、構造に対する JSON Schema による制約をサポートします。\n- **ネイティブ Web 検索**: モデル API に組み込まれた Web 検索機能をサポートします。\n- **会話途中のシステムメッセージ**: 会話の途中でシステム指示を挿入できます。\n\nモデルがサポートしていない機能は有効にしないでください。",
-  "settings.modelProvider.help.reasoningLevelsOrdered": "チャットで使用できる推論レベルを設定します。**推論の強度が低い順から高い順に並べる必要があります**。\nモデルがサポートしていない推論レベルは設定しないでください。",
-  "settings.modelProvider.help.reasoningLevelMapping": "CEL 式を使って、現在の推論レベル `reasoningLevel` をモデル API のリクエストフィールドにマッピングします。式が返す JSON オブジェクトは、送信するリクエストボディにマージされます。",
-  "settings.modelProvider.help.advanced": "**MFJS tool schema**: Moonshot Flavored JSON Schema との互換性を有効にします。主に Moonshot の Kimi モデル API で使用されます。モデル API がこの形式を必要とする場合にのみ有効にしてください。",
-  "settings.modelProvider.help.followRecommendedConfig": "モデル ID、Base URL、API 形式をもとに推奨構成を照合します。Quin は推奨構成を継続的に更新し、自動的に同期します。\n設定を手動で変更すると、その設定は手動管理となり、推奨構成の更新に追従しなくなります。その他の設定は引き続きスマート構成で管理されます。",
-  "settings.modelProvider.modelDefaultsLoaded": "このモデルのスマート構成が適用されました",
+  "settings.modelProvider.help.contextWindow":
+    "モデルが一度に処理できるコンテキストの容量（トークン単位）です。Quin はこの値を使ってコンテキストを管理します。\nモデルの実際の上限を超えないようにしてください。",
+  "settings.modelProvider.help.maxOutputTokens":
+    "1 回のモデルリクエストで生成できるトークンの最大数です。\nモデルの実際の上限を超えないようにしてください。",
+  "settings.modelProvider.help.inputModalities":
+    "モデルが受け取れるコンテンツの種類を設定します:\n\n- **テキスト**: テキストを受け取ります。必須です。\n- **画像**: 画像を受け取ります。\n- **動画**: 動画を受け取ります。\n- **PDF**: PDF ドキュメントを直接受け取ります。",
+  "settings.modelProvider.help.outputModalities":
+    "モデルの応答のコンテンツの種類です。現在はテキストのみサポートしています。",
+  "settings.modelProvider.help.capabilities":
+    "- **構造化出力**: 出力のフィールド、型、構造に対する JSON Schema による制約をサポートします。\n- **ネイティブ Web 検索**: モデル API に組み込まれた Web 検索機能をサポートします。\n- **会話途中のシステムメッセージ**: 会話の途中でシステム指示を挿入できます。\n\nモデルがサポートしていない機能は有効にしないでください。",
+  "settings.modelProvider.help.reasoningLevelsOrdered":
+    "チャットで使用できる推論レベルを設定します。**推論の強度が低い順から高い順に並べる必要があります**。\nモデルがサポートしていない推論レベルは設定しないでください。",
+  "settings.modelProvider.help.reasoningLevelMapping":
+    "CEL 式を使って、現在の推論レベル `reasoningLevel` をモデル API のリクエストフィールドにマッピングします。式が返す JSON オブジェクトは、送信するリクエストボディにマージされます。",
+  "settings.modelProvider.help.advanced":
+    "**MFJS tool schema**: Moonshot Flavored JSON Schema との互換性を有効にします。主に Moonshot の Kimi モデル API で使用されます。モデル API がこの形式を必要とする場合にのみ有効にしてください。",
+  "settings.modelProvider.help.followRecommendedConfig":
+    "モデル ID、Base URL、API 形式をもとに推奨構成を照合します。Quin は推奨構成を継続的に更新し、自動的に同期します。\n設定を手動で変更すると、その設定は手動管理となり、推奨構成の更新に追従しなくなります。その他の設定は引き続きスマート構成で管理されます。",
+  "settings.modelProvider.modelDefaultsLoaded":
+    "このモデルのスマート構成が適用されました",
   "settings.modelProvider.modelConfigIncomplete": "モデルの構成が不完全です",
   "settings.modelProvider.models": "モデル一覧",
-  "settings.modelProvider.modelsEmpty": "モデルが構成されていません。モデルを追加すると、チャットで使用できます。",
+  "settings.modelProvider.modelsEmpty":
+    "モデルが構成されていません。モデルを追加すると、チャットで使用できます。",
   "settings.modelProvider.addModel": "モデルを追加",
   "settings.modelProvider.modelId": "モデル ID",
   "settings.modelProvider.modelDisplayName": "表示名",
@@ -3050,44 +4438,64 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.capability.image": "画像生成",
   "settings.modelProvider.capability.video": "動画生成",
   "settings.modelProvider.capability.embedding": "埋め込み",
-  "settings.modelProvider.capability.stt": "音声テキスト化",
-  "settings.modelProvider.capability.tts": "音声合成",
-  "settings.modelProvider.capabilityHint": "チェックを外した機能がこのプロバイダーに振り分けられることはありません。テキストは既定で、オフにできません。",
+  "settings.modelProvider.capability.stt": "音声認識（ASR）",
+  "settings.modelProvider.capability.tts": "音声合成（TTS）",
+  "settings.modelProvider.capability.ocr": "OCR",
+  "settings.modelProvider.capabilityHint":
+    "チェックを外した機能がこのプロバイダーに振り分けられることはありません。テキストは既定で、オフにできません。",
   "settings.modelProvider.supportsToolCall": "ツール呼び出し",
   "settings.modelProvider.supportsJsonSchemaOutput": "構造化出力",
   "settings.modelProvider.supportsNativeWebSearch": "ネイティブ Web 検索",
-  "settings.modelProvider.supportsMidConversationSystem": "会話途中のシステムメッセージ",
+  "settings.modelProvider.supportsMidConversationSystem":
+    "会話途中のシステムメッセージ",
   "settings.modelProvider.requiresMfjsToolSchema": "MFJS tool schema",
   "settings.modelProvider.otherSettings": "その他の設定",
-  "settings.modelProvider.reasoningLevelOptionSpecJson": "推論レベルオプション仕様 JSON",
+  "settings.modelProvider.reasoningLevelOptionSpecJson":
+    "推論レベルオプション仕様 JSON",
   "settings.modelProvider.reasoningLevelsOrdered": "推論レベル（低い順）",
   "settings.modelProvider.reasoningLevelAdd": "推論レベルを追加",
-  "settings.modelProvider.reasoningLevelMapping": "推論パラメーターのマッピング",
+  "settings.modelProvider.reasoningLevelMapping":
+    "推論パラメーターのマッピング",
   "settings.modelProvider.reasoningLevelDelete": "推論レベルを削除",
-  "settings.modelProvider.modelMetadata.invalid.reasoningLevelValues": "推論レベルは空にしたり重複させたりできません",
-  "settings.modelProvider.modelMetadata.invalid.reasoningLevelMap": "推論パラメーターのマッピングが無効です",
+  "settings.modelProvider.modelMetadata.invalid.reasoningLevelValues":
+    "推論レベルは空にしたり重複させたりできません",
+  "settings.modelProvider.modelMetadata.invalid.reasoningLevelMap":
+    "推論パラメーターのマッピングが無効です",
   "settings.modelProvider.pricing": "料金（コスト計算）",
-  "settings.modelProvider.help.pricing": "機能ごとの単価を入力します: テキストは 100 万 token あたり、画像は 1 枚あたり、動画は 1 秒あたり、音声は 1 分あたりまたは 1000 文字あたり。空欄は未設定を意味し、コストは 0 ではなく不明として報告されます。明示的に 0 を指定すると無料を意味します。",
-  "settings.modelProvider.pricing.hint": "料金はローカルのコスト計算にのみ使用され、プロバイダーに送信されることはありません。空欄にすると設定しません。",
-  "settings.modelProvider.pricing.currency": "数値のみ入力してください。通貨はお使いのデプロイが請求する通貨です。",
+  "settings.modelProvider.help.pricing":
+    "機能ごとの単価を入力します: テキストは 100 万 token あたり、画像は 1 枚あたり、動画は 1 秒あたり、音声は 1 分あたりまたは 1000 文字あたり。空欄は未設定を意味し、コストは 0 ではなく不明として報告されます。明示的に 0 を指定すると無料を意味します。",
+  "settings.modelProvider.pricing.hint":
+    "料金はローカルのコスト計算にのみ使用され、プロバイダーに送信されることはありません。空欄にすると設定しません。",
+  "settings.modelProvider.pricing.currency":
+    "数値のみ入力してください。通貨はお使いのデプロイが請求する通貨です。",
   "settings.modelProvider.pricing.group.text": "テキスト",
   "settings.modelProvider.pricing.group.image": "画像生成",
   "settings.modelProvider.pricing.group.video": "動画生成",
   "settings.modelProvider.pricing.group.embedding": "埋め込み",
   "settings.modelProvider.pricing.group.tts": "音声合成（TTS）",
   "settings.modelProvider.pricing.group.stt": "音声テキスト化（STT）",
-  "settings.modelProvider.pricing.field.text.inputPerMillionTokens": "入力（100 万 token あたり）",
-  "settings.modelProvider.pricing.field.text.outputPerMillionTokens": "出力（100 万 token あたり）",
-  "settings.modelProvider.pricing.field.text.cachedInputPerMillionTokens": "キャッシュ入力（100 万 token あたり、任意）",
+  "settings.modelProvider.pricing.field.text.inputPerMillionTokens":
+    "入力（100 万 token あたり）",
+  "settings.modelProvider.pricing.field.text.outputPerMillionTokens":
+    "出力（100 万 token あたり）",
+  "settings.modelProvider.pricing.field.text.cachedInputPerMillionTokens":
+    "キャッシュ入力（100 万 token あたり、任意）",
   "settings.modelProvider.pricing.field.image.perImage": "1 枚あたり",
   "settings.modelProvider.pricing.field.video.perSecond": "1 秒あたり",
-  "settings.modelProvider.pricing.field.embedding.inputPerMillionTokens": "入力（100 万 token あたり）",
-  "settings.modelProvider.pricing.field.tts.perMinute": "1 分あたり（この 2 つのうち少なくとも 1 つ）",
-  "settings.modelProvider.pricing.field.tts.perThousandChars": "1000 文字あたり",
-  "settings.modelProvider.pricing.field.stt.perMinute": "1 分あたり（この 2 つのうち少なくとも 1 つ）",
-  "settings.modelProvider.pricing.field.stt.perThousandChars": "1000 文字あたり",
-  "settings.modelProvider.modelMetadata.invalid.pricing": "料金は 0 以上の数値である必要があります。テキストの料金には入力と出力の両方が必要です",
-  "settings.modelProvider.contextWindowBadgeLabel": "コンテキストウィンドウ: {value}",
+  "settings.modelProvider.pricing.field.embedding.inputPerMillionTokens":
+    "入力（100 万 token あたり）",
+  "settings.modelProvider.pricing.field.tts.perMinute":
+    "1 分あたり（この 2 つのうち少なくとも 1 つ）",
+  "settings.modelProvider.pricing.field.tts.perThousandChars":
+    "1000 文字あたり",
+  "settings.modelProvider.pricing.field.stt.perMinute":
+    "1 分あたり（この 2 つのうち少なくとも 1 つ）",
+  "settings.modelProvider.pricing.field.stt.perThousandChars":
+    "1000 文字あたり",
+  "settings.modelProvider.modelMetadata.invalid.pricing":
+    "料金は 0 以上の数値である必要があります。テキストの料金には入力と出力の両方が必要です",
+  "settings.modelProvider.contextWindowBadgeLabel":
+    "コンテキストウィンドウ: {value}",
   "settings.modelProvider.advanced": "詳細設定",
   "settings.modelProvider.advancedConfig": "詳細設定",
   "settings.modelProvider.reasoning": "推論設定",
@@ -3101,51 +4509,67 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.modality.audio": "音声",
   "settings.modelProvider.modality.pdf": "PDF",
   "settings.modelProvider.modelMetadata.invalid.id": "モデル ID は必須です",
-  "settings.modelProvider.modelMetadata.invalid.kinds": "API 形式を 1 つ以上選択してください",
-  "settings.modelProvider.modelMetadata.invalid.contextWindow": "コンテキストウィンドウには正の整数を指定してください",
-  "settings.modelProvider.modelMetadata.invalid.maxOutputTokens": "最大出力トークン数には正の整数を指定してください",
-  "settings.modelProvider.modelMetadata.invalid.inputModalities": "テキスト入力タイプは必須です",
+  "settings.modelProvider.modelMetadata.invalid.kinds":
+    "API 形式を 1 つ以上選択してください",
+  "settings.modelProvider.modelMetadata.invalid.contextWindow":
+    "コンテキストウィンドウには正の整数を指定してください",
+  "settings.modelProvider.modelMetadata.invalid.maxOutputTokens":
+    "最大出力トークン数には正の整数を指定してください",
+  "settings.modelProvider.modelMetadata.invalid.inputModalities":
+    "テキスト入力タイプは必須です",
   "settings.modelProvider.newProviderName": "新しいプロバイダー",
   "settings.modelProvider.modelsPlaceholder": "1 行に 1 つのモデル名",
   "settings.modelProvider.modelsCount": "{count} 個のモデル",
   "settings.modelProvider.claudeMapping": "Claude モデルのマッピング",
-  "settings.modelProvider.claudeMappingDescription": "各 Claude モデルスロットに対応するモデルを選択してください",
+  "settings.modelProvider.claudeMappingDescription":
+    "各 Claude モデルスロットに対応するモデルを選択してください",
   "settings.modelProvider.slot.haiku": "Haiku（軽いタスク）",
   "settings.modelProvider.slot.sonnet": "Sonnet（一般的なタスク）",
   "settings.modelProvider.slot.opus": "Opus（複雑なタスク）",
   "settings.modelProvider.slot.reasoning": "Reasoning（推論タスク）",
   "settings.modelProvider.mappingNotSet": "未設定",
   "settings.modelProvider.presetTitle": "プロバイダー",
-  "settings.modelProvider.presetDescription": "Z.ai と BigModel の組み込みプロバイダー。OAuth による構成支援付きです。",
+  "settings.modelProvider.presetDescription":
+    "Z.ai と BigModel の組み込みプロバイダー。OAuth による構成支援付きです。",
   "settings.usage.sectionTitle": "使用状況の統計",
-  "settings.usage.sectionDescription": "ローカルのアプリセッション履歴から集計しています。",
-  "settings.usage.sectionDescriptionRemote": "選択したプロバイダーのモニター API から同期した、実際のトークンとツールの使用状況です。",
-  "settings.usage.remoteTokenHint": "選択したプロバイダーのモデル使用量 API より",
+  "settings.usage.sectionDescription":
+    "ローカルのアプリセッション履歴から集計しています。",
+  "settings.usage.sectionDescriptionRemote":
+    "選択したプロバイダーのモニター API から同期した、実際のトークンとツールの使用状況です。",
+  "settings.usage.remoteTokenHint":
+    "選択したプロバイダーのモデル使用量 API より",
   "settings.usage.calls": "呼び出し回数",
   "settings.usage.toolCallsTotal": "ツール呼び出し",
   "settings.usage.toolCallsEmpty": "この期間のツール呼び出しはありません",
   "settings.usage.toolCallsUnit": "回",
   "settings.usage.toolChartTitle": "ツール使用状況の内訳",
-  "settings.usage.toolChartDescription": "選択したプロバイダーのツール使用量 API より: Network Search / Web Reader / Zread の呼び出し回数。",
+  "settings.usage.toolChartDescription":
+    "選択したプロバイダーのツール使用量 API より: Network Search / Web Reader / Zread の呼び出し回数。",
   "settings.usage.sourceProvider": "ソース: {provider}",
   "settings.usage.billingBanner.title": "{provider} Coding Plan",
-  "settings.usage.billingBanner.description": "{provider} アカウントを接続して Coding Plan の利用権を確認し、購入または設定後も引き続き Quin でコーディングできます。",
-  "settings.usage.billingBanner.compactDescription": "{provider} アカウントを接続して使用状況を同期します。",
+  "settings.usage.billingBanner.description":
+    "{provider} アカウントを接続して Coding Plan の利用権を確認し、購入または設定後も引き続き Quin でコーディングできます。",
+  "settings.usage.billingBanner.compactDescription":
+    "{provider} アカウントを接続して使用状況を同期します。",
   "settings.usage.billingBanner.buy": "Coding Plan を購入",
   "settings.usage.billingBanner.apiKeys": "API Key",
   "settings.usage.billingBanner.usageDetails": "使用状況の詳細",
   "settings.usage.entitlementTitle": "Coding Plan の利用権",
-  "settings.usage.entitlementDescription": "接続済みの Coding Plan アカウントから、正確なプランレベル、5 時間のプロンプトプール、週間クォータ、月間ツールクォータを同期します。",
-  "settings.usage.entitlementError": "Coding Plan の利用権を読み込めません。しばらくしてからもう一度お試しいただくか、プロバイダーの構成を確認してください。",
+  "settings.usage.entitlementDescription":
+    "接続済みの Coding Plan アカウントから、正確なプランレベル、5 時間のプロンプトプール、週間クォータ、月間ツールクォータを同期します。",
+  "settings.usage.entitlementError":
+    "Coding Plan の利用権を読み込めません。しばらくしてからもう一度お試しいただくか、プロバイダーの構成を確認してください。",
   "settings.usage.entitlementRemaining": "ツールの使用状況",
   "settings.usage.entitlementRealtime": "プロバイダーのクォータ API から同期",
-  "settings.usage.entitlementHidden": "プロバイダーによりこの残高は非表示に設定されています",
+  "settings.usage.entitlementHidden":
+    "プロバイダーによりこの残高は非表示に設定されています",
   "settings.usage.entitlementPlan": "有効なプラン",
   "settings.usage.entitlementPlanLevel": "プランレベル",
   "settings.usage.entitlementNoPlan": "有効な Coding Plan はありません",
   "settings.usage.entitlementExpires": "有効期限: {date}",
   "settings.usage.entitlementResetTime": "次回リセット",
-  "settings.usage.entitlementTokenUsage": "5 時間のプロンプトプール使用率 {percent}",
+  "settings.usage.entitlementTokenUsage":
+    "5 時間のプロンプトプール使用率 {percent}",
   "settings.usage.quotaTitle": "残りのクォータ",
   "settings.usage.trendsTitle": "使用状況の推移",
   "settings.usage.entitlementFiveHourUsage": "5 時間の残り",
@@ -3160,9 +4584,11 @@ const jaJP: Record<string, string> = {
   "settings.usage.entitlementToolCapValue": "{value}/月",
   "settings.usage.entitlementConcurrency": "同時実行の優先度",
   "settings.usage.entitlementConcurrencyValue": "{value}",
-  "settings.usage.entitlementPolicyHint": "クォータの値は現在の利用ガイドに基づいており、プラットフォームのポリシーにより変更される場合があります。",
+  "settings.usage.entitlementPolicyHint":
+    "クォータの値は現在の利用ガイドに基づいており、プラットフォームのポリシーにより変更される場合があります。",
   "settings.usage.entitlementLoginRequired": "サインインが必要です",
-  "settings.usage.entitlementNotConfigured": "クォータを照会できる Z.ai または BigModel の Coding Plan アカウントが接続されていません。先に Coding Plan アカウントを接続してください。",
+  "settings.usage.entitlementNotConfigured":
+    "クォータを照会できる Z.ai または BigModel の Coding Plan アカウントが接続されていません。先に Coding Plan アカウントを接続してください。",
   "settings.usage.entitlementStatusActive": "有効",
   "settings.usage.entitlementStatusError": "エラー",
   "settings.usage.entitlementStatusLoading": "読み込み中",
@@ -3175,12 +4601,15 @@ const jaJP: Record<string, string> = {
   "settings.usage.appUsageRangeTitle": "期間",
   "settings.usage.refresh": "更新",
   "settings.usage.loadingTitle": "使用状況を計算中",
-  "settings.usage.appUsageLoadingDescription": "ローカルのアプリセッション履歴を読み込んでいるため、しばらく時間がかかる場合があります。",
+  "settings.usage.appUsageLoadingDescription":
+    "ローカルのアプリセッション履歴を読み込んでいるため、しばらく時間がかかる場合があります。",
   "settings.usage.lastRefreshTime": "最終更新: {time}",
-  "settings.usage.error": "使用状況の統計を読み込めません。しばらくしてからもう一度お試しいただくか、ネットワークとプロバイダーの構成を確認してください。",
+  "settings.usage.error":
+    "使用状況の統計を読み込めません。しばらくしてからもう一度お試しいただくか、ネットワークとプロバイダーの構成を確認してください。",
   "settings.usage.checkApiKey": "アカウントを確認",
   "settings.usage.emptyTitle": "使用状況のデータはまだありません",
-  "settings.usage.emptyDescription": "選択した期間の使用状況データはまだありません。",
+  "settings.usage.emptyDescription":
+    "選択した期間の使用状況データはまだありません。",
   "settings.usage.estimationHint": "ローカルのセッション履歴からの推定値",
   "settings.usage.totalTokens": "トークン使用量",
   "settings.usage.tokenUnit": "トークン",
@@ -3204,13 +4633,20 @@ const jaJP: Record<string, string> = {
   "settings.usage.peakHourTokens": "{tokens} トークン",
   "settings.usage.unknownModel": "不明なモデル",
   "settings.usage.heatmapTitle": "トークンのアクティビティ",
-  "settings.usage.heatmapCell": "{date}\n{tokens} トークン · {turns} 件のメッセージ",
-  "settings.usage.heatmapToolCell": "{date}\n{tokens} トークン · {tools} 回のツール",
-  "settings.usage.heatmapWeeklyCell": "{date}の週\n{tokens} トークン · {turns} 件のメッセージ",
-  "settings.usage.heatmapWeeklyToolCell": "{date}の週\n{tokens} トークン · {tools} 回のツール",
-  "settings.usage.heatmapCumulativeCell": "{date}の週までの累計\n{tokens} トークン · {turns} 件のメッセージ",
-  "settings.usage.heatmapCumulativeToolCell": "{date}の週までの累計\n{tokens} トークン · {tools} 回のツール",
-  "settings.usage.heatmapDescription": "最も利用が多かった日は {day}で、約 {tokens} トークンでした。",
+  "settings.usage.heatmapCell":
+    "{date}\n{tokens} トークン · {turns} 件のメッセージ",
+  "settings.usage.heatmapToolCell":
+    "{date}\n{tokens} トークン · {tools} 回のツール",
+  "settings.usage.heatmapWeeklyCell":
+    "{date}の週\n{tokens} トークン · {turns} 件のメッセージ",
+  "settings.usage.heatmapWeeklyToolCell":
+    "{date}の週\n{tokens} トークン · {tools} 回のツール",
+  "settings.usage.heatmapCumulativeCell":
+    "{date}の週までの累計\n{tokens} トークン · {turns} 件のメッセージ",
+  "settings.usage.heatmapCumulativeToolCell":
+    "{date}の週までの累計\n{tokens} トークン · {tools} 回のツール",
+  "settings.usage.heatmapDescription":
+    "最も利用が多かった日は {day}で、約 {tokens} トークンでした。",
   "settings.usage.heatmap.intensity": "ピーク強度",
   "settings.usage.heatmap.less": "少",
   "settings.usage.heatmap.more": "多",
@@ -3218,7 +4654,8 @@ const jaJP: Record<string, string> = {
   "settings.usage.heatmap.range.weekly": "週別",
   "settings.usage.heatmap.range.cumulative": "累計",
   "settings.usage.dailyChartTitle": "日別トークン推移グラフ",
-  "settings.usage.dailyChartDescription": "{days} 日間の日別トークン使用量の推移です。",
+  "settings.usage.dailyChartDescription":
+    "{days} 日間の日別トークン使用量の推移です。",
   "settings.usage.dailyChart.peak": "ピーク日",
   "settings.usage.dailyChart.max": "最大",
   "settings.usage.modelChartTitle": "モデルの使用状況",
@@ -3226,7 +4663,8 @@ const jaJP: Record<string, string> = {
   "settings.usage.toolUsageTitle": "ツールの使用状況",
   "settings.usage.tokenTotal": "合計トークン使用量",
   "settings.usage.timesUnit": " 回",
-  "settings.usage.modelChartDescription": "現在最も割合が高いのは {model}で、約 {share}です。",
+  "settings.usage.modelChartDescription":
+    "現在最も割合が高いのは {model}で、約 {share}です。",
   "settings.usage.modelChart.other": "その他のモデル",
   "settings.usage.modelChart.input": "入力",
   "settings.usage.modelChart.cachedInput": "キャッシュ済み",
@@ -3240,34 +4678,48 @@ const jaJP: Record<string, string> = {
   "settings.usage.dayLabel.mon": "月",
   "settings.usage.dayLabel.wed": "水",
   "settings.usage.dayLabel.fri": "金",
-  "settings.modelProvider.presetEmpty": "まだ同期されていません。先に OAuth サインインを完了してください。",
+  "settings.modelProvider.presetEmpty":
+    "まだ同期されていません。先に OAuth サインインを完了してください。",
   "settings.modelProvider.customTitle": "カスタムプロバイダー",
   "settings.modelProvider.refresh": "更新",
-  "settings.modelProvider.reorderProvider": "ドラッグしてプロバイダーを並べ替え",
+  "settings.modelProvider.reorderProvider":
+    "ドラッグしてプロバイダーを並べ替え",
   "settings.modelProvider.reorderModel": "ドラッグしてモデルを並べ替え",
   "settings.modelProvider.empty": "カスタムモデルプロバイダーはまだありません",
   "settings.modelProvider.deleteConfirm": "「{name}」を削除しますか？",
-  "settings.modelProvider.deleteConfirmTitle": "プロバイダー「{name}」を削除しますか？",
-  "settings.modelProvider.deleteConfirmDescription": "カスタムプロバイダーの構成を削除します。現在の設定ページでの関連する編集は自動的には復元されません。",
+  "settings.modelProvider.deleteConfirmTitle":
+    "プロバイダー「{name}」を削除しますか？",
+  "settings.modelProvider.deleteConfirmDescription":
+    "カスタムプロバイダーの構成を削除します。現在の設定ページでの関連する編集は自動的には復元されません。",
   "settings.modelProvider.deleteConfirmAction": "プロバイダーを削除",
   "settings.modelProvider.testModel": "モデルをテスト",
-  "settings.modelProvider.testModel.enableProviderFirst": "先にプロバイダーを有効にしてください",
-  "settings.modelProvider.testModel.providerUnavailable": "このプロバイダーは現在、接続テストに使用できません。",
-  "settings.modelProvider.testModel.modelUnavailable": "このモデルは現在、接続テストに使用できません。",
-  "settings.modelProvider.testModel.connectingWithIdentity": "{provider} / {model}をテスト中",
-  "settings.modelProvider.testModel.successWithIdentity": "{provider} / {model}に接続しました",
+  "settings.modelProvider.testModel.enableProviderFirst":
+    "先にプロバイダーを有効にしてください",
+  "settings.modelProvider.testModel.providerUnavailable":
+    "このプロバイダーは現在、接続テストに使用できません。",
+  "settings.modelProvider.testModel.modelUnavailable":
+    "このモデルは現在、接続テストに使用できません。",
+  "settings.modelProvider.testModel.connectingWithIdentity":
+    "{provider} / {model}をテスト中",
+  "settings.modelProvider.testModel.successWithIdentity":
+    "{provider} / {model}に接続しました",
   "settings.modelProvider.testModel.failed": "接続に失敗しました",
-  "settings.modelProvider.testModel.failedWithIdentity": "{provider} / {model}への接続に失敗しました: {reason}",
-  "settings.modelProvider.testModel.localWorkspaceUnavailable": "接続テストに使用できるローカルワークスペースがありません。",
+  "settings.modelProvider.testModel.failedWithIdentity":
+    "{provider} / {model}への接続に失敗しました: {reason}",
+  "settings.modelProvider.testModel.localWorkspaceUnavailable":
+    "接続テストに使用できるローカルワークスペースがありません。",
   "settings.modelProvider.testModel.error.auth": "認証に失敗しました",
-  "settings.modelProvider.testModel.error.model_not_found": "モデルが見つかりません",
+  "settings.modelProvider.testModel.error.model_not_found":
+    "モデルが見つかりません",
   "settings.modelProvider.testModel.error.rate_limit": "レート制限中",
   "settings.modelProvider.testModel.error.network": "ネットワークエラー",
   "settings.modelProvider.testModel.error.server": "サーバーエラー",
   "settings.modelProvider.testModel.error.unknown": "テストに失敗しました",
-  "settings.modelProvider.testModel.error.noEndpoint": "エンドポイントが構成されていません",
+  "settings.modelProvider.testModel.error.noEndpoint":
+    "エンドポイントが構成されていません",
   "settings.skills.title": "スキル",
-  "settings.skills.description": "ワークスペースとユーザーのスキルを管理します。有効なスキルはチャットで $skill-name で参照できます。",
+  "settings.skills.description":
+    "ワークスペースとユーザーのスキルを管理します。有効なスキルはチャットで $skill-name で参照できます。",
   "settings.skills.searchPlaceholder": "スキルを検索...",
   "settings.skills.refresh": "更新",
   "settings.skills.refreshing": "更新中...",
@@ -3292,31 +4744,39 @@ const jaJP: Record<string, string> = {
   "settings.skills.copyFailed": "スキルのコピーに失敗しました。",
   "settings.skills.removeFailed": "スキルの削除に失敗しました。",
   "settings.skills.delete.title": "スキルを削除",
-  "settings.skills.delete.description": "「{name}」を削除しますか？スキルのフォルダがディスクから削除され、元に戻すことはできません。",
+  "settings.skills.delete.description":
+    "「{name}」を削除しますか？スキルのフォルダがディスクから削除され、元に戻すことはできません。",
   "settings.skills.agent.glm": "Quin Agent",
   "settings.skills.agent.unknown": "不明なソース",
   "settings.skills.create.open": "新しいスキル",
-  "settings.skills.create.taskCreateFailed": "選択したエージェントで新しいタスクを作成できませんでした。利用可能かどうかを確認して、もう一度お試しください。",
+  "settings.skills.create.taskCreateFailed":
+    "選択したエージェントで新しいタスクを作成できませんでした。利用可能かどうかを確認して、もう一度お試しください。",
   "settings.skills.import.open": "外部エージェントからスキルをインポート",
   "settings.skills.import.action": "インポート",
   "settings.skills.import.title": "外部エージェントのスキルをインポート",
-  "settings.skills.import.description": "Claude Code、Codex CLI、OpenCode から再利用可能なスキルをスキャンします。まだ存在しないスキルのみインポートされます。",
+  "settings.skills.import.description":
+    "Claude Code、Codex CLI、OpenCode から再利用可能なスキルをスキャンします。まだ存在しないスキルのみインポートされます。",
   "settings.skills.import.scanning": "インポート可能なスキルをスキャン中...",
-  "settings.skills.import.empty": "インポート可能なスキルが見つかりません。外部エージェントのスキルディレクトリを確認して、もう一度スキャンしてください。",
-  "settings.skills.import.summary": "インポート可能なスキルが {count} 個見つかりました",
+  "settings.skills.import.empty":
+    "インポート可能なスキルが見つかりません。外部エージェントのスキルディレクトリを確認して、もう一度スキャンしてください。",
+  "settings.skills.import.summary":
+    "インポート可能なスキルが {count} 個見つかりました",
   "settings.skills.import.scopeLabel": "スコープ",
   "settings.skills.import.scope.global": "グローバル",
   "settings.skills.import.scope.project": "プロジェクト",
-  "settings.skills.import.scopeEmpty": "このスコープにはスキルが見つかりません。",
+  "settings.skills.import.scopeEmpty":
+    "このスコープにはスキルが見つかりません。",
   "settings.skills.import.selectAll": "すべて選択",
   "settings.skills.import.clearAll": "すべてクリア",
   "settings.skills.import.selectionCount": "{selected}/{total} 個を選択",
   "settings.skills.import.expandSource": "スキルを表示",
   "settings.skills.import.collapseSource": "スキルを非表示",
   "settings.skills.import.selectSource": "このソースのスキルをすべて選択",
-  "settings.skills.import.deselectSource": "このソースのスキルの選択をすべて解除",
+  "settings.skills.import.deselectSource":
+    "このソースのスキルの選択をすべて解除",
   "settings.skills.import.skillCount": "{count} 個のスキル",
-  "settings.skills.import.skillDetailsEmpty": "スキルの詳細がありません。アプリのサービスが更新された後に、もう一度スキャンしてください。",
+  "settings.skills.import.skillDetailsEmpty":
+    "スキルの詳細がありません。アプリのサービスが更新された後に、もう一度スキャンしてください。",
   "settings.skills.import.itemCount": "{count} 個のスキル",
   "settings.skills.import.importable": "インポート可能",
   "settings.skills.import.skipReason.targetExists": "ディレクトリが存在します",
@@ -3329,24 +4789,30 @@ const jaJP: Record<string, string> = {
   "settings.skills.import.modeHelp": "インポート方式のヘルプ",
   "settings.skills.import.mode.copy": "コピー",
   "settings.skills.import.mode.symlink": "シンボリックリンク",
-  "settings.skills.import.mode.copy.description": "スキルのディレクトリ全体を Quin にコピーします。外部エージェントのディレクトリで後から行った変更は自動的に同期されません。",
-  "settings.skills.import.mode.symlink.description": "外部エージェントのスキルへのディレクトリリンクを作成します。Quin はソースの変更に追従しますが、スキルはそのソースパスが引き続き利用可能であることに依存します。",
+  "settings.skills.import.mode.copy.description":
+    "スキルのディレクトリ全体を Quin にコピーします。外部エージェントのディレクトリで後から行った変更は自動的に同期されません。",
+  "settings.skills.import.mode.symlink.description":
+    "外部エージェントのスキルへのディレクトリリンクを作成します。Quin はソースの変更に追従しますが、スキルはそのソースパスが引き続き利用可能であることに依存します。",
   "settings.skills.import.importing": "Quin にスキルをインポート中",
   "settings.skills.import.imported": "インポート済み",
   "settings.skills.import.skipped": "スキップ",
   "settings.skills.import.failed": "失敗",
   "settings.skills.import.resultList": "スキルの結果",
   "settings.skills.import.resultEmpty": "スキルの結果が返されませんでした。",
-  "settings.skills.import.completeDescription": "スキル一覧が更新されました。同じ名前の既存スキルは保持されています。",
+  "settings.skills.import.completeDescription":
+    "スキル一覧が更新されました。同じ名前の既存スキルは保持されています。",
   "settings.skills.import.finish": "完了",
   "settings.skills.remoteSync.open": "スキルを同期",
   "settings.skills.remoteSync.title": "スキルをリモートの宛先に同期",
   "settings.skills.remoteSync.warningTitle": "スキルのデータと環境の可用性",
-  "settings.skills.remoteSync.warningDescription": "同期はローカルのユーザーレベルのスキルをリモートホストに移行しますが、依存するすべてのデータやシステム環境の機能を保証できるわけではありません。リモート環境、権限、依存関係の不足などによりスキルが利用できない場合は、リモートサーバー側でインストールするか依存関係を追加してください。",
+  "settings.skills.remoteSync.warningDescription":
+    "同期はローカルのユーザーレベルのスキルをリモートホストに移行しますが、依存するすべてのデータやシステム環境の機能を保証できるわけではありません。リモート環境、権限、依存関係の不足などによりスキルが利用できない場合は、リモートサーバー側でインストールするか依存関係を追加してください。",
   "settings.skills.remoteSync.target": "宛先: {target}",
   "settings.skills.remoteSync.loading": "ローカルのスキルを読み込み中...",
-  "settings.skills.remoteSync.empty": "ローカルのユーザースキルが見つかりません。",
-  "settings.skills.remoteSync.filteredEmpty": "リモートにすでに存在するスキルのみ利用できます。「既存のリモートスキルを表示」を有効にすると表示されます。",
+  "settings.skills.remoteSync.empty":
+    "ローカルのユーザースキルが見つかりません。",
+  "settings.skills.remoteSync.filteredEmpty":
+    "リモートにすでに存在するスキルのみ利用できます。「既存のリモートスキルを表示」を有効にすると表示されます。",
   "settings.skills.remoteSync.showExisting": "既存のリモートスキルを表示",
   "settings.skills.remoteSync.selectAll": "すべて選択",
   "settings.skills.remoteSync.clearAll": "すべて解除",
@@ -3360,11 +4826,16 @@ const jaJP: Record<string, string> = {
   "settings.skills.remoteSync.failed": "失敗",
   "settings.skills.remoteSync.complete": "スキルの同期が完了しました。",
   "settings.skills.remoteSync.selectionCount": "{selected}/{total} 件を選択中",
-  "settings.skills.remoteSync.noSelection": "不足しているスキルを 1 つ以上選択してください。",
-  "settings.skills.remoteSync.sizeLimit.selectedContent": "同期に失敗しました。選択したスキルの内容は約 {actualSize} で、1 回の同期あたりの上限 {maxSize} を超えています。一部のスキルの選択を解除して再度お試しください。リモートホストには何も書き込まれていません。",
-  "settings.skills.remoteSync.sizeLimit.archive": "同期に失敗しました。生成された同期アーカイブは約 {actualSize} で、1 回の同期あたりの上限 {maxSize} を超えています。一部のスキルの選択を解除して再度お試しください。リモートホストには何も書き込まれていません。",
-  "settings.skills.remoteSync.sizeLimit.extractedContent": "同期に失敗しました。展開後のスキル内容は約 {actualSize} で、リモートの上限 {maxSize} を超えています。一部のスキルの選択を解除して再度お試しください。",
-  "settings.skills.userScopeDesktopOnly": "ユーザーレベルのスキルは、現段階ではデスクトップでのみ利用できます。",
+  "settings.skills.remoteSync.noSelection":
+    "不足しているスキルを 1 つ以上選択してください。",
+  "settings.skills.remoteSync.sizeLimit.selectedContent":
+    "同期に失敗しました。選択したスキルの内容は約 {actualSize} で、1 回の同期あたりの上限 {maxSize} を超えています。一部のスキルの選択を解除して再度お試しください。リモートホストには何も書き込まれていません。",
+  "settings.skills.remoteSync.sizeLimit.archive":
+    "同期に失敗しました。生成された同期アーカイブは約 {actualSize} で、1 回の同期あたりの上限 {maxSize} を超えています。一部のスキルの選択を解除して再度お試しください。リモートホストには何も書き込まれていません。",
+  "settings.skills.remoteSync.sizeLimit.extractedContent":
+    "同期に失敗しました。展開後のスキル内容は約 {actualSize} で、リモートの上限 {maxSize} を超えています。一部のスキルの選択を解除して再度お試しください。",
+  "settings.skills.userScopeDesktopOnly":
+    "ユーザーレベルのスキルは、現段階ではデスクトップでのみ利用できます。",
   "settings.skills.detail.description": "説明",
   "settings.skills.detail.path": "ファイルパス",
   "settings.skills.detail.openPath": "開く",
@@ -3379,40 +4850,61 @@ const jaJP: Record<string, string> = {
   "settings.skills.scope.personal": "個人",
   "settings.skills.scope.plugin": "プラグイン",
   "settings.skills.scope.workspaceFallback": "プロジェクト",
-  "settings.skills.diagnostics.summary": "スキルの診断: エラー {errorCount} 件、警告 {warningCount} 件",
+  "settings.skills.diagnostics.summary":
+    "スキルの診断: エラー {errorCount} 件、警告 {warningCount} 件",
   "settings.skills.diagnostics.expand": "診断を展開",
   "settings.skills.diagnostics.collapse": "診断を折りたたむ",
-  "settings.skills.diagnostics.code.skill_root_not_found": "スキルのルートディレクトリが見つかりません",
-  "settings.skills.diagnostics.code.skill_scan_failed": "スキルディレクトリのスキャンに失敗しました",
-  "settings.skills.diagnostics.code.skill_read_failed": "SKILL.md の読み込みに失敗しました",
-  "settings.skills.diagnostics.code.skill_missing_frontmatter": "YAML frontmatter がありません",
-  "settings.skills.diagnostics.code.skill_invalid_frontmatter": "frontmatter の形式が無効です",
-  "settings.skills.diagnostics.code.skill_missing_name": "frontmatter に `name` フィールドがありません",
-  "settings.skills.diagnostics.code.skill_invalid_name": "`name` には小文字 / 数字 / ハイフンのみ使用できます",
-  "settings.skills.diagnostics.code.skill_missing_description": "frontmatter に `description` フィールドがありません",
-  "settings.skills.diagnostics.code.skill_description_too_long": "`description` が 1024 文字を超えています",
-  "settings.skills.diagnostics.code.skill_unknown_frontmatter": "認識できない frontmatter キーです",
-  "settings.skills.diagnostics.code.skill_duplicate_name": "重複したスキル名は無視されました",
-  "settings.skills.diagnostics.code.skill_too_large": "SKILL.md が大きすぎるため、内容が切り詰められました",
+  "settings.skills.diagnostics.code.skill_root_not_found":
+    "スキルのルートディレクトリが見つかりません",
+  "settings.skills.diagnostics.code.skill_scan_failed":
+    "スキルディレクトリのスキャンに失敗しました",
+  "settings.skills.diagnostics.code.skill_read_failed":
+    "SKILL.md の読み込みに失敗しました",
+  "settings.skills.diagnostics.code.skill_missing_frontmatter":
+    "YAML frontmatter がありません",
+  "settings.skills.diagnostics.code.skill_invalid_frontmatter":
+    "frontmatter の形式が無効です",
+  "settings.skills.diagnostics.code.skill_missing_name":
+    "frontmatter に `name` フィールドがありません",
+  "settings.skills.diagnostics.code.skill_invalid_name":
+    "`name` には小文字 / 数字 / ハイフンのみ使用できます",
+  "settings.skills.diagnostics.code.skill_missing_description":
+    "frontmatter に `description` フィールドがありません",
+  "settings.skills.diagnostics.code.skill_description_too_long":
+    "`description` が 1024 文字を超えています",
+  "settings.skills.diagnostics.code.skill_unknown_frontmatter":
+    "認識できない frontmatter キーです",
+  "settings.skills.diagnostics.code.skill_duplicate_name":
+    "重複したスキル名は無視されました",
+  "settings.skills.diagnostics.code.skill_too_large":
+    "SKILL.md が大きすぎるため、内容が切り詰められました",
   "settings.skills.diagnostics.code.skill_not_found": "スキルが見つかりません",
   "settings.subagents.title": "サブエージェント",
-  "settings.subagents.description": "Quin Agent が使用するユーザーレベルのサブエージェント Markdown ファイルを管理します。",
-  "settings.subagents.workspaceScopeUnsupported": "ワークスペースレベルでの作成や編集はサポートされていません",
+  "settings.subagents.description":
+    "Quin Agent が使用するユーザーレベルのサブエージェント Markdown ファイルを管理します。",
+  "settings.subagents.workspaceScopeUnsupported":
+    "ワークスペースレベルでの作成や編集はサポートされていません",
   "settings.subagents.searchPlaceholder": "サブエージェントを検索...",
   "settings.subagents.empty": "サブエージェントが見つかりません",
   "settings.subagents.addNew": "新しいサブエージェント",
-  "settings.subagents.addDescription": "サブエージェントの名前、ツール、システムプロンプトを入力し、保存すると一覧に戻ります。",
+  "settings.subagents.addDescription":
+    "サブエージェントの名前、ツール、システムプロンプトを入力し、保存すると一覧に戻ります。",
   "settings.subagents.edit": "サブエージェントを編集",
-  "settings.subagents.editDescription": "サブエージェントの構成を変更し、保存すると一覧に戻ります。",
+  "settings.subagents.editDescription":
+    "サブエージェントの構成を変更し、保存すると一覧に戻ります。",
   "settings.subagents.backToList": "戻る",
-  "settings.subagents.openUserAgentsFolder": "ユーザーのサブエージェントフォルダを開く",
+  "settings.subagents.openUserAgentsFolder":
+    "ユーザーのサブエージェントフォルダを開く",
   "settings.subagents.noDescription": "説明なし",
-  "settings.subagents.userScopeDesktopOnly": "ユーザーレベルのサブエージェントは、現在デスクトップでのみ利用できます。",
+  "settings.subagents.userScopeDesktopOnly":
+    "ユーザーレベルのサブエージェントは、現在デスクトップでのみ利用できます。",
   "settings.subagents.group.user": "インストール済み",
   "settings.subagents.group.plugin": "プラグインのサブエージェント",
-  "settings.subagents.group.plugin.hint": "プラグインのプロファイルは有効なプラグインから読み込まれます。ここで上書きできるのはモデルと推論の強度のみです。",
+  "settings.subagents.group.plugin.hint":
+    "プラグインのプロファイルは有効なプラグインから読み込まれます。ここで上書きできるのはモデルと推論の強度のみです。",
   "settings.subagents.group.builtIn": "組み込みサブエージェント",
-  "settings.subagents.group.builtIn.hint": "組み込みプロファイルはランタイムの既定値であり、ここでは編集できません。",
+  "settings.subagents.group.builtIn.hint":
+    "組み込みプロファイルはランタイムの既定値であり、ここでは編集できません。",
   "settings.subagents.scope.builtIn": "組み込み",
   "settings.subagents.scope.plugin": "プラグイン",
   "settings.subagents.scope.workspace": "ワークスペース",
@@ -3425,18 +4917,22 @@ const jaJP: Record<string, string> = {
   "settings.subagents.table.model": "モデル",
   "settings.subagents.table.tools": "ツール",
   "settings.subagents.table.enabled": "有効",
-  "settings.subagents.footerSummary": "{total} 個のサブエージェント · {enabled} 個が有効",
+  "settings.subagents.footerSummary":
+    "{total} 個のサブエージェント · {enabled} 個が有効",
   "settings.subagents.toolsCount": "{count} 個のツール",
   "settings.subagents.tools.inherit": "ツールを継承",
   "settings.subagents.tools.all": "すべてのツール",
   "settings.subagents.toggleAria": "{name}を切り替え",
   "settings.subagents.delete.title": "サブエージェントを削除",
-  "settings.subagents.delete.description": "サブエージェント「{name}」を削除してもよろしいですか？この操作は元に戻せません。",
-  "settings.subagents.form.description": "保存すると、ランタイムと同じストレージルートにユーザーレベルの Markdown プロファイルが書き込まれます。",
+  "settings.subagents.delete.description":
+    "サブエージェント「{name}」を削除してもよろしいですか？この操作は元に戻せません。",
+  "settings.subagents.form.description":
+    "保存すると、ランタイムと同じストレージルートにユーザーレベルの Markdown プロファイルが書き込まれます。",
   "settings.subagents.form.name.label": "名前",
   "settings.subagents.form.name.placeholder": "code-reviewer",
   "settings.subagents.form.description.label": "説明",
-  "settings.subagents.form.description.placeholder": "モデルに表示される短い説明",
+  "settings.subagents.form.description.placeholder":
+    "モデルに表示される短い説明",
   "settings.subagents.form.model.label": "モデル",
   "settings.subagents.form.permissionMode.label": "権限モード",
   "settings.subagents.form.maxTurns.label": "最大ターン数",
@@ -3444,24 +4940,36 @@ const jaJP: Record<string, string> = {
   "settings.subagents.form.color.label": "色",
   "settings.subagents.form.tools.label": "許可するツール",
   "settings.subagents.form.tools.inheritAll": "すべて継承",
-  "settings.subagents.form.tools.card.title": "このサブエージェントが使用できるツールを管理します。",
+  "settings.subagents.form.tools.card.title":
+    "このサブエージェントが使用できるツールを管理します。",
   "settings.subagents.form.tools.mode.all": "デフォルトですべての権限",
   "settings.subagents.form.tools.mode.custom": "許可するツールをカスタマイズ",
   "settings.subagents.form.disallowedTools.label": "禁止するツール",
   "settings.subagents.form.skills.label": "スキル",
   "settings.subagents.form.background.label": "バックグラウンドで実行",
-  "settings.subagents.form.background.description": "モデルから要求された場合に、サブエージェントをバックグラウンドタスクとして実行できるようにします。",
+  "settings.subagents.form.background.description":
+    "モデルから要求された場合に、サブエージェントをバックグラウンドタスクとして実行できるようにします。",
   "settings.subagents.form.injectAgentsMd.label": "AGENTS.md を挿入",
   "settings.subagents.form.systemPrompt.label": "システムプロンプト",
-  "settings.subagents.form.systemPrompt.placeholder": "このサブエージェントの役割とルールを記述してください...",
-  "settings.subagents.form.validation.nameLength": "長さは {min} 〜 {max}の範囲で指定してください",
-  "settings.subagents.form.validation.nameCharacters": "使用できるのは英字、数字、ハイフンのみです",
+  "settings.subagents.form.systemPrompt.placeholder":
+    "このサブエージェントの役割とルールを記述してください...",
+  "settings.subagents.form.validation.nameLength":
+    "長さは {min} 〜 {max}の範囲で指定してください",
+  "settings.subagents.form.validation.nameCharacters":
+    "使用できるのは英字、数字、ハイフンのみです",
   "settings.subagents.form.validation.descriptionRequired": "説明は必須です",
-  "settings.subagents.form.validation.promptRequired": "システムプロンプトは必須です",
-  "settings.subagents.form.validation.modelUnavailable": "保存する前に利用可能なモデルを選択してください",
-  "settings.subagents.form.validation.thoughtLevelUnavailable": "このモデルがサポートする推論の強度を選択してください",
+  "settings.subagents.form.validation.promptRequired":
+    "システムプロンプトは必須です",
+  "settings.subagents.form.validation.modelUnavailable":
+    "保存する前に利用可能なモデルを選択してください",
+  "settings.subagents.form.validation.thoughtLevelUnavailable":
+    "このモデルがサポートする推論の強度を選択してください",
   "settings.subagents.reasoningUnavailable": "推論の強度は利用できません",
   "settings.subagents.model.inherit": "継承",
+  "settings.subagents.model.defaultBuiltIn": "デフォルト",
+  "settings.subagents.model.defaultBuiltIn.tooltip":
+    "セッションが GLM-5.4 / GLM-5.3 の場合は同じプロバイダーの GLM-5.3-Flash、それ以外はメインモデルに従う",
+  "settings.subagents.model.followMain": "メインモデルに従う",
   "settings.subagents.model.defaultMain": "デフォルトを継承",
   "settings.subagents.model.select": "モデルを選択",
   "settings.subagents.model.main": "メイン",
@@ -3481,7 +4989,8 @@ const jaJP: Record<string, string> = {
   "settings.subagents.color.red": "赤",
   "settings.subagents.color.yellow": "黄",
   "settings.pluginManaged.badge": "プラグイン",
-  "settings.pluginManaged.modifyInPlugin": "プラグインによって登録されています。プラグイン側で編集してください。",
+  "settings.pluginManaged.modifyInPlugin":
+    "プラグインによって登録されています。プラグイン側で編集してください。",
   "settings.plugins.title": "プラグイン",
   "settings.plugin.scope.user": "ユーザー",
   "settings.plugin.scope.workspaces": "ワークスペース",
@@ -3496,37 +5005,52 @@ const jaJP: Record<string, string> = {
   "settings.plugin.plugins.builtIn": "組み込み",
   "settings.plugin.mcp.installed": "インストール済み",
   "settings.plugin.mcp.plugins": "プラグイン",
-  "settings.plugin.mcp.pluginsDescription": "インストール済みのプラグインが提供する MCP",
+  "settings.plugin.mcp.pluginsDescription":
+    "インストール済みのプラグインが提供する MCP",
   "settings.plugin.mcp.needsAttention": "要対応",
   "settings.plugin.plugins.searchPlaceholder": "プラグインを検索…",
-  "settings.plugin.plugins.empty": "このスコープにはプラグインがインストールされていません。",
-  "settings.plugin.plugins.emptyInstalledTitle": "プラグインがインストールされていません",
-  "settings.plugin.plugins.emptyInstalledDescription": "プラグインを見つけてインストールすると、MCP やスキルなどを追加できます。",
+  "settings.plugin.plugins.empty":
+    "このスコープにはプラグインがインストールされていません。",
+  "settings.plugin.plugins.emptyInstalledTitle":
+    "プラグインがインストールされていません",
+  "settings.plugin.plugins.emptyInstalledDescription":
+    "プラグインを見つけてインストールすると、MCP やスキルなどを追加できます。",
   "settings.plugin.plugins.browse": "プラグインを参照",
-  "settings.plugin.mcp.emptyInstalledTitle": "MCP サーバーがインストールされていません",
-  "settings.plugin.mcp.emptyInstalledDescription": "サーバーを手動で追加するか、既存の構成をインポートしてください。",
+  "settings.plugin.mcp.emptyInstalledTitle":
+    "MCP サーバーがインストールされていません",
+  "settings.plugin.mcp.emptyInstalledDescription":
+    "サーバーを手動で追加するか、既存の構成をインポートしてください。",
   "settings.plugin.mcp.newServer": "新しい MCP サーバー",
   "settings.plugin.mcp.searchEmpty": "検索に一致する MCP サーバーはありません",
-  "settings.plugin.skills.emptyInstalledTitle": "スキルがインストールされていません",
+  "settings.plugin.skills.emptyInstalledTitle":
+    "スキルがインストールされていません",
   "settings.plugin.skills.installed": "インストール済み",
-  "settings.plugin.skills.emptyInstalledDescription": "スキルを作成するか、外部エージェントからインポートしてください。",
+  "settings.plugin.skills.emptyInstalledDescription":
+    "スキルを作成するか、外部エージェントからインポートしてください。",
   "settings.plugin.skills.newSkill": "新しいスキル",
   "settings.plugin.skills.searchEmpty": "検索に一致するスキルはありません",
   "settings.plugin.commands.installed": "インストール済み",
-  "settings.plugin.commands.emptyInstalledTitle": "コマンドがインストールされていません",
-  "settings.plugin.commands.emptyInstalledDescription": "コマンドを作成するか、外部エージェントからインポートしてください。",
+  "settings.plugin.commands.emptyInstalledTitle":
+    "コマンドがインストールされていません",
+  "settings.plugin.commands.emptyInstalledDescription":
+    "コマンドを作成するか、外部エージェントからインポートしてください。",
   "settings.plugin.commands.searchEmpty": "検索に一致するコマンドはありません",
-  "settings.plugin.hooks.emptyInstalledTitle": "フックがインストールされていません",
-  "settings.plugin.hooks.emptyInstalledDescription": "フックを作成すると、タスクのライフサイクルイベント中にコマンドを実行できます。",
+  "settings.plugin.hooks.emptyInstalledTitle":
+    "フックがインストールされていません",
+  "settings.plugin.hooks.emptyInstalledDescription":
+    "フックを作成すると、タスクのライフサイクルイベント中にコマンドを実行できます。",
   "settings.plugin.noWorkspace": "ワークスペースを開くと機能を管理できます。",
-  "settings.plugin.scopeUnavailableFallback": "そのワークスペースは利用できなくなりました。代わりにユーザーのプラグイン設定を表示しています。",
+  "settings.plugin.scopeUnavailableFallback":
+    "そのワークスペースは利用できなくなりました。代わりにユーザーのプラグイン設定を表示しています。",
   "settings.plugin.edit": "編集",
   "settings.plugin.done": "完了",
   "settings.plugin.add": "追加",
   "settings.plugin.new": "新規",
   "settings.plugin.source.plugin": "プラグイン",
-  "settings.plugins.description": "インストール済みのプラグインを有効または無効にします。プラグインにはスキル、コマンド、フック、MCP サーバーがまとめられています。",
-  "settings.plugins.store.subtitle": "プラグインのスキル、コマンド、MCP サーバーで Quin Work を拡張します",
+  "settings.plugins.description":
+    "インストール済みのプラグインを有効または無効にします。プラグインにはスキル、コマンド、フック、MCP サーバーがまとめられています。",
+  "settings.plugins.store.subtitle":
+    "プラグインのスキル、コマンド、MCP サーバーで Quin Work を拡張します",
   "settings.plugins.store.searchPlaceholder": "プラグインを検索",
   "settings.plugins.store.searchResults": "検索結果（{count}）",
   "settings.plugins.store.searchEmpty": "検索に一致するプラグインはありません",
@@ -3535,7 +5059,8 @@ const jaJP: Record<string, string> = {
   "settings.plugins.store.segment.public": "公開",
   "settings.plugins.store.segment.community": "コミュニティ",
   "settings.plugins.store.segment.personal": "個人",
-  "settings.plugins.store.communityEmpty": "コミュニティのプラグインはまだありません",
+  "settings.plugins.store.communityEmpty":
+    "コミュニティのプラグインはまだありません",
   "settings.plugins.store.featured": "おすすめ",
   "settings.plugins.store.category.developerTools": "開発者ツール",
   "settings.plugins.store.category.productivity": "生産性",
@@ -3549,9 +5074,11 @@ const jaJP: Record<string, string> = {
   "settings.plugins.store.showLess": "表示を減らす",
   "settings.plugins.store.install": "インストール",
   "settings.plugins.store.paidPlanBadge": "Coding Plan",
-  "settings.plugins.store.requiresPaidPlan": "このプラグインは Coding Plan と組み合わせるとより快適に使えます",
+  "settings.plugins.store.requiresPaidPlan":
+    "このプラグインは Coding Plan と組み合わせるとより快適に使えます",
   "settings.plugins.store.tryNow": "今すぐ試す",
-  "settings.plugins.store.sourceMissing": "マーケットプレイスのソースが見つかりません。このプラグインは引き続き使用できますが、更新は利用できません。",
+  "settings.plugins.store.sourceMissing":
+    "マーケットプレイスのソースが見つかりません。このプラグインは引き続き使用できますが、更新は利用できません。",
   "settings.plugins.store.menu.label": "その他の操作",
   "settings.plugins.store.menu.enable": "有効にする",
   "settings.plugins.store.menu.disable": "無効にする",
@@ -3559,7 +5086,8 @@ const jaJP: Record<string, string> = {
   "settings.plugins.store.back": "戻る",
   "settings.plugins.store.create": "作成",
   "settings.plugins.store.sources.title": "マーケットプレイスのソース",
-  "settings.plugins.store.sources.empty": "登録済みのマーケットプレイスソースはまだありません",
+  "settings.plugins.store.sources.empty":
+    "登録済みのマーケットプレイスソースはまだありません",
   "settings.plugins.store.sources.pluginCount": "{count} 個のプラグイン",
   "settings.plugins.store.sources.lastUpdated": "{time}に更新",
   "settings.plugins.store.sources.refreshFailed": "{time}に更新に失敗しました",
@@ -3577,82 +5105,113 @@ const jaJP: Record<string, string> = {
   "settings.plugins.store.info.website": "Web サイト",
   "settings.plugins.store.info.privacyPolicy": "プライバシーポリシー",
   "settings.plugins.store.info.termsOfService": "利用規約",
-  "settings.plugins.store.personalEmpty": "個人ソースのプラグインはまだありません。「作成」からマーケットプレイスのソースを追加してください。",
+  "settings.plugins.store.personalEmpty":
+    "個人ソースのプラグインはまだありません。「作成」からマーケットプレイスのソースを追加してください。",
   "settings.plugins.filter.label": "ステータスで絞り込み",
-  "settings.plugins.footerSummary": "{total} 個のプラグイン · {enabled} 個が有効",
+  "settings.plugins.footerSummary":
+    "{total} 個のプラグイン · {enabled} 個が有効",
   "settings.plugins.searchPlaceholder": "プラグインを検索...",
   "settings.plugins.refresh": "更新",
   "settings.plugins.refreshing": "更新中...",
   "settings.plugins.empty": "プラグインが見つかりません",
-  "settings.plugins.noWorkspace": "ワークスペースを開くとプラグインを管理できます。",
+  "settings.plugins.noWorkspace":
+    "ワークスペースを開くとプラグインを管理できます。",
   "settings.plugins.source.builtin": "組み込み",
   "settings.plugins.source.fromMarketplace": "{marketplace}から",
-  "settings.plugins.capability": "スキル {skills} 個 · コマンド {commands} 個 · フック {hooks} 個 · MCP {mcp} 個",
+  "settings.plugins.capability":
+    "スキル {skills} 個 · コマンド {commands} 個 · フック {hooks} 個 · MCP {mcp} 個",
   "settings.plugins.tab.installed": "インストール済み",
   "settings.plugins.tab.marketplace": "見つける",
   "settings.plugins.installed.title": "インストール済み",
   "settings.plugins.marketplaces.title": "マーケットプレイス",
   "settings.plugins.marketplaces.count": "{count} 個のマーケットプレイス",
-  "settings.plugins.marketplaces.source": "GitHub リポジトリ、git URL、ファイル、またはディレクトリ",
+  "settings.plugins.marketplaces.source":
+    "GitHub リポジトリ、git URL、ファイル、またはディレクトリ",
   "settings.plugins.marketplaces.chooseDirectory": "ディレクトリを選択",
-  "settings.plugins.marketplaces.dropHint": "ファイルまたはフォルダをここにドラッグするか、ディレクトリを選択してください。",
+  "settings.plugins.marketplaces.dropHint":
+    "ファイルまたはフォルダをここにドラッグするか、ディレクトリを選択してください。",
   "settings.plugins.marketplaces.validate": "マーケットプレイスを検証",
   "settings.plugins.marketplaces.add": "マーケットプレイスを追加",
   "settings.plugins.marketplaces.update": "マーケットプレイスを更新",
   "settings.plugins.marketplaces.remove": "マーケットプレイスを削除",
-  "settings.plugins.marketplaces.empty": "マーケットプレイスが追加されていません",
+  "settings.plugins.marketplaces.empty":
+    "マーケットプレイスが追加されていません",
   "settings.plugins.marketplaces.official": "公式",
   "settings.plugins.marketplaces.plugins": "{count} 個のプラグイン",
-  "settings.plugins.marketplaces.refreshCatalogHint": "更新すると公式カタログが読み込まれます。",
+  "settings.plugins.marketplaces.refreshCatalogHint":
+    "更新すると公式カタログが読み込まれます。",
   "settings.plugins.marketplacePlugins.title": "マーケットプレイスのプラグイン",
-  "settings.plugins.marketplacePlugins.empty": "マーケットプレイスのプラグインが見つかりません",
+  "settings.plugins.marketplacePlugins.empty":
+    "マーケットプレイスのプラグインが見つかりません",
   "settings.plugins.marketplacePlugins.install": "インストール",
   "settings.plugins.marketplacePlugins.installed": "インストール済み",
-  "settings.plugins.marketplace.searchPlaceholder": "プラグイン、スキル、MCP を検索...",
+  "settings.plugins.marketplace.searchPlaceholder":
+    "プラグイン、スキル、MCP を検索...",
   "settings.plugins.marketplace.claudeCodePlugins": "Claude Code Plugins",
   "settings.plugins.marketplace.catalogLoading": "プラグインを読み込み中…",
   "settings.plugins.marketplace.sourceInfo.label": "「見つける」のソース情報",
-  "settings.plugins.marketplace.sourceInfo.title": "「見つける」では GitHub のマーケットプレイスを使用します",
-  "settings.plugins.marketplace.sourceInfo.description": "このワークスペースから GitHub にアクセスできることを確認してください。GitHub を利用できない場合、プラグインのカタログ、詳細、インストールが失敗することがあります。",
+  "settings.plugins.marketplace.sourceInfo.title":
+    "「見つける」では GitHub のマーケットプレイスを使用します",
+  "settings.plugins.marketplace.sourceInfo.description":
+    "このワークスペースから GitHub にアクセスできることを確認してください。GitHub を利用できない場合、プラグインのカタログ、詳細、インストールが失敗することがあります。",
   "settings.plugins.marketplace.searchResults": "一致するプラグイン {count} 個",
   "settings.plugins.marketplace.groupCount": "{count} 個のプラグイン",
   "settings.plugins.marketplace.expandGroup": "さらに {count} 個を表示",
   "settings.plugins.marketplace.showMore": "さらに {count} 個を表示",
   "settings.plugins.marketplace.hiddenInstalledCount": "+{count} 個",
-  "settings.plugins.installedMarketplace.title": "マーケットプレイスからインストール済み",
-  "settings.plugins.installedMarketplace.uninstall": "プラグインをアンインストール",
+  "settings.plugins.installedMarketplace.title":
+    "マーケットプレイスからインストール済み",
+  "settings.plugins.installedMarketplace.uninstall":
+    "プラグインをアンインストール",
   "settings.plugins.detail.uninstall": "アンインストール",
   "settings.plugins.detail.update": "更新",
-  "settings.plugins.detail.updateAvailable": "アップデートがあります → v{version}",
+  "settings.plugins.detail.updateAvailable":
+    "アップデートがあります → v{version}",
   "settings.plugins.detail.versionChanged": "別のバージョンが利用可能です",
-  "settings.plugins.detail.updateNewSessionsNote": "新しいセッションで有効になります",
+  "settings.plugins.detail.updateNewSessionsNote":
+    "新しいセッションで有効になります",
   "settings.plugins.checkForUpdates": "アップデートを確認",
-  "settings.plugins.checkForUpdates.found": "{count} 個のプラグインのアップデートが見つかりました",
-  "settings.plugins.checkForUpdates.none": "インストール済みのプラグインはすべて最新です",
+  "settings.plugins.checkForUpdates.found":
+    "{count} 個のプラグインのアップデートが見つかりました",
+  "settings.plugins.checkForUpdates.none":
+    "インストール済みのプラグインはすべて最新です",
   "settings.plugins.list.updateAvailable": "更新",
   "settings.plugins.workspaceTrust.pending": "信頼待ち",
-  "settings.plugins.workspaceTrust.pendingHint": "このプラグインはプロジェクト設定から来ており、信頼するまで読み込まれません。信頼すると、新しいセッションでフック、MCP、スキル、コマンド、エージェントが実行されます。",
-  "settings.plugins.workspaceTrust.pendingReason": "プロジェクトのプラグイン（未信頼）",
+  "settings.plugins.workspaceTrust.pendingHint":
+    "このプラグインはプロジェクト設定から来ており、信頼するまで読み込まれません。信頼すると、新しいセッションでフック、MCP、スキル、コマンド、エージェントが実行されます。",
+  "settings.plugins.workspaceTrust.pendingReason":
+    "プロジェクトのプラグイン（未信頼）",
   "settings.plugins.workspaceTrust.pendingRemote": "デスクトップでの信頼が必要",
-  "settings.plugins.workspaceTrust.remoteReadOnly": "プロジェクトプラグインの信頼はデスクトップでのみ決定できます",
+  "settings.plugins.workspaceTrust.remoteReadOnly":
+    "プロジェクトプラグインの信頼はデスクトップでのみ決定できます",
   "settings.plugins.workspaceTrust.trust": "信頼する",
   "settings.plugins.workspaceTrust.revoke": "信頼を取り消す",
-  "settings.plugins.workspaceTrust.trusted": "{plugin} を信頼しました。新しいセッションで有効になります。",
-  "settings.plugins.workspaceTrust.revoked": "{plugin} の信頼を取り消しました。新しいセッションから読み込まれません",
-  "settings.plugins.workspaceTrust.changed": "{plugin} の宣言が変更されました。確認してから再度信頼してください。",
+  "settings.plugins.workspaceTrust.trusted":
+    "{plugin} を信頼しました。新しいセッションで有効になります。",
+  "settings.plugins.workspaceTrust.revoked":
+    "{plugin} の信頼を取り消しました。新しいセッションから読み込まれません",
+  "settings.plugins.workspaceTrust.changed":
+    "{plugin} の宣言が変更されました。確認してから再度信頼してください。",
   "settings.plugins.workspaceTrust.changedCount": "{count} 件",
   "settings.plugins.workspaceTrust.failed": "{plugin} を信頼できませんでした",
-  "settings.plugins.workspaceTrust.partialFailed": "{failed} 件は信頼できませんでした",
+  "settings.plugins.workspaceTrust.partialFailed":
+    "{failed} 件は信頼できませんでした",
   "settings.plugins.workspaceTrust.trustAll": "すべて信頼",
-  "settings.plugins.workspaceTrust.trustAllDone": "{count} 件のプラグインを信頼しました。新しいセッションで有効になります",
-  "settings.plugins.workspaceTrust.inventory": "{count} 件のプロジェクトプラグインが信頼を待っています",
-  "settings.plugins.workspaceTrust.revokeConfirmTitle": "{plugin} の信頼を取り消しますか？",
-  "settings.plugins.workspaceTrust.revokeConfirmDescription": "取り消すと、このプラグインは新しいセッションで読み込まれず、フック、MCP、スキル、コマンド、Agent が動作しなくなります。あとから再び信頼できます。",
+  "settings.plugins.workspaceTrust.trustAllDone":
+    "{count} 件のプラグインを信頼しました。新しいセッションで有効になります",
+  "settings.plugins.workspaceTrust.inventory":
+    "{count} 件のプロジェクトプラグインが信頼を待っています",
+  "settings.plugins.workspaceTrust.revokeConfirmTitle":
+    "{plugin} の信頼を取り消しますか？",
+  "settings.plugins.workspaceTrust.revokeConfirmDescription":
+    "取り消すと、このプラグインは新しいセッションで読み込まれず、フック、MCP、スキル、コマンド、Agent が動作しなくなります。あとから再び信頼できます。",
   "settings.plugins.list.versionChanged": "変更あり",
   "settings.plugins.restore": "復元",
   "settings.plugins.restorableBuiltins.title": "組み込みプラグインを復元",
-  "settings.plugins.uninstall.confirmTitle": "{name}をアンインストールしますか？",
-  "settings.plugins.uninstall.confirmDescription": "プラグインのキャッシュファイル、データディレクトリ、保存済みの構成がすべて削除されます。この操作は元に戻せません。",
+  "settings.plugins.uninstall.confirmTitle":
+    "{name}をアンインストールしますか？",
+  "settings.plugins.uninstall.confirmDescription":
+    "プラグインのキャッシュファイル、データディレクトリ、保存済みの構成がすべて削除されます。この操作は元に戻せません。",
   "settings.plugins.uninstall.confirm": "アンインストール",
   "settings.plugins.detail.empty": "プラグインを選択すると詳細が表示されます。",
   "settings.plugins.detail.enabled": "有効",
@@ -3669,7 +5228,8 @@ const jaJP: Record<string, string> = {
   "settings.plugins.detail.status": "ステータス",
   "settings.plugins.detail.moreDetails": "高度な詳細",
   "settings.plugins.detail.componentsEmpty": "コンポーネントはありません",
-  "settings.plugins.detail.componentsWhenEnabled": "プラグインを有効にするとコンポーネントを表示できます。",
+  "settings.plugins.detail.componentsWhenEnabled":
+    "プラグインを有効にするとコンポーネントを表示できます。",
   "settings.plugins.detail.component.agent": "エージェント",
   "settings.plugins.detail.component.command": "コマンド",
   "settings.plugins.detail.component.skill": "スキル",
@@ -3691,22 +5251,28 @@ const jaJP: Record<string, string> = {
   "settings.plugins.detail.hook.timeoutMs": "タイムアウト",
   "settings.plugins.detail.mcpServers": "MCP サーバー",
   "settings.plugins.detail.uiContributions": "UI 拡張",
-  "settings.plugins.detail.uiContributions.description": "プラグインがマニフェスト（plugin.json → ui.settingsSections）で宣言する読み取り専用のエントリです。ホストが組み込みコンポーネントで描画するため、プラグインがスクリプト、スタイル、HTML を挿入することはできません。",
+  "settings.plugins.detail.uiContributions.description":
+    "プラグインがマニフェスト（plugin.json → ui.settingsSections）で宣言する読み取り専用のエントリです。ホストが組み込みコンポーネントで描画するため、プラグインがスクリプト、スタイル、HTML を挿入することはできません。",
   "settings.plugins.detail.rootPath": "ルートパス",
   "settings.plugins.detail.installPath": "インストールパス",
   "settings.plugins.detail.installedAt": "インストール日時",
   "settings.plugins.detail.none": "なし",
-  "settings.plugins.detail.hooksUnavailable": "現在のプラグインプロトコルではフックの詳細は公開されていません。",
-  "settings.plugins.detail.installForFullDetails": "ランタイムが公開している場合は、プラグインをインストールするとコンポーネントの完全な一覧を表示できます。",
+  "settings.plugins.detail.hooksUnavailable":
+    "現在のプラグインプロトコルではフックの詳細は公開されていません。",
+  "settings.plugins.detail.installForFullDetails":
+    "ランタイムが公開している場合は、プラグインをインストールするとコンポーネントの完全な一覧を表示できます。",
   "settings.plugins.marketplace.allMarketplaces": "すべてのマーケットプレイス",
   "settings.plugins.marketplace.sectionTitle": "プラグインを閲覧",
   "settings.plugins.marketplace.back": "戻る",
   "settings.plugins.marketplace.get": "入手",
   "settings.plugins.marketplace.installing": "インストール中…",
-  "settings.plugins.marketplace.componentsLoading": "コンポーネントを読み込み中…",
-  "settings.plugins.marketplace.componentsError": "コンポーネント一覧を読み込めませんでした。利用可能な情報のみ表示しています。",
+  "settings.plugins.marketplace.componentsLoading":
+    "コンポーネントを読み込み中…",
+  "settings.plugins.marketplace.componentsError":
+    "コンポーネント一覧を読み込めませんでした。利用可能な情報のみ表示しています。",
   "settings.plugins.marketplace.componentsRetry": "再試行",
-  "settings.plugins.marketplace.componentsEmpty": "このプラグインはコンポーネントを宣言していないか、読み取ることができませんでした。",
+  "settings.plugins.marketplace.componentsEmpty":
+    "このプラグインはコンポーネントを宣言していないか、読み取ることができませんでした。",
   "settings.plugins.config.title": "構成",
   "settings.plugins.config.required": "必須",
   "settings.plugins.config.save": "構成を保存",
@@ -3716,23 +5282,29 @@ const jaJP: Record<string, string> = {
   "settings.plugins.config.undoClearSecret": "保存済みのシークレットを保持",
   "settings.plugins.config.restoreOption": "継承値に戻す",
   "settings.plugins.config.undoRestoreOption": "ワークスペースの上書きを保持",
-  "settings.plugins.config.sensitiveUnavailable": "この値を構成するには、セキュアストレージが必要です。",
+  "settings.plugins.config.sensitiveUnavailable":
+    "この値を構成するには、セキュアストレージが必要です。",
   "settings.plugins.import.open": "外部エージェントからプラグインをインポート",
   "settings.plugins.import.title": "外部エージェントのプラグインをインポート",
-  "settings.plugins.import.scanning": "インポート可能なプラグインをスキャン中...",
-  "settings.plugins.import.empty": "インポート可能なプラグインが見つかりません。外部エージェントのプラグインディレクトリを確認して、もう一度スキャンしてください。",
-  "settings.plugins.import.summary": "インポート可能なプラグインが {count} 個見つかりました",
+  "settings.plugins.import.scanning":
+    "インポート可能なプラグインをスキャン中...",
+  "settings.plugins.import.empty":
+    "インポート可能なプラグインが見つかりません。外部エージェントのプラグインディレクトリを確認して、もう一度スキャンしてください。",
+  "settings.plugins.import.summary":
+    "インポート可能なプラグインが {count} 個見つかりました",
   "settings.plugins.import.scopeLabel": "スコープ",
   "settings.plugins.import.scope.global": "グローバル",
   "settings.plugins.import.scope.project": "プロジェクト",
-  "settings.plugins.import.scopeEmpty": "このスコープにはプラグインが見つかりません。",
+  "settings.plugins.import.scopeEmpty":
+    "このスコープにはプラグインが見つかりません。",
   "settings.plugins.import.selectAll": "すべて選択",
   "settings.plugins.import.clearAll": "すべてクリア",
   "settings.plugins.import.selectionCount": "{selected}/{total} 個を選択",
   "settings.plugins.import.expandSource": "プラグインを表示",
   "settings.plugins.import.collapseSource": "プラグインを非表示",
   "settings.plugins.import.selectSource": "このソースのプラグインをすべて選択",
-  "settings.plugins.import.deselectSource": "このソースのプラグインの選択をすべて解除",
+  "settings.plugins.import.deselectSource":
+    "このソースのプラグインの選択をすべて解除",
   "settings.plugins.import.itemCount": "{count} 個のプラグイン",
   "settings.plugins.import.skipReason.targetExists": "ディレクトリが存在します",
   "settings.plugins.import.skipReason.sameNameExists": "プラグインが存在します",
@@ -3744,61 +5316,78 @@ const jaJP: Record<string, string> = {
   "settings.plugins.import.modeHelp": "インポート方式のヘルプ",
   "settings.plugins.import.mode.copy": "コピー",
   "settings.plugins.import.mode.symlink": "シンボリックリンク",
-  "settings.plugins.import.mode.copy.description": "プラグインのディレクトリ全体を Quin にコピーし、plugins.dirs に登録します。外部エージェントのディレクトリで後から行った変更は自動的に同期されません。",
-  "settings.plugins.import.mode.symlink.description": "外部エージェントのプラグインへのディレクトリリンクを作成し、plugins.dirs に登録します。Quin はソースの変更に追従しますが、プラグインはそのソースパスが引き続き利用可能であることに依存します。",
+  "settings.plugins.import.mode.copy.description":
+    "プラグインのディレクトリ全体を Quin にコピーし、plugins.dirs に登録します。外部エージェントのディレクトリで後から行った変更は自動的に同期されません。",
+  "settings.plugins.import.mode.symlink.description":
+    "外部エージェントのプラグインへのディレクトリリンクを作成し、plugins.dirs に登録します。Quin はソースの変更に追従しますが、プラグインはそのソースパスが引き続き利用可能であることに依存します。",
   "settings.plugins.import.importing": "Quin にプラグインをインポート中",
   "settings.plugins.import.imported": "インポート済み",
   "settings.plugins.import.skipped": "スキップ",
   "settings.plugins.import.failed": "失敗",
   "settings.plugins.import.resultList": "プラグインの結果",
-  "settings.plugins.import.resultEmpty": "プラグインの結果が返されませんでした。",
+  "settings.plugins.import.resultEmpty":
+    "プラグインの結果が返されませんでした。",
   "settings.plugins.import.finish": "完了",
   "settings.commands.title": "コマンド",
-  "settings.commands.description": "Quin Agent の .md コマンドファイルを管理します。コマンドはチャットで /command-name で呼び出せます。",
+  "settings.commands.description":
+    "Quin Agent の .md コマンドファイルを管理します。コマンドはチャットで /command-name で呼び出せます。",
   "settings.commands.sourceFilterLabel": "ソースで絞り込み",
   "settings.commands.source.quinAgent": "Quin Work Agent",
   "settings.commands.add": "新規",
   "settings.commands.addNew": "新しいコマンド",
-  "settings.commands.addDescription": "コマンド名とプロンプトを入力し、保存すると一覧に戻ります。",
+  "settings.commands.addDescription":
+    "コマンド名とプロンプトを入力し、保存すると一覧に戻ります。",
   "settings.commands.edit": "コマンドを編集",
-  "settings.commands.editDescription": "コマンドを変更し、保存すると一覧に戻ります。",
+  "settings.commands.editDescription":
+    "コマンドを変更し、保存すると一覧に戻ります。",
   "settings.commands.backToList": "戻る",
   "settings.commands.delete.title": "コマンドを削除",
-  "settings.commands.delete.description": "コマンド「{name}」を削除してもよろしいですか？この操作は元に戻せません。",
+  "settings.commands.delete.description":
+    "コマンド「{name}」を削除してもよろしいですか？この操作は元に戻せません。",
   "settings.commands.empty": "ユーザーコマンドはありません",
   "settings.commands.searchPlaceholder": "コマンドを検索...",
   "settings.commands.group.local": "ユーザーコマンド",
   "settings.commands.group.plugin": "プラグインのコマンド",
-  "settings.commands.openUserCommandsFolder": "ユーザーのコマンドフォルダを開く",
+  "settings.commands.openUserCommandsFolder":
+    "ユーザーのコマンドフォルダを開く",
   "settings.commands.noDescription": "説明なし",
   "settings.commands.form.name.label": "名前",
   "settings.commands.form.name.placeholder": "my-command",
   "settings.commands.form.description.label": "説明（任意）",
-  "settings.commands.form.description.placeholder": "コマンドピッカーに表示される短い説明",
+  "settings.commands.form.description.placeholder":
+    "コマンドピッカーに表示される短い説明",
   "settings.commands.form.argumentHint.label": "引数のヒント（任意）",
   "settings.commands.form.argumentHint.placeholder": "例: <file-path>",
   "settings.commands.form.prompt.label": "プロンプト",
-  "settings.commands.form.prompt.placeholder": "このコマンドを呼び出したときに送信されるプロンプトを記述してください...",
-  "settings.commands.form.validation.nameLength": "長さは {min} 〜 {max}の範囲で指定してください",
-  "settings.commands.form.validation.nameCharacters": "使用できるのは英字、数字、ハイフン、アンダースコアのみです",
+  "settings.commands.form.prompt.placeholder":
+    "このコマンドを呼び出したときに送信されるプロンプトを記述してください...",
+  "settings.commands.form.validation.nameLength":
+    "長さは {min} 〜 {max}の範囲で指定してください",
+  "settings.commands.form.validation.nameCharacters":
+    "使用できるのは英字、数字、ハイフン、アンダースコアのみです",
   "settings.commands.form.validation.promptRequired": "プロンプトは必須です",
   "settings.commands.import.open": "外部エージェントからコマンドをインポート",
   "settings.commands.import.action": "インポート",
   "settings.commands.import.title": "外部エージェントのコマンドをインポート",
-  "settings.commands.import.scanning": "インポート可能なコマンドをスキャン中...",
-  "settings.commands.import.empty": "インポート可能なコマンドが見つかりません。外部エージェントのコマンドディレクトリを確認して、もう一度スキャンしてください。",
-  "settings.commands.import.summary": "インポート可能なコマンドが {count} 個見つかりました",
+  "settings.commands.import.scanning":
+    "インポート可能なコマンドをスキャン中...",
+  "settings.commands.import.empty":
+    "インポート可能なコマンドが見つかりません。外部エージェントのコマンドディレクトリを確認して、もう一度スキャンしてください。",
+  "settings.commands.import.summary":
+    "インポート可能なコマンドが {count} 個見つかりました",
   "settings.commands.import.scopeLabel": "スコープ",
   "settings.commands.import.scope.global": "グローバル",
   "settings.commands.import.scope.project": "プロジェクト",
-  "settings.commands.import.scopeEmpty": "このスコープにはコマンドが見つかりません。",
+  "settings.commands.import.scopeEmpty":
+    "このスコープにはコマンドが見つかりません。",
   "settings.commands.import.selectAll": "すべて選択",
   "settings.commands.import.clearAll": "すべてクリア",
   "settings.commands.import.selectionCount": "{selected}/{total} 個を選択",
   "settings.commands.import.expandSource": "コマンドを表示",
   "settings.commands.import.collapseSource": "コマンドを非表示",
   "settings.commands.import.selectSource": "このソースのコマンドをすべて選択",
-  "settings.commands.import.deselectSource": "このソースのコマンドの選択をすべて解除",
+  "settings.commands.import.deselectSource":
+    "このソースのコマンドの選択をすべて解除",
   "settings.commands.import.itemCount": "{count} 個のコマンド",
   "settings.commands.import.skipReason.targetExists": "ファイルが存在します",
   "settings.commands.import.skipReason.sameNameExists": "同じ名前が存在します",
@@ -3810,70 +5399,102 @@ const jaJP: Record<string, string> = {
   "settings.commands.import.modeHelp": "インポート方式のヘルプ",
   "settings.commands.import.mode.copy": "コピー",
   "settings.commands.import.mode.symlink": "シンボリックリンク",
-  "settings.commands.import.mode.copy.description": "コマンドファイルを Quin にコピーします。外部エージェントのファイルで後から行った変更は自動的に同期されません。",
-  "settings.commands.import.mode.symlink.description": "外部エージェントのコマンドへのファイルリンクを作成します。Quin はソースの変更に追従しますが、コマンドはそのソースパスが引き続き利用可能であることに依存します。",
+  "settings.commands.import.mode.copy.description":
+    "コマンドファイルを Quin にコピーします。外部エージェントのファイルで後から行った変更は自動的に同期されません。",
+  "settings.commands.import.mode.symlink.description":
+    "外部エージェントのコマンドへのファイルリンクを作成します。Quin はソースの変更に追従しますが、コマンドはそのソースパスが引き続き利用可能であることに依存します。",
   "settings.commands.import.importing": "Quin にコマンドをインポート中",
   "settings.commands.import.imported": "インポート済み",
   "settings.commands.import.skipped": "スキップ",
   "settings.commands.import.failed": "失敗",
   "settings.commands.import.resultList": "コマンドの結果",
-  "settings.commands.import.resultEmpty": "コマンドの結果が返されませんでした。",
+  "settings.commands.import.resultEmpty":
+    "コマンドの結果が返されませんでした。",
   "settings.commands.import.finish": "完了",
   "settings.hooks.review.trust": "信頼する",
-  "settings.hooks.review.notice": "フックはサンドボックスの外で実行される可能性があるため、最近インストールまたは変更されたフックを確認してください",
+  "settings.hooks.review.notice":
+    "フックはサンドボックスの外で実行される可能性があるため、最近インストールまたは変更されたフックを確認してください",
   "settings.hooks.review.worktreeNotice":
     "信頼はソースリポジトリ {path} とその worktree の両方に適用されます",
-  "settings.hooks.review.unavailable": "この接続ではこのフックを信頼できません。",
-  "settings.hooks.review.reason.review_superseded": "レビューが更新されました。もう一度確認してください",
-  "settings.hooks.review.reason.snapshot_mismatch": "フックの構成が変更されました。レビューが必要です",
-  "settings.hooks.review.reason.bundle_changed": "フックの構成が変更されました。レビューが必要です",
+  "settings.hooks.review.unavailable":
+    "この接続ではこのフックを信頼できません。",
+  "settings.hooks.review.reason.review_superseded":
+    "レビューが更新されました。もう一度確認してください",
+  "settings.hooks.review.reason.snapshot_mismatch":
+    "フックの構成が変更されました。レビューが必要です",
+  "settings.hooks.review.reason.bundle_changed":
+    "フックの構成が変更されました。レビューが必要です",
   "settings.hooks.review.scriptUnavailable": "スクリプトがないか読み取れません",
-  "settings.hooks.review.reason.config_unreadable": "フックの構成を読み取れませんでした",
-  "settings.hooks.review.reason.config_write_failed": "フックの構成の書き込みに失敗しました",
-  "settings.hooks.review.reason.config_rebuild_failed": "フックの構成の再構築に失敗しました",
-  "settings.hooks.review.reason.trust_store_corrupt": "信頼ストアが破損しています。レビューが必要です",
-  "settings.hooks.review.reason.blocked_by_policy": "ポリシーによりブロックされました",
-  "settings.hooks.review.reason.policy_requires_pretrust": "ポリシーにより事前の信頼設定が必要です",
-  "settings.hooks.review.reason.interaction_timeout": "レビューがタイムアウトしました",
-  "settings.hooks.review.reason.host_unavailable": "この接続ではこのフックをレビューできません",
+  "settings.hooks.review.reason.config_unreadable":
+    "フックの構成を読み取れませんでした",
+  "settings.hooks.review.reason.config_write_failed":
+    "フックの構成の書き込みに失敗しました",
+  "settings.hooks.review.reason.config_rebuild_failed":
+    "フックの構成の再構築に失敗しました",
+  "settings.hooks.review.reason.trust_store_corrupt":
+    "信頼ストアが破損しています。レビューが必要です",
+  "settings.hooks.review.reason.blocked_by_policy":
+    "ポリシーによりブロックされました",
+  "settings.hooks.review.reason.policy_requires_pretrust":
+    "ポリシーにより事前の信頼設定が必要です",
+  "settings.hooks.review.reason.interaction_timeout":
+    "レビューがタイムアウトしました",
+  "settings.hooks.review.reason.host_unavailable":
+    "この接続ではこのフックをレビューできません",
   "settings.hooks.review.reason.rejected": "リクエストが拒否されました",
   "settings.hooks.title": "フック",
   "settings.workspaceFileSearch.title": "ワークスペースの検索範囲",
-  "settings.workspaceFileSearch.description": "ワークスペースのファイル検索範囲を決める .quinignore ルール（gitignore 構文）を編集します。保存後の次回の検索から有効になります。",
-  "settings.workspaceFileSearch.templateHint": ".quinignore はまだ存在しません。以下の内容は初期プレビュー（.gitignore のコピー + デフォルトの除外）であり、保存したときにのみワークスペースに書き込まれます。",
-  "settings.workspaceFileSearch.editorLabel": "ワークスペース検索の除外ルールエディター",
+  "settings.workspaceFileSearch.description":
+    "ワークスペースのファイル検索範囲を決める .quinignore ルール（gitignore 構文）を編集します。保存後の次回の検索から有効になります。",
+  "settings.workspaceFileSearch.templateHint":
+    ".quinignore はまだ存在しません。以下の内容は初期プレビュー（.gitignore のコピー + デフォルトの除外）であり、保存したときにのみワークスペースに書き込まれます。",
+  "settings.workspaceFileSearch.editorLabel":
+    "ワークスペース検索の除外ルールエディター",
   "settings.workspaceFileSearch.save": "保存",
-  "settings.workspaceFileSearch.saved": "保存しました。次回の検索から有効になります",
-  "settings.workspaceFileSearch.saveFailed": "保存に失敗しました。ログを確認してください",
-  "settings.workspaceFileSearch.loadFailed": "除外ルールの読み込みに失敗しました。ログを確認してください",
+  "settings.workspaceFileSearch.saved":
+    "保存しました。次回の検索から有効になります",
+  "settings.workspaceFileSearch.saveFailed":
+    "保存に失敗しました。ログを確認してください",
+  "settings.workspaceFileSearch.loadFailed":
+    "除外ルールの読み込みに失敗しました。ログを確認してください",
   "settings.workspaceFileSearch.resync": ".gitignore から同期",
   "settings.workspaceFileSearch.restoreDefaults": "デフォルトのルールに戻す",
-  "settings.workspaceFileSearch.transformFailed": "セクション操作の適用に失敗しました。ログを確認してください",
+  "settings.workspaceFileSearch.transformFailed":
+    "セクション操作の適用に失敗しました。ログを確認してください",
   "settings.workspaceFileSearch.reveal": "ファイルの場所を表示",
-  "settings.workspaceFileSearch.revealHint": "先に保存してください。.quinignore はワークスペースのルートに配置されます",
+  "settings.workspaceFileSearch.revealHint":
+    "先に保存してください。.quinignore はワークスペースのルートに配置されます",
   "settings.workspaceFileSearch.unsaved": "未保存の変更",
-  "settings.workspaceFileSearch.noWorkspace": "ワークスペースが開かれていないため、検索の除外ルールを構成できません。",
-  "settings.hooks.description": "タスクのライフサイクルフックを管理し、特定のイベントでコマンドを自動実行します。",
+  "settings.workspaceFileSearch.noWorkspace":
+    "ワークスペースが開かれていないため、検索の除外ルールを構成できません。",
+  "settings.hooks.description":
+    "タスクのライフサイクルフックを管理し、特定のイベントでコマンドを自動実行します。",
   "settings.hooks.enabled": "有効",
   "settings.hooks.disabled": "無効",
   "settings.hooks.scopeUnknown": "スコープ不明",
   "settings.hooks.plugin.trustRequired": "未許可",
   "settings.hooks.plugin.authorize": "フックを許可",
   "settings.hooks.plugin.revoke": "許可を取り消す",
-  "settings.hooks.plugin.authorized": "このプラグインのフックの実行を許可しました",
-  "settings.hooks.plugin.revoked": "このプラグインのフックの許可を取り消しました（公式プラグインも停止します）",
-  "settings.hooks.plugin.trustFailed": "許可を書き込めませんでした。ユーザー設定ファイルへの書き込み権限を確認してください",
+  "settings.hooks.plugin.authorized":
+    "このプラグインのフックの実行を許可しました",
+  "settings.hooks.plugin.revoked":
+    "このプラグインのフックの許可を取り消しました（公式プラグインも停止します）",
+  "settings.hooks.plugin.trustFailed":
+    "許可を書き込めませんでした。ユーザー設定ファイルへの書き込み権限を確認してください",
   "settings.hooks.plugin.trustedRemote": "承認済み",
   "settings.hooks.plugin.trustRequiredRemote": "デスクトップでの承認待ち",
-  "settings.hooks.plugin.remoteReadOnly": "プラグインのフック信頼はデスクトップでのみ決定できます",
-  "settings.hooks.plugin.trustFailedRemote": "プラグインのフック信頼はデスクトップでのみ決定できます。デスクトップで操作してください",
+  "settings.hooks.plugin.remoteReadOnly":
+    "プラグインのフック信頼はデスクトップでのみ決定できます",
+  "settings.hooks.plugin.trustFailedRemote":
+    "プラグインのフック信頼はデスクトップでのみ決定できます。デスクトップで操作してください",
   "settings.hooks.add": "新しいフック",
   "settings.hooks.edit": "フックを編集",
   "settings.hooks.delete": "フックを削除",
   "settings.hooks.deleteDescription": "{event} フックを削除しますか？",
   "settings.hooks.empty": "フックが構成されていません",
   "settings.hooks.matchAll": "すべてに一致",
-  "settings.hooks.sessionSnapshot": "フックの変更は新しいセッションに適用されます。",
+  "settings.hooks.sessionSnapshot":
+    "フックの変更は新しいセッションに適用されます。",
   "settings.hooks.group.configured": "構成済みのフック",
   "settings.hooks.group.compatibility": "インポート可能",
   "settings.hooks.group.plugins": "プラグインのフック",
@@ -3892,7 +5513,8 @@ const jaJP: Record<string, string> = {
   "settings.hooks.searchEmpty": "検索に一致するフックはありません。",
   "settings.hooks.backToList": "戻る",
   "settings.hooks.matcherPlaceholder": "例: Write, Edit, Bash",
-  "settings.hooks.matcherHint": "空欄にすると、このイベントのすべての入力に一致します。",
+  "settings.hooks.matcherHint":
+    "空欄にすると、このイベントのすべての入力に一致します。",
   "settings.hooks.commandPlaceholder": "例: echo 'Hello from hook'",
   "settings.hooks.args": "引数",
   "settings.hooks.argsPlaceholder": "1 行に 1 つの argv 引数",
@@ -3904,45 +5526,63 @@ const jaJP: Record<string, string> = {
   "settings.hooks.statusMessagePlaceholder": "例: ワークスペースを確認中",
   "settings.hooks.timeoutHint": "タイムアウト（秒）",
   "settings.hooks.customJson": "カスタムフィールド JSON",
-  "settings.hooks.customJsonObjectError": "カスタムフィールドは JSON オブジェクトである必要があります。",
-  "settings.hooks.customJsonParseError": "カスタムフィールド JSON の解析に失敗しました。",
+  "settings.hooks.customJsonObjectError":
+    "カスタムフィールドは JSON オブジェクトである必要があります。",
+  "settings.hooks.customJsonParseError":
+    "カスタムフィールド JSON の解析に失敗しました。",
   "settings.plugins.quinOnly": "Quin Work Agent のみ",
   "settings.automations.title": "オートメーション",
   "settings.automations.betaBadge": "Beta",
   "settings.computerUse.title": "Computer Use",
   "settings.computerUse.toggleLabel": "Computer Use を有効にする",
-  "settings.computerUse.toggleDescription": "オンにすると、Computer Use（その MCP サーバーとスキル）が有効になります。",
-  "settings.computerUse.composerEntry.label": "入力欄に Computer Use ボタンを表示",
-  "settings.computerUse.composerEntry.description": "オフにすると、入力欄のボタンは非表示になります。",
-  "settings.computerUse.composerEntry.requiresEnabled": "入力欄にこのボタンを表示するには、先に Computer Use をオンにしてください。",
-  "settings.computerUse.composerEntry.saveFailed": "保存に失敗しました: {error}",
-  "settings.computerUse.pluginDisabledHint": "Computer Use プラグインが有効になっていません。Computer Use を使用するには、プラグインで有効にしてください。",
-  "settings.computerUse.unsupported.title": "ここでは Computer Use を利用できません",
-  "settings.computerUse.unsupported.remoteDescription": "Computer Use は、SSH、WSL、Docker などのリモート環境ではまだサポートされていません。ローカルの macOS または Windows のワークスペースに切り替えてください。",
-  "settings.computerUse.unsupported.linuxDescription": "Computer Use は Linux デスクトップではまだサポートされていません。ローカルの macOS または Windows のワークスペースに切り替えてください。",
+  "settings.computerUse.toggleDescription":
+    "オンにすると、Computer Use（その MCP サーバーとスキル）が有効になります。",
+  "settings.computerUse.composerEntry.label":
+    "入力欄に Computer Use ボタンを表示",
+  "settings.computerUse.composerEntry.description":
+    "オフにすると、入力欄のボタンは非表示になります。",
+  "settings.computerUse.composerEntry.requiresEnabled":
+    "入力欄にこのボタンを表示するには、先に Computer Use をオンにしてください。",
+  "settings.computerUse.composerEntry.saveFailed":
+    "保存に失敗しました: {error}",
+  "settings.computerUse.pluginDisabledHint":
+    "Computer Use プラグインが有効になっていません。Computer Use を使用するには、プラグインで有効にしてください。",
+  "settings.computerUse.unsupported.title":
+    "ここでは Computer Use を利用できません",
+  "settings.computerUse.unsupported.remoteDescription":
+    "Computer Use は、SSH、WSL、Docker などのリモート環境ではまだサポートされていません。ローカルの macOS または Windows のワークスペースに切り替えてください。",
+  "settings.computerUse.unsupported.linuxDescription":
+    "Computer Use は Linux デスクトップではまだサポートされていません。ローカルの macOS または Windows のワークスペースに切り替えてください。",
   "settings.computerUse.unsupported.badge": "ここでは利用不可",
   "settings.computerUse.unsupported.group": "利用できない組み込み機能",
   "settings.identity.title": "名前とアイデンティティ",
-  "settings.identity.description": "これらはアイデンティティファイル（~/.quin/identity/*.md）です。アシスタントの名前、あなたの呼び方、ペルソナ、あなたとの作業上の関係が含まれます。任意のエディターで編集でき、変更はすぐに反映されます。設定で明示的に指定した値が優先されます。",
+  "settings.identity.description":
+    "これらはアイデンティティファイル（~/.quin/identity/*.md）です。アシスタントの名前、あなたの呼び方、ペルソナ、あなたとの作業上の関係が含まれます。任意のエディターで編集でき、変更はすぐに反映されます。設定で明示的に指定した値が優先されます。",
   "settings.identity.loading": "アイデンティティファイルを読み込み中…",
   "settings.identity.effective": "現在有効な設定",
-  "settings.identity.effectiveHint": "名前と呼び方は項目ごとに「設定 > アイデンティティファイル > 既定」の順で解決されるため、ファイルの値が常に有効とは限りません。",
-  "settings.identity.effectiveValue": "{name}（ソース: {source}）· 呼び方: {address}",
+  "settings.identity.effectiveHint":
+    "名前と呼び方は項目ごとに「設定 > アイデンティティファイル > 既定」の順で解決されるため、ファイルの値が常に有効とは限りません。",
+  "settings.identity.effectiveValue":
+    "{name}（ソース: {source}）· 呼び方: {address}",
   "settings.identity.source.setting": "設定",
   "settings.identity.source.file": "アイデンティティファイル",
   "settings.identity.source.default": "既定",
   "settings.identity.source.unset": "未設定",
   "settings.identity.addressUnset": "未設定 — 勝手に補われることはありません",
   "settings.identity.settingsOverride": "設定に明示的な値があります",
-  "settings.identity.settingsOverrideHint": "上のセクションで入力した名前や呼び方は、アイデンティティファイルの同じ項目を上書きします。ファイルのみを使用するには、そのセクションを空にしてください。",
+  "settings.identity.settingsOverrideHint":
+    "上のセクションで入力した名前や呼び方は、アイデンティティファイルの同じ項目を上書きします。ファイルのみを使用するには、そのセクションを空にしてください。",
   "settings.identity.assistantName": "アシスタント名",
-  "settings.identity.assistantNameHint": "IDENTITY.md に name として書き込まれます。空欄の場合は内蔵の Quin が使われます。",
+  "settings.identity.assistantNameHint":
+    "IDENTITY.md に name として書き込まれます。空欄の場合は内蔵の Quin が使われます。",
   "settings.identity.assistantNamePlaceholder": "例: Quin Work",
   "settings.identity.userAddress": "あなたの呼び方",
-  "settings.identity.userAddressHint": "USER.md に address として書き込まれます。空欄の場合は呼称を使用せず、勝手に補われることもありません。",
+  "settings.identity.userAddressHint":
+    "USER.md に address として書き込まれます。空欄の場合は呼称を使用せず、勝手に補われることもありません。",
   "settings.identity.userAddressPlaceholder": "例: boss",
   "settings.identity.relationship": "作業上の関係",
-  "settings.identity.relationshipHint": "USER.md に relationship として書き込まれ、既定の口調と呼び方のスタイルを決めます。",
+  "settings.identity.relationshipHint":
+    "USER.md に relationship として書き込まれ、既定の口調と呼び方のスタイルを決めます。",
   "settings.identity.relationshipNone": "指定なし",
   "settings.identity.relationship.colleague": "同僚",
   "settings.identity.relationship.partner": "パートナー",
@@ -3950,73 +5590,113 @@ const jaJP: Record<string, string> = {
   "settings.identity.relationship.lead": "上司と部下",
   "settings.identity.relationship.client": "クライアント",
   "settings.identity.addressStyle": "呼び方のスタイル",
-  "settings.identity.addressStyleHint": "USER.md に addressStyle として書き込まれます。",
+  "settings.identity.addressStyleHint":
+    "USER.md に addressStyle として書き込まれます。",
   "settings.identity.addressStyleNone": "関係に従う",
   "settings.identity.addressStyle.formal": "フォーマル",
   "settings.identity.addressStyle.casual": "カジュアル",
   "settings.identity.addressStyle.brief": "簡潔",
   "settings.identity.soulName": "ペルソナ名",
-  "settings.identity.soulNameHint": "SOUL.md に name として書き込まれ、出力スタイルの名前にもなります。",
+  "settings.identity.soulNameHint":
+    "SOUL.md に name として書き込まれ、出力スタイルの名前にもなります。",
   "settings.identity.soulNamePlaceholder": "例: 深い集中",
   "settings.identity.soulPrompt": "ペルソナのテキスト",
-  "settings.identity.soulPromptHint": "SOUL.md の本文に書き込まれ、出力スタイルとして注入されます（口調、スタイル、進め方）。",
-  "settings.identity.soulPromptPlaceholder": "例: 挨拶は省いて結論から述べる。推測せずに質問する。",
+  "settings.identity.soulPromptHint":
+    "SOUL.md の本文に書き込まれ、出力スタイルとして注入されます（口調、スタイル、進め方）。",
+  "settings.identity.soulPromptPlaceholder":
+    "例: 挨拶は省いて結論から述べる。推測せずに質問する。",
   "settings.identity.behavior.title": "ペルソナが宣言する振る舞い",
-  "settings.identity.behavior.description": "SOUL.md の behavior フィールドから読み取ります。有効な設定を先に表示し、その後に制限されたものや破棄されたものを表示します。安全ポリシーは交渉の対象外です。",
-  "settings.identity.behavior.empty": "ペルソナは振る舞いの設定を宣言していません。",
+  "settings.identity.behavior.description":
+    "SOUL.md の behavior フィールドから読み取ります。有効な設定を先に表示し、その後に制限されたものや破棄されたものを表示します。安全ポリシーは交渉の対象外です。",
+  "settings.identity.behavior.empty":
+    "ペルソナは振る舞いの設定を宣言していません。",
   "settings.identity.behavior.clampedTitle": "制限あり",
   "settings.identity.behavior.clampedItem": "{knob}: {from} → {to}",
-  "settings.identity.behavior.droppedTitle": "破棄（安全でないか無効 — 反映されません）",
+  "settings.identity.behavior.droppedTitle":
+    "破棄（安全でないか無効 — 反映されません）",
   "settings.identity.behavior.droppedReason.hard_bottom_line": "絶対的な制限",
   "settings.identity.behavior.droppedReason.unknown_knob": "不明な設定項目",
   "settings.identity.behavior.droppedReason.invalid_value": "無効な値",
-  "settings.identity.behavior.droppedReason.unauthorized_tool": "許可されていないツール",
+  "settings.identity.behavior.droppedReason.unauthorized_tool":
+    "許可されていないツール",
   "settings.identity.behavior.knob.proactiveness": "積極性",
   "settings.identity.behavior.knob.verbosity": "冗長さ",
-  "settings.identity.behavior.knob.askBeforeNonDestructiveEdit": "非破壊的な編集の前に確認する",
+  "settings.identity.behavior.knob.askBeforeNonDestructiveEdit":
+    "非破壊的な編集の前に確認する",
   "settings.identity.behavior.knob.autoRunTests": "テストを自動実行する",
   "settings.identity.behavior.knob.planFirst": "まず計画する",
   "settings.identity.behavior.knob.optionsCount": "選択肢の数",
   "settings.identity.behavior.knob.languageStyle": "言い回しの好み",
   "settings.identity.behavior.knob.preferredToolOrder": "ツールの優先順",
   "settings.identity.scan.title": "確認をおすすめするペルソナの記述",
-  "settings.identity.scan.hint": "これらは警告のみで、保存を妨げることはありません。ペルソナは振る舞いを形作れますが、安全ポリシーは構造化されたフィールドのみを参照し、文章は参照しません。",
+  "settings.identity.scan.hint":
+    "これらは警告のみで、保存を妨げることはありません。ペルソナは振る舞いを形作れますが、安全ポリシーは構造化されたフィールドのみを参照し、文章は参照しません。",
   "settings.identity.scan.item": "{source} の {line} 行目 · {label}: {excerpt}",
   "settings.identity.directory": "アイデンティティディレクトリ",
-  "settings.identity.directoryHint": "3 つのファイルはすべてここにあり、直接編集できます。",
+  "settings.identity.directoryHint":
+    "3 つのファイルはすべてここにあり、直接編集できます。",
   "settings.identity.openDirectory": "フォルダーを開く",
   "settings.identity.export": "エクスポート",
-  "settings.identity.exportDone": "{count} 個のファイルを {directory} にエクスポートしました",
+  "settings.identity.exportDone":
+    "{count} 個のファイルを {directory} にエクスポートしました",
   "settings.identity.import": "インポート",
-  "settings.identity.importConfirm": "{directory} からインポートすると現在のファイルが置き換えられます（そこにないファイルはスキップされます）。続行しますか？",
-  "settings.identity.importDone": "アイデンティティファイルをインポートしました",
+  "settings.identity.importConfirm":
+    "{directory} からインポートすると現在のファイルが置き換えられます（そこにないファイルはスキップされます）。続行しますか？",
+  "settings.identity.importDone":
+    "アイデンティティファイルをインポートしました",
   "settings.identity.save": "アイデンティティファイルに保存",
   "settings.identity.saving": "保存中…",
   "settings.identity.saved": "保存しました",
   "settings.identity.dirtyHint": "未保存の変更",
   "settings.identity.reload": "再読み込み",
-  "settings.identity.externalChanged": "ディスク上のアイデンティティファイルが変更されました。未保存の編集は保持されています。準備ができたら再読み込みしてください。",
-  "settings.identity.localOnly": "このホストはアイデンティティ設定を公開していません",
+  "settings.identity.externalChanged":
+    "ディスク上のアイデンティティファイルが変更されました。未保存の編集は保持されています。準備ができたら再読み込みしてください。",
+  "settings.identity.localOnly":
+    "このホストはアイデンティティ設定を公開していません",
   "settings.plugins.detail.component.outputStyle": "ペルソナ",
   "settings.identity.outputStyle": "プラグインのペルソナ",
-  "settings.identity.outputStyleHint": "プラグインが提供するペルソナを選ぶと、アイデンティティファイルの SOUL.md より優先されます（セッションごとに明示したスタイルはさらに優先されます）。{count} 件利用できます。",
-  "settings.identity.outputStyle.followSoul": "アイデンティティファイル（SOUL.md）に従う",
-  "settings.identity.outputStyle.dangling": "選択したペルソナを提供していたプラグインがなくなった（アンインストールまたは名前変更）ため、代わりにアイデンティティファイルが適用されます。",
+  "settings.identity.outputStyleHint":
+    "プラグインが提供するペルソナを選ぶと、アイデンティティファイルの SOUL.md より優先されます（セッションごとに明示したスタイルはさらに優先されます）。{count} 件利用できます。",
+  "settings.identity.outputStyle.followSoul":
+    "アイデンティティファイル（SOUL.md）に従う",
+  "settings.identity.outputStyle.dangling":
+    "選択したペルソナを提供していたプラグインがなくなった（アンインストールまたは名前変更）ため、代わりにアイデンティティファイルが適用されます。",
   "settings.modelProvider.discovery.detail.tools": "ツール",
   "settings.modelProvider.discovery.detail.vision": "画像認識",
   "settings.modelProvider.discovery.detail.context": "コンテキスト {tokens}k",
-  "settings.modelProvider.discovery.button": "モデルを検出",
-  "settings.modelProvider.discovery.found": "このエンドポイントは {count} 個のモデルを提供しています。クリックすると追加できます",
+  "settings.modelProvider.discovery.button": "モデル一覧を取得",
+  "settings.modelProvider.picker.title": "モデルを選択",
+  "settings.modelProvider.picker.lead":
+    "追加するモデルにチェックを入れてください。既にリストにあるモデルは重複追加されません。",
+  "settings.modelProvider.picker.search": "モデルを検索",
+  "settings.modelProvider.picker.selectAll": "すべて選択",
+  "settings.modelProvider.picker.selectNone": "すべて解除",
+  "settings.modelProvider.picker.selectedCount": "{selected}/{total} 件選択中",
+  "settings.modelProvider.picker.onlySelected": "選択済みのみ表示",
+  "settings.modelProvider.picker.notInProvider": "プロバイダーの返却にないモデル",
+  "settings.modelProvider.picker.fromProvider": "プロバイダーから取得",
+  "settings.modelProvider.picker.apply": "適用",
+  "settings.modelProvider.picker.refresh": "更新",
+  "settings.modelProvider.picker.loading": "モデルを取得中…",
+  "settings.modelProvider.picker.empty": "一致するモデルがありません",
+  "settings.modelProvider.discovery.found":
+    "このエンドポイントは {count} 個のモデルを提供しています。クリックすると追加できます",
   "settings.modelProvider.discovery.already": "{model}（追加済み）",
-  "settings.modelProvider.modelPricingMissing": "料金がまだありません。このモデルのコストは 0 ではなく不明として記録されます。金額をここに表示するには、モデル設定で料金を入力してください。",
+  "settings.modelProvider.modelPricingMissing":
+    "料金がまだありません。このモデルのコストは 0 ではなく不明として記録されます。金額をここに表示するには、モデル設定で料金を入力してください。",
   "settings.teams.title": "チーム",
-  "settings.teams.description": "このセルフホストインスタンスでチームを作成し、メンバーと招待を管理します。アドレスと token は「セルフホストインスタンス」と共有されます。",
-  "settings.teams.unconfigured.title": "セルフホストインスタンスにまだ接続していません",
-  "settings.teams.unconfigured.description": "チーム管理にはインスタンスが必要です。「セルフホストインスタンス」でサービスアドレスとアクセス token を入力する（または「接続」で一度サインインする）と、このセクションが自動的に読み取ります。その後ここに戻ってください。",
+  "settings.teams.description":
+    "このセルフホストインスタンスでチームを作成し、メンバーと招待を管理します。アドレスと token は「セルフホストインスタンス」と共有されます。",
+  "settings.teams.unconfigured.title":
+    "セルフホストインスタンスにまだ接続していません",
+  "settings.teams.unconfigured.description":
+    "チーム管理にはインスタンスが必要です。「セルフホストインスタンス」でサービスアドレスとアクセス token を入力する（または「接続」で一度サインインする）と、このセクションが自動的に読み取ります。その後ここに戻ってください。",
   "settings.teams.list.label": "チーム",
-  "settings.teams.list.description": "チームを選択すると、そのメンバー、招待、プロジェクトを以下で管理できます。",
+  "settings.teams.list.description":
+    "チームを選択すると、そのメンバー、招待、プロジェクトを以下で管理できます。",
   "settings.teams.list.loading": "チームを読み込み中…",
-  "settings.teams.list.empty": "このインスタンスで閲覧できるチームはまだありません。",
+  "settings.teams.list.empty":
+    "このインスタンスで閲覧できるチームはまだありません。",
   "settings.teams.list.error": "チームを読み取れませんでした: {reason}",
   "settings.teams.list.refresh": "更新",
   "settings.teams.list.select": "選択",
@@ -4024,21 +5704,26 @@ const jaJP: Record<string, string> = {
   "settings.teams.list.selectHint": "先に上のチームを選択してください。",
   "settings.teams.archived.badge": "アーカイブ済み",
   "settings.teams.archived.noticeTitle": "このチームはアーカイブされています",
-  "settings.teams.archived.notice": "アーカイブされたチームは新しいメンバー、招待、プロジェクトを受け付けません。引き続き管理するには、先に上の「復元」を使用してください。",
+  "settings.teams.archived.notice":
+    "アーカイブされたチームは新しいメンバー、招待、プロジェクトを受け付けません。引き続き管理するには、先に上の「復元」を使用してください。",
   "settings.teams.archive.action": "アーカイブ",
   "settings.teams.archive.confirmTitle": "「{team}」をアーカイブしますか？",
-  "settings.teams.archive.confirmDescription": "アーカイブされたチームは通常の一覧から外れ、メンバー、招待、プロジェクトは凍結されます。いつでも元に戻せます。",
+  "settings.teams.archive.confirmDescription":
+    "アーカイブされたチームは通常の一覧から外れ、メンバー、招待、プロジェクトは凍結されます。いつでも元に戻せます。",
   "settings.teams.archive.confirmAction": "アーカイブ",
   "settings.teams.restore.action": "復元",
   "settings.teams.restore.confirmTitle": "「{team}」を復元しますか？",
-  "settings.teams.restore.confirmDescription": "チーム一覧に戻ります。メンバー、招待、プロジェクトは変更されません。",
+  "settings.teams.restore.confirmDescription":
+    "チーム一覧に戻ります。メンバー、招待、プロジェクトは変更されません。",
   "settings.teams.restore.confirmAction": "復元",
   "settings.teams.delete.action": "チームを削除",
   "settings.teams.delete.confirmTitle": "「{team}」を完全に削除しますか？",
-  "settings.teams.delete.confirmDescription": "この操作は元に戻せません。チームのメンバーシップ、招待、プロジェクトも一緒に削除され、復元できません。完全に削除しますか？",
+  "settings.teams.delete.confirmDescription":
+    "この操作は元に戻せません。チームのメンバーシップ、招待、プロジェクトも一緒に削除され、復元できません。完全に削除しますか？",
   "settings.teams.delete.confirmAction": "完全に削除",
   "settings.teams.create.label": "新しいチーム",
-  "settings.teams.create.description": "作成者がチームのオーナーになります。チームを作成できるのはアカウントセッションのみです。",
+  "settings.teams.create.description":
+    "作成者がチームのオーナーになります。チームを作成できるのはアカウントセッションのみです。",
   "settings.teams.create.placeholder": "チーム名",
   "settings.teams.create.action": "作成",
   "settings.teams.role.owner": "オーナー",
@@ -4046,8 +5731,10 @@ const jaJP: Record<string, string> = {
   "settings.teams.role.member": "メンバー",
   "settings.teams.role.viewer": "閲覧者",
   "settings.teams.members.title": "メンバー",
-  "settings.teams.members.description": "メンバーの追加には、メールアドレスではなくこのインスタンスのアカウント ID を使用します。",
-  "settings.teams.members.readOnly": "あなたのロール（{role}）ではメンバーを変更できません。このページは読み取り専用です。",
+  "settings.teams.members.description":
+    "メンバーの追加には、メールアドレスではなくこのインスタンスのアカウント ID を使用します。",
+  "settings.teams.members.readOnly":
+    "あなたのロール（{role}）ではメンバーを変更できません。このページは読み取り専用です。",
   "settings.teams.members.refresh": "更新",
   "settings.teams.members.loading": "メンバーを読み込み中…",
   "settings.teams.members.empty": "このチームにはまだメンバーがいません。",
@@ -4057,67 +5744,84 @@ const jaJP: Record<string, string> = {
   "settings.teams.members.save": "保存",
   "settings.teams.members.remove": "削除",
   "settings.teams.members.transfer": "オーナーを移譲",
-  "settings.teams.members.ownerHint": "オーナーの行は変更も削除もできません。オーナーは先にオーナー権限を移譲する必要があります。",
+  "settings.teams.members.ownerHint":
+    "オーナーの行は変更も削除もできません。オーナーは先にオーナー権限を移譲する必要があります。",
   "settings.teams.members.add.label": "メンバーを追加",
-  "settings.teams.members.add.description": "アカウントはこのインスタンスにすでに存在している必要があります。オーナーは移譲によってのみ変更できます。",
+  "settings.teams.members.add.description":
+    "アカウントはこのインスタンスにすでに存在している必要があります。オーナーは移譲によってのみ変更できます。",
   "settings.teams.members.add.userIdLabel": "アカウント ID",
   "settings.teams.members.add.userIdPlaceholder": "相手のアカウント ID",
   "settings.teams.members.add.action": "追加",
   "settings.teams.members.remove.confirmTitle": "このメンバーを削除しますか？",
-  "settings.teams.members.remove.confirmDescription": "{userId} はこのチームへのアクセスを直ちに失います。この操作は元に戻せません。",
+  "settings.teams.members.remove.confirmDescription":
+    "{userId} はこのチームへのアクセスを直ちに失います。この操作は元に戻せません。",
   "settings.teams.members.remove.confirmAction": "削除",
-  "settings.teams.members.transfer.confirmTitle": "オーナー権限を移譲しますか？",
-  "settings.teams.members.transfer.confirmDescription": "移譲後、このチームでのあなたのロールは管理者に下がり、{userId} だけが移譲を戻せます。",
+  "settings.teams.members.transfer.confirmTitle":
+    "オーナー権限を移譲しますか？",
+  "settings.teams.members.transfer.confirmDescription":
+    "移譲後、このチームでのあなたのロールは管理者に下がり、{userId} だけが移譲を戻せます。",
   "settings.teams.members.transfer.confirmAction": "移譲",
   "settings.teams.invites.title": "招待",
-  "settings.teams.invites.description": "招待コードを生成して渡してください。相手はサインイン後、設定でそれを引き換えます。",
+  "settings.teams.invites.description":
+    "招待コードを生成して渡してください。相手はサインイン後、設定でそれを引き換えます。",
   "settings.teams.invites.create": "招待コードを生成",
-  "settings.teams.invites.createDescription": "使用回数と日数を空欄にすると、インスタンスの既定値が使用されます。",
+  "settings.teams.invites.createDescription":
+    "使用回数と日数を空欄にすると、インスタンスの既定値が使用されます。",
   "settings.teams.invites.refresh": "更新",
   "settings.teams.invites.loading": "招待を読み込み中…",
   "settings.teams.invites.empty": "招待はまだありません。",
   "settings.teams.invites.error": "招待を読み取れませんでした: {reason}",
   "settings.teams.invites.roleLabel": "付与するロール",
   "settings.teams.invites.emailLabel": "紐付けるメールアドレス（任意）",
-  "settings.teams.invites.emailPlaceholder": "このメールアドレスでのみ引き換え可能",
+  "settings.teams.invites.emailPlaceholder":
+    "このメールアドレスでのみ引き換え可能",
   "settings.teams.invites.labelLabel": "メモ（任意）",
   "settings.teams.invites.labelPlaceholder": "誰向けか",
   "settings.teams.invites.maxUsesLabel": "使用回数（任意）",
   "settings.teams.invites.maxUsesPlaceholder": "使用回数",
   "settings.teams.invites.expiresLabel": "有効日数（任意）",
   "settings.teams.invites.expiresPlaceholder": "日数",
-  "settings.teams.invites.draftInvalid": "使用回数と日数は正の整数である必要があります。最大 {maxDays} 日、{maxUses} 回までです。",
+  "settings.teams.invites.draftInvalid":
+    "使用回数と日数は正の整数である必要があります。最大 {maxDays} 日、{maxUses} 回までです。",
   "settings.teams.invites.remaining": "残り {count} 回",
   "settings.teams.invites.revoke": "無効化",
   "settings.teams.invites.revoke.confirmTitle": "この招待を無効化しますか？",
-  "settings.teams.invites.revoke.confirmDescription": "コードはすぐに使えなくなります。すでに参加した人には影響しません。",
+  "settings.teams.invites.revoke.confirmDescription":
+    "コードはすぐに使えなくなります。すでに参加した人には影響しません。",
   "settings.teams.invites.revoke.confirmAction": "無効化",
   "settings.teams.invites.code.title": "平文のコードは 1 度しか表示されません",
-  "settings.teams.invites.code.description": "これを閉じると状態だけが残ります。インスタンスはダイジェストを保存し、リンクはコードを保持するため、どちらも 1 度しか渡せません。",
+  "settings.teams.invites.code.description":
+    "これを閉じると状態だけが残ります。インスタンスはダイジェストを保存し、リンクはコードを保持するため、どちらも 1 度しか渡せません。",
   "settings.teams.invites.code.copy": "コードをコピー",
   "settings.teams.invites.link.copy": "リンクをコピー",
   "settings.teams.invites.code.copied": "コピーしました。",
-  "settings.teams.invites.code.copyFailed": "コピーに失敗しました。この環境ではクリップボードへのアクセスが許可されていません。",
+  "settings.teams.invites.code.copyFailed":
+    "コピーに失敗しました。この環境ではクリップボードへのアクセスが許可されていません。",
   "settings.teams.invites.code.dismiss": "了解",
   "settings.teams.inviteStatus.pending": "保留中",
   "settings.teams.inviteStatus.accepted": "使用済み",
   "settings.teams.inviteStatus.expired": "期限切れ",
   "settings.teams.inviteStatus.revoked": "無効化済み",
   "settings.teams.projects.title": "プロジェクト",
-  "settings.teams.projects.description": "プロジェクトがクライアントのワークスペース一覧に表示されるには、サーバー側のパスが必要です。",
+  "settings.teams.projects.description":
+    "プロジェクトがクライアントのワークスペース一覧に表示されるには、サーバー側のパスが必要です。",
   "settings.teams.projects.refresh": "更新",
   "settings.teams.projects.loading": "プロジェクトを読み込み中…",
-  "settings.teams.projects.empty": "このチームにはまだプロジェクトがありません。",
-  "settings.teams.projects.error": "プロジェクトを読み取れませんでした: {reason}",
+  "settings.teams.projects.empty":
+    "このチームにはまだプロジェクトがありません。",
+  "settings.teams.projects.error":
+    "プロジェクトを読み取れませんでした: {reason}",
   "settings.teams.projects.noPath": "サーバー側のパスなし",
   "settings.teams.projects.create": "新しいプロジェクト",
   "settings.teams.projects.nameLabel": "プロジェクト名",
   "settings.teams.projects.namePlaceholder": "プロジェクト名",
   "settings.teams.projects.pathLabel": "サーバー側のワークスペースパス（任意）",
   "settings.teams.projects.pathPlaceholder": "/srv/team/site",
-  "settings.teams.projects.readOnly": "プロジェクトを作成できるのはオーナーのみです。",
+  "settings.teams.projects.readOnly":
+    "プロジェクトを作成できるのはオーナーのみです。",
   "settings.teams.redeem.title": "招待コードを引き換える",
-  "settings.teams.redeem.description": "招待を受け取りましたか？ここにコードを貼り付けてください。引き換えに成功すると、そのチームへ直接移動します。",
+  "settings.teams.redeem.description":
+    "招待を受け取りましたか？ここにコードを貼り付けてください。引き換えに成功すると、そのチームへ直接移動します。",
   "settings.teams.redeem.placeholder": "招待コード",
   "settings.teams.redeem.action": "引き換える",
   "settings.source.currentProfile": "現在",
@@ -4127,68 +5831,102 @@ const jaJP: Record<string, string> = {
   "settings.source.info.deviceId": "デバイス ID",
   "settings.source.unfinishedConnections": "未完了の接続",
   "settings.source.clearUnfinished": "すべてクリア",
-  "settings.source.clearUnfinishedDescription": "未完了の接続記録をすべて削除します。接続済みのデバイスは保持されます。",
-  "settings.source.error.source-server-remove-callback-missing.reason": "詳細を確認し、指示に従って再試行してください。",
-  "settings.source.error.source-server-remove-callback-failed.reason": "詳細を確認し、指示に従って再試行してください。",
-  "settings.source.error.source-server-remove-persist-failed.reason": "詳細を確認し、指示に従って再試行してください。",
+  "settings.source.clearUnfinishedDescription":
+    "未完了の接続記録をすべて削除します。接続済みのデバイスは保持されます。",
+  "settings.source.error.source-server-remove-callback-missing.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "settings.source.error.source-server-remove-callback-failed.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "settings.source.error.source-server-remove-persist-failed.reason":
+    "詳細を確認し、指示に従って再試行してください。",
   "settings.source.pending": "未接続",
-  "settings.source.pendingDescription": "接続後にデバイスの詳細が自動で更新されます",
+  "settings.source.pendingDescription":
+    "接続後にデバイスの詳細が自動で更新されます",
   "settings.source.recentLog": "最近のログを表示",
   "settings.source.label": "ソース",
   "settings.source.offline": "未接続",
   "settings.source.uninstalled": "アンインストール済み",
-  "settings.source.operationFailed": "操作に失敗しました。しばらくしてからもう一度お試しください。",
-  "settings.source.versionDetails": "現在 v{current} · 最低互換 v{minimum} · 更新中はリモートタスクが一時的に停止します",
+  "settings.source.operationFailed":
+    "操作に失敗しました。しばらくしてからもう一度お試しください。",
+  "settings.source.versionDetails":
+    "現在 v{current} · 最低互換 v{minimum} · 更新中はリモートタスクが一時的に停止します",
   "settings.source.managementTitle": "リモート接続",
-  "settings.remoteDevicesDescription": "サーバー、WSL ディストリビューション、Docker コンテナーを管理します。",
+  "settings.remoteDevicesDescription":
+    "サーバー、WSL ディストリビューション、Docker コンテナーを管理します。",
   "settings.source.newConnection": "新しい接続",
-  "settings.source.addRoute": "接続を追加 — このデバイスに別の SSH ターゲットを使用",
+  "settings.source.addRoute":
+    "接続を追加 — このデバイスに別の SSH ターゲットを使用",
   "settings.source.archivedAt": "{time}にアーカイブ",
-  "settings.source.retiredReason.reinstalled": "接続先の ID が変更されたためアーカイブしました。記録として保持しています",
-  "settings.source.retiredEntryNote": "接続先が変更されました。新しい ID を確認済みです",
+  "settings.source.retiredReason.reinstalled":
+    "接続先の ID が変更されたためアーカイブしました。記録として保持しています",
+  "settings.source.retiredEntryNote":
+    "接続先が変更されました。新しい ID を確認済みです",
   "settings.source.retiredNameSuffix": "（旧）",
-  "settings.source.reinstallRequired": "Quin Server はリモートでアンインストールされました。接続とタスクの記録はこのデバイスに残っています。",
+  "settings.source.reinstallRequired":
+    "Quin Server はリモートでアンインストールされました。接続とタスクの記録はこのデバイスに残っています。",
   "settings.source.reinstallAndConnect": "再インストールして接続",
   "settings.source.copyDeviceId": "デバイス ID をコピー",
   "settings.source.profileName": "接続名",
   "settings.source.linesTitle": "接続",
   "settings.source.editConnection": "編集",
   "settings.source.editConnectionTitle": "接続を編集",
-  "settings.source.editConnectionDescription": "接続の変更は次回の接続時に反映されます。既存のプロジェクトとタスクは変更されません。",
+  "settings.source.editConnectionDescription":
+    "接続の変更は次回の接続時に反映されます。既存のプロジェクトとタスクは変更されません。",
   "settings.source.deviceName": "デバイス名",
   "settings.source.removeSourceServer": "デバイスを削除",
   "settings.source.restartRemoteService": "リモートサービスを再起動",
-  "settings.source.restartRemoteServiceTitle": "リモートサービスを再起動しますか？",
+  "settings.source.restartRemoteServiceTitle":
+    "リモートサービスを再起動しますか？",
   "settings.source.reinstallRemoteService": "リモートサービスを再インストール",
-  "settings.source.reinstallRemoteServiceHint": "このコンピューターのバージョンを使用します。プロジェクトとタスクは保持されます。",
-  "settings.source.reinstallRemoteServiceTitle": "リモートサービスを再インストールしますか？",
-  "settings.source.reinstallRemoteServiceDescription": "{source}に Quin Server {version}を再インストールします。破損したプログラムファイルは置き換えられます。プロジェクト、タスク、設定、サインイン情報は保持されます。",
+  "settings.source.reinstallRemoteServiceHint":
+    "このコンピューターのバージョンを使用します。プロジェクトとタスクは保持されます。",
+  "settings.source.reinstallRemoteServiceTitle":
+    "リモートサービスを再インストールしますか？",
+  "settings.source.reinstallRemoteServiceDescription":
+    "{source}に Quin Server {version}を再インストールします。破損したプログラムファイルは置き換えられます。プロジェクト、タスク、設定、サインイン情報は保持されます。",
   "settings.source.reinstallRemoteServiceConfirm": "再インストール",
   "settings.source.stopRemoteService": "リモートサービスを停止",
   "settings.source.stopRemoteServiceTitle": "リモートサービスを停止しますか？",
-  "settings.source.remoteServiceInterruptionDescription": "このデバイスで実行中のすべてのタスクが中断されます。自動では再開されません。",
-  "settings.source.remoteServiceRunningTasksUnavailable": "デバイスからタスク一覧が提供されませんでした。",
-  "settings.source.remoteServiceNoRunningTasks": "現在このデバイスで実行中のタスクはありません。",
-  "settings.source.remoteServiceOtherClientsNotice": "別のコンピューターの Quin がこのデバイスに接続している場合、リモートサービスが再起動される可能性があります。",
-  "settings.source.stopRemoteServiceStartupReconnectNotice": "「起動時に自動で再接続」がオンのため、次回 Quin を開くとリモートサービスが再び起動します。",
-  "settings.source.remoteServiceUpdateRequired": "リモートサービスの更新後に利用できます",
-  "settings.source.removeOpenProjects": "次の開いているプロジェクトは切断されます:\n{projects}",
-  "settings.source.noOpenProjects": "このデバイスに開いているプロジェクトはありません。",
+  "settings.source.remoteServiceInterruptionDescription":
+    "このデバイスで実行中のすべてのタスクが中断されます。自動では再開されません。",
+  "settings.source.remoteServiceRunningTasksUnavailable":
+    "デバイスからタスク一覧が提供されませんでした。",
+  "settings.source.remoteServiceNoRunningTasks":
+    "現在このデバイスで実行中のタスクはありません。",
+  "settings.source.remoteServiceOtherClientsNotice":
+    "別のコンピューターの Quin がこのデバイスに接続している場合、リモートサービスが再起動される可能性があります。",
+  "settings.source.stopRemoteServiceStartupReconnectNotice":
+    "「起動時に自動で再接続」がオンのため、次回 Quin を開くとリモートサービスが再び起動します。",
+  "settings.source.remoteServiceUpdateRequired":
+    "リモートサービスの更新後に利用できます",
+  "settings.source.removeOpenProjects":
+    "次の開いているプロジェクトは切断されます:\n{projects}",
+  "settings.source.noOpenProjects":
+    "このデバイスに開いているプロジェクトはありません。",
   "settings.source.disconnectHint": "切断後もリモートタスクは実行を続けます。",
   "settings.source.connectionName": "接続名",
   "settings.source.connectionAddress": "アドレス",
-  "settings.source.connectionNameHint": "Quin 内でこの接続を区別するためだけに使用します。",
+  "settings.source.connectionNameHint":
+    "Quin 内でこの接続を区別するためだけに使用します。",
   "settings.source.deviceNameRequired": "デバイス名は必須です。",
-  "settings.source.error.connection-profile-unavailable": "この接続は利用できなくなりました。更新してもう一度お試しください。",
-  "settings.source.error.recent-project-unresolved": "元のプロジェクトを特定できません。サイドバーからプロジェクトを選択してください。",
-  "settings.source.error.credentials-required": "SSH の認証情報を自動で取得できませんでした。先にこのデバイスに一度接続してください。",
-  "settings.source.error.source-server-stop-failed": "リモートサービスが停止しませんでした。後でもう一度試すか、デバイスにサインインして確認してください。",
-  "settings.source.error.source-server-control-unresponsive": "リモートサービスが応答していません。デバイスにサインインして確認してから、もう一度お試しください。",
-  "settings.source.error.source-server-operation-in-progress": "このデバイスで別の操作が進行中です。しばらくしてからもう一度お試しください。",
+  "settings.source.error.connection-profile-unavailable":
+    "この接続は利用できなくなりました。更新してもう一度お試しください。",
+  "settings.source.error.recent-project-unresolved":
+    "元のプロジェクトを特定できません。サイドバーからプロジェクトを選択してください。",
+  "settings.source.error.credentials-required":
+    "SSH の認証情報を自動で取得できませんでした。先にこのデバイスに一度接続してください。",
+  "settings.source.error.source-server-stop-failed":
+    "リモートサービスが停止しませんでした。後でもう一度試すか、デバイスにサインインして確認してください。",
+  "settings.source.error.source-server-control-unresponsive":
+    "リモートサービスが応答していません。デバイスにサインインして確認してから、もう一度お試しください。",
+  "settings.source.error.source-server-operation-in-progress":
+    "このデバイスで別の操作が進行中です。しばらくしてからもう一度お試しください。",
   "settings.source.connectionNameRequired": "接続名は必須です。",
-  "settings.source.keepSavedSecret": "保存済みの認証情報を維持する場合は空欄のままにしてください",
+  "settings.source.keepSavedSecret":
+    "保存済みの認証情報を維持する場合は空欄のままにしてください",
   "settings.source.otherSavedConnections": "その他の保存済み接続",
-  "settings.source.otherSavedConnectionsCount": "その他の保存済み接続（{count}）",
+  "settings.source.otherSavedConnectionsCount":
+    "その他の保存済み接続（{count}）",
   "settings.source.retry": "再試行",
   "settings.source.lastConnected": "最終成功 {time}",
   "settings.source.lastConnectError": "前回の失敗: {error}",
@@ -4210,7 +5948,8 @@ const jaJP: Record<string, string> = {
   "settings.source.online": "接続済み",
   "settings.source.unknownDevice": "リモートデバイス",
   "settings.source.updateAvailable": "リモートコンポーネントの更新があります。",
-  "settings.source.updateRequired": "接続する前にリモートコンポーネントを更新してください。",
+  "settings.source.updateRequired":
+    "接続する前にリモートコンポーネントを更新してください。",
   "settings.source.updateInProgress": "リモートコンポーネントを更新中…",
   "settings.source.updateProgress": "リモートコンポーネントの更新の進行状況",
   "settings.source.updatePhase.preparing": "更新を準備中",
@@ -4228,8 +5967,10 @@ const jaJP: Record<string, string> = {
   "settings.source.removeProfile": "接続を削除",
   "settings.source.renameProfile": "接続の名前を変更",
   "settings.source.assetInstallModeMenu": "リソースのダウンロード方法",
-  "settings.source.assetInstallModeShort.local-download-upload": "ローカルアップロード",
-  "settings.source.assetInstallModeShort.remote-download": "リモートでダウンロード",
+  "settings.source.assetInstallModeShort.local-download-upload":
+    "ローカルアップロード",
+  "settings.source.assetInstallModeShort.remote-download":
+    "リモートでダウンロード",
   "settings.source.showInSidebar": "サイドバーに表示",
   "settings.source.renameSource": "名前を変更",
   "settings.source.connectAndIdentify": "接続",
@@ -4238,21 +5979,30 @@ const jaJP: Record<string, string> = {
   "settings.source.pendingMigrationCount": "{count} 件保留中",
   "settings.source.removeAllLines": "すべての接続を削除",
   "settings.source.removeSourceServerTitle": "このデバイスを削除しますか？",
-  "settings.source.removeSourceServerDescription": "ローカルの接続、認証情報、プロジェクトの記録がすべて削除されます。リモートのサービスやデータには影響しません。",
+  "settings.source.removeSourceServerDescription":
+    "ローカルの接続、認証情報、プロジェクトの記録がすべて削除されます。リモートのサービスやデータには影響しません。",
   "settings.source.preferences": "設定",
-  "settings.source.hideProjectDeviceNames": "プロジェクト行のデバイス名を非表示",
-  "settings.source.hideProjectDeviceNamesDescription": "タスク一覧のプロジェクト行でリモートデバイス名を非表示にします。ホバーすると表示されます。",
+  "settings.source.hideProjectDeviceNames":
+    "プロジェクト行のデバイス名を非表示",
+  "settings.source.hideProjectDeviceNamesDescription":
+    "タスク一覧のプロジェクト行でリモートデバイス名を非表示にします。ホバーすると表示されます。",
   "settings.source.startupAutoReconnect": "起動時に自動で再接続",
-  "settings.source.startupAutoReconnectDescription": "過去 7 日以内にオンラインだったデバイスに起動時に再接続します。変更は次回の起動時に反映されます。",
+  "settings.source.startupAutoReconnectDescription":
+    "過去 7 日以内にオンラインだったデバイスに起動時に再接続します。変更は次回の起動時に反映されます。",
   "settings.source.updateAvailableVersion": "v{version}に更新",
-  "settings.source.error.source-server-remove-callback-missing": "デスクトップの接続クリーンアップの準備ができていないため、デバイスを削除できません。",
-  "settings.source.error.source-server-remove-callback-failed": "接続のクリーンアップに失敗したため、デバイスを削除できません。何も削除されていません。",
-  "settings.source.error.source-server-remove-persist-failed": "デバイスは切断されましたが、ローカルの記録を完全には削除できませんでした。しばらくしてからもう一度お試しください。",
+  "settings.source.error.source-server-remove-callback-missing":
+    "デスクトップの接続クリーンアップの準備ができていないため、デバイスを削除できません。",
+  "settings.source.error.source-server-remove-callback-failed":
+    "接続のクリーンアップに失敗したため、デバイスを削除できません。何も削除されていません。",
+  "settings.source.error.source-server-remove-persist-failed":
+    "デバイスは切断されましたが、ローカルの記録を完全には削除できませんでした。しばらくしてからもう一度お試しください。",
   "settings.source.identityChangeTitle": "接続先の ID が変更されました",
-  "settings.source.identityChangeDescription": "確認すると、新しいデバイス記録と独立した接続記録が作成されます。既存のタスク履歴は以前のデバイスに残ります。",
+  "settings.source.identityChangeDescription":
+    "確認すると、新しいデバイス記録と独立した接続記録が作成されます。既存のタスク履歴は以前のデバイスに残ります。",
   "settings.source.identityChangeConfirm": "新しいデバイスとして使用",
   "settings.source.removeProfileTitle": "この接続を削除しますか？",
-  "settings.source.removeProfileDescription": "{name}と保存済みの認証情報がこのデバイスから削除されます。",
+  "settings.source.removeProfileDescription":
+    "{name}と保存済みの認証情報がこのデバイスから削除されます。",
   "settings.source.connect": "接続",
   "settings.source.reconnect": "再接続",
   "settings.source.disconnect": "切断",
@@ -4271,27 +6021,36 @@ const jaJP: Record<string, string> = {
     "{source} 向けの Quin Work の更新があります\nデスクトップ {current} → {available}。この Source に合わせて Quin Work を更新してください。",
   "settings.source.forceUpdate": "強制更新",
   "settings.source.forceUpdateTitle": "このデバイスを強制更新しますか？",
-  "settings.source.forceUpdateDescription": "強制更新すると、このデバイスで実行中のタスクが停止します。それらのタスクが中断されてもよいか確認してください。",
-  "settings.source.controllerUpdateRequired": "先にこの Quin Desktop を更新してください。ここから Server を更新することはできません。",
+  "settings.source.forceUpdateDescription":
+    "強制更新すると、このデバイスで実行中のタスクが停止します。それらのタスクが中断されてもよいか確認してください。",
+  "settings.source.controllerUpdateRequired":
+    "先にこの Quin Desktop を更新してください。ここから Server を更新することはできません。",
   "settings.source.neverConnected": "未接続",
   "settings.source.unidentifiedProfiles": "未接続",
-  "settings.source.unidentifiedProfilesDescription": "以前のバージョンで保存された記録、またはまだ接続に成功していない記録です。接続に成功するとデバイスの詳細が更新されます。",
+  "settings.source.unidentifiedProfilesDescription":
+    "以前のバージョンで保存された記録、またはまだ接続に成功していない記録です。接続に成功するとデバイスの詳細が更新されます。",
   "settings.source.retiredProfiles": "アーカイブ済みの接続",
   "settings.source.retiredProfilesWithCount": "アーカイブ済みの接続（{count}）",
-  "settings.source.retiredProfilesDescription": "接続先の ID が変更されたためアーカイブしました。記録として保持しています",
+  "settings.source.retiredProfilesDescription":
+    "接続先の ID が変更されたためアーカイブしました。記録として保持しています",
   "settings.source.empty": "リモートデバイスの接続はまだありません。",
-  "settings.source.migrationCountsRequireConnection": "移行件数を確認するには、このデバイスに接続してください。",
+  "settings.source.migrationCountsRequireConnection":
+    "移行件数を確認するには、このデバイスに接続してください。",
   "settings.source.migrationReport": "移行レポート",
-  "settings.source.loginUnavailable": "アカウントのサインインはこのデバイス上で行う必要があり、設定からは利用できません。",
+  "settings.source.loginUnavailable":
+    "アカウントのサインインはこのデバイス上で行う必要があり、設定からは利用できません。",
   "settings.source.exportMigrationReport": "JSON をエクスポート",
   "settings.source.exportMigrationJson": "移行の詳細を JSON でエクスポート",
   "settings.source.noMigrationIssues": "移行の問題はありません。",
   "settings.source.abandonMigration": "マージを中止",
-  "settings.source.abandonMigrationTitle": "現在の履歴を維持し、自動マージを停止しますか？",
-  "settings.source.abandonMigrationDescription": "その他の履歴はアーカイブされます。このディレクトリは現在の履歴を維持し、後でマージを再試行できます。",
+  "settings.source.abandonMigrationTitle":
+    "現在の履歴を維持し、自動マージを停止しますか？",
+  "settings.source.abandonMigrationDescription":
+    "その他の履歴はアーカイブされます。このディレクトリは現在の履歴を維持し、後でマージを再試行できます。",
   "settings.source.retryMigration": "マージを再試行",
   "settings.source.migrationConflictCount": "{count} 件の競合",
-  "settings.source.migrationMergedHistory": "{count} 件の接続の履歴をマージしました",
+  "settings.source.migrationMergedHistory":
+    "{count} 件の接続の履歴をマージしました",
   "settings.source.migrationDetailUnavailable": "詳細を利用できません",
   "settings.source.state.absent": "未構成",
   "settings.source.state.bootstrapping": "起動中",
@@ -4307,45 +6066,73 @@ const jaJP: Record<string, string> = {
   "settings.source.migrationStatus.completed": "完了",
   "settings.source.migrationStatus.failed": "失敗",
   "settings.source.migrationStatus.abandoned": "アーカイブ済み",
-  "settings.source.migrationStatus.abandonedDiverged": "アーカイブ済み（後で変更あり）",
+  "settings.source.migrationStatus.abandonedDiverged":
+    "アーカイブ済み（後で変更あり）",
   "settings.source.migrationPhase.preflight": "事前チェック",
   "settings.source.migrationPhase.backupsCreated": "バックアップを作成済み",
   "settings.source.migrationPhase.taskDbMerged": "タスクデータをマージ済み",
-  "settings.source.migrationPhase.sessionDbMerged": "セッションデータをマージ済み",
-  "settings.source.migrationPhase.configDirsMerged": "構成ディレクトリをマージ済み",
-  "settings.source.migrationPhase.aliasPublished": "ワークスペースのエイリアスを公開済み",
+  "settings.source.migrationPhase.sessionDbMerged":
+    "セッションデータをマージ済み",
+  "settings.source.migrationPhase.configDirsMerged":
+    "構成ディレクトリをマージ済み",
+  "settings.source.migrationPhase.aliasPublished":
+    "ワークスペースのエイリアスを公開済み",
   "settings.source.migrationPhase.completed": "移行が完了しました",
-  "settings.mcp.failureAdvice.config_invalid": "MCP のコマンド、引数、サーバーアドレス、環境変数を確認してください。設定を修正してから状態を更新してください。",
-  "settings.mcp.failureAdvice.runtime_unavailable": "この MCP を実行しているデバイスで、必要なランタイムをインストールまたは設定し、Quin が起動コマンドを見つけられるようにしてください。",
-  "settings.mcp.failureAdvice.process_start_failed": "この MCP を実行しているデバイスで、起動コマンド、作業ディレクトリ、スクリプトのパス、実行権限を確認してください。Python の依存関係は、そのコマンドのインタプリターまたは仮想環境で、プラグインの requirements ファイル（requirements.txt など）からインストールしてください。Node の MCP では Node.js とパッケージの依存関係を確認してください。環境を修正してから更新してください。",
-  "settings.mcp.failureAdvice.network_unreachable": "MCP を実行しているデバイスからサーバーアドレスに接続できるか確認してください。プロキシ、VPN、ファイアウォール、ポートの設定も確認してください。",
-  "settings.mcp.failureAdvice.connection_timeout": "サーバーが起動していることを確認し、ネットワークとプロキシ、サーバーログを確認してください。起動が遅い場合は、接続タイムアウトの設定を確認してください。",
-  "settings.mcp.failureAdvice.protocol_negotiation_failed": "サーバーが対応する MCP バージョンを確認してください。古いサーバーの場合は、設定で Legacy モードを試してください。通常のログをプロトコル出力に書き込まないようにしてください。",
-  "settings.mcp.failureAdvice.tool_list_failed": "サーバーログを確認し、tools/list が有効な MCP ツール一覧を返すことを確認してから、状態を更新してください。",
-  "settings.mcp.failureAdvice.unexpected_disconnect": "下のエラーとサーバーログを確認してください。プロセスの終了、依存関係の不足、接続の中断がないか確認してから、状態を更新してください。",
-  "settings.mcp.failureAdvice.oauth_authorization_failed": "この MCP サーバーの認可リンクをもう一度開き、ブラウザーで認可を完了してから Quin に戻り、状態を更新してください。",
-  "settings.mcp.failureAdvice.server_not_found": "サーバーアドレス、パス、プラグインのバージョンを確認してください。アドレスがプラグイン由来の場合は、更新を確認するかプラグイン提供元に連絡してください。",
-  "settings.mcp.failureAdvice.server_unavailable": "しばらくしてから状態を更新してください。問題が続く場合は、下のエラーとリクエスト ID（ある場合）をサービス提供元に共有してください。",
-  "settings.mcp.failureAdvice.rate_limited": "再試行を繰り返さないでください。レート制限が解除されてから更新し、アカウントのリクエスト上限を確認してください。",
-  "settings.mcp.failureAdvice.server_internal_error": "しばらくしてからもう一度お試しください。問題が続く場合は、下のエラーとリクエスト ID（ある場合）をサービス提供元に共有してください。",
-  "settings.mcp.failureAdvice.protocol_error": "クライアントとサーバーの MCP バージョンを確認し、サーバーログのプロトコルエラーを確認してください。必要に応じてプラグインまたはサーバーを更新してください。",
-  "settings.mcp.failureAdvice.status_unavailable": "状態を更新してください。それでも取得できない場合は、Agent を再起動し、該当デバイスのログを確認してください。",
-  "settings.mcp.failureAdvice.connection_failed": "下のエラーを手がかりに、サーバーが起動していること、設定とネットワークが正しいことを確認してください。修正してから状態を更新してください。",
+  "settings.mcp.failureAdvice.config_invalid":
+    "MCP のコマンド、引数、サーバーアドレス、環境変数を確認してください。設定を修正してから状態を更新してください。",
+  "settings.mcp.failureAdvice.runtime_unavailable":
+    "この MCP を実行しているデバイスで、必要なランタイムをインストールまたは設定し、Quin が起動コマンドを見つけられるようにしてください。",
+  "settings.mcp.failureAdvice.process_start_failed":
+    "この MCP を実行しているデバイスで、起動コマンド、作業ディレクトリ、スクリプトのパス、実行権限を確認してください。Python の依存関係は、そのコマンドのインタプリターまたは仮想環境で、プラグインの requirements ファイル（requirements.txt など）からインストールしてください。Node の MCP では Node.js とパッケージの依存関係を確認してください。環境を修正してから更新してください。",
+  "settings.mcp.failureAdvice.network_unreachable":
+    "MCP を実行しているデバイスからサーバーアドレスに接続できるか確認してください。プロキシ、VPN、ファイアウォール、ポートの設定も確認してください。",
+  "settings.mcp.failureAdvice.connection_timeout":
+    "サーバーが起動していることを確認し、ネットワークとプロキシ、サーバーログを確認してください。起動が遅い場合は、接続タイムアウトの設定を確認してください。",
+  "settings.mcp.failureAdvice.protocol_negotiation_failed":
+    "サーバーが対応する MCP バージョンを確認してください。古いサーバーの場合は、設定で Legacy モードを試してください。通常のログをプロトコル出力に書き込まないようにしてください。",
+  "settings.mcp.failureAdvice.tool_list_failed":
+    "サーバーログを確認し、tools/list が有効な MCP ツール一覧を返すことを確認してから、状態を更新してください。",
+  "settings.mcp.failureAdvice.unexpected_disconnect":
+    "下のエラーとサーバーログを確認してください。プロセスの終了、依存関係の不足、接続の中断がないか確認してから、状態を更新してください。",
+  "settings.mcp.failureAdvice.oauth_authorization_failed":
+    "この MCP サーバーの認可リンクをもう一度開き、ブラウザーで認可を完了してから Quin に戻り、状態を更新してください。",
+  "settings.mcp.failureAdvice.server_not_found":
+    "サーバーアドレス、パス、プラグインのバージョンを確認してください。アドレスがプラグイン由来の場合は、更新を確認するかプラグイン提供元に連絡してください。",
+  "settings.mcp.failureAdvice.server_unavailable":
+    "しばらくしてから状態を更新してください。問題が続く場合は、下のエラーとリクエスト ID（ある場合）をサービス提供元に共有してください。",
+  "settings.mcp.failureAdvice.rate_limited":
+    "再試行を繰り返さないでください。レート制限が解除されてから更新し、アカウントのリクエスト上限を確認してください。",
+  "settings.mcp.failureAdvice.server_internal_error":
+    "しばらくしてからもう一度お試しください。問題が続く場合は、下のエラーとリクエスト ID（ある場合）をサービス提供元に共有してください。",
+  "settings.mcp.failureAdvice.protocol_error":
+    "クライアントとサーバーの MCP バージョンを確認し、サーバーログのプロトコルエラーを確認してください。必要に応じてプラグインまたはサーバーを更新してください。",
+  "settings.mcp.failureAdvice.status_unavailable":
+    "状態を更新してください。それでも取得できない場合は、Agent を再起動し、該当デバイスのログを確認してください。",
+  "settings.mcp.failureAdvice.connection_failed":
+    "下のエラーを手がかりに、サーバーが起動していること、設定とネットワークが正しいことを確認してください。修正してから状態を更新してください。",
   "settings.mcp.failure.adviceTitle": "対処手順",
   "settings.mcp.failure.errorDetails": "エラー詳細",
   "settings.plugins.store.ui.open": "開く",
-  "settings.plugins.store.ui.unsupported": "プラグイン UI はローカルのデスクトッププロジェクトでのみ利用できます。",
-  "settings.plugins.store.ui.needsSession": "現在のプロジェクトの利用可能なセッションで、このプラグインを開いてください。",
-  "settings.plugins.store.ui.unavailable": "このプロジェクトで利用できるプラグイン UI はありません。プラグインが有効になっているか確認してください。",
-  "settings.plugins.store.ui.chooseSurface": "プラグインのインターフェースを選択",
+  "settings.plugins.store.ui.unsupported":
+    "プラグイン UI はローカルのデスクトッププロジェクトでのみ利用できます。",
+  "settings.plugins.store.ui.needsSession":
+    "現在のプロジェクトの利用可能なセッションで、このプラグインを開いてください。",
+  "settings.plugins.store.ui.unavailable":
+    "このプロジェクトで利用できるプラグイン UI はありません。プラグインが有効になっているか確認してください。",
+  "settings.plugins.store.ui.chooseSurface":
+    "プラグインのインターフェースを選択",
   "settings.plugins.store.ui.preview": "プレビューを拡大",
-  "settings.plugins.store.ui.capability": "サイドパネルで開くインタラクティブなインターフェースを提供します。",
+  "settings.plugins.store.ui.capability":
+    "サイドパネルで開くインタラクティブなインターフェースを提供します。",
   "settings.plugins.store.ui.title": "アプリプラグイン",
   "project.switchDevice": "デバイスを切り替えますか？",
-  "project.switchDeviceDescription": "選択したフォルダはクリアされます。プロジェクト名は保持されます。",
+  "project.switchDeviceDescription":
+    "選択したフォルダはクリアされます。プロジェクト名は保持されます。",
   "project.connectAndBrowse": "接続してフォルダを選択",
-  "project.hostRemoved": "このデバイスはプロジェクト一覧から削除されました。デバイスを選択し直してください。",
-  "project.connectionUnavailable": "このデバイスは利用できません。設定で再接続してください。",
+  "project.hostRemoved":
+    "このデバイスはプロジェクト一覧から削除されました。デバイスを選択し直してください。",
+  "project.connectionUnavailable":
+    "このデバイスは利用できません。設定で再接続してください。",
   "project.addRemoteDevice": "リモートデバイスを追加…",
   "project.deviceStatus.online": "オンライン",
   "project.deviceStatus.offline": "オフライン",
@@ -4358,9 +6145,12 @@ const jaJP: Record<string, string> = {
   "projectManagement.intro":
     "プロジェクトを削除すると、サイドバーとプロジェクト選択から外れます。セッションは「最近」と検索に残り、ディスク上のファイルには一切影響しません。",
   "projectManagement.manage": "プロジェクトを管理…",
-  "projectManagement.suggestion.title": "{count} 個のプロジェクトが未使用のようです",
-  "projectManagement.suggestion.titleOne": "1 個のプロジェクトが未使用のようです",
-  "projectManagement.suggestion.missing": "{count} 個はフォルダが見つかりません",
+  "projectManagement.suggestion.title":
+    "{count} 個のプロジェクトが未使用のようです",
+  "projectManagement.suggestion.titleOne":
+    "1 個のプロジェクトが未使用のようです",
+  "projectManagement.suggestion.missing":
+    "{count} 個はフォルダが見つかりません",
   "projectManagement.suggestion.missingOne": "1 個はフォルダが見つかりません",
   "projectManagement.suggestion.empty": "{count} 個はセッションがありません",
   "projectManagement.suggestion.emptyOne": "1 個はセッションがありません",
@@ -4424,16 +6214,20 @@ const jaJP: Record<string, string> = {
   "projectManagement.confirm.data.noteOne":
     "このコンピューター上のプロジェクトのセッション、セッションファイル、チェックポイント、メモリ。",
   "projectManagement.confirm.data.calculating": "計算中…",
-  "projectManagement.confirm.data.sessions": "{count} 件のセッションとそのファイル",
-  "projectManagement.confirm.data.sessionsOne": "1 件のセッションとそのファイル",
+  "projectManagement.confirm.data.sessions":
+    "{count} 件のセッションとそのファイル",
+  "projectManagement.confirm.data.sessionsOne":
+    "1 件のセッションとそのファイル",
   "projectManagement.confirm.data.checkpoints": "ファイルのチェックポイント",
   "projectManagement.confirm.data.memory": "メモリ",
-  "projectManagement.confirm.data.notDeleted": "削除されないもの: フォルダとアプリのログ。",
+  "projectManagement.confirm.data.notDeleted":
+    "削除されないもの: フォルダとアプリのログ。",
   "projectManagement.confirm.data.notDeletedRemote":
     "削除されないもの: フォルダ、アプリのログ、{devices} 上のデータ。",
   "projectManagement.confirm.data.title":
     "{count} 個のプロジェクトを削除し、データも消去しますか？",
-  "projectManagement.confirm.data.titleOne": "1 個のプロジェクトを削除し、データも消去しますか？",
+  "projectManagement.confirm.data.titleOne":
+    "1 個のプロジェクトを削除し、データも消去しますか？",
   "projectManagement.confirm.data.description":
     "サイドバーとプロジェクト選択から外れます。このコンピューター上の {count} 個のプロジェクトの {sessions}は、ファイルとともに削除されます。ディスク上のフォルダには影響しません。",
   "projectManagement.confirm.data.descriptionOne":
@@ -4445,11 +6239,14 @@ const jaJP: Record<string, string> = {
   "projectManagement.confirm.data.type": "確認のため {word}と入力してください",
   "projectManagement.confirm.data.word": "削除",
   "projectManagement.confirm.data.confirm": "削除して {size}を消去",
-  "projectManagement.data.progress": "{count} 個のプロジェクトのデータを削除中…",
+  "projectManagement.data.progress":
+    "{count} 個のプロジェクトのデータを削除中…",
   "projectManagement.data.progressOne": "1 個のプロジェクトのデータを削除中…",
   "projectManagement.data.progressAmount": "{done} / {total}",
-  "projectManagement.data.removedToast": "{count} 個のプロジェクトを削除しました · {size}を解放",
-  "projectManagement.data.removedToastOne": "1 個のプロジェクトを削除しました · {size}を解放",
+  "projectManagement.data.removedToast":
+    "{count} 個のプロジェクトを削除しました · {size}を解放",
+  "projectManagement.data.removedToastOne":
+    "1 個のプロジェクトを削除しました · {size}を解放",
   "projectManagement.data.deletedToast":
     "{count} 個のプロジェクトのデータを削除しました · {size}を解放",
   "projectManagement.data.deletedToastOne":
@@ -4468,8 +6265,10 @@ const jaJP: Record<string, string> = {
     "{count} 個のプロジェクトを復元できませんでした: {name} — {reason}",
   "projectManagement.failure.undoOne":
     "1 個のプロジェクトを復元できませんでした: {name} — {reason}",
-  "projectManagement.failure.restore": "{name}を復元できませんでした — {reason}",
-  "projectManagement.failure.restoreOne": "{name}を復元できませんでした — {reason}",
+  "projectManagement.failure.restore":
+    "{name}を復元できませんでした — {reason}",
+  "projectManagement.failure.restoreOne":
+    "{name}を復元できませんでした — {reason}",
   "projectManagement.failure.purge":
     "{count} 個のプロジェクトのデータを削除できませんでした: {name} — {reason}",
   "projectManagement.failure.purgeOne":
@@ -4488,22 +6287,26 @@ const jaJP: Record<string, string> = {
   "project.projectOrder": "プロジェクトの順序",
   "project.taskOrder": "タスクの順序",
   "project.browseHint": "Quin はこれらのフォルダを読み取り・編集できます",
-  "project.connectAndBrowseHint": "デバイスの状態: {status}。Quin が先に接続します。",
+  "project.connectAndBrowseHint":
+    "デバイスの状態: {status}。Quin が先に接続します。",
   "project.selectHost": "リモート接続を選択",
   "project.back": "戻る",
   "project.next": "次へ",
   "project.remoteDescription": "接続済みのコンピューター上のフォルダを選択",
-  "project.localDescription": "このコンピューター上のファイルを編集・実行・テスト",
+  "project.localDescription":
+    "このコンピューター上のファイルを編集・実行・テスト",
   "project.remote": "リモート",
   "project.local": "ローカル",
   "project.type": "プロジェクトの種類",
   "project.create": "プロジェクトを作成",
   "project.trustFolderTitle": "このフォルダを信頼しますか？",
   "project.trustFoldersTitle": "これらのフォルダを信頼しますか？",
-  "project.trustFoldersDescription": "Quin はこれらのフォルダ内のファイルを読み取り・編集し、現在の権限設定の範囲でコマンドを実行できます。一覧のすべてのフォルダを信頼できる場合のみ続行してください。",
+  "project.trustFoldersDescription":
+    "Quin はこれらのフォルダ内のファイルを読み取り・編集し、現在の権限設定の範囲でコマンドを実行できます。一覧のすべてのフォルダを信頼できる場合のみ続行してください。",
   "project.trustFoldersAndCreate": "フォルダを信頼して作成",
   "project.trustFoldersAndRestore": "フォルダを信頼して復元",
-  "project.existingOnDeviceHint": "このデバイスに既存のプロジェクトがありますか？",
+  "project.existingOnDeviceHint":
+    "このデバイスに既存のプロジェクトがありますか？",
   "project.existingOnDeviceAction": "サイドバーに追加",
   "project.backToCreate": "新しいプロジェクトに戻る",
   "project.noExistingProjects": "このデバイスに既存のプロジェクトはありません",
@@ -4513,7 +6316,8 @@ const jaJP: Record<string, string> = {
   "project.addHost": "接続を追加",
   "project.offline": "オフライン",
   "project.legacySingleRoot": "単一フォルダ",
-  "project.legacyUpgradeRequired": "プロジェクトを作成・編集するにはサーバーをアップグレードしてください",
+  "project.legacyUpgradeRequired":
+    "プロジェクトを作成・編集するにはサーバーをアップグレードしてください",
   "project.unresolved": "プロジェクトを選択",
   "project.removeEntry": "このデバイスから削除",
   "project.addFolder": "プロジェクトにフォルダを追加",
@@ -4553,8 +6357,10 @@ const jaJP: Record<string, string> = {
   "project.showMore": "さらに表示",
   "project.restore": "プロジェクトを復元",
   "project.edit": "プロジェクトを編集",
+  "project.gitChanges": "変更",
   "project.deviceSettings": "リモートデバイスの設定",
-  "project.description": "同じホスト上のフォルダをまとめます。既存のタスクは作業ディレクトリを維持します。",
+  "project.description":
+    "同じホスト上のフォルダをまとめます。既存のタスクは作業ディレクトリを維持します。",
   "project.name": "プロジェクト名",
   "project.folders": "ソースフォルダ",
   "project.primary": "メインフォルダ",
@@ -4564,46 +6370,58 @@ const jaJP: Record<string, string> = {
   "project.removeFolder": "フォルダを削除",
   "project.folderPath": "フォルダのパス",
   "project.add": "追加",
-  "project.sidebarDataSourceMissing": "プロジェクトのデータプレーンにまだ接続されていません",
+  "project.sidebarDataSourceMissing":
+    "プロジェクトのデータプレーンにまだ接続されていません",
   "project.browse": "フォルダを選択",
   "project.noFolders": "このプロジェクトにはソースフォルダがありません",
-  "project.primaryRootMissing": "このプロジェクトのメインフォルダは削除または移動されました",
-  "project.primaryRootUnavailable": "このプロジェクトのメインフォルダにアクセスできません",
+  "project.primaryRootMissing":
+    "このプロジェクトのメインフォルダは削除または移動されました",
+  "project.primaryRootUnavailable":
+    "このプロジェクトのメインフォルダにアクセスできません",
   "project.cancel": "キャンセル",
   "project.save": "保存",
-  "project.restoreDescription": "削除済みのプロジェクト {name}が同じフォルダを使用しています。復元しますか？",
+  "project.restoreDescription":
+    "削除済みのプロジェクト {name}が同じフォルダを使用しています。復元しますか？",
   "project.actions": "プロジェクトの操作",
   "project.unpin": "ピン留めを外す",
   "project.pin": "ピン留め",
   "project.delete": "プロジェクトを削除",
   "workspaceSidebar.remoteProject": "リモートプロジェクト",
   "taskList.title": "タスク一覧",
-  "startPlan.recommendation.subagentDescription": "Start Plan に {model}のクォータがあります。このサブエージェントのモデルを Start Plan に切り替えますか？",
-  "startPlan.recommendation.preferenceSaveFailed": "「今後表示しない」を保存できませんでした。今回の操作は選択内容で続行します。",
+  "startPlan.recommendation.subagentDescription":
+    "Start Plan に {model}のクォータがあります。このサブエージェントのモデルを Start Plan に切り替えますか？",
+  "startPlan.recommendation.preferenceSaveFailed":
+    "「今後表示しない」を保存できませんでした。今回の操作は選択内容で続行します。",
   "startPlan.recommendation.title": "Start Plan のクォータがあります",
-  "startPlan.recommendation.description": "Start Plan に {model}のクォータがまだあります。使用しますか？",
+  "startPlan.recommendation.description":
+    "Start Plan に {model}のクォータがまだあります。使用しますか？",
   "startPlan.recommendation.switch": "プランを切り替え",
   "startPlan.recommendation.decline": "今はしない",
   "startPlan.recommendation.dismiss": "今後表示しない",
   "occupationOnboarding.stepMode": "UI モード",
   "occupationOnboarding.modeTitle": "UI モードを選択",
-  "occupationOnboarding.modeDescription": "Quin の作業内容をどのように表示しますか？",
+  "occupationOnboarding.modeDescription":
+    "Quin の作業内容をどのように表示しますか？",
   "occupationOnboarding.coding": "コーディングモード",
-  "occupationOnboarding.codingDescription": "開発の過程で、コード、コマンド出力、変更の詳細を確認したい。",
+  "occupationOnboarding.codingDescription":
+    "開発の過程で、コード、コマンド出力、変更の詳細を確認したい。",
   "occupationOnboarding.officeMode": "オフィスモード",
-  "occupationOnboarding.officeModeDescription": "タスクの進捗と結果に集中したい。コードやコマンド出力などの技術的な詳細は不要。",
+  "occupationOnboarding.officeModeDescription":
+    "タスクの進捗と結果に集中したい。コードやコマンド出力などの技術的な詳細は不要。",
   "collab.presence.unavailable": "コラボレーションはオフ",
   "collab.presence.onlySelf": "あなたのみ",
   "collab.presence.online": "{count} 人がオンライン",
   "collab.presence.reconnecting": "再接続中",
-  "collab.presence.hint": "コラボレーションは接続済みです。編集内容は他のメンバーとリアルタイムに同期されます。",
+  "collab.presence.hint":
+    "コラボレーションは接続済みです。編集内容は他のメンバーとリアルタイムに同期されます。",
   "collab.presence.tooltip": "オンライン: {names}",
   "occupationOnboarding.suggestionsHeading": "おすすめのタスク",
   "occupationOnboarding.infrastructure": "QA / 運用 / セキュリティ",
   "occupationOnboarding.product": "プロダクト / プロジェクト / ソリューション",
   "occupationOnboarding.design": "UI / UX / ビジュアルデザイン",
   "occupationOnboarding.creator": "メディア / コンテンツ制作",
-  "occupationOnboarding.operations": "オペレーション / コマース / カスタマーサービス",
+  "occupationOnboarding.operations":
+    "オペレーション / コマース / カスタマーサービス",
   "occupationOnboarding.marketing": "マーケティング / ブランド / 広報",
   "occupationOnboarding.finance": "金融 / 会計 / コンサルティング",
   "occupationOnboarding.independent": "起業 / フリーランス / OPC",
@@ -4614,66 +6432,92 @@ const jaJP: Record<string, string> = {
   "occupationOnboarding.continue": "次へ",
   "occupationOnboarding.saving": "保存中…",
   "occupationOnboarding.back": "戻る",
-  "occupationOnboarding.error": "保存できませんでした。もう一度お試しください。",
+  "occupationOnboarding.error":
+    "保存できませんでした。もう一度お試しください。",
   "occupationOnboarding.stepRole": "お仕事",
   "occupationOnboarding.stepPreferences": "設定",
   "occupationOnboarding.heroTitle": "シンプル、高速、Vibe‑Ready！",
-  "occupationOnboarding.heroDescription": "複数のエージェントで複雑な目標に取り組む。\nどこにいてもコントロールを手元に。",
+  "occupationOnboarding.heroDescription":
+    "複数のエージェントで複雑な目標に取り組む。\nどこにいてもコントロールを手元に。",
   "occupationOnboarding.title": "どのようなお仕事をされていますか？",
-  "occupationOnboarding.description": "日々の業務に最も近いものを選んでください。",
+  "occupationOnboarding.description":
+    "日々の業務に最も近いものを選んでください。",
   "occupationOnboarding.office": "オフィスワーカー",
   "occupationOnboarding.developer": "ソフトウェア / データ / AI",
   "occupationOnboarding.student": "学生 / 教育 / 研究",
   "occupationOnboarding.other": "その他の職種",
   "occupationOnboarding.preferences": "作業アシスタントをカスタマイズ",
-  "occupationOnboarding.preferencesDescription": "有効にする機能を選択してください。",
+  "occupationOnboarding.preferencesDescription":
+    "有効にする機能を選択してください。",
   "occupationOnboarding.migration": "会話を移行",
-  "occupationOnboarding.migrationDescription": "Claude Code から会話履歴を移行します",
+  "occupationOnboarding.migrationDescription":
+    "Claude Code から会話履歴を移行します",
   "occupationOnboarding.memory": "ワークスペースメモリを有効にする",
-  "occupationOnboarding.memoryDescription": "Quin があなたの好みや作業のコンテキストを記憶します。",
+  "occupationOnboarding.memoryDescription":
+    "Quin があなたの好みや作業のコンテキストを記憶します。",
   "occupationOnboarding.suggestions": "タスクの提案を有効にする",
-  "occupationOnboarding.suggestionsDescription": "新しい会話で提案を表示します。クリックすると入力欄に入力されます。",
+  "occupationOnboarding.suggestionsDescription":
+    "新しい会話で提案を表示します。クリックすると入力欄に入力されます。",
   "startup.global.silent": "Quin を起動中",
   "startup.global.upgrading": "ローカルデータをアップグレード中",
   "startup.global.initializing": "ローカルデータを初期化中",
   "startup.global.waiting": "データベースの準備を待っています",
   "startup.global.saving": "更新を保存中",
   "startup.global.finishing": "起動処理を完了中",
-  "startup.global.servicesFailed": "ローカルデータの準備はできましたが、アプリのサービスを起動できませんでした。診断情報をコピーしてから、Quin を終了して再度開いてください。",
+  "startup.global.servicesFailed":
+    "ローカルデータの準備はできましたが、アプリのサービスを起動できませんでした。診断情報をコピーしてから、Quin を終了して再度開いてください。",
   "startup.global.starting": "ローカルデータを準備中",
   "startup.global.preparing_host_storage": "タスクのインデックスを準備中",
   "startup.global.preparing_session_storage": "チャット履歴を準備中",
   "startup.global.starting_services": "Quin を起動中",
   "startup.global.ready": "ローカルデータの準備ができました",
   "startup.global.failed": "起動の準備に失敗しました",
-  "startup.global.help": "準備が完了すると Quin が開きます。履歴が多い場合は時間がかかることがあります。アプリを起動したままにしてください。",
+  "startup.global.help":
+    "準備が完了すると Quin が開きます。履歴が多い場合は時間がかかることがあります。アプリを起動したままにしてください。",
   "startup.global.diagnostic": "診断 ID",
   "startup.global.copy": "診断情報をコピー",
   "startup.global.exit": "終了",
   "startup.global.copied": "コピーしました",
-  "startup.global.copyFailed": "コピーできませんでした。診断 ID を控えておいてください。",
-  "startup.global.error.storage_full": "ストレージがいっぱいか、容量の上限に達しました。データとシステムの一時ディレクトリがあるドライブを確認し、空き容量を確保するかクォータを調整してから再試行してください。",
-  "startup.global.error.permission_denied": "データベースに書き込めません。データディレクトリと一時ディレクトリの権限を確認してから再試行してください。",
-  "startup.global.error.io_error": "データベースの I/O に失敗しました。ディスクまたはストレージの接続を確認してから再試行してください。",
-  "startup.global.error.out_of_memory": "データの準備中にメモリを確保できませんでした。他のアプリを閉じてメモリを空けてから再試行してください。",
-  "startup.global.error.corrupt": "データベースが破損しているようです。データと診断情報を保持したまま、サポートにお問い合わせください。データベースは削除しないでください。",
-  "startup.global.error.checksum_mismatch": "移行記録がこのアプリのバージョンと一致しません。データと診断情報を保持したまま、サポートにお問い合わせください。",
-  "startup.global.error.open_failed": "データベースを開けませんでした。データディレクトリが存在しアクセス可能であることを確認してから再試行してください。",
-  "startup.global.error.lock_timeout": "データベースの書き込みロックの待機がタイムアウトしました。別の Quin または CLI プロセスがデータを更新している可能性があります。完了してから再試行してください。",
-  "startup.global.error.sql_failed": "準備が完了しませんでした。診断情報をコピーしてログを確認し、問題を解決してから手動で再試行してください。アプリは自動では再試行しません。",
-  "startup.global.error.startup_status_timeout": "起動ステータスを受信できませんでした。Quin を終了して再度開いてください。再び失敗する場合は、診断情報をサポートに提供してください。",
-  "startup.global.error.transport_closed": "準備プロセスが終了したか、接続が切れました。Quin を終了して再度開き、移行記録をもう一度確認してください。",
-  "startup.global.error.unsupported_runtime": "構成されているエージェントはストレージの準備に対応していません。同梱のエージェントに戻してから、Quin を再度開いてください。",
+  "startup.global.copyFailed":
+    "コピーできませんでした。診断 ID を控えておいてください。",
+  "startup.global.error.storage_full":
+    "ストレージがいっぱいか、容量の上限に達しました。データとシステムの一時ディレクトリがあるドライブを確認し、空き容量を確保するかクォータを調整してから再試行してください。",
+  "startup.global.error.permission_denied":
+    "データベースに書き込めません。データディレクトリと一時ディレクトリの権限を確認してから再試行してください。",
+  "startup.global.error.io_error":
+    "データベースの I/O に失敗しました。ディスクまたはストレージの接続を確認してから再試行してください。",
+  "startup.global.error.out_of_memory":
+    "データの準備中にメモリを確保できませんでした。他のアプリを閉じてメモリを空けてから再試行してください。",
+  "startup.global.error.corrupt":
+    "データベースが破損しているようです。データと診断情報を保持したまま、サポートにお問い合わせください。データベースは削除しないでください。",
+  "startup.global.error.checksum_mismatch":
+    "移行記録がこのアプリのバージョンと一致しません。データと診断情報を保持したまま、サポートにお問い合わせください。",
+  "startup.global.error.open_failed":
+    "データベースを開けませんでした。データディレクトリが存在しアクセス可能であることを確認してから再試行してください。",
+  "startup.global.error.lock_timeout":
+    "データベースの書き込みロックの待機がタイムアウトしました。別の Quin または CLI プロセスがデータを更新している可能性があります。完了してから再試行してください。",
+  "startup.global.error.sql_failed":
+    "準備が完了しませんでした。診断情報をコピーしてログを確認し、問題を解決してから手動で再試行してください。アプリは自動では再試行しません。",
+  "startup.global.error.startup_status_timeout":
+    "起動ステータスを受信できませんでした。Quin を終了して再度開いてください。再び失敗する場合は、診断情報をサポートに提供してください。",
+  "startup.global.error.transport_closed":
+    "準備プロセスが終了したか、接続が切れました。Quin を終了して再度開き、移行記録をもう一度確認してください。",
+  "startup.global.error.unsupported_runtime":
+    "構成されているエージェントはストレージの準備に対応していません。同梱のエージェントに戻してから、Quin を再度開いてください。",
   "startup.database.checking": "履歴を確認中",
-  "startup.database.waiting_for_lock": "別のウィンドウでのデータ準備を待っています",
+  "startup.database.waiting_for_lock":
+    "別のウィンドウでのデータ準備を待っています",
   "startup.database.migrating": "履歴をアップグレード中",
   "startup.database.committing": "アップグレードを保存中",
   "startup.database.ready": "履歴の準備ができました",
   "startup.database.failed": "履歴を準備できませんでした",
-  "startup.database.help": "準備ができるとワークスペースが開きます。アプリを起動したままにしてください。",
-  "startup.database.failedHelp": "元のデータベースは保持されています。診断ログを確認し、問題を解決してから再試行してください。",
+  "startup.database.help":
+    "準備ができるとワークスペースが開きます。アプリを起動したままにしてください。",
+  "startup.database.failedHelp":
+    "元のデータベースは保持されています。診断ログを確認し、問題を解決してから再試行してください。",
   "startup.database.elapsed": "経過時間: {minutes} 分 {seconds} 秒",
-  "startup.database.longRunning": "履歴が多い場合は時間がかかることがあります。アプリはデータベースの処理完了を待っています。",
+  "startup.database.longRunning":
+    "履歴が多い場合は時間がかかることがあります。アプリはデータベースの処理完了を待っています。",
   "rewards.title": "特典",
   "rewards.menuTitle": "友達を紹介",
   "rewards.menuBadge": "特典",
@@ -4685,13 +6529,15 @@ const jaJP: Record<string, string> = {
   "bashOutput.empty": "まだ出力はありません",
   "bashOutput.status.running": "実行中",
   "bashOutput.error.unavailable": "タスクまたはセッションを利用できません",
-  "bashOutput.error.unsupported": "このランタイムはバックグラウンド出力に対応していません",
+  "bashOutput.error.unsupported":
+    "このランタイムはバックグラウンド出力に対応していません",
   "bashOutput.error.read_failed": "出力ファイルを読み込めませんでした",
   "bashOutput.error.query_failed": "タスクのランタイムに接続できませんでした",
   "purchase.entry.loading": "プランを読み込み中…",
   "purchase.entry.retry": "プランを読み込めませんでした。再試行",
   "bots.runtime.deliveryFailed": "ボットの返信を配信できませんでした",
-  "bots.runtime.deliveryFailedDescription": "メッセージを配信できませんでした。トラブルシューティングのため、以下の詳細を共有してください。この通知は次回送信に成功すると消えます。",
+  "bots.runtime.deliveryFailedDescription":
+    "メッセージを配信できませんでした。トラブルシューティングのため、以下の詳細を共有してください。この通知は次回送信に成功すると消えます。",
   "usageStatusBar.speed": "速度",
   "usageStatusBar.turn": "ターン",
   "usageStatusBar.session": "セッション",
@@ -4712,9 +6558,12 @@ const jaJP: Record<string, string> = {
   "usageStatusBar.quotaScale.green": "緑",
   "usageStatusBar.quotaReason.no_plan": "プランに加入していません",
   "usageStatusBar.quotaReason.auth_failed": "認証情報が無効または期限切れです",
-  "usageStatusBar.quotaReason.unsupported": "クォータの照会には対応していません",
-  "usageStatusBar.quotaReason.parse_error": "クォータのデータを解析できませんでした",
-  "usageStatusBar.quotaReason.network": "ネットワークエラーによりクォータを照会できませんでした",
+  "usageStatusBar.quotaReason.unsupported":
+    "クォータの照会には対応していません",
+  "usageStatusBar.quotaReason.parse_error":
+    "クォータのデータを解析できませんでした",
+  "usageStatusBar.quotaReason.network":
+    "ネットワークエラーによりクォータを照会できませんでした",
   "usageStatusBar.count.requests": "{count} リクエスト",
   "usageStatusBar.count.turns": "{count} ターン",
   "usageStatusBar.subagentRunning": "{running} 件実行中",
@@ -4734,7 +6583,8 @@ const jaJP: Record<string, string> = {
   "usageStatusBar.detail.speedRecent": "直近の区間",
   "usageStatusBar.detail.speedTier": "階級",
   "usageStatusBar.detail.speedScope": "範囲",
-  "usageStatusBar.detail.speedScopeText": "このセッションで完了したすべてのリクエスト: Σ 出力（思考を含む）÷ Σ 生成時間。ツールの待機時間は除外、サブエージェントは対象外",
+  "usageStatusBar.detail.speedScopeText":
+    "このセッションで完了したすべてのリクエスト: Σ 出力（思考を含む）÷ Σ 生成時間。ツールの待機時間は除外、サブエージェントは対象外",
   "usageStatusBar.speedTier.0": "非常に遅い",
   "usageStatusBar.speedTier.1": "やや遅い",
   "usageStatusBar.speedTier.2": "スムーズ",
@@ -4748,7 +6598,8 @@ const jaJP: Record<string, string> = {
   "usageStatusBar.detail.speedSource": "推定の根拠",
   "usageStatusBar.detail.speedSourceCompleted": "完了済み",
   "usageStatusBar.detail.speedSourceStream": "ストリーミング推定",
-  "usageStatusBar.detail.speedNote": "完了したターンは実際の生成時間を使用し、ストリーミング中のターンは文字数の差分から推定します。",
+  "usageStatusBar.detail.speedNote":
+    "完了したターンは実際の生成時間を使用し、ストリーミング中のターンは文字数の差分から推定します。",
   "usageStatusBar.detail.speedScale.title": "速度スケール: ",
   "usageStatusBar.detail.speedScale.lt40": "<40",
   "usageStatusBar.detail.speedScale.40to70": "40-70",
@@ -4764,8 +6615,10 @@ const jaJP: Record<string, string> = {
   "usageStatusBar.detail.toolErrorsSuffix": " · {errors} 件のエラー",
   "usageStatusBar.detail.toolCallCount": "{calls} 回の呼び出し",
   "usageStatusBar.detail.toolsEmpty": "記録されたツール呼び出しはありません",
-  "usageStatusBar.detail.subagentPanelTitle": "サブエージェント · 現在のセッション",
-  "usageStatusBar.detail.subagentSeparateNote": "別途集計されます。セッションの合計には含まれません。",
+  "usageStatusBar.detail.subagentPanelTitle":
+    "サブエージェント · 現在のセッション",
+  "usageStatusBar.detail.subagentSeparateNote":
+    "別途集計されます。セッションの合計には含まれません。",
   "usageStatusBar.detail.todayTitle": "今日 · すべてのセッション",
   "usageStatusBar.detail.todayInput": "入力",
   "usageStatusBar.detail.todayOutput": "出力",
@@ -4788,68 +6641,92 @@ const jaJP: Record<string, string> = {
   "usageStatusBar.detail.count": "件数",
   "usageStatusBar.detail.running": "実行中",
   "usageStatusBar.detail.runningStatus": "実行状態",
-  "usageStatusBar.detail.subagentNoneRunning": "実行中のサブエージェントはありません",
+  "usageStatusBar.detail.subagentNoneRunning":
+    "実行中のサブエージェントはありません",
   "usageStatusBar.detail.subagentRunningCount": "{count} 件実行中",
   "usageStatusBar.detail.status": "状態",
   "usageStatusBar.detail.balance": "残高",
-  "usageStatusBar.detail.turnNote": "速度 = Σ 有効な出力 ÷ Σ 有効な区間の生成時間。区間間のツール待機時間は除外されます。",
-  "usageStatusBar.detail.sessionNote": "この会話におけるすべてのリクエストの累積使用量です。",
-  "usageStatusBar.detail.contextNote": "しきい値に近づいたら圧縮を検討してください。",
+  "usageStatusBar.detail.turnNote":
+    "速度 = Σ 有効な出力 ÷ Σ 有効な区間の生成時間。区間間のツール待機時間は除外されます。",
+  "usageStatusBar.detail.sessionNote":
+    "この会話におけるすべてのリクエストの累積使用量です。",
+  "usageStatusBar.detail.contextNote":
+    "しきい値に近づいたら圧縮を検討してください。",
   "usageStatusBar.detail.toolsNote": "現在表示されている行に基づきます。",
   "usageStatusBar.detail.subagentNote": "現在表示されている行に基づきます。",
   "offPeak.chatCreated.defaultTitle": "アイドル時間タスク",
   "offPeak.chatCreated.queued": "アイドル時間の計算リソースを待機中",
   "offPeak.chatCreated.queuedAt": "待ち順 #{position}",
   "offPeak.chatCreated.open": "アイドル時間タスクへ移動",
-  "cua.confirmation.title": "Quin Work がコンピューターを操作しようとしています",
+  "cua.confirmation.title":
+    "Quin Work がコンピューターを操作しようとしています",
   "cua.confirmation.unknownAction": "（この操作は 1 行では説明できません）",
-  "cua.confirmation.hint": "「今回のみ許可」はこの操作だけに適用されます。「常に許可」は設定の許可リストにアプリを追加します。許可はいつでも取り消せます。",
+  "cua.confirmation.hint":
+    "「今回のみ許可」はこの操作だけに適用されます。「常に許可」は設定の許可リストにアプリを追加します。許可はいつでも取り消せます。",
   "cua.confirmation.allowOnce": "今回のみ許可",
   "cua.confirmation.allowAlways": "常に許可",
   "cua.confirmation.deny": "拒否",
   "pwa.install.title": "Quin Work をインストール",
-  "pwa.install.description": "アプリとしてインストールすると、デスクトップから起動でき、オフラインでも読み込み済みの内容を閲覧できます。",
+  "pwa.install.description":
+    "アプリとしてインストールすると、デスクトップから起動でき、オフラインでも読み込み済みの内容を閲覧できます。",
   "pwa.install.action": "インストール",
   "pwa.install.dismiss": "今はしない",
-  "pwa.install.iosHint": "Safari では「共有」→「ホーム画面に追加」をタップするとインストールできます。",
+  "pwa.install.iosHint":
+    "Safari では「共有」→「ホーム画面に追加」をタップするとインストールできます。",
   "pwa.update.title": "新しいバージョンがあります",
-  "pwa.update.description": "更新すると反映されます。現在のセッションは失われません。",
+  "pwa.update.description":
+    "更新すると反映されます。現在のセッションは失われません。",
   "pwa.update.action": "更新",
   "pwa.update.dismiss": "後で",
   "marketingTouch.idle": "準備完了",
   "marketingTouch.verifying": "確認中…",
   "marketingTouch.submitting": "処理中…",
   "marketingTouch.preparing": "成功しました。結果を準備中…",
-  "marketingTouch.failed": "操作に失敗しました。しばらくしてからもう一度お試しください。",
-  "marketingTouch.uncertain": "結果を確認できませんでした。後で特典をご確認ください。重複送信を避けるため、このセッションではこの操作を再試行しません。",
+  "marketingTouch.failed":
+    "操作に失敗しました。しばらくしてからもう一度お試しください。",
+  "marketingTouch.uncertain":
+    "結果を確認できませんでした。後で特典をご確認ください。重複送信を避けるため、このセッションではこの操作を再試行しません。",
   "marketingTouch.succeeded": "操作に成功しました",
   "workspace.context.lastActivity": "最終アクティブ {time}",
   "bots.privateDelivery.retry": "返信を再送",
-  "bots.privateDelivery.retryHint": "返信全体をテキストとして再送します。受信済みの内容が重複する場合があります。",
-  "bots.privateDelivery.retryFailed": "送信に失敗しました。再試行する前にエラーの詳細を確認してください。",
+  "bots.privateDelivery.retryHint":
+    "返信全体をテキストとして再送します。受信済みの内容が重複する場合があります。",
+  "bots.privateDelivery.retryFailed":
+    "送信に失敗しました。再試行する前にエラーの詳細を確認してください。",
   "bots.boundGroups.title": "バインド済みグループ",
   "bots.boundGroups.count": "{count} 件のトピック",
   "bots.boundGroups.countOne": "{count} 件のトピック",
   "bots.boundGroups.toggle": "グループを有効にする: {name}",
   "bots.boundGroups.loading": "グループを読み込み中…",
-  "bots.boundGroups.empty": "バインド済みのグループはありません。グループでボットをメンションして /enable を送ると、ここに追加されます。",
-  "bots.boundGroups.botOff": "ボットはオフです。グループのスイッチを変更するにはボットを有効にしてください。",
-  "bots.boundGroups.loadFailed": "グループを読み込めませんでした。更新して再試行してください。",
-  "bots.boundGroups.saveFailed": "グループの変更を確認できませんでした。更新して再試行してください。",
+  "bots.boundGroups.empty":
+    "バインド済みのグループはありません。グループでボットをメンションして /enable を送ると、ここに追加されます。",
+  "bots.boundGroups.botOff":
+    "ボットはオフです。グループのスイッチを変更するにはボットを有効にしてください。",
+  "bots.boundGroups.loadFailed":
+    "グループを読み込めませんでした。更新して再試行してください。",
+  "bots.boundGroups.saveFailed":
+    "グループの変更を確認できませんでした。更新して再試行してください。",
   "bots.boundGroups.refresh": "更新",
   "bots.topic.open": "Feishu / Lark でトピックを開く",
   "bots.topic.details": "トピックの詳細",
   "bots.topic.loading": "コンテキストを読み込み中…",
-  "bots.topic.unavailable": "コンテキストを利用できません。しばらくしてからもう一度お試しください。",
-  "bots.topic.coverage": "{count} 件のディスカッションメッセージをアーカイブしました。既読の範囲のみ対象です。",
-  "bots.topic.gap": "{count} 件のディスカッションメッセージをアーカイブしました。一部の履歴は対象外です。",
-  "bots.topic.historyOn": "次回のメンションで、トピックの新しいディスカッションを読み込みます。",
-  "bots.topic.historyOff": "トピック履歴はオフです。現在のリクエストと明示的な参照のみ送信されます。",
+  "bots.topic.unavailable":
+    "コンテキストを利用できません。しばらくしてからもう一度お試しください。",
+  "bots.topic.coverage":
+    "{count} 件のディスカッションメッセージをアーカイブしました。既読の範囲のみ対象です。",
+  "bots.topic.gap":
+    "{count} 件のディスカッションメッセージをアーカイブしました。一部の履歴は対象外です。",
+  "bots.topic.historyOn":
+    "次回のメンションで、トピックの新しいディスカッションを読み込みます。",
+  "bots.topic.historyOff":
+    "トピック履歴はオフです。現在のリクエストと明示的な参照のみ送信されます。",
   "bots.topic.context": "ターンの背景と要約",
-  "bots.topic.correction": "訂正は新しいリクエストとして送信してください。元の記録は保持されます。",
+  "bots.topic.correction":
+    "訂正は新しいリクエストとして送信してください。元の記録は保持されます。",
   "bots.group.syncing": "返信は Feishu/Lark グループに同期されます",
   "bots.group.paused": "グループの同期は一時停止中です",
-  "bots.group.sharedWorkspace": "メンバーはワークスペースのファイルを共有します。",
+  "bots.group.sharedWorkspace":
+    "メンバーはワークスペースのファイルを共有します。",
   "bots.group.deliveryUnknown": "Feishu への配信は未確認です",
   "bots.group.deliveryFailed": "Feishu への配信に失敗しました",
   "bots.group.confirmReceived": "確認済み: 受信あり",
@@ -4868,8 +6745,10 @@ const jaJP: Record<string, string> = {
   "manualClaimPlan.banner.bonus": "ボーナス",
   "manualClaimPlan.banner.close": "オファーを閉じる",
   "manualClaimPlan.banner.claim": "受け取る",
-  "manualClaimPlan.banner.dismissConfirm.title": "受け取りのチャンスを逃してしまいます",
-  "manualClaimPlan.banner.dismissConfirm.description": "このオファーの受け取り枠には限りがあります。閉じると、今回のチャンスを逃す可能性があります。今すぐ受け取りますか？",
+  "manualClaimPlan.banner.dismissConfirm.title":
+    "受け取りのチャンスを逃してしまいます",
+  "manualClaimPlan.banner.dismissConfirm.description":
+    "このオファーの受け取り枠には限りがあります。閉じると、今回のチャンスを逃す可能性があります。今すぐ受け取りますか？",
   "manualClaimPlan.banner.dismissConfirm.claim": "今すぐ受け取る",
   "manualClaimPlan.banner.dismissConfirm.close": "それでも閉じる",
   "manualClaimPlan.claim.success.title": "{plan}を利用できるようになりました",
@@ -4878,19 +6757,30 @@ const jaJP: Record<string, string> = {
   "manualClaimPlan.claim.success.description.suffix": " を利用できます。",
   "manualClaimPlan.claim.success.pending.description.prefix": "",
   "manualClaimPlan.claim.success.pending.description.beforeTime": " は ",
-  "manualClaimPlan.claim.success.pending.description.afterTime": " から利用できます。",
+  "manualClaimPlan.claim.success.pending.description.afterTime":
+    " から利用できます。",
   "manualClaimPlan.claim.failure.title": "受け取りに失敗しました",
   "manualClaimPlan.claim.failure.notFound": "このプランは存在しません。",
-  "manualClaimPlan.claim.failure.unavailable": "このオファーは終了したか、利用できません。",
-  "manualClaimPlan.claim.failure.alreadyClaimed": "このプランは既に受け取り済みです。",
-  "manualClaimPlan.claim.failure.ineligible": "お使いのアカウントまたはアプリのバージョンは、このオファーの対象外です。",
-  "manualClaimPlan.claim.failure.quotaExhausted": "本日の受け取り枠は終了しました。",
-  "manualClaimPlan.claim.failure.quotaExhausted.nextTime": "本日の受け取り枠は終了しました。次回またお試しください。",
-  "manualClaimPlan.claim.failure.quotaExhausted.tomorrow": "本日の受け取り枠は終了しました。明日もう一度お試しください。",
-  "manualClaimPlan.claim.failure.invalidRequest": "受け取りリクエストが無効です。更新してもう一度お試しください。",
-  "manualClaimPlan.claim.failure.loginRequired": "このプランを受け取るにはサインインしてください。",
-  "manualClaimPlan.claim.failure.generic": "受け取りに失敗しました。しばらくしてからもう一度お試しください。",
-  "manualClaimPlan.claim.startUsingUnavailable": "Start Plan はまだ準備できていません。モデル設定は変更されていません。後で更新してもう一度お試しください。",
+  "manualClaimPlan.claim.failure.unavailable":
+    "このオファーは終了したか、利用できません。",
+  "manualClaimPlan.claim.failure.alreadyClaimed":
+    "このプランは既に受け取り済みです。",
+  "manualClaimPlan.claim.failure.ineligible":
+    "お使いのアカウントまたはアプリのバージョンは、このオファーの対象外です。",
+  "manualClaimPlan.claim.failure.quotaExhausted":
+    "本日の受け取り枠は終了しました。",
+  "manualClaimPlan.claim.failure.quotaExhausted.nextTime":
+    "本日の受け取り枠は終了しました。次回またお試しください。",
+  "manualClaimPlan.claim.failure.quotaExhausted.tomorrow":
+    "本日の受け取り枠は終了しました。明日もう一度お試しください。",
+  "manualClaimPlan.claim.failure.invalidRequest":
+    "受け取りリクエストが無効です。更新してもう一度お試しください。",
+  "manualClaimPlan.claim.failure.loginRequired":
+    "このプランを受け取るにはサインインしてください。",
+  "manualClaimPlan.claim.failure.generic":
+    "受け取りに失敗しました。しばらくしてからもう一度お試しください。",
+  "manualClaimPlan.claim.startUsingUnavailable":
+    "Start Plan はまだ準備できていません。モデル設定は変更されていません。後で更新してもう一度お試しください。",
   "manualClaimPlan.claim.dialog.confirm": "使い始める",
   "manualClaimPlan.claim.dialog.modelSettings": "プランを表示",
   "manualClaimPlan.claim.dialog.acknowledge": "了解",
@@ -4905,21 +6795,27 @@ const jaJP: Record<string, string> = {
   "manualClaimPlan.claim.share.copyText": "テキストをコピー",
   "manualClaimPlan.claim.share.copyTextSucceeded": "テキストをコピーしました",
   "manualClaimPlan.claim.share.copyImageSucceeded": "画像をコピーしました",
-  "manualClaimPlan.claim.share.actionFailed": "共有操作に失敗しました。もう一度お試しください。",
-  "manualClaimPlan.claim.share.twitterText": "Quin で {subtitle}を受け取りました。Quin をダウンロード・インストールして、あなたも受け取りましょう。https://quin.z.ai",
+  "manualClaimPlan.claim.share.actionFailed":
+    "共有操作に失敗しました。もう一度お試しください。",
+  "manualClaimPlan.claim.share.twitterText":
+    "Quin で {subtitle}を受け取りました。Quin をダウンロード・インストールして、あなたも受け取りましょう。https://www.quinwork.com",
   "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X 投稿テキスト",
-  "browser.design.contextUnavailable": "受け取れる入力欄がありません。編集可能な会話を開いてください",
+  "browser.design.contextUnavailable":
+    "受け取れる入力欄がありません。編集可能な会話を開いてください",
   "browser.design.panel": "調整パネル",
-  "browser.design.pluginCheckFailed": "Design プラグインの状態を取得できませんでした。もう一度お試しください。",
+  "browser.design.pluginCheckFailed":
+    "Design プラグインの状態を取得できませんでした。もう一度お試しください。",
   "browser.design.pluginRequired.action": "プラグインページを開く",
-  "browser.design.pluginRequired.description": "要素を選択するには、Design プラグインをインストールして有効にしてください。プラグインページで設定できます。",
+  "browser.design.pluginRequired.description":
+    "要素を選択するには、Design プラグインをインストールして有効にしてください。プラグインページで設定できます。",
   "browser.design.pluginRequired.title": "Design プラグインが必要です",
   "browser.design.slideNext": "次のページ",
   "browser.design.slidePrev": "前のページ",
   "browser.design.toolbar": "デザインツール",
   "browser.design.variant": "バージョン",
   "browser.design.variant.all": "すべてのバージョン",
-  "browser.export.failed": "エクスポートに失敗しました。もう一度お試しください。",
+  "browser.export.failed":
+    "エクスポートに失敗しました。もう一度お試しください。",
   "browser.export.pdf": "PDF としてエクスポート",
   "browser.export.png": "PNG としてエクスポート",
   "browser.export.success": "{path} にエクスポートしました",
@@ -4935,13 +6831,15 @@ const jaJP: Record<string, string> = {
   "fileManager.empty": "ナビゲーションからファイルを選択してください",
   "conversationShare.manage.nav": "共有の管理",
   "conversationShare.manage.loginTitle": "ログインして共有を管理",
-  "conversationShare.manage.loginDescription": "共有を作成したアカウントでログインすると、共有を表示・管理できます。",
+  "conversationShare.manage.loginDescription":
+    "共有を作成したアカウントでログインすると、共有を表示・管理できます。",
   "conversationShare.manage.login": "ログイン",
   "conversationShare.manage.loading": "読み込み中…",
   "conversationShare.manage.loadFailed": "共有リストを読み込めませんでした。",
   "conversationShare.manage.retry": "再試行",
   "conversationShare.manage.emptyTitle": "有効な共有はまだありません",
-  "conversationShare.manage.emptyDescription": "セッションで共有するとここに表示されます。期限切れの共有は表示されません。",
+  "conversationShare.manage.emptyDescription":
+    "セッションで共有するとここに表示されます。期限切れの共有は表示されません。",
   "conversationShare.manage.statusActive": "有効",
   "conversationShare.manage.statusRevoked": "停止中",
   "conversationShare.manage.visibilityPrivate": "自分のみ",
@@ -4964,15 +6862,21 @@ const jaJP: Record<string, string> = {
   "conversationShare.manage.remove": "削除",
   "conversationShare.manage.loadMore": "さらに読み込む",
   "conversationShare.manage.loadingMore": "読み込み中…",
-  "conversationShare.manage.loadMoreFailed": "読み込みに失敗しました。再試行してください。",
+  "conversationShare.manage.loadMoreFailed":
+    "読み込みに失敗しました。再試行してください。",
   "conversationShare.manage.cancel": "キャンセル",
   "conversationShare.manage.revokeTitle": "この共有を停止しますか？",
-  "conversationShare.manage.revokeDescription": "リンクはすぐに使えなくなります。後から再開できます。既に開いているページのダウンロードリンクはまもなく失効しますが、インポート済みのコピーには影響しません。",
+  "conversationShare.manage.revokeDescription":
+    "リンクはすぐに使えなくなります。後から再開できます。既に開いているページのダウンロードリンクはまもなく失効しますが、インポート済みのコピーには影響しません。",
   "conversationShare.manage.removeTitle": "この共有を削除しますか？",
-  "conversationShare.manage.removeDescription": "リンクは永久に使えなくなり、共有内容も削除されます。元に戻すことはできません。",
-  "conversationShare.manage.rowFailed": "操作に失敗しました。再試行してください。",
-  "conversationShare.manage.rowRateLimited": "リクエストが多すぎます。しばらくしてから再試行してください。",
-  "conversationShare.manage.rowRemovedNotice": "利用できなくなった共有をリストから削除しました。",
+  "conversationShare.manage.removeDescription":
+    "リンクは永久に使えなくなり、共有内容も削除されます。元に戻すことはできません。",
+  "conversationShare.manage.rowFailed":
+    "操作に失敗しました。再試行してください。",
+  "conversationShare.manage.rowRateLimited":
+    "リクエストが多すぎます。しばらくしてから再試行してください。",
+  "conversationShare.manage.rowRemovedNotice":
+    "利用できなくなった共有をリストから削除しました。",
   "conversationShare.trigger": "共有",
   "conversationShare.shareTitle": "共有タイトル",
   "conversationShare.permissionLabel": "アクセス権",
@@ -4986,7 +6890,8 @@ const jaJP: Record<string, string> = {
   "conversationShare.permission.linkViewer": "リンク: 閲覧のみ",
   "conversationShare.permission.linkViewerSummary": "リンク: 閲覧のみ",
   "conversationShare.permission.linkEditor": "リンク: インポートして続行",
-  "conversationShare.permission.linkEditorSummary": "リンク: インポートして続行",
+  "conversationShare.permission.linkEditorSummary":
+    "リンク: インポートして続行",
   "conversationShare.permission.privateSummary": "自分のみ",
   "conversationShare.openLink": "共有ページを開く",
   "conversationShare.result.title": "共有を作成しました",
@@ -4996,97 +6901,173 @@ const jaJP: Record<string, string> = {
   "conversationShare.copyLink": "リンクをコピー",
   "conversationShare.copySucceeded": "共有リンクをコピーしました",
   "conversationShare.publishSucceeded": "共有リンクを作成しました",
-  "conversationShare.publishSucceededWithSkips": "共有リンクを作成しました。{count} 個のファイルはスキップされました",
+  "conversationShare.publishSucceededWithSkips":
+    "共有リンクを作成しました。{count} 個のファイルはスキップされました",
   "conversationShare.copyFailed": "共有リンクをコピーできませんでした",
-  "conversationShare.publishFailed": "共有リンクを生成できませんでした。もう一度お試しください。",
-  "conversationShare.error.authenticationRequired": "共有する前に Quin にサインインしてください。既にサインインしている場合は、再度サインインしてから再試行してください。",
-  "conversationShare.error.featureDisabled": "共有は現在利用できません。しばらくしてからもう一度お試しください。",
-  "conversationShare.error.artifactNotAllowed": "プレビュー中のファイル形式は共有に対応していません。その会話の選択を外して再試行してください。",
-  "conversationShare.error.limitExceeded": "選択した会話またはそのファイルが共有の上限を超えています。選択する会話を減らしてください。",
-  "conversationShare.error.rateLimited": "共有の試行回数が多すぎます。少し待ってからもう一度お試しください。",
-  "conversationShare.error.invalidContractHttp": "共有サービスが HTTP {status}を返しました。再試行し、問題が続く場合はエラーの詳細を提供してください。",
-  "conversationShare.error.invalidContract": "Quin が共有サービスの応答を読み取れなかったため、共有を完了できませんでした。しばらくしてからもう一度お試しください。それでも失敗する場合は、エラーの詳細からリクエスト ID をコピーしてサポートにお問い合わせください。",
+  "conversationShare.publishFailed":
+    "共有リンクを生成できませんでした。もう一度お試しください。",
+  "conversationShare.error.authenticationRequired":
+    "共有する前に Quin にサインインしてください。既にサインインしている場合は、再度サインインしてから再試行してください。",
+  "conversationShare.error.featureDisabled":
+    "共有は現在利用できません。しばらくしてからもう一度お試しください。",
+  "conversationShare.error.artifactNotAllowed":
+    "プレビュー中のファイル形式は共有に対応していません。その会話の選択を外して再試行してください。",
+  "conversationShare.error.limitExceeded":
+    "選択した会話またはそのファイルが共有の上限を超えています。選択する会話を減らしてください。",
+  "conversationShare.error.rateLimited":
+    "共有の試行回数が多すぎます。少し待ってからもう一度お試しください。",
+  "conversationShare.error.invalidContractHttp":
+    "共有サービスが HTTP {status}を返しました。再試行し、問題が続く場合はエラーの詳細を提供してください。",
+  "conversationShare.error.invalidContract":
+    "Quin が共有サービスの応答を読み取れなかったため、共有を完了できませんでした。しばらくしてからもう一度お試しください。それでも失敗する場合は、エラーの詳細からリクエスト ID をコピーしてサポートにお問い合わせください。",
   "conversationShare.issue.clientRequestIdLabel": "クライアントリクエスト ID",
   "conversationShare.issue.codeLabel": "エラーコード",
-  "conversationShare.error.network": "共有の接続が中断されたか、タイムアウトしました。ネットワークを確認して再試行してください。",
-  "conversationShare.error.safetyCheckTimeout": "共有の安全性チェックに時間がかかりすぎました。しばらくしてからもう一度お試しください。",
-  "conversationShare.error.invalidSelection": "選択した会話が変更されました。共有パネルを開き直して、もう一度選択してください。",
-  "conversationShare.error.invalidConversation": "選択した会話は公開できません。具体的な問題を確認して再試行してください。",
-  "conversationShare.error.runningTurn": "選択したターンがまだ実行中です。選択を外すか、完了するまで待ってから共有してください。",
-  "conversationShare.error.streamingRow": "選択した応答はまだストリーミング中です。ターンが完了するまで待ってから共有してください。",
-  "conversationShare.error.activeToolCall": "選択したツール呼び出しがまだ実行中です。完了するまで待ってから共有してください。",
-  "conversationShare.error.activeSubagent": "選択したサブタスクがまだ実行中です。完了するまで待ってから共有してください。",
-  "conversationShare.error.inputAttachment": "ユーザー入力の添付ファイルを共有できませんでした。まだ存在するか確認して、もう一度お試しください。",
-  "conversationShare.error.inlineToolImage": "選択したターンに、対応していないインラインのツール画像が含まれています。そのターンの選択を外して再試行してください。",
-  "conversationShare.error.unsupportedTimeline": "選択したターンに、対応していない分岐または復元の記録が含まれています。そのターンの選択を外して再試行してください。",
-  "conversationShare.error.unsafeUrl": "選択した内容にローカルまたはインラインのファイル URL が含まれています。共有する前に削除してください。",
-  "conversationShare.error.missingProductTurn": "選択した会話が不完全です。共有パネルを開き直して、ターンをもう一度選択してください。",
-  "conversationShare.error.artifactTypeNotAllowed": "プレビュー中のファイル形式は共有が許可されていません。そのターンの選択を外して再試行してください。",
-  "conversationShare.error.artifactExtensionMissing": "プレビュー中のファイルに有効な拡張子がありません。ファイルを確認して再試行してください。",
-  "conversationShare.error.artifactOutsideWorkspace": "プレビュー中のファイルが現在のワークスペースの外にあります。再生成するか移動してから再試行してください。",
-  "conversationShare.error.artifactChanged": "プレビュー中のファイルが共有前に変更されました。プレビューファイルを再生成して再試行してください。",
-  "conversationShare.error.artifactReadFailed": "プレビュー中のファイルを読み込めませんでした。ファイルが存在しアクセス可能であることを確認して再試行してください。",
-  "conversationShare.error.artifactSizeLimit": "ファイルが 1 ファイルあたりのサイズ上限を超えています。そのターンの選択を外すか、より小さいファイルを使用して再試行してください。",
-  "conversationShare.error.artifactManifest": "プレビューファイルのマニフェストが不完全です。ファイルを再生成し、共有パネルを更新してください。",
-  "conversationShare.error.payloadLimit": "選択した会話またはファイルが共有の上限を超えています。選択を減らして再試行してください。",
-  "conversationShare.error.disclosureRequired": "リンクを作成する前に、共有する内容を確認して承認してください。",
-  "conversationShare.error.uploadFailed": "アップロードが完了していないか、共有の状態が変わりました。もう一度お試しください。",
-  "conversationShare.error.connectionUnavailable": "デスクトップとの接続の準備ができていません。共有パネルを開き直してもう一度お試しください。",
-  "conversationShare.error.noShareableContent": "現在の選択には共有できる内容がありません。別のターンを選択してください。",
-  "conversationShare.error.summary": "共有に失敗しました: {count} 件の問題が見つかりました。詳細は共有パネルを確認してください。",
-  "conversationShare.issue.artifactTypeNotAllowed": "ターン {turnOrdinal}: {artifactDisplayName}（{artifactType}）は共有できないためスキップされます。対応形式: {allowedFormats}。",
-  "conversationShare.issue.artifactExtensionMissing": "ターン {turnOrdinal}: プレビューファイルに有効な拡張子がありません。ファイル名を確認してもう一度お試しください。",
-  "conversationShare.issue.artifactOutsideWorkspace": "ターン {turnOrdinal}: プレビューファイルが現在のワークスペースの外にあります。移動または再生成してからもう一度お試しください。",
-  "conversationShare.issue.artifactChanged": "ターン {turnOrdinal}: 読み込み中に {artifactDisplayName}が変更されました。ファイルを再生成してもう一度お試しください。",
+  "conversationShare.error.network":
+    "共有の接続が中断されたか、タイムアウトしました。ネットワークを確認して再試行してください。",
+  "conversationShare.error.safetyCheckTimeout":
+    "共有の安全性チェックに時間がかかりすぎました。しばらくしてからもう一度お試しください。",
+  "conversationShare.error.invalidSelection":
+    "選択した会話が変更されました。共有パネルを開き直して、もう一度選択してください。",
+  "conversationShare.error.invalidConversation":
+    "選択した会話は公開できません。具体的な問題を確認して再試行してください。",
+  "conversationShare.error.runningTurn":
+    "選択したターンがまだ実行中です。選択を外すか、完了するまで待ってから共有してください。",
+  "conversationShare.error.streamingRow":
+    "選択した応答はまだストリーミング中です。ターンが完了するまで待ってから共有してください。",
+  "conversationShare.error.activeToolCall":
+    "選択したツール呼び出しがまだ実行中です。完了するまで待ってから共有してください。",
+  "conversationShare.error.activeSubagent":
+    "選択したサブタスクがまだ実行中です。完了するまで待ってから共有してください。",
+  "conversationShare.error.inputAttachment":
+    "ユーザー入力の添付ファイルを共有できませんでした。まだ存在するか確認して、もう一度お試しください。",
+  "conversationShare.error.inlineToolImage":
+    "選択したターンに、対応していないインラインのツール画像が含まれています。そのターンの選択を外して再試行してください。",
+  "conversationShare.error.unsupportedTimeline":
+    "選択したターンに、対応していない分岐または復元の記録が含まれています。そのターンの選択を外して再試行してください。",
+  "conversationShare.error.unsafeUrl":
+    "選択した内容にローカルまたはインラインのファイル URL が含まれています。共有する前に削除してください。",
+  "conversationShare.error.missingProductTurn":
+    "選択した会話が不完全です。共有パネルを開き直して、ターンをもう一度選択してください。",
+  "conversationShare.error.artifactTypeNotAllowed":
+    "プレビュー中のファイル形式は共有が許可されていません。そのターンの選択を外して再試行してください。",
+  "conversationShare.error.artifactExtensionMissing":
+    "プレビュー中のファイルに有効な拡張子がありません。ファイルを確認して再試行してください。",
+  "conversationShare.error.artifactOutsideWorkspace":
+    "プレビュー中のファイルが現在のワークスペースの外にあります。再生成するか移動してから再試行してください。",
+  "conversationShare.error.artifactChanged":
+    "プレビュー中のファイルが共有前に変更されました。プレビューファイルを再生成して再試行してください。",
+  "conversationShare.error.artifactReadFailed":
+    "プレビュー中のファイルを読み込めませんでした。ファイルが存在しアクセス可能であることを確認して再試行してください。",
+  "conversationShare.error.artifactSizeLimit":
+    "ファイルが 1 ファイルあたりのサイズ上限を超えています。そのターンの選択を外すか、より小さいファイルを使用して再試行してください。",
+  "conversationShare.error.artifactManifest":
+    "プレビューファイルのマニフェストが不完全です。ファイルを再生成し、共有パネルを更新してください。",
+  "conversationShare.error.payloadLimit":
+    "選択した会話またはファイルが共有の上限を超えています。選択を減らして再試行してください。",
+  "conversationShare.error.disclosureRequired":
+    "リンクを作成する前に、共有する内容を確認して承認してください。",
+  "conversationShare.error.uploadFailed":
+    "アップロードが完了していないか、共有の状態が変わりました。もう一度お試しください。",
+  "conversationShare.error.connectionUnavailable":
+    "デスクトップとの接続の準備ができていません。共有パネルを開き直してもう一度お試しください。",
+  "conversationShare.error.noShareableContent":
+    "現在の選択には共有できる内容がありません。別のターンを選択してください。",
+  "conversationShare.error.summary":
+    "共有に失敗しました: {count} 件の問題が見つかりました。詳細は共有パネルを確認してください。",
+  "conversationShare.issue.artifactTypeNotAllowed":
+    "ターン {turnOrdinal}: {artifactDisplayName}（{artifactType}）は共有できないためスキップされます。対応形式: {allowedFormats}。",
+  "conversationShare.issue.artifactExtensionMissing":
+    "ターン {turnOrdinal}: プレビューファイルに有効な拡張子がありません。ファイル名を確認してもう一度お試しください。",
+  "conversationShare.issue.artifactOutsideWorkspace":
+    "ターン {turnOrdinal}: プレビューファイルが現在のワークスペースの外にあります。移動または再生成してからもう一度お試しください。",
+  "conversationShare.issue.artifactChanged":
+    "ターン {turnOrdinal}: 読み込み中に {artifactDisplayName}が変更されました。ファイルを再生成してもう一度お試しください。",
   "conversationShare.issue.contentUnavailable":
     "一部のワークフローの内容は要約として共有されます。共有内の利用可否に関する注記を確認してください。",
-  "conversationShare.issue.artifactReadFailed": "ターン {turnOrdinal}: {artifactDisplayName}を読み込めませんでした。ファイルが存在しアクセス可能であることを確認してください。",
-  "conversationShare.issue.inputAttachment": "ターン {turnOrdinal}にはユーザー入力の添付ファイルが含まれていますが、このバージョンでは対応していません。このターンの選択を外してください。",
-  "conversationShare.issue.inputAttachmentUnavailable": "ターン {turnOrdinal}に含まれるユーザー入力の添付ファイルは、存在しないか読み込めません。",
-  "conversationShare.issue.inlineToolImage": "ターン {turnOrdinal}には、公開共有に含めることができないインラインのツール画像が含まれています。",
-  "conversationShare.issue.runningTurn": "ターン {turnOrdinal}はまだ実行中です。完了するまで待つか、選択を外してください。",
-  "conversationShare.issue.streamingRow": "ターン {turnOrdinal}はまだ生成中です。完了するまで待つか、選択を外してください。",
-  "conversationShare.issue.activeToolCall": "ターン {turnOrdinal}には未完了のツール呼び出しがあります。このターンの選択を外してください。",
-  "conversationShare.issue.activeSubagent": "ターン {turnOrdinal}には実行中のサブタスクがあります。完了するまで待つか、選択を外してください。",
-  "conversationShare.issue.unsupportedTimeline": "ターン {turnOrdinal}には、公開共有に含めることができないタイムラインの記録が含まれています。",
-  "conversationShare.issue.noShareableContent": "現在の選択には共有できる内容がありません。別のターンを選択してください。",
-  "conversationShare.issue.unsafeUrl": "ターン {turnOrdinal}には対応していないローカルまたはインラインのファイルアドレスが含まれています。削除してからもう一度お試しください。",
-  "conversationShare.issue.missingProductTurn": "選択内容に完全なターン ID がありません。会話を選択し直してください。",
-  "conversationShare.issue.invalidSelection": "選択したターンが変更されました。選択画面に戻ってもう一度選んでください。",
-  "conversationShare.issue.invalidConversation": "選択した会話が不完全です。該当するターンの選択を外してもう一度お試しください。",
-  "conversationShare.issue.staleConversation": "共有の準備中に会話が変更されました。選択画面に戻ってもう一度お試しください。",
-  "conversationShare.issue.rowsLimit": "会話は {actual} 行あり、上限の {limit} 行を超えています。選択するターンを減らしてください。",
-  "conversationShare.issue.artifactCountLimit": "会話には {actual} 個の成果物があり、上限の {limit} 個を超えています。選択するターンを減らしてください。",
-  "conversationShare.issue.artifactSizeLimit": "{artifactDisplayName}は {actual}で、1 ファイルあたりの上限 {limit}を超えています。ターンの選択を外すか、より小さいファイルを再生成してください。",
-  "conversationShare.issue.artifactTotalSizeLimit": "成果物の合計は {actual}で、上限の {limit}を超えています。成果物を減らすか、該当するターンの選択を外してください。",
-  "conversationShare.issue.payloadSizeLimit": "共有リクエストは {actual}で、上限の {limit}を超えています。選択するターンまたは成果物を減らしてください。",
-  "conversationShare.issue.artifactManifest": "プレビュー成果物のマニフェストが重複しているか不完全です。ファイルを再生成し、共有パネルを更新してください。",
-  "conversationShare.issue.uploadIncomplete": "{artifactDisplayName}のアップロード確認がファイルと一致しません。ファイルが変更されていないことを確認してもう一度お試しください。",
-  "conversationShare.issue.unknown": "共有は {phase} 段階で失敗し、原因を特定できませんでした。再試行し、解決しない場合はエラーの詳細を提供してください。",
+  "conversationShare.issue.artifactReadFailed":
+    "ターン {turnOrdinal}: {artifactDisplayName}を読み込めませんでした。ファイルが存在しアクセス可能であることを確認してください。",
+  "conversationShare.issue.inputAttachment":
+    "ターン {turnOrdinal}にはユーザー入力の添付ファイルが含まれていますが、このバージョンでは対応していません。このターンの選択を外してください。",
+  "conversationShare.issue.inputAttachmentUnavailable":
+    "ターン {turnOrdinal}に含まれるユーザー入力の添付ファイルは、存在しないか読み込めません。",
+  "conversationShare.issue.inlineToolImage":
+    "ターン {turnOrdinal}には、公開共有に含めることができないインラインのツール画像が含まれています。",
+  "conversationShare.issue.runningTurn":
+    "ターン {turnOrdinal}はまだ実行中です。完了するまで待つか、選択を外してください。",
+  "conversationShare.issue.streamingRow":
+    "ターン {turnOrdinal}はまだ生成中です。完了するまで待つか、選択を外してください。",
+  "conversationShare.issue.activeToolCall":
+    "ターン {turnOrdinal}には未完了のツール呼び出しがあります。このターンの選択を外してください。",
+  "conversationShare.issue.activeSubagent":
+    "ターン {turnOrdinal}には実行中のサブタスクがあります。完了するまで待つか、選択を外してください。",
+  "conversationShare.issue.unsupportedTimeline":
+    "ターン {turnOrdinal}には、公開共有に含めることができないタイムラインの記録が含まれています。",
+  "conversationShare.issue.noShareableContent":
+    "現在の選択には共有できる内容がありません。別のターンを選択してください。",
+  "conversationShare.issue.unsafeUrl":
+    "ターン {turnOrdinal}には対応していないローカルまたはインラインのファイルアドレスが含まれています。削除してからもう一度お試しください。",
+  "conversationShare.issue.missingProductTurn":
+    "選択内容に完全なターン ID がありません。会話を選択し直してください。",
+  "conversationShare.issue.invalidSelection":
+    "選択したターンが変更されました。選択画面に戻ってもう一度選んでください。",
+  "conversationShare.issue.invalidConversation":
+    "選択した会話が不完全です。該当するターンの選択を外してもう一度お試しください。",
+  "conversationShare.issue.staleConversation":
+    "共有の準備中に会話が変更されました。選択画面に戻ってもう一度お試しください。",
+  "conversationShare.issue.rowsLimit":
+    "会話は {actual} 行あり、上限の {limit} 行を超えています。選択するターンを減らしてください。",
+  "conversationShare.issue.artifactCountLimit":
+    "会話には {actual} 個の成果物があり、上限の {limit} 個を超えています。選択するターンを減らしてください。",
+  "conversationShare.issue.artifactSizeLimit":
+    "{artifactDisplayName}は {actual}で、1 ファイルあたりの上限 {limit}を超えています。ターンの選択を外すか、より小さいファイルを再生成してください。",
+  "conversationShare.issue.artifactTotalSizeLimit":
+    "成果物の合計は {actual}で、上限の {limit}を超えています。成果物を減らすか、該当するターンの選択を外してください。",
+  "conversationShare.issue.payloadSizeLimit":
+    "共有リクエストは {actual}で、上限の {limit}を超えています。選択するターンまたは成果物を減らしてください。",
+  "conversationShare.issue.artifactManifest":
+    "プレビュー成果物のマニフェストが重複しているか不完全です。ファイルを再生成し、共有パネルを更新してください。",
+  "conversationShare.issue.uploadIncomplete":
+    "{artifactDisplayName}のアップロード確認がファイルと一致しません。ファイルが変更されていないことを確認してもう一度お試しください。",
+  "conversationShare.issue.unknown":
+    "共有は {phase} 段階で失敗し、原因を特定できませんでした。再試行し、解決しない場合はエラーの詳細を提供してください。",
   "conversationShare.issue.details": "エラーの詳細",
   "conversationShare.issue.requestIdLabel": "サーバーリクエスト ID",
-  "conversationShare.issue.requestIdMissing": "サーバーリクエスト ID を受信できませんでした。",
+  "conversationShare.issue.requestIdMissing":
+    "サーバーリクエスト ID を受信できませんでした。",
   "conversationShare.issue.copyRequestId": "リクエスト ID をコピー",
   "conversationShare.issue.deselectTurn": "このターンの選択を外す",
   "conversationShare.issue.retryPreflight": "再チェック",
-  "conversationShare.issue.more": "ほかに {count} 件の問題があります（非表示）。",
-  "conversationShare.warning.summary": "共有しました。{count} 個のファイルはスキップされ、リンクには含まれていません。",
-  "conversationShare.warning.artifactSkipped": "ターン {turnOrdinal}: {artifactDisplayName}を読み込めなかったためスキップしました。共有が必要な場合は、ファイルを再生成してもう一度共有してください。",
-  "conversationShare.warning.inputAttachmentSkipped": "ターン {turnOrdinal}: 入力の添付ファイルは共有に含まれません。ターンのテキストは共有されます。",
-  "conversationShare.warning.inputAttachmentUnavailable": "ターン {turnOrdinal}: {artifactDisplayName}は存在しないか読み込めないため、スキップしました。",
-  "conversationShare.warning.artifactTypeSkipped": "ターン {turnOrdinal}: {artifactDisplayName}（{artifactType}）は対応していないため、スキップしました。対応形式: {allowedFormats}。",
-  "conversationShare.warning.artifactChangedSkipped": "ターン {turnOrdinal}: {artifactDisplayName}は共有前に変更されたため、スキップしました。",
+  "conversationShare.issue.more":
+    "ほかに {count} 件の問題があります（非表示）。",
+  "conversationShare.warning.summary":
+    "共有しました。{count} 個のファイルはスキップされ、リンクには含まれていません。",
+  "conversationShare.warning.artifactSkipped":
+    "ターン {turnOrdinal}: {artifactDisplayName}を読み込めなかったためスキップしました。共有が必要な場合は、ファイルを再生成してもう一度共有してください。",
+  "conversationShare.warning.inputAttachmentSkipped":
+    "ターン {turnOrdinal}: 入力の添付ファイルは共有に含まれません。ターンのテキストは共有されます。",
+  "conversationShare.warning.inputAttachmentUnavailable":
+    "ターン {turnOrdinal}: {artifactDisplayName}は存在しないか読み込めないため、スキップしました。",
+  "conversationShare.warning.artifactTypeSkipped":
+    "ターン {turnOrdinal}: {artifactDisplayName}（{artifactType}）は対応していないため、スキップしました。対応形式: {allowedFormats}。",
+  "conversationShare.warning.artifactChangedSkipped":
+    "ターン {turnOrdinal}: {artifactDisplayName}は共有前に変更されたため、スキップしました。",
   "conversationShare.partial.panelLabel": "共有する会話を選択",
   "conversationShare.partial.empty": "共有できる完了済みの会話はありません",
   "conversationShare.partial.preflightChecking": "共有する内容をチェック中…",
-  "conversationShare.partial.preflightBlocked": "一部の内容は共有できません。先に以下の問題を解決してください。",
-  "conversationShare.partial.preflightSkipped": "{count} 個のファイルは共有に含まれません。続行するとスキップされます。",
-  "conversationShare.partial.preflightDeferred": "一部のファイルはまだチェックできません。公開時に再度確認されます。",
+  "conversationShare.partial.preflightBlocked":
+    "一部の内容は共有できません。先に以下の問題を解決してください。",
+  "conversationShare.partial.preflightSkipped":
+    "{count} 個のファイルは共有に含まれません。続行するとスキップされます。",
+  "conversationShare.partial.preflightDeferred":
+    "一部のファイルはまだチェックできません。公開時に再度確認されます。",
   "conversationShare.publish.failedTitle": "共有の公開に失敗しました",
-  "conversationShare.publish.failedDescription": "以下の失敗理由とエラーの詳細を確認してください。",
+  "conversationShare.publish.failedDescription":
+    "以下の失敗理由とエラーの詳細を確認してください。",
   "conversationShare.publish.retry": "再生成",
-  "conversationShare.publish.footerMeta": "{selected} 件の会話ターンを共有、{access}",
-  "conversationShare.publish.failedFooter": "選択内容は保持されています。エラーを確認して再試行してください。",
+  "conversationShare.publish.footerMeta":
+    "{selected} 件の会話ターンを共有、{access}",
+  "conversationShare.publish.failedFooter":
+    "選択内容は保持されています。エラーを確認して再試行してください。",
   "conversationShare.partial.selectAll": "すべて選択",
   "conversationShare.partial.selectionCount": "{selected}/{total}",
   "conversationShare.partial.cancel": "キャンセル",
@@ -5095,43 +7076,61 @@ const jaJP: Record<string, string> = {
   "conversationShare.progress.collecting": "会話と成果物を収集中…",
   "conversationShare.progress.uploading": "成果物をアップロード中…",
   "conversationShare.progress.checking": "公開を確認中…",
-  "conversationShare.progress.collectingFailed": "会話と成果物の収集に失敗しました",
-  "conversationShare.progress.uploadingFailed": "成果物のアップロードに失敗しました",
+  "conversationShare.progress.collectingFailed":
+    "会話と成果物の収集に失敗しました",
+  "conversationShare.progress.uploadingFailed":
+    "成果物のアップロードに失敗しました",
   "conversationShare.progress.checkingFailed": "公開の確認に失敗しました",
   "conversationShare.phase.collecting": "内容を準備",
   "conversationShare.phase.uploading": "成果物をアップロード",
   "conversationShare.phase.checking": "公開を確認",
   "conversationShare.phase.collectingComplete": "会話と成果物の準備完了",
   "conversationShare.phase.uploadingComplete": "成果物のアップロード完了",
-  "conversationShare.phase.uploadingActive": "アップロード中 {completed} / {total}",
+  "conversationShare.phase.uploadingActive":
+    "アップロード中 {completed} / {total}",
   "conversationShare.phase.collectingPending": "開始待ち",
   "conversationShare.phase.uploadingPending": "準備待ち",
   "conversationShare.phase.checkingPending": "アップロード待ち",
   "conversationShare.phase.failed": "失敗",
-  "conversationShare.publicWarning": "会話、ツールの入出力、成果物に機密情報が含まれていないか確認してください。",
+  "conversationShare.publicWarning":
+    "会話、ツールの入出力、成果物に機密情報が含まれていないか確認してください。",
   "conversationShare.disclosure.description": "自動チェックは行われません。",
-  "conversationShare.disclosure.checkbox": "機密情報が含まれていないことを確認しました。",
+  "conversationShare.disclosure.checkbox":
+    "機密情報が含まれていないことを確認しました。",
   "conversationShare.disclosure.scope.trigger": "確認すべき項目",
   "conversationShare.disclosure.scope.title": "確認範囲",
   "conversationShare.disclosure.scope.reviewLabel": "以下を確認してください",
-  "conversationShare.disclosure.scope.conversation": "会話の内容: ユーザーメッセージ、アシスタントの返信、タスクのタイトル",
+  "conversationShare.disclosure.scope.conversation":
+    "会話の内容: ユーザーメッセージ、アシスタントの返信、タスクのタイトル",
   "conversationShare.disclosure.scope.sensitiveLabel": "特に注意して確認",
-  "conversationShare.disclosure.scope.sensitive": "認証情報、トークン、パスワード、秘密鍵、内部アドレス、個人情報",
-  "conversationShare.disclosure.scope.note": "システムはこれらの内容を自動でスキャンしたり伏せ字にしたりしません。共有前に各項目を確認してください。",
+  "conversationShare.disclosure.scope.sensitive":
+    "認証情報、トークン、パスワード、秘密鍵、内部アドレス、個人情報",
+  "conversationShare.disclosure.scope.note":
+    "システムはこれらの内容を自動でスキャンしたり伏せ字にしたりしません。共有前に各項目を確認してください。",
   "conversationShare.import.source": "共有からインポート: {title}",
   "conversationShare.import.dividerLabel": "共有からインポート",
-  "conversationShare.import.fallbackRemoteWorkspace": "共有からインポート: {title}。現在のワークスペースはリモートで、インポートはまだ対応していないため、ローカルワークスペース {workspacePath}にセッションを作成しました。",
-  "conversationShare.import.fallbackDefaultWorkspace": "共有からインポート: {title}。インポート先のワークスペースがなかったため、デフォルトのワークスペース {workspacePath}にセッションを作成しました。",
-  "conversationShare.import.downloading": "共有ファイルをダウンロード中: {completed}/{total}",
+  "conversationShare.import.fallbackRemoteWorkspace":
+    "共有からインポート: {title}。現在のワークスペースはリモートで、インポートはまだ対応していないため、ローカルワークスペース {workspacePath}にセッションを作成しました。",
+  "conversationShare.import.fallbackDefaultWorkspace":
+    "共有からインポート: {title}。インポート先のワークスペースがなかったため、デフォルトのワークスペース {workspacePath}にセッションを作成しました。",
+  "conversationShare.import.downloading":
+    "共有ファイルをダウンロード中: {completed}/{total}",
   "conversationShare.import.installing": "共有ファイルをインストール中",
   "conversationShare.import.committing": "共有された会話を作成中",
-  "conversationShare.import.loginRequired": "この共有は匿名ではインポートできません。Quin にサインインしてもう一度お試しください",
-  "conversationShare.import.notFound": "共有が見つからないか、アクセスが拒否されました。リンクとアカウントを確認してください。",
-  "conversationShare.import.expired": "共有の有効期限が切れました。新しい共有を作成するよう作成者に依頼してください",
-  "conversationShare.import.integrityFailed": "共有の検証に失敗しました。新しいリンクを作成するよう作成者に依頼してください。",
-  "conversationShare.import.failed": "共有のインポートに失敗しました。しばらくしてからもう一度お試しください。問題が続く場合はサポートにお問い合わせください。",
-  "conversationShare.import.integrityFailedWithArtifact": "共有ファイル {artifactDisplayName}の検証に失敗したため、インポートを中止しました。新しいリンクを作成するよう作成者に依頼してください。",
-  "conversationShare.import.failedWithArtifact": "共有ファイル {artifactDisplayName}をダウンロードできませんでした。ネットワークを確認して再試行してください。",
+  "conversationShare.import.loginRequired":
+    "この共有は匿名ではインポートできません。Quin にサインインしてもう一度お試しください",
+  "conversationShare.import.notFound":
+    "共有が見つからないか、アクセスが拒否されました。リンクとアカウントを確認してください。",
+  "conversationShare.import.expired":
+    "共有の有効期限が切れました。新しい共有を作成するよう作成者に依頼してください",
+  "conversationShare.import.integrityFailed":
+    "共有の検証に失敗しました。新しいリンクを作成するよう作成者に依頼してください。",
+  "conversationShare.import.failed":
+    "共有のインポートに失敗しました。しばらくしてからもう一度お試しください。問題が続く場合はサポートにお問い合わせください。",
+  "conversationShare.import.integrityFailedWithArtifact":
+    "共有ファイル {artifactDisplayName}の検証に失敗したため、インポートを中止しました。新しいリンクを作成するよう作成者に依頼してください。",
+  "conversationShare.import.failedWithArtifact":
+    "共有ファイル {artifactDisplayName}をダウンロードできませんでした。ネットワークを確認して再試行してください。",
   "conversationShare.import.retry": "再試行",
   "conversationShare.range.adjust": "調整",
   "conversationShare.range.confirm": "確定",
@@ -5140,12 +7139,16 @@ const jaJP: Record<string, string> = {
   "conversationShare.range.locate": "会話を表示",
   "conversationShare.range.selected": "{count} 件選択中",
   "conversationShare.preflight.reviewIssues": "共有の問題を確認",
-  "conversationShare.preflight.reviewSkipped": "スキップされるファイルあり · 詳細",
-  "conversationShare.preflight.reviewDeferred": "確認が必要なファイルあり · 詳細",
+  "conversationShare.preflight.reviewSkipped":
+    "スキップされるファイルあり · 詳細",
+  "conversationShare.preflight.reviewDeferred":
+    "確認が必要なファイルあり · 詳細",
   "conversationShare.popover.title": "会話を共有",
   "conversationShare.range.all": "完了したすべてのターン · {count}",
-  "conversationShare.artifact.dashboardInvalid": "ダッシュボードを表示できません",
-  "conversationShare.artifact.dashboardUnavailable": "ダッシュボードを利用できません",
+  "conversationShare.artifact.dashboardInvalid":
+    "ダッシュボードを表示できません",
+  "conversationShare.artifact.dashboardUnavailable":
+    "ダッシュボードを利用できません",
   "conversationShare.artifact.limitExceeded": "共有サイズの上限を超えています",
   "conversationShare.artifact.loading": "読み込み中…",
   "conversationShare.artifact.notIncluded": "この成果物は含まれていません",
@@ -5161,22 +7164,26 @@ const jaJP: Record<string, string> = {
     "このスナップショットでは一部のワークフローデータを利用できません",
   "conversationShare.workflowSnapshot":
     "ツール実行時点のスナップショット。リアルタイムには更新されません",
-  "conversationShare.workflowUnavailable": "ワークフローのスナップショットを利用できません",
+  "conversationShare.workflowUnavailable":
+    "ワークフローのスナップショットを利用できません",
   "pluginCreator.add": "追加",
   "pluginCreator.create": "プラグインを作成",
   "pluginCreator.addMarketplace": "プラグインマーケットプレイスを追加",
   "plugins.startupTimeout.notice":
     "プラグインの読み込みがタイムアウトしました。今回の起動ではプラグインは無効のままです。Quin Work を再起動すると再試行します。",
-  "pluginCreator.unavailable": "Plugin Creator を利用できません。接続を確認してから、マーケットプレイスで Plugin Creator を有効化または復元して再試行してください。",
+  "pluginCreator.unavailable":
+    "Plugin Creator を利用できません。接続を確認してから、マーケットプレイスで Plugin Creator を有効化または復元して再試行してください。",
   "carousel.previousSlide": "前のスライド",
   "carousel.nextSlide": "次のスライド",
   "quickPick.title": "コマンドパレット",
-  "quickPick.description": "このワークスペースで使えるコマンドを検索して実行します。",
+  "quickPick.description":
+    "このワークスペースで使えるコマンドを検索して実行します。",
   "quickPick.placeholder": "コマンドを入力",
   "quickPick.empty": "一致するコマンドはありません。",
   "quickPick.commandFailed": "コマンドの実行に失敗しました: {error}",
   "quickPick.find.title": "タスク内を検索",
-  "quickPick.find.description": "現在のタスク内のメッセージとファイル変更を検索します。",
+  "quickPick.find.description":
+    "現在のタスク内のメッセージとファイル変更を検索します。",
   "quickPick.find.results": "{current} / {total} 件",
   "quickPick.find.placeholder.conversation": "メッセージを検索...",
   "quickPick.find.placeholder.changes": "ファイル変更を検索...",
@@ -5248,23 +7255,32 @@ const jaJP: Record<string, string> = {
   "commandCenter.empty.recentTasks": "最近のタスクはありません",
   "commandCenter.moreResults": "さらに結果を表示",
   "confirmDialog.taskDeleteTitle": "このタスクを削除しますか？",
-  "confirmDialog.taskDeleteDescription": "このタスクはこのデバイスから完全に削除され、あとから Quin Work で復元することはできません。慎重に操作してください。",
-  "confirmDialog.archivedTaskDeleteTitle": "このアーカイブ済みタスクを削除しますか？",
-  "confirmDialog.archivedTaskDeleteDescription": "タスクはタスク一覧とアーカイブから削除されます。",
+  "confirmDialog.taskDeleteDescription":
+    "このタスクはこのデバイスから完全に削除され、あとから Quin Work で復元することはできません。慎重に操作してください。",
+  "confirmDialog.archivedTaskDeleteTitle":
+    "このアーカイブ済みタスクを削除しますか？",
+  "confirmDialog.archivedTaskDeleteDescription":
+    "タスクはタスク一覧とアーカイブから削除されます。",
   "taskList.deleteAllArchived": "アーカイブ済みタスクをすべて削除",
   "taskList.archivedActions": "アーカイブの操作",
   "taskList.archivedTaskCount": "{count} 件のアーカイブ済みタスク",
   "taskList.deleteAllArchivedMenu": "アーカイブ済みタスクをすべて削除…",
-  "taskList.deleteAllArchivedTitle": "アーカイブ済みタスク {count} 件を削除しますか？",
+  "taskList.deleteAllArchivedTitle":
+    "アーカイブ済みタスク {count} 件を削除しますか？",
   "taskList.deleteAllArchivedBusy": "処理中…",
-  "taskList.deleteAllArchivedUnavailable": "次のプロジェクトは現在処理できません: {projects}。再接続してからもう一度お試しください。",
-  "taskList.deleteAllArchivedResult": "削除 {deleted} 件、スキップ {skipped} 件、失敗 {failed} 件。",
-  "taskList.deleteAllArchivedError": "操作または一覧の更新に失敗しました。更新して残りのタスクを確認してください。",
+  "taskList.deleteAllArchivedUnavailable":
+    "次のプロジェクトは現在処理できません: {projects}。再接続してからもう一度お試しください。",
+  "taskList.deleteAllArchivedResult":
+    "削除 {deleted} 件、スキップ {skipped} 件、失敗 {failed} 件。",
+  "taskList.deleteAllArchivedError":
+    "操作または一覧の更新に失敗しました。更新して残りのタスクを確認してください。",
   "confirmDialog.taskArchiveTitle": "「{taskTitle}」をアーカイブしますか？",
-  "confirmDialog.taskArchiveDescription": "現在のタスク一覧から外れ、設定の「アーカイブ済みタスク」に残ります。そこから後で完全に削除できます。",
+  "confirmDialog.taskArchiveDescription":
+    "現在のタスク一覧から外れ、設定の「アーカイブ済みタスク」に残ります。そこから後で完全に削除できます。",
   "confirmDialog.taskArchiveSkipNextTime": "今後確認しない",
   "confirmDialog.projectRemoveTitle": "このプロジェクトを削除しますか？",
-  "confirmDialog.projectRemoveDescription": "プロジェクト「{projectName}」はサイドバーから削除されますが、ディスク上のファイルはそのまま残ります。",
+  "confirmDialog.projectRemoveDescription":
+    "プロジェクト「{projectName}」はサイドバーから削除されますが、ディスク上のファイルはそのまま残ります。",
   "bots.title": "ボット",
   "bots.description": "外部チャットや Webhook を Quin ボットに接続します。",
   "bots.listTitle": "ボット",
@@ -5277,96 +7293,147 @@ const jaJP: Record<string, string> = {
   "bots.setup.setBot": "ボットを設定",
   "bots.setup.next": "次へ",
   "bots.setup.finish": "完了",
-  "bots.setup.bindDescription": "バインドコードを作成し、ボットとのプライベートチャットでバインドコマンドを送信してください。",
+  "bots.setup.bindDescription":
+    "バインドコードを作成し、ボットとのプライベートチャットでバインドコマンドを送信してください。",
   "bots.setup.bindCodeCreating": "バインドコードを作成中...",
   "bots.setup.bindExpiresIn": "バインドコードの有効期限: あと {time}",
-  "bots.setup.bindRegenerating": "バインドコードの有効期限が切れました。新しいコードを作成しています...",
+  "bots.setup.bindRegenerating":
+    "バインドコードの有効期限が切れました。新しいコードを作成しています...",
   "bots.setup.refreshBindCode": "コードを更新",
-  "bots.setup.bound": "{count} 人のユーザーがバインドされました。続けてこのボットを構成してください。",
+  "bots.setup.bound":
+    "{count} 人のユーザーがバインドされました。続けてこのボットを構成してください。",
   "bots.setup.bindAdvanceIn": "{seconds} 秒後に続行します。",
   "bots.setup.allowedWorkspaces": "許可するワークスペース",
   "bots.setup.allowedAll": "すべてのワークスペースを許可 (*)",
   "bots.setup.allowedSelected": "選択したワークスペースのみ許可",
   "bots.setup.allowedAllShort": "すべて",
   "bots.setup.allowedSelectedShort": "選択済み",
-  "bots.setup.allowedAllDescription": "このボットは構成済みのすべてのワークスペースを使用できます。",
-  "bots.setupDescription.chooseBot": "接続するサードパーティのチャットボットを選択してください。",
-  "bots.setupDescription.createBot": "ボットまたは Webhook の認証情報を入力してください。次のステップでまず接続をテストします。",
-  "bots.setupDescription.bindBot": "バインドコードを作成し、ボットとのプライベートチャットでアカウントをバインドします。",
-  "bots.setupDescription.setBot": "デフォルトのコンテキスト、許可するワークスペース、サードパーティへの返信の詳細度を設定します。",
+  "bots.setup.allowedAllDescription":
+    "このボットは構成済みのすべてのワークスペースを使用できます。",
+  "bots.setupDescription.chooseBot":
+    "接続するサードパーティのチャットボットを選択してください。",
+  "bots.setupDescription.createBot":
+    "ボットまたは Webhook の認証情報を入力してください。次のステップでまず接続をテストします。",
+  "bots.setupDescription.bindBot":
+    "バインドコードを作成し、ボットとのプライベートチャットでアカウントをバインドします。",
+  "bots.setupDescription.setBot":
+    "デフォルトのコンテキスト、許可するワークスペース、サードパーティへの返信の詳細度を設定します。",
   "bots.setup.guide.createTitle": "準備ガイド",
   "bots.setup.guide.bindTitle": "バインドガイド",
-  "bots.setup.guide.createNote": "先にサードパーティ側の準備を済ませてから、ここに戻って「テストして続行」をクリックしてください。",
+  "bots.setup.guide.createNote":
+    "先にサードパーティ側の準備を済ませてから、ここに戻って「テストして続行」をクリックしてください。",
   "bots.setup.callbackUrlTitle": "コールバック URL",
-  "bots.setup.callbackUrlDescription.webhook": "外部システムは受信メッセージのコールバックをこのアドレスに送信してください。非同期の返信は引き続き左側で入力した Webhook URL に送信されます。",
-  "bots.setup.callbackUrlDescription.webhookBind": "Webhook のバインドも同じエンドポイントを使います: text = /bind <code> のプライベートコールバックリクエストをここに送信してください。",
-  "bots.setup.guide.telegram.create.1": "Telegram で @BotFather を開き、新しいボットを作成します。",
-  "bots.setup.guide.telegram.create.2": "BotFather から返された HTTP API トークンをコピーし、このフォームに貼り付けます。",
-  "bots.setup.guide.telegram.create.3": "バインドコマンドはボットとのプライベートチャットで送信する必要があるため、今のうちに開いておくと便利です。",
-  "bots.setup.guide.telegram.bind.1": "Telegram に戻り、作成したボットとのプライベートチャットを開きます。",
-  "bots.setup.guide.telegram.bind.2": "チャットを開始していない場合は、先に「Start」を押すか任意のメッセージを送信してから {command}を送信します。",
-  "bots.setup.guide.telegram.bind.3": "Telegram でバインド成功が確認できたら、ここに戻ってください。",
-  "bots.setup.guide.weixin.create.1": "Weixin の QR サインインを開始し、Weixin で QR コードをスキャンしてから、スマートフォンで確認します。",
-  "bots.setup.guide.weixin.create.2": "Quin は iLink から返された bot_token を自動で保存します。スキャン後、Weixin でボットに任意のメッセージを送信してチャットを有効化してください。",
-  "bots.setup.guide.weixin.create.3": "Quin は内蔵の iLink クライアントを使用します: ロングポーリングに `/ilink/bot/getupdates`、返信に `/ilink/bot/sendmessage` を使います。",
-  "bots.setup.guide.weixin.bind.1": "バインドしたい Weixin の個別チャットを開きます。",
+  "bots.setup.callbackUrlDescription.webhook":
+    "外部システムは受信メッセージのコールバックをこのアドレスに送信してください。非同期の返信は引き続き左側で入力した Webhook URL に送信されます。",
+  "bots.setup.callbackUrlDescription.webhookBind":
+    "Webhook のバインドも同じエンドポイントを使います: text = /bind <code> のプライベートコールバックリクエストをここに送信してください。",
+  "bots.setup.guide.telegram.create.1":
+    "Telegram で @BotFather を開き、新しいボットを作成します。",
+  "bots.setup.guide.telegram.create.2":
+    "BotFather から返された HTTP API トークンをコピーし、このフォームに貼り付けます。",
+  "bots.setup.guide.telegram.create.3":
+    "バインドコマンドはボットとのプライベートチャットで送信する必要があるため、今のうちに開いておくと便利です。",
+  "bots.setup.guide.telegram.bind.1":
+    "Telegram に戻り、作成したボットとのプライベートチャットを開きます。",
+  "bots.setup.guide.telegram.bind.2":
+    "チャットを開始していない場合は、先に「Start」を押すか任意のメッセージを送信してから {command}を送信します。",
+  "bots.setup.guide.telegram.bind.3":
+    "Telegram でバインド成功が確認できたら、ここに戻ってください。",
+  "bots.setup.guide.weixin.create.1":
+    "Weixin の QR サインインを開始し、Weixin で QR コードをスキャンしてから、スマートフォンで確認します。",
+  "bots.setup.guide.weixin.create.2":
+    "Quin は iLink から返された bot_token を自動で保存します。スキャン後、Weixin でボットに任意のメッセージを送信してチャットを有効化してください。",
+  "bots.setup.guide.weixin.create.3":
+    "Quin は内蔵の iLink クライアントを使用します: ロングポーリングに `/ilink/bot/getupdates`、返信に `/ilink/bot/sendmessage` を使います。",
+  "bots.setup.guide.weixin.bind.1":
+    "バインドしたい Weixin の個別チャットを開きます。",
   "bots.setup.guide.weixin.bind.2": "{command}を送信します。",
-  "bots.setup.guide.weixin.bind.3": "バインドに成功したらここに戻り、ワークスペースと CLI のデフォルト設定を完了してください。",
-  "bots.setup.guide.feishu.create.1": "Feishu/Lark の開発者コンソールで自社開発アプリを作成し、ボット機能を有効にします。",
-  "bots.setup.guide.feishu.create.2": "App ID と App Secret をコピーし、`im.message.receive_v1` とカードアクションの常時接続イベントを有効にします。",
-  "bots.setup.guide.feishu.create.3": "ここで対応する Feishu または Lark のドメインを選択し、認証情報をフォームに貼り付けます。",
-  "bots.setup.guide.feishu.bind.1": "アプリをテナントにインストールし、ボットとの個別チャットを開きます。",
-  "bots.setup.guide.feishu.bind.2": "その個別チャットで {command}を送信します。",
-  "bots.setup.guide.feishu.bind.3": "バインドに成功したらここに戻り、ワークスペースと CLI のデフォルト設定を完了してください。",
-  "bots.setup.guide.webhook.create.1": "Webhook モードではサードパーティ製品側にネイティブボットは不要です。連携先は Quin にメッセージを POST するだけで済みます。",
-  "bots.setup.guide.webhook.create.2": "まず共有シークレットを設定します。非同期の返信をプッシュしたい場合は、送信用 Webhook URL も追加してください。",
-  "bots.setup.guide.webhook.create.3": "バインドや以降のコンテキストが同じ人物に紐づくよう、外部ユーザーごとに固定の userId を使ってください。",
-  "bots.setup.guide.webhook.bind.1": "Quin の `/api/bots/webhook` エンドポイントにプライベートメッセージのコールバックを POST します。",
-  "bots.setup.guide.webhook.bind.2": "ペイロードには少なくともこの botId、安定した userId、`chatType: \"private\"` を含め、text を {command} に設定してください。",
-  "bots.setup.guide.webhook.bind.3": "ボットがシークレットを使用する場合は `x-quin-bot-secret` も送信し、バインドに成功したらここに戻ってください。",
-  "bots.setup.footer.choose": "続行するには対応しているボットを選択してください。",
-  "bots.setup.footer.create": "バインドの前に接続テストに合格する必要があります。",
+  "bots.setup.guide.weixin.bind.3":
+    "バインドに成功したらここに戻り、ワークスペースと CLI のデフォルト設定を完了してください。",
+  "bots.setup.guide.feishu.create.1":
+    "Feishu/Lark の開発者コンソールで自社開発アプリを作成し、ボット機能を有効にします。",
+  "bots.setup.guide.feishu.create.2":
+    "App ID と App Secret をコピーし、`im.message.receive_v1` とカードアクションの常時接続イベントを有効にします。",
+  "bots.setup.guide.feishu.create.3":
+    "ここで対応する Feishu または Lark のドメインを選択し、認証情報をフォームに貼り付けます。",
+  "bots.setup.guide.feishu.bind.1":
+    "アプリをテナントにインストールし、ボットとの個別チャットを開きます。",
+  "bots.setup.guide.feishu.bind.2":
+    "その個別チャットで {command}を送信します。",
+  "bots.setup.guide.feishu.bind.3":
+    "バインドに成功したらここに戻り、ワークスペースと CLI のデフォルト設定を完了してください。",
+  "bots.setup.guide.webhook.create.1":
+    "Webhook モードではサードパーティ製品側にネイティブボットは不要です。連携先は Quin にメッセージを POST するだけで済みます。",
+  "bots.setup.guide.webhook.create.2":
+    "まず共有シークレットを設定します。非同期の返信をプッシュしたい場合は、送信用 Webhook URL も追加してください。",
+  "bots.setup.guide.webhook.create.3":
+    "バインドや以降のコンテキストが同じ人物に紐づくよう、外部ユーザーごとに固定の userId を使ってください。",
+  "bots.setup.guide.webhook.bind.1":
+    "Quin の `/api/bots/webhook` エンドポイントにプライベートメッセージのコールバックを POST します。",
+  "bots.setup.guide.webhook.bind.2":
+    'ペイロードには少なくともこの botId、安定した userId、`chatType: "private"` を含め、text を {command} に設定してください。',
+  "bots.setup.guide.webhook.bind.3":
+    "ボットがシークレットを使用する場合は `x-quin-bot-secret` も送信し、バインドに成功したらここに戻ってください。",
+  "bots.setup.footer.choose":
+    "続行するには対応しているボットを選択してください。",
+  "bots.setup.footer.create":
+    "バインドの前に接続テストに合格する必要があります。",
   "bots.setup.testSuccess": "接続テストに合格しました",
   "bots.setup.testFailed": "接続テストに失敗しました",
-  "bots.setup.footer.bind": "バインドコードは最初はすべてのワークスペースを許可します。最終的な範囲は次のステップで保存されます。",
-  "bots.setup.footer.set": "「完了」を押すとボットが有効になり、追加済みの一覧に戻ります。",
+  "bots.setup.footer.bind":
+    "バインドコードは最初はすべてのワークスペースを許可します。最終的な範囲は次のステップで保存されます。",
+  "bots.setup.footer.set":
+    "「完了」を押すとボットが有効になり、追加済みの一覧に戻ります。",
   "bots.setup.discardTitle": "このボットを破棄しますか？",
-  "bots.setup.discardDescription": "セットアップはまだ完了していません。一時的なボットは削除されます。",
+  "bots.setup.discardDescription":
+    "セットアップはまだ完了していません。一時的なボットは削除されます。",
   "bots.setup.discardConfirm": "セットアップを破棄",
   "bots.refresh": "ボットを更新",
   "bots.namePlaceholder": "ボット名",
   "bots.credentialPlaceholder": "ボットを連携",
-  "bots.weixinBotTokenPlaceholder": "QR サインイン後に保存されます。bot_token を手動で貼り付けることもできます",
+  "bots.weixinBotTokenPlaceholder":
+    "QR サインイン後に保存されます。bot_token を手動で貼り付けることもできます",
   "bots.webhookSecretPlaceholder": "Webhook シークレット",
   "bots.webhookUrlPlaceholder": "送信用 Webhook URL",
   "bots.feishuAppIdPlaceholder": "Feishu App ID",
   "bots.feishuAppSecretPlaceholder": "Feishu App Secret",
   "bots.callbackSecretPlaceholder": "コールバックシークレット",
   "bots.feishuRegistrationTitle": "スキャンしてアプリを作成",
-  "bots.feishuRegistrationDescription": "スキャンしてアプリを作成し、認証情報を保存します。",
+  "bots.feishuRegistrationDescription":
+    "スキャンしてアプリを作成し、認証情報を保存します。",
   "bots.feishuRegistrationButton": "スキャン",
   "bots.feishuRegistrationQrAlt": "Feishu アプリ登録用 QR コード",
-  "bots.feishuRegistrationScanHint": "Feishu/Lark でスキャンし、アプリの作成を確認してください。",
-  "bots.feishuRegistrationScanHint.feishu": "Feishu でスキャンし、アプリの作成を確認してください。",
-  "bots.feishuRegistrationScanHint.lark": "Lark でスキャンし、アプリの作成を確認してください。",
+  "bots.feishuRegistrationScanHint":
+    "Feishu/Lark でスキャンし、アプリの作成を確認してください。",
+  "bots.feishuRegistrationScanHint.feishu":
+    "Feishu でスキャンし、アプリの作成を確認してください。",
+  "bots.feishuRegistrationScanHint.lark":
+    "Lark でスキャンし、アプリの作成を確認してください。",
   "bots.feishuRegistrationStarted": "Feishu の登録を開始しました",
   "bots.feishuRegistrationSuccess": "Feishu アプリの認証情報を入力しました",
-  "bots.feishuRegistrationFailed": "Feishu の登録を開始できませんでした: {error}",
-  "bots.feishuRegistrationExpired": "QR コードの有効期限が切れました。もう一度開始してください。",
+  "bots.feishuRegistrationFailed":
+    "Feishu の登録を開始できませんでした: {error}",
+  "bots.feishuRegistrationExpired":
+    "QR コードの有効期限が切れました。もう一度開始してください。",
   "bots.feishuRegistration.access_denied": "登録が拒否されました。",
-  "bots.feishuRegistration.expired": "QR コードの有効期限が切れました。もう一度開始してください。",
+  "bots.feishuRegistration.expired":
+    "QR コードの有効期限が切れました。もう一度開始してください。",
   "bots.feishuRegistration.error": "登録に失敗しました。",
   "bots.enabledToggle": "{name}を有効にする",
   "bots.replyGranularity": "ボットの返信の詳細度",
   "bots.replyGranularity.description": "メッセージの詳細レベル。",
   "bots.replyGranularity.assistantChanges": "標準の返信",
-  "bots.replyGranularity.assistantChanges.description": "アシスタントのテキストとファイル変更を送信します。ツール呼び出しの進捗は含みません。",
+  "bots.replyGranularity.assistantChanges.description":
+    "アシスタントのテキストとファイル変更を送信します。ツール呼び出しの進捗は含みません。",
   "bots.replyGranularity.assistantToolcallsChanges": "完全な返信",
-  "bots.replyGranularity.assistantToolcallsChanges.description": "アシスタントのテキスト、ツール呼び出しの進捗、ファイル変更を送信します。",
+  "bots.replyGranularity.assistantToolcallsChanges.description":
+    "アシスタントのテキスト、ツール呼び出しの進捗、ファイル変更を送信します。",
   "bots.replyGranularity.summaryChanges": "要約の返信",
-  "bots.replyGranularity.summaryChanges.description": "最終結果と変更の要約のみを送信し、通知を控えめにします。",
+  "bots.replyGranularity.summaryChanges.description":
+    "最終結果と変更の要約のみを送信し、通知を控えめにします。",
   "bots.replyGranularity.streamingCard": "ストリーミングカード",
-  "bots.replyGranularity.streamingCard.description": "Feishu/Lark は Card JSON 2.0 のストリーミングカードのみに対応し、ツール呼び出しは折りたたまれた要約としてのみ表示されます。",
+  "bots.replyGranularity.streamingCard.description":
+    "Feishu/Lark は Card JSON 2.0 のストリーミングカードのみに対応し、ツール呼び出しは折りたたまれた要約としてのみ表示されます。",
   "bots.add": "追加",
   "bots.channel.telegram": "Telegram",
   "bots.channel.weixin": "Weixin",
@@ -5378,48 +7445,66 @@ const jaJP: Record<string, string> = {
   "bots.channel.webhook": "Webhook",
   "bots.newBot.title": "新しいボット",
   "bots.newBot.chooseChannel": "チャネルを選択",
-  "bots.newBot.description": "このボットがメッセージを受信する場所を選択してください。チャネルを選択したら、認証情報、バインド、許可するワークスペース、デフォルト設定を構成します。",
-  "bots.newBot.selectProviderHint": "右側でチャネルを選択してボットを作成します。",
+  "bots.newBot.description":
+    "このボットがメッセージを受信する場所を選択してください。チャネルを選択したら、認証情報、バインド、許可するワークスペース、デフォルト設定を構成します。",
+  "bots.newBot.selectProviderHint":
+    "右側でチャネルを選択してボットを作成します。",
   "bots.newBot.fallbackName": "新しいボット",
   "bots.newBot.comingSoon": "近日公開",
-  "bots.newBot.providerDescription.telegram": "ボットを作成し、メッセージでバインドします。",
-  "bots.newBot.providerDescription.weixin": "スキャンしてサインインし、最初のメッセージで有効化します。",
-  "bots.newBot.providerDescription.feishu": "スキャンしてアプリを作成し、メッセージでバインドします。",
-  "bots.newBot.providerDescription.lark": "スキャンしてアプリを作成し、メッセージでバインドします。",
-  "bots.newBot.providerDescription.dingding": "DingTalk ボット連携は対応予定です。",
-  "bots.newBot.providerDescription.webhook": "自社システムからのコールバックを受信し、必要に応じて返信をプッシュします。",
-  "bots.newBot.providerDescription.discord": "Discord ボット連携は対応予定です。",
+  "bots.newBot.providerDescription.telegram":
+    "ボットを作成し、メッセージでバインドします。",
+  "bots.newBot.providerDescription.weixin":
+    "スキャンしてサインインし、最初のメッセージで有効化します。",
+  "bots.newBot.providerDescription.feishu":
+    "スキャンしてアプリを作成し、メッセージでバインドします。",
+  "bots.newBot.providerDescription.lark":
+    "スキャンしてアプリを作成し、メッセージでバインドします。",
+  "bots.newBot.providerDescription.dingding":
+    "DingTalk ボット連携は対応予定です。",
+  "bots.newBot.providerDescription.webhook":
+    "自社システムからのコールバックを受信し、必要に応じて返信をプッシュします。",
+  "bots.newBot.providerDescription.discord":
+    "Discord ボット連携は対応予定です。",
   "bots.newBot.providerDescription.wecom": "WeCom ボット連携は対応予定です。",
   "bots.empty": "ボットが構成されていません。",
   "bots.name": "ボット名",
   "bots.provider": "チャネル",
   "bots.enabled": "有効",
-  "bots.enabled.description": "このボットのオン/オフを切り替え、実行時の状態をクリアします。",
+  "bots.enabled.description":
+    "このボットのオン/オフを切り替え、実行時の状態をクリアします。",
   "bots.credential": "認証情報",
   "bots.webhookSecret": "Webhook シークレット",
   "bots.webhookUrl": "Webhook URL",
   "bots.providerSettings": "チャネル設定",
   "bots.providerSettings.telegram": "BotFather のトークンを保存します。",
-  "bots.providerSettings.weixin": "認証情報はスキャン後に保存されます。Weixin で最初のメッセージを送るとチャットが有効になります。",
+  "bots.providerSettings.weixin":
+    "認証情報はスキャン後に保存されます。Weixin で最初のメッセージを送るとチャットが有効になります。",
   "bots.providerSettings.feishu": "スキャンしてアプリの認証情報を取得します。",
   "bots.providerSettings.lark": "スキャンしてアプリの認証情報を取得します。",
-  "bots.providerSettings.webhook": "Webhook は受信リクエストにコールバックシークレットを、返信には任意の送信用 URL を使用します。",
+  "bots.providerSettings.webhook":
+    "Webhook は受信リクエストにコールバックシークレットを、返信には任意の送信用 URL を使用します。",
   "bots.providerSettings.discord": "Discord にはまだ対応していません。",
   "bots.providerSettings.wecom": "WeCom にはまだ対応していません。",
   "bots.telegramBotToken": "ボットを連携",
   "bots.weixinRegistrationTitle": "Weixin QR サインイン",
-  "bots.weixinRegistrationDescription": "スキャンしてサインインし、Weixin で任意のメッセージを送信してチャットを有効にします。",
+  "bots.weixinRegistrationDescription":
+    "スキャンしてサインインし、Weixin で任意のメッセージを送信してチャットを有効にします。",
   "bots.weixinRegistrationButton": "スキャン",
   "bots.weixinRegistrationQrAlt": "Weixin サインイン用 QR コード",
-  "bots.weixinRegistrationScanHint": "Weixin でスキャンし、サインインを確認してください。",
+  "bots.weixinRegistrationScanHint":
+    "Weixin でスキャンし、サインインを確認してください。",
   "bots.weixinRegistrationStarted": "Weixin QR サインインを開始しました",
-  "bots.weixinRegistrationSuccess": "Weixin ボットを連携しました。Weixin で任意のメッセージを送信して有効にしてください。",
-  "bots.weixinActivationHint": "Weixin でボットに任意のメッセージを送信してください。最初のメッセージにはウェルカムメッセージとコマンドガイドが返信されます。",
-  "bots.weixinRegistrationFailed": "Weixin QR サインインを開始できませんでした: {error}",
+  "bots.weixinRegistrationSuccess":
+    "Weixin ボットを連携しました。Weixin で任意のメッセージを送信して有効にしてください。",
+  "bots.weixinActivationHint":
+    "Weixin でボットに任意のメッセージを送信してください。最初のメッセージにはウェルカムメッセージとコマンドガイドが返信されます。",
+  "bots.weixinRegistrationFailed":
+    "Weixin QR サインインを開始できませんでした: {error}",
   "bots.weixinRegistration.pending": "スキャン待ち",
   "bots.weixinRegistration.scanned": "スキャン済み、確認待ち",
   "bots.weixinRegistration.success": "サインインに成功しました",
-  "bots.weixinRegistration.expired": "QR コードの有効期限が切れました。もう一度開始してください。",
+  "bots.weixinRegistration.expired":
+    "QR コードの有効期限が切れました。もう一度開始してください。",
   "bots.weixinRegistration.error": "サインインに失敗しました。",
   "bots.weixinBotToken": "Weixin bot_token",
   "bots.feishuAppSecret": "Feishu App Secret",
@@ -5433,23 +7518,32 @@ const jaJP: Record<string, string> = {
   "bots.removeSecretFailed": "シークレットを削除できませんでした: {error}",
   "bots.botToken": "ボットを連携",
   "bots.botTokenDescription.telegram": "BotFather のトークンを保存します。",
-  "bots.botTokenDescription.feishu": "スキャンしてアプリの認証情報を取得します。",
+  "bots.botTokenDescription.feishu":
+    "スキャンしてアプリの認証情報を取得します。",
   "bots.botTokenDescription.lark": "スキャンしてアプリの認証情報を取得します。",
   "bots.botTokenDescription.weixin": "認証情報はスキャン後に保存されます。",
   "bots.botTokenDescription.webhook": "この Webhook ボットの接続に使用します。",
   "bots.telegramBotFatherQrAlt": "Telegram BotFather の QR コード",
-  "bots.telegramBotFatherScanHint": "スキャンして BotFather を開き、ボットを作成してトークンを貼り付けます。",
+  "bots.telegramBotFatherScanHint":
+    "スキャンして BotFather を開き、ボットを作成してトークンを貼り付けます。",
   "bots.openBotFather": "BotFather を開く",
   "bots.connected": "接続済み",
   "bots.notConnected": "未接続",
-  "bots.runtime.telegramLongPollingRunning": "Telegram のロングポーリングを実行中です。",
-  "bots.runtime.telegramLongPollingStarting": "Telegram のロングポーリングを開始しています。",
-  "bots.runtime.telegramLongPollingStopped": "Telegram のロングポーリングは停止しています。",
-  "bots.runtime.telegramLongPollingHandledElsewhere": "Telegram のロングポーリングは別の Quin ウィンドウで処理されています。",
-  "bots.runtime.telegramTokenMissing": "Telegram ボットの認証情報がありません。",
-  "bots.runtime.telegramPollingFailedRetrying": "Telegram のポーリングに失敗しました。再試行しています。",
+  "bots.runtime.telegramLongPollingRunning":
+    "Telegram のロングポーリングを実行中です。",
+  "bots.runtime.telegramLongPollingStarting":
+    "Telegram のロングポーリングを開始しています。",
+  "bots.runtime.telegramLongPollingStopped":
+    "Telegram のロングポーリングは停止しています。",
+  "bots.runtime.telegramLongPollingHandledElsewhere":
+    "Telegram のロングポーリングは別の Quin ウィンドウで処理されています。",
+  "bots.runtime.telegramTokenMissing":
+    "Telegram ボットの認証情報がありません。",
+  "bots.runtime.telegramPollingFailedRetrying":
+    "Telegram のポーリングに失敗しました。再試行しています。",
   "bots.runtime.feishuWebSocketStarting": "Feishu WebSocket を開始しています。",
-  "bots.runtime.feishuWebSocketConnecting": "Feishu WebSocket に接続しています。",
+  "bots.runtime.feishuWebSocketConnecting":
+    "Feishu WebSocket に接続しています。",
   "bots.runtime.feishuWebSocketRunning": "Feishu WebSocket を実行中です。",
   "bots.runtime.feishuWebSocketStopped": "Feishu WebSocket は停止しています。",
   "bots.runtime.connectionFailed": "ボットの接続に失敗しました",
@@ -5460,17 +7554,25 @@ const jaJP: Record<string, string> = {
   "bots.runtime.feishuConnectionInterrupted": "Feishu との接続が中断されました",
   "bots.runtime.larkConnectionInterrupted": "Lark との接続が中断されました",
   "bots.runtime.boundConnectionInterrupted": "切断されました",
-  "bots.runtime.boundConnectionInterruptedDescription": "ボットはバインド済みですが、常時接続が中断されています。",
-  "bots.runtime.credentialsSavedConnectionFailedDescription": "アプリの認証情報は保存されていますが、常時接続に失敗しました。",
-  "bots.runtime.connectionBlocksBinding": "ボットがメッセージを受信できないため、現在バインドできません。",
-  "bots.runtime.feishuConnectionRecoverySuggestion": "長時間接続の上限に達したか、Feishu が混雑している可能性があります。しばらくしてからもう一度お試しください。問題が続く場合は、新しいボットをバインドしてください。",
-  "bots.runtime.larkConnectionRecoverySuggestion": "長時間接続の上限に達したか、Lark が混雑している可能性があります。しばらくしてからもう一度お試しください。問題が続く場合は、新しいボットをバインドしてください。",
+  "bots.runtime.boundConnectionInterruptedDescription":
+    "ボットはバインド済みですが、常時接続が中断されています。",
+  "bots.runtime.credentialsSavedConnectionFailedDescription":
+    "アプリの認証情報は保存されていますが、常時接続に失敗しました。",
+  "bots.runtime.connectionBlocksBinding":
+    "ボットがメッセージを受信できないため、現在バインドできません。",
+  "bots.runtime.feishuConnectionRecoverySuggestion":
+    "長時間接続の上限に達したか、Feishu が混雑している可能性があります。しばらくしてからもう一度お試しください。問題が続く場合は、新しいボットをバインドしてください。",
+  "bots.runtime.larkConnectionRecoverySuggestion":
+    "長時間接続の上限に達したか、Lark が混雑している可能性があります。しばらくしてからもう一度お試しください。問題が続く場合は、新しいボットをバインドしてください。",
   "bots.runtime.errorCode": "エラーコード",
   "bots.runtime.errorDetail": "詳細",
   "bots.runtime.unknownError": "不明な接続エラー",
-  "bots.runtime.weixinLongPollingRunning": "Weixin のロングポーリングを実行中です。",
-  "bots.runtime.weixinLongPollingStarting": "Weixin のロングポーリングを開始しています。",
-  "bots.runtime.weixinLongPollingStopped": "Weixin のロングポーリングは停止しています。",
+  "bots.runtime.weixinLongPollingRunning":
+    "Weixin のロングポーリングを実行中です。",
+  "bots.runtime.weixinLongPollingStarting":
+    "Weixin のロングポーリングを開始しています。",
+  "bots.runtime.weixinLongPollingStopped":
+    "Weixin のロングポーリングは停止しています。",
   "bots.runtime.botDisabled": "ボットは無効です。",
   "bots.scanQrCode": "QR コードをスキャン",
   "bots.authorizationQr": "認証用 QR",
@@ -5484,15 +7586,21 @@ const jaJP: Record<string, string> = {
   "bots.allowedWorkspaces.all": "すべて",
   "bots.allowedWorkspaces.mode.all": "すべてのプロジェクト",
   "bots.allowedWorkspaces.mode.selected": "選択したプロジェクト",
-  "bots.allowedWorkspaces.allDescription": "このボットは構成済みのどのプロジェクトでも使用できます。",
-  "bots.allowedWorkspaces.selectedDescription": "このボットは選択した {count} 個のプロジェクトを使用できます。",
-  "bots.botMeta": "バインド済みユーザー {users} 人 · ワークスペース {workspace}",
-  "bots.botSummary": "ユーザー {users} 人 · ワークスペース {workspaces} 個 · {workspace}",
+  "bots.allowedWorkspaces.allDescription":
+    "このボットは構成済みのどのプロジェクトでも使用できます。",
+  "bots.allowedWorkspaces.selectedDescription":
+    "このボットは選択した {count} 個のプロジェクトを使用できます。",
+  "bots.botMeta":
+    "バインド済みユーザー {users} 人 · ワークスペース {workspace}",
+  "bots.botSummary":
+    "ユーザー {users} 人 · ワークスペース {workspaces} 個 · {workspace}",
   "bots.userCount": "{count} 人のユーザー",
-  "bots.editDescription": "実行時の状態、デフォルトのコンテキスト、返信の詳細度、バインド済みユーザーを確認します。",
+  "bots.editDescription":
+    "実行時の状態、デフォルトのコンテキスト、返信の詳細度、バインド済みユーザーを確認します。",
   "bots.edit.basicSettings": "基本設定",
   "bots.edit.binding": "バインド済みユーザー",
-  "bots.edit.emptyUsers": "バインド済みのユーザーはまだいません。バインドコードを作成し、ボットとのプライベートチャットでバインドコマンドを送信してください。",
+  "bots.edit.emptyUsers":
+    "バインド済みのユーザーはまだいません。バインドコードを作成し、ボットとのプライベートチャットでバインドコマンドを送信してください。",
   "bots.edit.userWorkspaces": "{count} 個のワークスペースを許可",
   "bots.test": "テスト",
   "bots.bind": "バインド",
@@ -5500,22 +7608,46 @@ const jaJP: Record<string, string> = {
   "bots.delete": "ボットを削除",
   "bots.delete.description": "このボットを削除します。",
   "bots.deleteConfirmTitle": "ボット「{name}」を削除しますか？",
-  "bots.deleteConfirmDescription": "ボットの構成、認証情報、バインド状態が削除されます。この操作は元に戻せません。",
+  "bots.deleteConfirmDescription":
+    "ボットの構成、認証情報、バインド状態が削除されます。この操作は元に戻せません。",
   "bots.bindCode": "バインドコード",
-  "bots.bindHint": "ボットとのプライベートチャットで {command}を送信してください。",
+  "bots.bindHint":
+    "ボットとのプライベートチャットで {command}を送信してください。",
   "bots.bindCodeExpires": "バインドコードの有効期限: あと {time}",
-  "bots.bindCodeExpired": "バインドコードの有効期限が切れました。新しいコードを生成してください。",
+  "bots.bindCodeExpired":
+    "バインドコードの有効期限が切れました。新しいコードを生成してください。",
   "bots.bindSuccess": "バインドに成功しました",
   "bots.copyBindCommand": "バインドコマンドをコピー",
-  "bots.bindCommandGuide": "下のバインドコマンドをコピーし、プライベートチャットでボットに送信してください。",
+  "bots.bindCommandGuide":
+    "下のバインドコマンドをコピーし、プライベートチャットでボットに送信してください。",
   "bots.bindCommandStep.copy": "バインドコマンドをコピー",
   "bots.bindCommandStep.openChat": "ボットとのプライベートチャットを開く",
-  "bots.bindCommandStep.send": "貼り付けて送信し、現在のワークスペースをバインド",
-  "bots.bindCommandCopied": "バインドコマンドをコピーしました。ボットとのプライベートチャットを開き、貼り付けて送信してください。",
-  "bots.bindCommandCopyFailed": "バインドコマンドをコピーできませんでした: {error}",
+  "bots.bindCommandStep.send":
+    "貼り付けて送信し、現在のワークスペースをバインド",
+  "bots.bindCommandCopied":
+    "バインドコマンドをコピーしました。ボットとのプライベートチャットを開き、貼り付けて送信してください。",
+  "bots.bindCommandCopyFailed":
+    "バインドコマンドをコピーできませんでした: {error}",
   "bots.loadFailed": "ボットを読み込めませんでした: {error}",
   "bots.saveSuccess": "ボットを保存しました",
   "bots.saveFailed": "ボットを保存できませんでした: {error}",
+  "bots.storageRecovery.title": "ボットデータの復元が必要です",
+  "bots.storageRecovery.description":
+    "{files} が破損しています。バックアップして再構築すると、ボットの追加を続けられます。",
+  "bots.storageRecovery.action": "バックアップして復元",
+  "bots.storageRecovery.confirmTitle":
+    "ボットデータをバックアップして復元しますか？",
+  "bots.storageRecovery.configImpact":
+    "設定ファイルが破損しています。復元後、既存のボットを追加し直す必要があります。",
+  "bots.storageRecovery.stateImpact":
+    "状態ファイルが破損しています。ボット設定は保持されますが、現在のタスク関連付け、グループ承認、メッセージカーソルはリセットされます。セッションを再作成するか、グループを再承認してください。",
+  "bots.storageRecovery.backupDescription":
+    "破損したファイルは元のディレクトリに先にバックアップされます。バックアップに失敗した場合は復元しません。認証情報とタスク履歴は保持されます。",
+  "bots.storageRecovery.confirm": "復元を確定",
+  "bots.storageRecovery.success":
+    "バックアップと復元が完了しました。ボットを再度追加できます。バックアップは元のファイルと同じディレクトリにあります。",
+  "bots.storageRecovery.failed":
+    "復元が完了しませんでした。ディレクトリの権限と空き容量を確認して再試行してください。データが変更されている場合は、復元を再確認してください。",
   "bots.testFailed": "ボットのテストに失敗しました: {error}",
   "bots.bindCodeCreated": "バインドコードを作成しました",
   "bots.bindCodeFailed": "バインドコードを作成できませんでした: {error}",
@@ -5530,7 +7662,8 @@ const jaJP: Record<string, string> = {
   "welcome.loginFailed": "サインインに失敗しました",
   "login.title": "Quin へようこそ",
   "login.description": "アカウントを接続して Quin を使い始めましょう",
-  "login.oauth.activeProviderHint": "現在のプロバイダー: {provider}。再度サインインすると現在の ID が置き換えられます。",
+  "login.oauth.activeProviderHint":
+    "現在のプロバイダー: {provider}。再度サインインすると現在の ID が置き換えられます。",
   "login.oauth.loadingProviders": "アカウントプロバイダーを読み込み中...",
   "login.oauth.button": "{provider}で続行",
   "login.oauth.button.zai": "Z.ai に接続",
@@ -5538,15 +7671,18 @@ const jaJP: Record<string, string> = {
   "login.oauth.regionTag.zai": "Global",
   "login.oauth.regionTag.bigmodel": "CN",
   "login.oauth.waiting": "{provider}の認証を待っています...",
-  "login.oauth.loginFailure": "サインインに失敗しました。もう一度お試しください",
+  "login.oauth.loginFailure":
+    "サインインに失敗しました。もう一度お試しください",
   "login.oauth.cancel": "キャンセル",
   "login.oauth.retry": "サインインを再試行",
   "login.expired.title": "セッションの有効期限が切れました",
-  "login.expired.description": "アカウントの安全のため、もう一度サインインしてください。",
+  "login.expired.description":
+    "アカウントの安全のため、もう一度サインインしてください。",
   "login.expired.action": "再度サインイン",
   "login.expired.restart": "確認して再起動",
   "login.selfHosted.connect": "セルフホストインスタンスに接続",
-  "login.selfHosted.waiting": "ブラウザが開いています。そこでサインインを完了してください。このインスタンスの認証情報は自動的に保存されます。",
+  "login.selfHosted.waiting":
+    "ブラウザが開いています。そこでサインインを完了してください。このインスタンスの認証情報は自動的に保存されます。",
   "login.useApiKey": "API Key を使用",
   "login.apiKey.title": "API Key",
   "login.apiKey.placeholder": "API Key を入力",
@@ -5556,7 +7692,8 @@ const jaJP: Record<string, string> = {
   "login.apiKey.cancel": "キャンセル",
   "login.apiKey.continue": "続行",
   "login.apiKey.emptyError": "API Key を入力してください。",
-  "login.apiKey.providerMissingError": "{provider}の組み込みプロバイダー構成が見つかりません。しばらくしてからもう一度お試しください。",
+  "login.apiKey.providerMissingError":
+    "{provider}の組み込みプロバイダー構成が見つかりません。しばらくしてからもう一度お試しください。",
   "login.apiKey.saveError": "API Key を保存できませんでした: {error}",
   "login.apiKey.skipError": "API Key の設定をスキップできませんでした: {error}",
   "login.skip": "今はスキップ",
@@ -5564,14 +7701,17 @@ const jaJP: Record<string, string> = {
   "app.login": "接続",
   "app.logout": "接続を解除",
   "logout.confirm.title": "接続を解除して Quin を再起動しますか？",
-  "logout.confirm.descriptionWithRunningSessions": "現在 {count} 件のセッションが実行中です。接続を解除するとそれらは中断され、アプリが再起動します。",
-  "logout.confirm.descriptionDefault": "接続を解除するとアプリが再起動します。再度アカウントを接続する必要があります。",
+  "logout.confirm.descriptionWithRunningSessions":
+    "現在 {count} 件のセッションが実行中です。接続を解除するとそれらは中断され、アプリが再起動します。",
+  "logout.confirm.descriptionDefault":
+    "接続を解除するとアプリが再起動します。再度アカウントを接続する必要があります。",
   "logout.confirm.ok": "接続を解除して再起動",
   "logout.confirm.cancel": "キャンセル",
   "sidebar.profile.accountId": "ID: {id}",
   "sidebar.profile.copyUserId": "クリックしてユーザー ID をコピー",
   "sidebar.profile.userIdCopied": "ユーザー ID をコピーしました",
-  "sidebar.profile.userIdCopyFailed": "コピーできませんでした。もう一度お試しください",
+  "sidebar.profile.userIdCopyFailed":
+    "コピーできませんでした。もう一度お試しください",
   "sidebar.profile.notLoggedIn": "接続",
   "app.selectFile": "ファイルを選択して開始",
   "app.workspace": "ワークスペース",
@@ -5582,14 +7722,17 @@ const jaJP: Record<string, string> = {
   "browser.permission.siteInfo": "サイト情報を表示",
   "browser.permission.settings": "サイトの権限",
   "browser.permission.close": "閉じる",
-  "browser.permission.saved": "権限を更新しました。使用中のリソースに反映するにはページを再読み込みしてください。",
+  "browser.permission.saved":
+    "権限を更新しました。使用中のリソースに反映するにはページを再読み込みしてください。",
   "browser.permission.readError": "権限を読み込めませんでした。",
   "browser.permission.saveError": "権限の変更を保存できませんでした。",
   "browser.permission.resetError": "権限のリセットを完了できませんでした。",
   "browser.permission.retry": "再試行",
-  "browser.permission.unsupported": "サイトの権限はデスクトップブラウザで利用できます。",
+  "browser.permission.unsupported":
+    "サイトの権限はデスクトップブラウザで利用できます。",
   "browser.permission.reset": "サイトの権限をリセット",
-  "browser.permission.resetDone": "権限をリセットしました。再度アクセスを要求するにはページを再読み込みしてください。",
+  "browser.permission.resetDone":
+    "権限をリセットしました。再度アクセスを要求するにはページを再読み込みしてください。",
   "browser.permission.allowOnce": "今回のみ許可",
   "browser.permission.denyThisTime": "許可しない",
   "browser.permission.allowAlways": "このサイトで許可",
@@ -5616,7 +7759,8 @@ const jaJP: Record<string, string> = {
   "browser.permission.deviceBluetooth": "Bluetooth デバイス",
   "browser.permission.unknownCapability": "不明な機能",
   "browser.permission.screenShareTitle": "{origin}が画面の共有を求めています",
-  "browser.permission.screenShareDescription": "共有する画面またはウィンドウを選択してください。この選択は今回のセッションにのみ適用されます。",
+  "browser.permission.screenShareDescription":
+    "共有する画面またはウィンドウを選択してください。この選択は今回のセッションにのみ適用されます。",
   "browser.permission.deviceTitle": "{origin}がデバイスへの接続を求めています",
   "browser.permission.connect": "接続",
   "browser.permission.screenGroup.screen": "画面全体",
@@ -5639,7 +7783,8 @@ const jaJP: Record<string, string> = {
   "browser.responsive.height": "ブラウザビューポートの高さ",
   "browser.responsive.zoom": "ブラウザプレビューのズーム",
   "browser.responsive.fitToWindow": "ウィンドウに合わせる",
-  "browser.responsive.dimensionRangeError": "{min} から {max}までの整数を入力してください",
+  "browser.responsive.dimensionRangeError":
+    "{min} から {max}までの整数を入力してください",
   "browser.elementPicker.start": "チャット用にページ要素を選択",
   "browser.elementPicker.cancel": "要素の選択をキャンセル",
   "browser.elementPickerFailed": "ページ要素を選択できませんでした: {message}",
@@ -5653,16 +7798,21 @@ const jaJP: Record<string, string> = {
   "browser.desktopOnly": "ブラウザペインはデスクトップ版でのみ利用できます",
   "browser.empty": "URL を貼り付けるか入力してページを開きます。",
   "browser.guestFailed.title": "内蔵ブラウザを起動できませんでした",
-  "browser.guestFailed.description": "ページを表示する前にブラウザプロセスが終了しました。システム環境を確認してから再試行できます。",
+  "browser.guestFailed.description":
+    "ページを表示する前にブラウザプロセスが終了しました。システム環境を確認してから再試行できます。",
   "browser.guestFailed.detail": "レンダラー: {reason}（終了コード {exitCode}）",
   "browser.guestFailed.retry": "ブラウザを再試行",
-  "browser.invalidUrl": "http、https、file、about、data の URL のみ対応しています",
+  "browser.invalidUrl":
+    "http、https、file、about、data の URL のみ対応しています",
   "browser.loadFailed": "ページを読み込めませんでした: {message}",
   "browser.loadError.title": "このページを開けませんでした",
-  "browser.loadError.certTitle": "このサイトの HTTPS 証明書は信頼されていません",
-  "browser.loadError.certHint": "このアドレスを信頼できる場合は、設定 → ブラウザ → セキュリティで「証明書エラーを無視」を有効にし、アプリを再起動してからアクセスしてください。",
+  "browser.loadError.certTitle":
+    "このサイトの HTTPS 証明書は信頼されていません",
+  "browser.loadError.certHint":
+    "このアドレスを信頼できる場合は、設定 → ブラウザ → セキュリティで「証明書エラーを無視」を有効にし、アプリを再起動してからアクセスしてください。",
   "browser.loadError.retry": "再読み込み",
-  "browser.resizeDuringOperationWarning": "ブラウザのサイズが変更されました。現在の自動操作に影響する可能性があります",
+  "browser.resizeDuringOperationWarning":
+    "ブラウザのサイズが変更されました。現在の自動操作に影響する可能性があります",
   "diff.title": "差分",
   "diff.toggle": "差分パネルの表示切り替え",
   "diff.close": "差分パネルを閉じる",
@@ -5686,12 +7836,31 @@ const jaJP: Record<string, string> = {
   "sidePane.maximize": "パネルを広げる",
   "sidePane.restoreSize": "パネルの幅を元に戻す",
   "sidePane.addTab": "タブを追加",
+  "newTab.open": "開く",
+  "newTab.recent": "最近開いたページ",
+  "newTab.searchPlaceholder": "ファイルを検索、または URL を入力",
+  "newTab.filesPlaceholder": "ファイルを検索",
+  "newTab.openWebsite": "ウェブサイトを開く",
+  "newTab.results": "検索結果",
+  "newTab.loading": "ファイルを検索しています…",
+  "newTab.searchError": "ファイルを検索できませんでした",
+  "newTab.retry": "再試行",
+  "newTab.noResults": "結果がありません",
+  "newTab.noRecent": "最近開いたウェブサイトはありません",
+  "newTab.remove": "最近の項目から削除",
+  "newTab.showMore": "もっと表示",
+  "newTab.showLess": "折りたたむ",
+  "newTab.unavailable": "この環境では利用できません",
+  "sidePane.launcher.empty": "利用できるプラグインはまだありません",
+  "sidePane.launcher.viewAllPlugins": "すべてのプラグインを見る",
+  "sidePane.newTab": "新しいタブ",
   "sidePane.openTab": "新しいタブ",
   "sidePane.launcher.review": "コードの変更と差分をレビューします。",
   "sidePane.launcher.terminal": "コマンドを実行して出力を確認します。",
   "sidePane.launcher.browser": "Web サイトを閲覧し、アプリをプレビューします。",
   "sidePane.launcher.canvas": "キャンバスで会話の成果物を表示します。",
-  "sidePane.launcher.selection-side-conversation": "サイドペインで会話を続けます。",
+  "sidePane.launcher.selection-side-conversation":
+    "サイドペインで会話を続けます。",
   "sidePane.launcher.developer-tools": "アプリを検査・デバッグします。",
   "sidePane.subagent": "サブエージェント",
   "sidePane.subagentDirectory": "サブエージェント",
@@ -5701,6 +7870,7 @@ const jaJP: Record<string, string> = {
   "sidePane.workflowActor": "ワークフローのサブエージェント",
   "sidePane.workflowScript": "スクリプトのステップ",
   "sidePane.workflowArtifact": "成果物",
+  "sidePane.attachmentPreview": "添付ファイル",
   "subagentDirectory.title": "サブエージェント",
   "subagentDirectory.running": "実行中",
   "subagentDirectory.runningEmpty": "実行中のサブエージェントはありません",
@@ -5721,10 +7891,12 @@ const jaJP: Record<string, string> = {
   "workflowDirectory.endedEmpty": "終了したワークフローはまだありません",
   "workflowDirectory.empty": "この会話ではまだワークフローが実行されていません",
   "workflowDirectory.truncated": "最新の {count} 件の実行のみ表示しています",
-  "workflowDirectory.unavailable": "この会話のワークフロー実行履歴は一覧表示できません",
+  "workflowDirectory.unavailable":
+    "この会話のワークフロー実行履歴は一覧表示できません",
   "sidePane.openTabDescription": "サイドペインで開くタブを選択してください。",
   "sidePane.openFile": "ファイルを開く",
-  "sidePane.openFileDescription": "現在のワークスペースのファイルをサイドパネルで開きます。",
+  "sidePane.openFileDescription":
+    "現在のワークスペースのファイルをサイドパネルで開きます。",
   "sidePane.openFilePlaceholder": "現在のワークスペースのファイルを検索...",
   "sidePane.openFileLoading": "ファイルを読み込み中...",
   "sidePane.openFileEmpty": "ファイルが見つかりません。",
@@ -5741,8 +7913,10 @@ const jaJP: Record<string, string> = {
   "pluginUi.openedInSidePane": "サイドペインで開きました",
   "genUi.copyImage": "画像をコピー",
   "genUi.title": "インタラクティブビュー",
-  "genUi.desktopOnly": "このインタラクティブビューはデスクトップアプリで開いてください",
-  "genUi.offline": "ワークスペースがオフラインです。再接続して再試行してください",
+  "genUi.desktopOnly":
+    "このインタラクティブビューはデスクトップアプリで開いてください",
+  "genUi.offline":
+    "ワークスペースがオフラインです。再接続して再試行してください",
   "genUi.failed": "インタラクティブビューを読み込めません",
   "genUi.loading": "読み込み中…",
   "genUi.retry": "再試行",
@@ -5753,7 +7927,8 @@ const jaJP: Record<string, string> = {
   "genUi.confirm": "インタラクティブビューがメッセージを送信しようとしています",
   "genUi.cancel": "キャンセル",
   "genUi.send": "送信",
-  "genUi.incomplete": "この応答は完了しなかったため、インタラクティブビューは読み込まれませんでした。",
+  "genUi.incomplete":
+    "この応答は完了しなかったため、インタラクティブビューは読み込まれませんでした。",
   "genUi.waiting": "生成が完了するとインタラクティブビューが表示されます",
   "genUi.invalid": "インタラクティブビューの参照が無効です",
   "genUi.reset": "リセット",
@@ -5761,8 +7936,10 @@ const jaJP: Record<string, string> = {
   "genUi.submit": "デザインの変更を送信",
   "genUi.from": "インタラクティブビュー {name}から",
   "pluginUi.fromPlugin": "プラグイン {name}から",
-  "pluginUi.followUp.title": "プラグインがあなたとしてメッセージを送信しようとしています",
-  "pluginUi.followUp.description": "プラグイン {name}からのメッセージです。送信前に編集できます。",
+  "pluginUi.followUp.title":
+    "プラグインがあなたとしてメッセージを送信しようとしています",
+  "pluginUi.followUp.description":
+    "プラグイン {name}からのメッセージです。送信前に編集できます。",
   "pluginUi.followUp.send": "送信",
   "pluginUi.followUp.cancel": "キャンセル",
   "pluginUi.modelContext.label": "プラグインのコンテキスト",
@@ -5782,7 +7959,8 @@ const jaJP: Record<string, string> = {
   "whiteboard.clear": "クリア",
   "whiteboard.missing": "このホワイトボードは利用できなくなりました。",
   "whiteboard.exportMissing": "このホワイトボードは利用できなくなりました。",
-  "whiteboard.exportFailed": "ホワイトボードをエクスポートできませんでした: {message}",
+  "whiteboard.exportFailed":
+    "ホワイトボードをエクスポートできませんでした: {message}",
   "treemapping.title": "ツリーマップ",
   "modelTrajectory.title": "モデルの軌跡",
   "modelTrajectory.usage.input": "入力 {count}",
@@ -5792,9 +7970,11 @@ const jaJP: Record<string, string> = {
   "modelTrajectory.refresh": "更新",
   "modelTrajectory.close": "閉じる",
   "modelTrajectory.loading": "軌跡を読み込み中…",
-  "modelTrajectory.empty": "モデル呼び出しの記録はありません（model-io を書き込むのは Quin Agent のみです）",
+  "modelTrajectory.empty":
+    "モデル呼び出しの記録はありません（model-io を書き込むのは Quin Agent のみです）",
   "modelTrajectory.error": "軌跡を読み込めませんでした",
-  "modelTrajectory.truncatedNotice": "記録が多すぎるため、最新の呼び出しのみ表示しています",
+  "modelTrajectory.truncatedNotice":
+    "記録が多すぎるため、最新の呼び出しのみ表示しています",
   "modelTrajectory.summaryCalls": "{count} 回の呼び出し",
   "modelTrajectory.summaryTokens": "合計トークン使用量",
   "modelTrajectory.attempt": "試行 {attempt}",
@@ -5844,16 +8024,46 @@ const jaJP: Record<string, string> = {
   "treemapping.summary.diff": "差分",
   "treemapping.summary.views": "閲覧",
   "treemapping.empty.title": "ファイル操作はまだありません",
-  "treemapping.empty.description": "このターンでファイルの読み取り、検索、編集、作成、削除が行われるとツリーマップが表示されます。",
-  "treemapping.empty.running": "{count} 件のツール呼び出しが実行中ですが、まだファイルパスがありません。",
+  "treemapping.empty.description":
+    "このターンでファイルの読み取り、検索、編集、作成、削除が行われるとツリーマップが表示されます。",
+  "treemapping.empty.running":
+    "{count} 件のツール呼び出しが実行中ですが、まだファイルパスがありません。",
   "treemapping.change.written": "書き込み",
   "treemapping.change.modified": "変更",
   "treemapping.change.deleted": "削除",
   "treemapping.change.viewed": "閲覧のみ",
   "treemapping.detail.directoryFiles": "{count} 個のファイル",
   "diff.placeholder.badge": "UI プレースホルダー",
-  "diff.placeholder.description": "このフェーズでは、まず右側の差分パネルの外枠を実装しています。実際の Git サービスやコマンド実行は後で接続されます。",
-  "diff.placeholder.toast": "Git サービスがまだ完全に接続されていないため、差分パネルは現在 UI プレースホルダーモードで動作しています。",
+  "diff.placeholder.description":
+    "このフェーズでは、まず右側の差分パネルの外枠を実装しています。実際の Git サービスやコマンド実行は後で接続されます。",
+  "diff.placeholder.toast":
+    "Git サービスがまだ完全に接続されていないため、差分パネルは現在 UI プレースホルダーモードで動作しています。",
+  "workspace.context.commitPush": "コミットしてプッシュ",
+  "git.help.open": "詳細を表示",
+  "git.branchComparison.truncated":
+    "変更ファイルが多すぎます。{shown} 件のみ表示しています。",
+  "git.branchComparison.truncatedHelp.title":
+    "一部のファイルだけ表示される理由",
+  "git.branchComparison.truncatedHelp.body":
+    "現在のブランチと上流の差分ファイルが多すぎます。パネルの応答性を保つため、Git の出力は {limit} 以降を読み取らないため、残りのファイルは表示されません。",
+  "git.branchComparison.truncatedHelp.hint":
+    "上流ブランチが違う場合は追跡ブランチを変更して更新してください。ターミナルで git diff --stat を実行してすべての変更を確認することもできます。",
+  "git.branchComparison.help.shownLabel": "表示中",
+  "git.branchComparison.help.shownOfTotal": "{shown} / {total} ファイル",
+  "git.branchComparison.help.shownOnly": "{shown} ファイル",
+  "git.branchComparison.help.compareLabel": "比較対象",
+  "git.branchComparison.noCommonHistory.title": "上流ブランチと比較できません",
+  "git.branchComparison.noCommonHistory.description":
+    "現在のブランチには {upstream} との共通コミット履歴がありません。",
+  "git.branchComparison.noCommonHistory.helpTitle": "比較できない理由",
+  "git.branchComparison.noCommonHistory.reasonWrongUpstream":
+    "ブランチの追跡先が間違っている",
+  "git.branchComparison.noCommonHistory.reasonForcePush":
+    "上流が別の履歴で強制プッシュされた",
+  "git.branchComparison.noCommonHistory.reasonShallow":
+    "浅いクローン（--depth）には共通コミットがない",
+  "git.branchComparison.noCommonHistory.helpHint":
+    "追跡ブランチを変更して更新してください。未ステージ・ステージ済みの変更には影響しません。",
   "git.readonly": "読み取り専用",
   "git.head.detached": "Detached HEAD",
   "git.summary.aheadBehind": "先行 {ahead} / 遅れ {behind}",
@@ -5862,7 +8072,8 @@ const jaJP: Record<string, string> = {
   "git.source.staged": "ステージ済み",
   "git.source.branch": "ブランチの全変更",
   "git.source.lastTurn": "直前のターン",
-  "git.source.workspaceScope": "デフォルトでは現在のワークスペースの範囲のみ表示されます。",
+  "git.source.workspaceScope":
+    "デフォルトでは現在のワークスペースの範囲のみ表示されます。",
   "git.source.lastTurnTurn": "ターン {turn}のタスクファイルスナップショット",
   "git.section.staged": "ステージ済み",
   "git.section.unstaged": "未ステージ",
@@ -5877,15 +8088,20 @@ const jaJP: Record<string, string> = {
   "git.kind.conflicted": "競合",
   "git.diff.title": "差分プレビュー",
   "git.diff.selectFile": "ファイルを選択して差分をプレビュー",
-  "git.diff.selectFileDescription": "ソースを切り替え、ディレクトリを展開し、左側でファイルを選ぶとここに差分が表示されます。",
+  "git.diff.selectFileDescription":
+    "ソースを切り替え、ディレクトリを展開し、左側でファイルを選ぶとここに差分が表示されます。",
   "git.diff.binaryTitle": "バイナリの差分はプレビューできません",
   "git.diff.truncatedTitle": "差分は途中で切り詰められました",
   "git.diff.unavailableTitle": "この差分は現在利用できません",
-  "git.diff.unavailableDescription": "現在のプレースホルダーデータには概要情報のみが含まれます。実際のサービスに接続すると完全な結果が表示されます。",
-  "diff.loading.description": "このワークスペースを管理する環境から実際の差分データを読み込んでいます。",
+  "git.diff.unavailableDescription":
+    "現在のプレースホルダーデータには概要情報のみが含まれます。実際のサービスに接続すると完全な結果が表示されます。",
+  "diff.loading.description":
+    "このワークスペースを管理する環境から実際の差分データを読み込んでいます。",
   "diff.error.title": "差分データを読み込めませんでした",
-  "diff.error.description": "しばらくしてからもう一度お試しください。現在のエラー: {message}",
-  "diff.preview.truncatedLines": "差分プレビューを切り詰めました: UI の応答性を保つため {count} 行を省略しています。",
+  "diff.error.description":
+    "しばらくしてからもう一度お試しください。現在のエラー: {message}",
+  "diff.preview.truncatedLines":
+    "差分プレビューを切り詰めました: UI の応答性を保つため {count} 行を省略しています。",
   "sidePane.tabOverview": "タブを検索",
   "sidePane.searchTabs": "タブを検索...",
   "sidePane.openTabs": "開いているタブ",
@@ -5915,73 +8131,105 @@ const jaJP: Record<string, string> = {
   "git.tree.searchPlaceholder": "ファイルを絞り込み...",
   "git.tree.clearSearch": "ファイルの絞り込みをクリア",
   "git.tree.emptyTitle": "ここには利用できるディレクトリがありません",
-  "git.tree.emptyDescription": "このソースには現在、ナビゲーション可能なディレクトリ構造がありません。",
+  "git.tree.emptyDescription":
+    "このソースには現在、ナビゲーション可能なディレクトリ構造がありません。",
   "git.tree.emptySearchTitle": "条件に一致するファイルはありません",
-  "git.tree.emptySearchDescription": "検索テキストを変更するか、絞り込みをクリアして現在のツリーのすべてのファイルを表示してください。",
-  "git.tree.emptyDirectoryTitle": "このディレクトリに変更されたファイルはありません",
-  "git.tree.emptyDirectoryDescription": "別のディレクトリに切り替えるか、現在のディレクトリをもう一度クリックして一覧全体に戻ってください。",
+  "git.tree.emptySearchDescription":
+    "検索テキストを変更するか、絞り込みをクリアして現在のツリーのすべてのファイルを表示してください。",
+  "git.tree.emptyDirectoryTitle":
+    "このディレクトリに変更されたファイルはありません",
+  "git.tree.emptyDirectoryDescription":
+    "別のディレクトリに切り替えるか、現在のディレクトリをもう一度クリックして一覧全体に戻ってください。",
   "git.selection.count": "{count} 件選択中",
   "git.selection.toggle": "{file}の選択を切り替え",
   "git.empty.title": "このソースには変更がありません",
-  "git.empty.description": "別のソースに切り替えるか、このワークスペースに新しい Git の変更が生じるまでお待ちください。",
-  "git.loading.description": "現在のワークスペースの Git ステータスと変更ファイルを読み込んでいます。",
+  "git.empty.description":
+    "別のソースに切り替えるか、このワークスペースに新しい Git の変更が生じるまでお待ちください。",
+  "git.loading.description":
+    "現在のワークスペースの Git ステータスと変更ファイルを読み込んでいます。",
   "git.error.title": "Git の変更を読み込めませんでした",
   "git.error.description": "Git がエラーを返しました: {message}",
   "git.empty.gitUnavailableTitle": "この環境では Git を利用できません",
-  "git.empty.gitUnavailableDescription": "先に Git をインストールするか、現在の実行環境で git コマンドを実行できることを確認してください。",
-  "git.empty.notRepositoryTitle": "このワークスペースは Git リポジトリ内にありません",
-  "git.empty.notRepositoryDescription": "Git リポジトリのディレクトリを開くと、このペインに現在のワークスペースの変更が表示されます。",
-  "git.empty.lastTurnTitle": "現在のタスクには直前のターンのファイル変更がまだありません",
-  "git.empty.lastTurnDescription": "エージェントがファイルを書き込むと、このビューは既存のタスクスナップショットを読み取り専用のレビュー画面として利用します。",
+  "git.empty.gitUnavailableDescription":
+    "先に Git をインストールするか、現在の実行環境で git コマンドを実行できることを確認してください。",
+  "git.empty.notRepositoryTitle":
+    "このワークスペースは Git リポジトリ内にありません",
+  "git.empty.notRepositoryDescription":
+    "Git リポジトリのディレクトリを開くと、このペインに現在のワークスペースの変更が表示されます。",
+  "git.empty.lastTurnTitle":
+    "現在のタスクには直前のターンのファイル変更がまだありません",
+  "git.empty.lastTurnDescription":
+    "エージェントがファイルを書き込むと、このビューは既存のタスクスナップショットを読み取り専用のレビュー画面として利用します。",
   "git.commit.identityTitle": "コミット ID",
-  "git.commit.identityMissing": "実際の user.name / user.email の読み込みはまだ接続されていないため、コミットボタンは現在無効です。",
-  "git.commit.noStagedChanges": "ステージ済みの変更はまだありません。左側でファイルを選択し、先にステージしてください。",
+  "git.commit.identityMissing":
+    "実際の user.name / user.email の読み込みはまだ接続されていないため、コミットボタンは現在無効です。",
+  "git.commit.noStagedChanges":
+    "ステージ済みの変更はまだありません。左側でファイルを選択し、先にステージしてください。",
   "git.commit.enterMessage": "コミットメッセージを入力してください。",
-  "git.commit.ready": "フロントエンドの検証は通過しました。サービス層が接続されると実際のコミットが動作します。",
-  "git.commit.placeholder": "コミットメッセージを入力（UI プレースホルダーのみ。実際の git commit はまだ実行されません）",
+  "git.commit.ready":
+    "フロントエンドの検証は通過しました。サービス層が接続されると実際のコミットが動作します。",
+  "git.commit.placeholder":
+    "コミットメッセージを入力（UI プレースホルダーのみ。実際の git commit はまだ実行されません）",
   "git.actionMenu.trigger": "コミットまたはプッシュ",
   "git.actionMenu.trigger.ariaLabel": "コミットまたはプッシュ",
   "git.actionMenu.push": "プッシュ",
   "git.actionMenu.commitDialog.title": "変更をコミット",
-  "git.actionMenu.commitDialog.description": "ワークスペースの未コミットの変更をコミットとして保存します。",
+  "git.actionMenu.commitDialog.description":
+    "ワークスペースの未コミットの変更をコミットとして保存します。",
   "git.actionMenu.commitDialog.currentBranchLabel": "現在のブランチ",
   "git.actionMenu.commitDialog.changesLabel": "変更",
   "git.actionMenu.commitDialog.changesValue": "{count} 個のファイル",
   "git.actionMenu.commitDialog.messageLabel": "コミットメッセージ",
-  "git.actionMenu.commitDialog.messagePlaceholder": "コミットメッセージ（空欄の場合は自動生成）",
-  "git.actionMenu.commitDialog.messageHelper": "「生成」を押すと、コミット前にメッセージが入力されます。",
+  "git.actionMenu.commitDialog.messagePlaceholder":
+    "コミットメッセージ（空欄の場合は自動生成）",
+  "git.actionMenu.commitDialog.messageHelper":
+    "「生成」を押すと、コミット前にメッセージが入力されます。",
   "git.actionMenu.commitDialog.generate": "メッセージを生成",
   "git.actionMenu.commitDialog.regenerate": "再生成",
   "git.actionMenu.commitDialog.includeUnstaged": "未ステージの変更を含める",
   "git.actionMenu.commitDialog.action.commit": "コミット",
   "git.actionMenu.commitDialog.action.commitAndPush": "コミットしてプッシュ",
   "git.actionMenu.commitDialog.confirm": "コミット",
-  "git.actionMenu.commitDialog.identityMissing": "Git のコミット ID がまだありません。先に user.name と user.email を設定してください。",
-  "git.actionMenu.commitDialog.error.noChanges": "コミットできる変更はありません。",
-  "git.actionMenu.commitDialog.error.messageRequired": "コミットする前にコミットメッセージを入力または生成してください。",
-  "git.actionMenu.commitDialog.error.generateFailed": "コミットメッセージを生成できませんでした。再試行するか、手動で入力してください。",
-  "git.actionMenu.commitDialog.error.requestFailed": "コミットに失敗しました: {error}",
-  "git.actionMenu.commitDialog.error.pushAfterCommitFailed": "コミットしましたが、プッシュに失敗しました: {error}",
+  "git.actionMenu.commitDialog.identityMissing":
+    "Git のコミット ID がまだありません。先に user.name と user.email を設定してください。",
+  "git.actionMenu.commitDialog.error.noChanges":
+    "コミットできる変更はありません。",
+  "git.actionMenu.commitDialog.error.messageRequired":
+    "コミットする前にコミットメッセージを入力または生成してください。",
+  "git.actionMenu.commitDialog.error.generateFailed":
+    "コミットメッセージを生成できませんでした。再試行するか、手動で入力してください。",
+  "git.actionMenu.commitDialog.error.requestFailed":
+    "コミットに失敗しました: {error}",
+  "git.actionMenu.commitDialog.error.pushAfterCommitFailed":
+    "コミットしましたが、プッシュに失敗しました: {error}",
   "git.actionMenu.commitDialog.toast.success": "現在の変更をコミットしました",
-  "git.actionMenu.commitDialog.toast.commitAndPushSuccess": "現在の変更をコミットしてプッシュしました",
+  "git.actionMenu.commitDialog.toast.commitAndPushSuccess":
+    "現在の変更をコミットしてプッシュしました",
   "git.actionMenu.pushDialog.title": "変更をプッシュ",
-  "git.actionMenu.pushDialog.description.tracked": "現在のブランチの最新コミットをリモートブランチにプッシュします。",
-  "git.actionMenu.pushDialog.description.untracked": "初回のプッシュで現在のブランチをリモートに公開し、upstream を設定します。",
+  "git.actionMenu.pushDialog.description.tracked":
+    "現在のブランチの最新コミットをリモートブランチにプッシュします。",
+  "git.actionMenu.pushDialog.description.untracked":
+    "初回のプッシュで現在のブランチをリモートに公開し、upstream を設定します。",
   "git.actionMenu.pushDialog.currentBranchLabel": "ブランチ",
   "git.actionMenu.pushDialog.upstreamLabel": "リモートブランチ",
   "git.actionMenu.pushDialog.aheadBehindLabel": "同期状態",
   "git.actionMenu.pushDialog.aheadBehindValue": "先行 {ahead} / 遅れ {behind}",
-  "git.actionMenu.pushDialog.upstreamPending": "初回のプッシュで、現在のブランチの upstream ブランチが自動的に作成されます。",
+  "git.actionMenu.pushDialog.upstreamPending":
+    "初回のプッシュで、現在のブランチの upstream ブランチが自動的に作成されます。",
   "git.actionMenu.pushDialog.pushLabel": "次のステップ",
   "git.actionMenu.pushDialog.pushValue": "プッシュ",
-  "git.actionMenu.pushDialog.upToDate": "現在のブランチにプッシュするコミットはありません。",
+  "git.actionMenu.pushDialog.upToDate":
+    "現在のブランチにプッシュするコミットはありません。",
   "git.actionMenu.pushDialog.confirm": "プッシュ",
-  "git.actionMenu.pushDialog.error.summary": "プッシュに失敗しました。以下のエラー詳細を確認してください。",
+  "git.actionMenu.pushDialog.error.summary":
+    "プッシュに失敗しました。以下のエラー詳細を確認してください。",
   "git.actionMenu.pushDialog.error.detailsLabel": "エラーの詳細",
   "git.actionMenu.pushDialog.error.copy": "エラーをコピー",
   "git.actionMenu.pushDialog.error.copy.copied": "コピーしました",
-  "git.actionMenu.pushDialog.error.copyFailed": "エラーの詳細をコピーできませんでした: {error}",
-  "git.actionMenu.pushDialog.error.requestFailed": "プッシュに失敗しました: {error}",
+  "git.actionMenu.pushDialog.error.copyFailed":
+    "エラーの詳細をコピーできませんでした: {error}",
+  "git.actionMenu.pushDialog.error.requestFailed":
+    "プッシュに失敗しました: {error}",
   "git.actionMenu.pushDialog.toast.success": "{target}にプッシュしました",
   "git.branchSwitcher.label": "ブランチ",
   "git.branchSwitcher.trigger.ariaLabel": "Git ブランチを切り替え",
@@ -5991,75 +8239,188 @@ const jaJP: Record<string, string> = {
   "git.branchSwitcher.currentDirty": "未コミットの変更: {count} 個のファイル",
   "git.branchSwitcher.createAction": "新しいブランチを作成して切り替え...",
   "git.branchSwitcher.createDialog.title": "新しいブランチを作成して切り替え",
-  "git.branchSwitcher.createDialog.description": "現在の HEAD から新しいローカルブランチを作成し、成功したらすぐに切り替えます。",
+  "git.branchSwitcher.createDialog.description":
+    "現在の HEAD から新しいローカルブランチを作成し、成功したらすぐに切り替えます。",
   "git.branchSwitcher.createDialog.nameLabel": "ブランチ名",
-  "git.branchSwitcher.createDialog.placeholder": "例: feature/git-branch-switcher",
-  "git.branchSwitcher.createDialog.helper": "現在の HEAD からの作成と切り替えのみ対応しています。",
+  "git.branchSwitcher.createDialog.placeholder":
+    "例: feature/git-branch-switcher",
+  "git.branchSwitcher.createDialog.helper":
+    "現在の HEAD からの作成と切り替えのみ対応しています。",
   "git.branchSwitcher.createDialog.confirm": "作成して切り替え",
-  "git.branchSwitcher.blockedDialog.title": "ブランチを切り替えるには変更をコミットしてください",
-  "git.branchSwitcher.blockedDialog.description.tracked": "以下のファイルへの変更は checkout によって上書きされます:",
-  "git.branchSwitcher.blockedDialog.description.untracked": "以下の未追跡ファイルは checkout によって上書きされます:",
+  "git.branchSwitcher.blockedDialog.title":
+    "ブランチを切り替えるには変更をコミットしてください",
+  "git.branchSwitcher.blockedDialog.description.tracked":
+    "以下のファイルへの変更は checkout によって上書きされます:",
+  "git.branchSwitcher.blockedDialog.description.untracked":
+    "以下の未追跡ファイルは checkout によって上書きされます:",
   "git.branchSwitcher.blockedDialog.filesLabel": "影響を受けるファイル",
-  "git.branchSwitcher.blockedDialog.helper": "先に現在の変更をコミットしてから、ブランチの切り替えを続行してください。",
-  "git.branchSwitcher.blockedDialog.submitAction": "コミットしてブランチを切り替え...",
+  "git.branchSwitcher.blockedDialog.helper":
+    "先に現在の変更をコミットしてから、ブランチの切り替えを続行してください。",
+  "git.branchSwitcher.blockedDialog.submitAction":
+    "コミットしてブランチを切り替え...",
   "git.branchSwitcher.commitDialog.title": "変更をコミット",
-  "git.branchSwitcher.commitDialog.description": "コミットが完了すると、自動的に {branchName}への切り替えが続行されます。",
+  "git.branchSwitcher.commitDialog.description":
+    "コミットが完了すると、自動的に {branchName}への切り替えが続行されます。",
   "git.branchSwitcher.commitDialog.currentBranchLabel": "現在のブランチ",
   "git.branchSwitcher.commitDialog.targetBranchLabel": "切り替え先ブランチ",
   "git.branchSwitcher.commitDialog.changesLabel": "変更",
   "git.branchSwitcher.commitDialog.changesValue": "{count} 個のファイル",
   "git.branchSwitcher.commitDialog.messageLabel": "コミットメッセージ",
-  "git.branchSwitcher.commitDialog.messagePlaceholder": "空欄の場合はコミットメッセージを自動生成します",
-  "git.branchSwitcher.commitDialog.messageHelper": "デフォルトでは、現在のワークスペース内の未コミットの変更をすべてコミットします。",
+  "git.branchSwitcher.commitDialog.messagePlaceholder":
+    "空欄の場合はコミットメッセージを自動生成します",
+  "git.branchSwitcher.commitDialog.messageHelper":
+    "デフォルトでは、現在のワークスペース内の未コミットの変更をすべてコミットします。",
   "git.branchSwitcher.commitDialog.confirm": "コミットしてブランチを切り替え",
-  "git.branchSwitcher.commitDialog.identityMissing": "Git のコミット ID がまだありません。先に user.name と user.email を設定してください。",
-  "git.branchSwitcher.commitDialog.error.requestFailed": "コミットに失敗しました: {error}",
-  "git.branchSwitcher.toast.switchSuccess": "ブランチ {branchName}に切り替えました",
-  "git.branchSwitcher.toast.createSuccess": "ブランチ {branchName}を作成して切り替えました",
-  "git.branchSwitcher.error.invalidBranchName": "ブランチ名が無効です。別の名前を入力してください。",
-  "git.branchSwitcher.error.branchAlreadyExists": "そのブランチは既に存在します。別の名前を選んでください。",
-  "git.branchSwitcher.error.targetBranchNotFound": "切り替え先のブランチはまだローカルに存在しません。",
-  "git.branchSwitcher.error.trackedOverwrite": "追跡中のファイルが上書きされるため、切り替えを中止しました: {paths}{extraPaths}。",
-  "git.branchSwitcher.error.untrackedOverwrite": "未追跡のファイルが上書きされるため、切り替えを中止しました: {paths}{extraPaths}。",
+  "git.branchSwitcher.commitDialog.identityMissing":
+    "Git のコミット ID がまだありません。先に user.name と user.email を設定してください。",
+  "git.branchSwitcher.commitDialog.error.requestFailed":
+    "コミットに失敗しました: {error}",
+  "git.branchSwitcher.toast.switchSuccess":
+    "ブランチ {branchName}に切り替えました",
+  "git.branchSwitcher.toast.createSuccess":
+    "ブランチ {branchName}を作成して切り替えました",
+  "git.branchSwitcher.error.invalidBranchName":
+    "ブランチ名が無効です。別の名前を入力してください。",
+  "git.branchSwitcher.error.branchAlreadyExists":
+    "そのブランチは既に存在します。別の名前を選んでください。",
+  "git.branchSwitcher.error.targetBranchNotFound":
+    "切り替え先のブランチはまだローカルに存在しません。",
+  "git.branchSwitcher.error.trackedOverwrite":
+    "追跡中のファイルが上書きされるため、切り替えを中止しました: {paths}{extraPaths}。",
+  "git.branchSwitcher.error.untrackedOverwrite":
+    "未追跡のファイルが上書きされるため、切り替えを中止しました: {paths}{extraPaths}。",
   "git.branchSwitcher.error.moreFiles": " ほか {count} 個のファイル",
-  "git.branchSwitcher.error.conflictsPresent": "リポジトリに未解決の競合があります。ブランチを切り替える前に解決してください。",
-  "git.branchSwitcher.error.operationInProgress": "別の Git 操作が進行中です。ブランチを切り替える前に完了させてください。",
-  "git.branchSwitcher.error.branchInOtherWorktree": "そのブランチは別の worktree で既にチェックアウトされています。",
-  "git.branchSwitcher.error.unknown": "ブランチを切り替えられませんでした。もう一度お試しください。",
-  "git.branchSwitcher.error.requestFailed": "ブランチ操作に失敗しました: {error}",
+  "git.branchSwitcher.error.conflictsPresent":
+    "リポジトリに未解決の競合があります。ブランチを切り替える前に解決してください。",
+  "git.branchSwitcher.error.operationInProgress":
+    "別の Git 操作が進行中です。ブランチを切り替える前に完了させてください。",
+  "git.branchSwitcher.error.branchInOtherWorktree":
+    "そのブランチは別の worktree で既にチェックアウトされています。",
+  "git.branchSwitcher.error.unknown":
+    "ブランチを切り替えられませんでした。もう一度お試しください。",
+  "git.branchSwitcher.error.requestFailed":
+    "ブランチ操作に失敗しました: {error}",
   "git.managedWorktree.name": "{repo} · {bucket}",
-  "git.managedWorktree.error.not-repository": "プロジェクトフォルダーが Git リポジトリではありません",
-  "git.managedWorktree.error.invalid-start-ref": "選択した開始地点が存在しません",
-  "git.managedWorktree.error.start-ref-missing-subdir": "選択した開始地点にプロジェクトフォルダーが含まれていません",
-  "git.managedWorktree.error.bucket-exhausted": "worktree フォルダーを割り当てられませんでした",
-  "git.managedWorktree.error.worktree-dirty": "worktree に未 commit の変更があります",
-  "git.managedWorktree.error.worktree-in-use": "タスクがこの worktree を使用しています",
-  "git.managedWorktree.error.not-managed": "このフォルダーは Quin Work が管理する worktree ではありません",
-  "git.managedWorktree.error.local-only": "worktree はローカルプロジェクトでのみ利用できます",
+  "git.managedWorktree.manage.unsupportedDevice":
+    "このデバイスの Quin バージョンでは worktree を管理できません。先にリモートサービスを更新してください。",
+  "git.managedWorktree.manage.summary.one": "worktree {count} 件 · 約 {size}",
+  "git.managedWorktree.manage.summaryCount.one": "worktree {count} 件",
+  "git.managedWorktree.manage.nav": "Worktrees",
+  "git.managedWorktree.manage.summary": "worktree {count} 件 · 約 {size}",
+  "git.managedWorktree.manage.summaryCount": "worktree {count} 件",
+  "git.managedWorktree.manage.allProjects": "すべてのプロジェクト",
+  "git.managedWorktree.manage.projectFilter": "プロジェクトで絞り込む",
+  "git.managedWorktree.manage.unassigned": "プロジェクトなし",
+  "git.managedWorktree.manage.refresh": "更新",
+  "git.managedWorktree.manage.loadFailed": "worktree を読み込めませんでした",
+  "git.managedWorktree.manage.empty": "worktree はまだありません",
+  "git.managedWorktree.manage.emptyFiltered":
+    "このプロジェクトに worktree はありません",
+  "git.managedWorktree.manage.detached": "detached @ {sha}",
+  "git.managedWorktree.manage.created": "作成: {time}",
+  "git.managedWorktree.manage.modified": "変更: {time}",
+  "git.managedWorktree.manage.measuring": "計算中…",
+  "git.managedWorktree.manage.sizeEstimate":
+    "ファイルサイズから推定します。ハードリンクと copy-on-write のファイルは二重に数えることがあります。",
+  "git.managedWorktree.manage.status.dirty": "変更あり",
+  "git.managedWorktree.manage.status.missing": "ディレクトリが見つかりません",
+  "git.managedWorktree.manage.status.sourceMissing":
+    "ソースリポジトリが見つかりません",
+  "git.managedWorktree.manage.status.removalLeftover": "削除が完了していません",
+  "git.managedWorktree.manage.status.noTasks": "タスクなし",
+  "git.managedWorktree.manage.status.creating": "作成中",
+  "git.managedWorktree.manage.status.removing": "削除中",
+  "git.managedWorktree.manage.status.removeFailed": "削除に失敗",
+  "git.managedWorktree.manage.openTask": "タスクを開く",
+  "git.managedWorktree.manage.untitledTask": "無題のタスク",
+  "git.managedWorktree.manage.archived": "アーカイブ済み",
+  "git.managedWorktree.manage.more": "その他の操作",
+  "git.managedWorktree.manage.delete": "削除",
+  "git.managedWorktree.manage.prune": "記録を削除",
+  "git.managedWorktree.manage.pruneFailed": "記録を削除できませんでした",
+  "git.managedWorktree.manage.openInEditorFailed":
+    "{editor} で開けませんでした",
+  "git.managedWorktree.manage.confirm.title":
+    "worktree {name} を削除しますか？",
+  "git.managedWorktree.manage.confirm.directory":
+    "worktree のディレクトリは削除されます。",
+  "git.managedWorktree.manage.confirm.ignored":
+    "依存関係やビルド成果物など、無視されたファイルも削除されます。",
+  "git.managedWorktree.manage.confirm.tasks":
+    "使用しているタスクは残りますが、読み取り専用になります。",
+  "git.managedWorktree.manage.confirm.discardChanges":
+    "未コミットの変更と未追跡ファイルは完全に削除されます。Quin では復元できません。",
+  "git.managedWorktree.manage.confirm.sourceMissing":
+    "ソースリポジトリが存在しないため、未コミットの変更を確認できません。この操作は元に戻せません。",
+  "git.managedWorktree.manage.confirm.removalLeftover":
+    "前回の削除が完了していません。残っているフォルダーを削除します。",
+  "git.managedWorktree.manage.confirm.background":
+    "削除はバックグラウンドで実行されます。作業を続けられます。",
+  "git.managedWorktree.manage.error.dirty":
+    "worktree に未コミットの変更があります",
+  "git.managedWorktree.manage.error.running": "実行中のタスクがあります",
+  "git.managedWorktree.manage.error.terminal":
+    "このディレクトリで実行中のターミナルを先に閉じてください",
+  "git.managedWorktree.manage.error.creating": "この worktree はまだ作成中です",
+  "git.managedWorktree.manage.error.generic": "worktree を削除できませんでした",
+  "git.managedWorktree.manage.error.tasks":
+    "タスクがこの worktree を使用しています",
+  "git.managedWorktree.manage.error.removing": "この worktree は削除中です",
+  "git.managedWorktree.manage.error.sessionClose":
+    "この worktree を使うタスクを解放できませんでした。worktree は残しました。",
+  "git.managedWorktree.error.not-repository":
+    "プロジェクトフォルダーが Git リポジトリではありません",
+  "git.managedWorktree.error.invalid-start-ref":
+    "選択した開始地点が存在しません",
+  "git.managedWorktree.error.start-ref-missing-subdir":
+    "選択した開始地点にプロジェクトフォルダーが含まれていません",
+  "git.managedWorktree.error.bucket-exhausted":
+    "worktree フォルダーを割り当てられませんでした",
+  "git.managedWorktree.error.worktree-dirty":
+    "worktree に未 commit の変更があります",
+  "git.managedWorktree.error.worktree-in-use":
+    "タスクがこの worktree を使用しています",
+  "git.managedWorktree.error.not-managed":
+    "このフォルダーは Quin Work が管理する worktree ではありません",
+  "git.managedWorktree.error.local-only":
+    "worktree はローカルプロジェクトでのみ利用できます",
   "git.managedWorktree.error.git-failed": "Git 操作に失敗しました",
-  "git.managedWorktree.error.task-immovable": "worktree のタスクは別のプロジェクトへ移動できません",
+  "git.managedWorktree.error.task-immovable":
+    "worktree のタスクは別のプロジェクトへ移動できません",
   "git.managedWorktree.error.generic": "worktree の操作に失敗しました",
-  "git.managedWorktree.error.slash-unsupported": "worktree タスクの最初のメッセージをコマンドにすることはできません",
-  "git.managedWorktree.error.copy-failed": ".worktreeinclude に記載されたファイルをコピーできませんでした",
-  "git.managedWorktree.error.session-failed": "worktree は作成されましたが、タスクを開始できませんでした",
-  "git.managedWorktree.error.unsupported-agent": "この Agent バージョンは worktree に対応していません",
-  "git.managedWorktree.error.carry-failed": "未 commit の変更を新しい worktree に引き継げませんでした",
-  "git.managedWorktree.error.session-close-failed": "この worktree を使用しているタスクをアンロードできませんでした。worktree は保持されています。",
-  "git.managedWorktree.error.command-unconfirmed": "タスクが開始したか確認できませんでした。何も削除されていません。しばらくしてからもう一度お試しください。",
-  "git.managedWorktree.error.removing": "この worktree は削除中です。しばらくしてからもう一度お試しください。",
+  "git.managedWorktree.error.slash-unsupported":
+    "worktree タスクの最初のメッセージをコマンドにすることはできません",
+  "git.managedWorktree.error.copy-failed":
+    ".worktreeinclude に記載されたファイルをコピーできませんでした",
+  "git.managedWorktree.error.session-failed":
+    "worktree は作成されましたが、タスクを開始できませんでした",
+  "git.managedWorktree.error.unsupported-agent":
+    "この Agent バージョンは worktree に対応していません",
+  "git.managedWorktree.error.carry-failed":
+    "未 commit の変更を新しい worktree に引き継げませんでした",
+  "git.managedWorktree.error.session-close-failed":
+    "この worktree を使用しているタスクをアンロードできませんでした。worktree は保持されています。",
+  "git.managedWorktree.error.command-unconfirmed":
+    "タスクが開始したか確認できませんでした。何も削除されていません。しばらくしてからもう一度お試しください。",
+  "git.managedWorktree.error.removing":
+    "この worktree は削除中です。しばらくしてからもう一度お試しください。",
   "git.managedWorktree.toggle.label": "worktree",
-  "git.managedWorktree.toggle.tooltip": "新しい worktree で実行: ローカルのチェックアウトと並行して作業できる隔離されたコピー",
+  "git.managedWorktree.toggle.tooltip":
+    "新しい worktree で実行: ローカルのチェックアウトと並行して作業できる隔離されたコピー",
   "git.managedWorktree.ref.title": "新しい worktree の作成元",
   "git.managedWorktree.ref.currentHead": "現在の HEAD（{ref}）",
   "git.managedWorktree.ref.detached": "デタッチ · {sha}",
   "git.managedWorktree.ref.localBranches": "ローカルブランチ",
   "git.managedWorktree.ref.remoteBranches": "リモートブランチ",
-  "git.managedWorktree.ref.note": "新しい worktree は選択したブランチから作成されます。ローカルブランチは変更されません。未 commit の変更は含まれません。",
+  "git.managedWorktree.ref.note":
+    "新しい worktree は選択したブランチから作成されます。ローカルブランチは変更されません。未 commit の変更は含まれません。",
   "git.managedWorktree.creation.creating": "worktree を作成しています",
   "git.managedWorktree.creation.startingSession": "タスクを開始しています",
-  "git.managedWorktree.creation.failed": "worktree のセットアップに失敗しました",
+  "git.managedWorktree.creation.failed":
+    "worktree のセットアップに失敗しました",
   "git.managedWorktree.creation.forkTitle": "新しい worktree でフォーク",
   "git.managedWorktree.creation.retry": "再試行",
+  "git.managedWorktree.creation.initialize": "空のコミットを作成して続行",
   "git.managedWorktree.creation.continueLocal": "worktree を使用しない",
   "git.managedWorktree.creation.dismiss": "閉じる",
   "git.managedWorktree.creation.showOutput": "出力を表示",
@@ -6067,7 +8428,8 @@ const jaJP: Record<string, string> = {
   "git.managedWorktree.creation.sidebarRow": "worktree を作成中…",
   "git.managedWorktree.created.title": "worktree を作成しました",
   "git.managedWorktree.dialog.title": "worktree",
-  "git.managedWorktree.dialog.description": "Quin Work が {project} 用に管理している worktree",
+  "git.managedWorktree.dialog.description":
+    "Quin Work が {project} 用に管理している worktree",
   "git.managedWorktree.dialog.loadFailed": "worktree を読み込めませんでした",
   "git.managedWorktree.dialog.empty": "worktree はまだありません",
   "git.managedWorktree.dialog.detached": "detached · {sha}",
@@ -6080,23 +8442,30 @@ const jaJP: Record<string, string> = {
   "git.managedWorktree.dialog.delete": "worktree を削除",
   "git.managedWorktree.dialog.prune": "記録を削除",
   "git.managedWorktree.dialog.pruneFailed": "記録を削除できませんでした",
-  "git.managedWorktree.dialog.openInEditorFailed": "{editor} で開けませんでした",
-  "git.managedWorktree.dialog.confirm.title": "worktree {name} を削除しますか？",
-  "git.managedWorktree.dialog.confirm.directory": "worktree のフォルダーが削除されます。",
+  "git.managedWorktree.dialog.openInEditorFailed":
+    "{editor} で開けませんでした",
+  "git.managedWorktree.dialog.confirm.title":
+    "worktree {name} を削除しますか？",
+  "git.managedWorktree.dialog.confirm.directory":
+    "worktree のフォルダーが削除されます。",
   "git.managedWorktree.dialog.confirm.ignored":
     "無視対象のファイル（依存関係、ビルド出力）も削除されます。",
   "git.managedWorktree.dialog.confirm.tasks":
     "使用中のタスクは残りますが、読み取り専用になります。",
-  "git.managedWorktree.dialog.error.dirty": "worktree に未 commit の変更があります",
+  "git.managedWorktree.dialog.error.dirty":
+    "worktree に未 commit の変更があります",
   "git.managedWorktree.dialog.error.running": "タスクが実行中です",
-  "git.managedWorktree.dialog.error.terminal": "先にそのフォルダーで実行中のターミナルを閉じてください",
+  "git.managedWorktree.dialog.error.terminal":
+    "先にそのフォルダーで実行中のターミナルを閉じてください",
   "git.managedWorktree.dialog.confirm.discardChanges":
     "この worktree には未 commit の変更があり、削除すると破棄されます。",
   "git.managedWorktree.dialog.error.creating": "この worktree はまだ作成中です",
   "git.managedWorktree.dialog.error.generic": "worktree を削除できませんでした",
-  "git.managedWorktree.dialog.error.tasks": "タスクがこの worktree を使用しています",
+  "git.managedWorktree.dialog.error.tasks":
+    "タスクがこの worktree を使用しています",
   "git.managedWorktree.dialog.error.removing": "この worktree は削除中です",
-  "git.managedWorktree.dialog.error.sessionClose": "この worktree を使用しているタスクをアンロードできませんでした。worktree は保持されています。",
+  "git.managedWorktree.dialog.error.sessionClose":
+    "この worktree を使用しているタスクをアンロードできませんでした。worktree は保持されています。",
   "gitGraph.title": "Git Graph",
   "gitGraph.subtitle": "{count} 件のコミット、{lanes} レーン",
   "gitGraph.subtitle.hasMore": "最新 {count} 件のコミット、{lanes} レーン",
@@ -6106,7 +8475,8 @@ const jaJP: Record<string, string> = {
   "gitGraph.selectedCommit": "選択中のコミット",
   "gitGraph.inspectAction": "コミットを確認",
   "gitGraph.menuAction": "Git Graph",
-  "gitGraph.dialogDescription": "現在のリポジトリのコミットグラフを表示します。",
+  "gitGraph.dialogDescription":
+    "現在のリポジトリのコミットグラフを表示します。",
   "gitGraph.column.graph": "グラフ",
   "gitGraph.column.description": "説明",
   "gitGraph.column.date": "日付",
@@ -6118,7 +8488,8 @@ const jaJP: Record<string, string> = {
   "gitGraph.detail.date": "日付",
   "gitGraph.detail.parents": "親コミット",
   "gitGraph.empty.title": "コミットはありません",
-  "gitGraph.empty.description": "このリポジトリにはまだコミット履歴がありません。",
+  "gitGraph.empty.description":
+    "このリポジトリにはまだコミット履歴がありません。",
   "gitGraph.error.requestFailed": "Git Graph を読み込めませんでした: {error}",
   "gitGraph.refresh": "Git Graph を更新",
   "gitGraph.refreshFailed": "Git Graph を更新できませんでした: {error}",
@@ -6128,13 +8499,18 @@ const jaJP: Record<string, string> = {
   "codeViewer.close": "コードビューアーを閉じる",
   "codeViewer.loadingFile": "ファイルを読み込み中...",
   "codeViewer.loadingImage": "画像プレビューを読み込み中...",
-  "codeViewer.fileMissing": "ファイルが存在しないか、この環境からそのパスにアクセスできません。",
-  "codeViewer.binary": "このファイルはバイナリデータのようなので、まだコードとしてプレビューできません。",
+  "codeViewer.fileMissing":
+    "ファイルが存在しないか、この環境からそのパスにアクセスできません。",
+  "codeViewer.binary":
+    "このファイルはバイナリデータのようなので、まだコードとしてプレビューできません。",
   "codeViewer.imageUnavailable": "この画像のプレビューは現在利用できません。",
   "codeViewer.loadingMedia": "メディアのプレビューを読み込み中...",
-  "codeViewer.mediaUnavailable": "このメディアのプレビューは現在利用できません。",
-  "codeViewer.mediaUnsupported": "この環境ではこのメディア形式を再生できません。",
-  "codeViewer.mediaLoadFailed": "メディアを読み込めませんでした。しばらくしてからもう一度試すか、外部アプリケーションで開いてください。",
+  "codeViewer.mediaUnavailable":
+    "このメディアのプレビューは現在利用できません。",
+  "codeViewer.mediaUnsupported":
+    "この環境ではこのメディア形式を再生できません。",
+  "codeViewer.mediaLoadFailed":
+    "メディアを読み込めませんでした。しばらくしてからもう一度試すか、外部アプリケーションで開いてください。",
   "codeViewer.loadingPdf": "PDF のプレビューを読み込み中...",
   "codeViewer.pdfUnavailable": "この PDF のプレビューは現在利用できません。",
   "codeViewer.pdf.loading": "PDF を読み込み中...",
@@ -6145,17 +8521,23 @@ const jaJP: Record<string, string> = {
   "codeViewer.pdf.pageInput": "ページ番号",
   "codeViewer.pdf.zoomIn": "拡大",
   "codeViewer.pdf.zoomOut": "縮小",
-  "codeViewer.officeUnavailable": "この Office ファイルはプレビューできません。",
-  "codeViewer.officeTooLarge": "この Office ファイルはサイズが大きすぎるためプレビューできません（上限 25 MB）。",
+  "codeViewer.officeUnavailable":
+    "この Office ファイルはプレビューできません。",
+  "codeViewer.officeTooLarge":
+    "この Office ファイルはサイズが大きすぎるためプレビューできません（上限 25 MB）。",
   "codeViewer.excel.sheetTabs": "ブックのシート",
   "codeViewer.loadingPptx": "プレゼンテーションのプレビューを読み込み中...",
-  "codeViewer.pptxUnavailable": "このプレゼンテーションのプレビューは現在利用できません。",
+  "codeViewer.pptxUnavailable":
+    "このプレゼンテーションのプレビューは現在利用できません。",
   "codeViewer.pptx.loading": "プレゼンテーションを読み込み中...",
   "codeViewer.pptx.loadError": "プレゼンテーションを読み込めませんでした",
   "codeViewer.pptx.noSlides": "このプレゼンテーションにはスライドがありません",
-  "codeViewer.pptx.fileTooLarge": "このプレゼンテーションはプレビューの上限 64 MB を超えています。",
-  "codeViewer.pptx.legacyFileTooLarge": "このリモート環境でプレビューできるプレゼンテーションは 8 MB までです。",
-  "codeViewer.pptx.incomplete": "読み込み中にプレゼンテーションが変更されたか切り詰められたため、プレビューできません。もう一度お試しください。",
+  "codeViewer.pptx.fileTooLarge":
+    "このプレゼンテーションはプレビューの上限 64 MB を超えています。",
+  "codeViewer.pptx.legacyFileTooLarge":
+    "このリモート環境でプレビューできるプレゼンテーションは 8 MB までです。",
+  "codeViewer.pptx.incomplete":
+    "読み込み中にプレゼンテーションが変更されたか切り詰められたため、プレビューできません。もう一度お試しください。",
   "codeViewer.pptx.previousPage": "前のスライド",
   "codeViewer.pptx.nextPage": "次のスライド",
   "codeViewer.pptx.pageInput": "スライド番号",
@@ -6174,7 +8556,13 @@ const jaJP: Record<string, string> = {
   "codeViewer.pptx.exportPdfSuccess": "PDF を {path}に保存しました",
   "codeViewer.pptx.exportPdfFailed": "PDF をエクスポートできませんでした",
   "codeViewer.empty": "ファイルは空です",
-  "codeViewer.fileTooLarge": "このファイルはプレビューの上限 256 KB を超えています。内容をすべて表示するには別のエディターで開いてください。",
+  "codeViewer.partialPreview": "先頭 512 KB のみ表示",
+  "codeViewer.partialPreviewHint":
+    "ファイルが大きいため、先頭 512 KB のみ表示しています。すべての内容を見るには「開く」を使用してください。",
+  "codeViewer.partialPreviewBanner":
+    "ファイルがプレビューの上限を超えています。他のツールで開いてください。",
+  "codeViewer.fileTooLarge":
+    "このファイルはプレビューの上限 512 KB を超えています。内容をすべて表示するには別のエディターで開いてください。",
   "codeViewer.viewCode": "コードを表示",
   "codeViewer.viewDiff": "差分を表示",
   "codeViewer.openSourcePreview": "ソースプレビュー",
@@ -6191,7 +8579,8 @@ const jaJP: Record<string, string> = {
   "codeBlock.mermaid.empty": "Mermaid のソースが空です。",
   "codeBlock.mermaid.error": "Mermaid 図をレンダリングできませんでした",
   "codeBlock.mermaid.openPreview": "プレビューを開く",
-  "codeBlock.mermaid.previewDescription": "拡大縮小・移動が可能な Mermaid 図のプレビューです。",
+  "codeBlock.mermaid.previewDescription":
+    "拡大縮小・移動が可能な Mermaid 図のプレビューです。",
   "codeBlock.mermaid.zoomIn": "拡大",
   "codeBlock.mermaid.zoomOut": "縮小",
   "codeBlock.mermaid.zoomLevel": "ズーム倍率",
@@ -6209,7 +8598,8 @@ const jaJP: Record<string, string> = {
   "markdownTable.expandScrollMode": "表のスクロール領域を広げる",
   "markdownTable.collapseScrollMode": "表のスクロール領域を狭める",
   "markdownTable.previewTitle": "表のプレビュー",
-  "markdownTable.previewDescription": "スクロール可能な大きな表示で表を確認します。",
+  "markdownTable.previewDescription":
+    "スクロール可能な大きな表示で表を確認します。",
   "markdownTable.copySucceeded": "Markdown の表をコピーしました",
   "markdownTable.copyFailed": "表をコピーできませんでした: {error}",
   "markdownTable.downloadFailed": "表をダウンロードできませんでした",
@@ -6222,11 +8612,14 @@ const jaJP: Record<string, string> = {
   "codeViewer.comment.range": "{startLine}〜{endLine} 行目へのコメント",
   "codeViewer.comment.contextLabel": "コードのコンテキスト",
   "codeViewer.comment.commentLabel": "コメント",
-  "codeViewer.review.targetLineMissing": "対象の行が存在しません。コメントはファイルの先頭に表示されます。",
+  "codeViewer.review.targetLineMissing":
+    "対象の行が存在しません。コメントはファイルの先頭に表示されます。",
+  "appHeader.editorName.explorer": "エクスプローラー",
   "appHeader.openInFinder": "Finder で開く",
   "appHeader.openInFileExplorer": "エクスプローラーで開く",
   "appHeader.openInFileManager": "ファイルマネージャーで開く",
-  "appHeader.openInFileManagerFailed": "システムのファイルマネージャーで開けませんでした",
+  "appHeader.openInFileManagerFailed":
+    "システムのファイルマネージャーで開けませんでした",
   "appHeader.openInEditor": "{editor}で開く",
   "appHeader.selectOpenApp": "アプリを選択",
   "appHeader.copyPath": "パスをコピー",
@@ -6246,7 +8639,8 @@ const jaJP: Record<string, string> = {
   "appHeader.openProviderConfigWithEditorPrefix": "エディター:",
   "appHeader.openProviderConfigWithEditorMiddle": "で開く:",
   "appHeader.openProviderConfigWithEditorSuffix": "の構成ファイル",
-  "appHeader.openProviderConfigInEditorFailed": "{editor}でプロバイダー構成を開けませんでした",
+  "appHeader.openProviderConfigInEditorFailed":
+    "{editor}でプロバイダー構成を開けませんでした",
   "workspaceHeader.help.menu": "ヘルプ",
   "workspaceHeader.help.copyDeviceMid": "デバイス MID をコピー",
   "workspaceHeader.help.deviceMidCopied": "デバイス MID をコピーしました",
@@ -6291,14 +8685,18 @@ const jaJP: Record<string, string> = {
   "directoryBrowser.noSubdirs": "サブディレクトリはありません",
   "directoryBrowser.selectDir": "ここでワークスペースを開く",
   "directoryBrowser.errorSystem": "システム情報を取得できませんでした",
-  "directoryBrowser.errorReadDir": "ディレクトリを読み込めませんでした: {error}",
+  "directoryBrowser.errorReadDir":
+    "ディレクトリを読み込めませんでした: {error}",
   "updateReady.shortTitle": "アップデート",
   "updateReady.title": "v{version}にアップデート",
   "updateReady.releaseNotesTitle": "v{version} リリースノート",
-  "updateReady.tooltip": "v{version}の準備ができました。クリックすると再起動してアップデートします",
-  "updateAvailable.tooltip": "新しいバージョン v{version}が利用可能です。クリックして確認してください。",
+  "updateReady.tooltip":
+    "v{version}の準備ができました。クリックすると再起動してアップデートします",
+  "updateAvailable.tooltip":
+    "新しいバージョン v{version}が利用可能です。クリックして確認してください。",
   "updateReady.confirm.title": "v{version}にアップデートしますか？",
-  "updateReady.confirm.description": "アップデートのためにアプリを終了して再起動します。進行中のタスクは中断されます。",
+  "updateReady.confirm.description":
+    "アップデートのためにアプリを終了して再起動します。進行中のタスクは中断されます。",
   "updateReady.confirm.ok": "今すぐ再起動してアップデート",
   "updateReady.confirm.cancel": "後で",
   "updateDialog.availableTitle": "新しいバージョン v{version}",
@@ -6309,21 +8707,32 @@ const jaJP: Record<string, string> = {
   "updateDialog.releaseNotesCollapse": "非表示",
   "updateDialog.downloadAndUpdate": "アップデートをダウンロード",
   "updateDialog.cancelDownload": "ダウンロードをキャンセル",
-  "updateDialog.autoDownloadAndInstall": "次回から自動でアップデートをダウンロードしてインストールする",
+  "updateDialog.autoDownloadAndInstall":
+    "次回から自動でアップデートをダウンロードしてインストールする",
   "updateDialog.downloadingAction": "ダウンロード中",
   "updateDialog.downloadProgress": "ダウンロードの進行状況",
   "updateDialog.restartToUpdate": "再起動してアップデート",
+  "updateDialog.verifyingInstaller": "インストーラーを検証しています…",
+  "updateDialog.installerVerificationUnavailable":
+    "現在インストーラーを検証できません。",
+  "updateDialog.installerSignatureInvalid":
+    "インストーラーのデジタル署名が無効なため、インストールをブロックしました。",
+  "updateDialog.retryVerification": "検証を再試行",
+  "updateDialog.keepCurrentVersion": "現在のバージョンを維持",
   "updateDialog.skipVersion": "このバージョンをスキップ",
   "updateDialog.later": "後で",
   "update.toast.upToDate": "最新バージョン (v{version}) を使用しています",
   "update.toast.available": "新しいバージョン v{version}が利用可能です",
   "update.toast.downloading": "新しいバージョン v{version}をダウンロード中",
-  "update.toast.alreadyDownloading": "新しいバージョンをダウンロード中 ({progress}%)",
-  "update.toast.ready": "v{version}をダウンロードしました。再起動してインストールしてください",
+  "update.toast.alreadyDownloading":
+    "新しいバージョンをダウンロード中 ({progress}%)",
+  "update.toast.ready":
+    "v{version}をダウンロードしました。再起動してインストールしてください",
   "update.toast.devSkipped": "開発ビルドではアップデートは無効です",
   "update.toast.error": "アップデートの確認に失敗しました: {error}",
   "forceUpdate.title": "続行するには Quin をアップデートしてください",
-  "forceUpdate.description": "現在のバージョン v{currentVersion}は、サポートされる最低バージョン v{minimalVersion}を下回っています。このクライアントを引き続き使用するには、先にアップデートしてください。",
+  "forceUpdate.description":
+    "現在のバージョン v{currentVersion}は、サポートされる最低バージョン v{minimalVersion}を下回っています。このクライアントを引き続き使用するには、先にアップデートしてください。",
   "forceUpdate.currentVersion": "現在のバージョン",
   "forceUpdate.minimalVersion": "最低バージョン",
   "forceUpdate.action.check": "アップデートを確認してダウンロード",
@@ -6331,25 +8740,31 @@ const jaJP: Record<string, string> = {
   "forceUpdate.action.reload": "ページを再読み込み",
   "desktopMenu.help.checkingForUpdates": "アップデートを確認中...",
   "desktopMenu.help.updateAvailableVersion": "アップデートあり {version}",
-  "desktopMenu.help.downloadingUpdateVersion": "アップデート {version}をダウンロード中...",
-  "desktopMenu.help.downloadingUpdateProgress": "アップデートをダウンロード中... {progress}",
+  "desktopMenu.help.downloadingUpdateVersion":
+    "アップデート {version}をダウンロード中...",
+  "desktopMenu.help.downloadingUpdateProgress":
+    "アップデートをダウンロード中... {progress}",
   "desktopMenu.help.restartUpdateAction": "再起動してアップデート",
   "desktopMenu.help.restartToUpdate": "再起動してアップデート ({version})",
   "postUpdateReleaseNotes.title": "リリースノート",
   "postUpdateReleaseNotes.acknowledge": "了解",
   "projectSelector.heroTitle": "すばやく開いて、集中を保つ。",
-  "projectSelector.heroDescription": "ワークスペースを選んで作業に戻り、画面はすっきりと。",
+  "projectSelector.heroDescription":
+    "ワークスペースを選んで作業に戻り、画面はすっきりと。",
   "appError.title": "アプリで問題が発生しました",
-  "appError.description": "ページのエラーは捕捉されたため、アプリが空白画面になることはありません。まず再試行し、問題が続く場合はアプリを再読み込みしてください。",
+  "appError.description":
+    "ページのエラーは捕捉されたため、アプリが空白画面になることはありません。まず再試行し、問題が続く場合はアプリを再読み込みしてください。",
   "appError.retry": "再試行",
   "appError.reload": "アプリを再読み込み",
   "appError.restart": "アプリを再起動",
-  "appError.restartHint": "再起動するとすべてのアプリウィンドウが閉じ、未保存の内容が失われる場合があります。",
+  "appError.restartHint":
+    "再起動するとすべてのアプリウィンドウが閉じ、未保存の内容が失われる場合があります。",
   "appError.hint": "調査のため診断情報を記録しました。",
   "appError.details": "コンポーネントスタックを表示",
   "appError.unknown": "不明なエラー",
   "appError.sectionTitle": "このセクションで問題が発生しました",
-  "appError.sectionDescription": "エラーはこのセクション内に限定されているため、アプリの他の部分は引き続き動作します。まずこのセクションを再試行し、問題が続く場合はアプリを再読み込みしてください。",
+  "appError.sectionDescription":
+    "エラーはこのセクション内に限定されているため、アプリの他の部分は引き続き動作します。まずこのセクションを再試行し、問題が続く場合はアプリを再読み込みしてください。",
   "appError.sectionRetry": "このセクションを再試行",
   "appError.sectionHint": "調査のため診断情報を記録しました。",
   "workspace.openWorkspace": "ワークスペースを開く",
@@ -6358,12 +8773,15 @@ const jaJP: Record<string, string> = {
   "workspace.openFolder": "フォルダを開く",
   "workspace.openPluginsSettings": "プラグインマーケットプレイス",
   "workspace.backToWorkspace": "ワークスペースに戻る",
-  "workspace.noActiveForNewTask": "利用できるワークスペースがまだありません。先にワークスペースを開いてください。",
+  "workspace.noActiveForNewTask":
+    "利用できるワークスペースがまだありません。先にワークスペースを開いてください。",
   "workspace.wslUncPrompt.title": "WSL リモート接続で開きますか？",
-  "workspace.wslUncPrompt.description": "WSL のパスが選択されました:\n{path}\n\nWSL 接続で開くことをおすすめしますが、このままパスで続行することもできます。",
+  "workspace.wslUncPrompt.description":
+    "WSL のパスが選択されました:\n{path}\n\nWSL 接続で開くことをおすすめしますが、このままパスで続行することもできます。",
   "workspace.wslUncPrompt.openWsl": "WSL 接続で開く",
   "workspace.wslUncPrompt.continuePath": "パスで続行",
-  "taskList.codexConnectivityUnavailable": "ウォームアップで {host}に接続できませんでした。ネットワークが利用可能になるまで、会話の開始に失敗する可能性があります。",
+  "taskList.codexConnectivityUnavailable":
+    "ウォームアップで {host}に接続できませんでした。ネットワークが利用可能になるまで、会話の開始に失敗する可能性があります。",
   "workspaceSidebar.workspaces": "タスク",
   "workspaceSidebar.archivedTasks": "アーカイブ",
   "workspaceSidebar.taskViewOptions": "絞り込みと並べ替え",
@@ -6390,19 +8808,26 @@ const jaJP: Record<string, string> = {
   "workspaceSidebar.collapseAllGroups": "すべて折りたたむ",
   "workspaceSidebar.searchTasks": "タスクを検索",
   "workspaceSidebar.searchTasksPlaceholder": "タスクを検索...",
-  "workspaceSidebar.searchArchivedTasksPlaceholder": "アーカイブ済みタスクを検索...",
+  "workspaceSidebar.searchArchivedTasksPlaceholder":
+    "アーカイブ済みタスクを検索...",
   "workspaceSidebar.closeTaskSearch": "タスク検索を閉じる",
   "workspaceSidebar.remove": "削除",
-  "workspaceSidebar.removeRunningWorkspace.title": "実行中のプロジェクトを削除しますか？",
-  "workspaceSidebar.removeRunningWorkspace.description": "このプロジェクトには実行中のチャットまたは Agent がまだあります。削除すると関連するランタイム状態が停止・解放されますが、タスク履歴は削除されません。",
+  "workspaceSidebar.removeRunningWorkspace.title":
+    "実行中のプロジェクトを削除しますか？",
+  "workspaceSidebar.removeRunningWorkspace.description":
+    "このプロジェクトには実行中のチャットまたは Agent がまだあります。削除すると関連するランタイム状態が停止・解放されますが、タスク履歴は削除されません。",
   "workspaceSidebar.removeRunningWorkspace.confirm": "削除して停止",
-  "workspaceSidebar.windowsReservedNameRisk": "プロジェクトは削除されましたが、Windows の予約名を持つファイルが {count} 件検出されました。後でフォルダーを削除または名前変更する際に影響する可能性があります: {path}",
+  "workspaceSidebar.windowsReservedNameRisk":
+    "プロジェクトは削除されましたが、Windows の予約名を持つファイルが {count} 件検出されました。後でフォルダーを削除または名前変更する際に影響する可能性があります: {path}",
   "workspaceSidebar.reconnect": "再接続",
   "workspaceSidebar.connecting": "接続中",
   "workspaceSidebar.notConnected": "未接続",
-  "workspaceSidebar.empty": "ワークスペースはまだありません。ワークスペースを開いて始めてください。",
-  "workspaceSidebar.unavailableLocalDirectory": "ワークスペースのディレクトリが存在しないか、アクセスできません。現在は履歴の閲覧のみ可能です。続行するにはディレクトリを復元して Quin を再起動してください。",
-  "workspaceSidebar.unavailableWorktree": "このタスクの worktree は削除されました。当面は履歴の閲覧のみ可能です。新しいタスクには影響ありません。",
+  "workspaceSidebar.empty":
+    "ワークスペースはまだありません。ワークスペースを開いて始めてください。",
+  "workspaceSidebar.unavailableLocalDirectory":
+    "ワークスペースのディレクトリが存在しないか、アクセスできません。現在は履歴の閲覧のみ可能です。続行するにはディレクトリを復元して Quin を再起動してください。",
+  "workspaceSidebar.unavailableWorktree":
+    "このタスクの worktree は削除されました。当面は履歴の閲覧のみ可能です。新しいタスクには影響ありません。",
   "workspaceSidebar.showSidebar": "サイドバーを切り替え",
   "workspaceSidebar.hideSidebar": "サイドバーを切り替え",
   "workspaceSidebar.toggleSidebar": "サイドバーの表示切り替え",
@@ -6441,9 +8866,11 @@ const jaJP: Record<string, string> = {
   "ssh.auth.password": "パスワード",
   "ssh.auth.privateKey": "秘密鍵",
   "ssh.assetInstallMode": "リソースのダウンロード方法",
-  "ssh.assetInstallMode.local-download-upload": "ローカルでダウンロードしてアップロード",
+  "ssh.assetInstallMode.local-download-upload":
+    "ローカルでダウンロードしてアップロード",
   "ssh.assetInstallMode.remote-download": "リモートサーバーでダウンロード",
-  "ssh.assetInstallModeDescription": "リモートサーバーでダウンロードするとアップロードの待ち時間を短縮できますが、サーバーが Quin CDN に接続でき、ダウンロード・展開・チェックサム用のツールを備えている必要があります。",
+  "ssh.assetInstallModeDescription":
+    "リモートサーバーでダウンロードするとアップロードの待ち時間を短縮できますが、サーバーが Quin CDN に接続でき、ダウンロード・展開・チェックサム用のツールを備えている必要があります。",
   "ssh.password": "パスワード",
   "ssh.passwordPlaceholder": "SSH パスワードを入力",
   "ssh.privateKey": "秘密鍵",
@@ -6454,9 +8881,12 @@ const jaJP: Record<string, string> = {
   "ssh.configAlias": "SSH config エイリアス（任意）",
   "ssh.configAliasPlaceholder": "エイリアスが選択されていません",
   "ssh.configAliasSearchPlaceholder": "SSH config エイリアスを検索",
-  "ssh.configAliasEmpty": "このマシンには利用できる SSH config エイリアスがありません。",
-  "ssh.configAliasLoadFailed": "SSH config エイリアスを読み込めませんでした。接続情報は手動で入力できます。",
-  "ssh.configAliasDescription": "~/.ssh/config からホスト、ポート、ユーザー名、秘密鍵を自動入力しました。いずれかの項目を編集するとエイリアスとのリンクが解除されます。",
+  "ssh.configAliasEmpty":
+    "このマシンには利用できる SSH config エイリアスがありません。",
+  "ssh.configAliasLoadFailed":
+    "SSH config エイリアスを読み込めませんでした。接続情報は手動で入力できます。",
+  "ssh.configAliasDescription":
+    "~/.ssh/config からホスト、ポート、ユーザー名、秘密鍵を自動入力しました。いずれかの項目を編集するとエイリアスとのリンクが解除されます。",
   "ssh.connect": "接続",
   "ssh.cancel": "キャンセル",
   "ssh.connecting": "接続中...",
@@ -6472,9 +8902,11 @@ const jaJP: Record<string, string> = {
   "remote.step.connecting": "接続中",
   "remote.step.directory": "ディレクトリを選択",
   "remote.kindStepTitle": "方法を選択",
-  "remote.kindStepDescription": "このワークスペースへのアクセス方法を選択し、対応する接続設定に進んでください。",
+  "remote.kindStepDescription":
+    "このワークスペースへのアクセス方法を選択し、対応する接続設定に進んでください。",
   "remote.settingsStepTitle": "新しい接続",
-  "remote.settingsStepDescription": "{method} 接続に必要な情報を入力してください。リモートセッションの準備に使用します。",
+  "remote.settingsStepDescription":
+    "{method} 接続に必要な情報を入力してください。リモートセッションの準備に使用します。",
   "remote.history.empty": "一致する保存済みの接続はありません",
   "remote.connectingStepTitle": "接続を確立",
   "remote.connectingStepDescription": "{method}で接続中…",
@@ -6486,28 +8918,35 @@ const jaJP: Record<string, string> = {
   "webRemoteControl.triggerStatus.connected": "スマートフォン接続済み",
   "webRemoteControl.triggerStatus.error": "リモート操作に失敗しました",
   "webRemoteControl.title": "モバイルリモート操作",
-  "webRemoteControl.description": "スマートフォンで QR コードをスキャンするかリンクを開くと、このワークスペースを操作できます。",
+  "webRemoteControl.description":
+    "スマートフォンで QR コードをスキャンするかリンクを開くと、このワークスペースを操作できます。",
   "webRemoteControl.qr.title": "スキャンして接続",
-  "webRemoteControl.qr.description": "スマートフォンのカメラでスキャンすると、モバイルでこのワークスペースを開けます。",
+  "webRemoteControl.qr.description":
+    "スマートフォンのカメラでスキャンすると、モバイルでこのワークスペースを開けます。",
   "webRemoteControl.qr.waiting": "スマートフォンを待機中",
-  "webRemoteControl.qr.hint": "スマートフォンでスキャンするか、スマートフォンでリンクを開いてください。",
+  "webRemoteControl.qr.hint":
+    "スマートフォンでスキャンするか、スマートフォンでリンクを開いてください。",
   "webRemoteControl.qr.status.ready": "準備完了",
   "webRemoteControl.qr.connected": "スマートフォン接続済み",
-  "webRemoteControl.qr.connectedHint": "スマートフォンからこのワークスペースを操作できるようになりました。",
+  "webRemoteControl.qr.connectedHint":
+    "スマートフォンからこのワークスペースを操作できるようになりました。",
   "webRemoteControl.qr.closedToast": "Web 遠隔操作をオフにしました",
   "webRemoteControl.qr.status.starting": "ペアリングサービスを開始しています…",
   "webRemoteControl.qr.status.idle": "ペアリングは開始されていません",
-  "webRemoteControl.qr.error": "ペアリングサービスを開始できませんでした。再試行してください。",
+  "webRemoteControl.qr.error":
+    "ペアリングサービスを開始できませんでした。再試行してください。",
   "webRemoteControl.qr.start": "ペアリングを開始",
   "webRemoteControl.qr.stop": "停止",
   "webRemoteControl.qr.refresh": "QR コードを更新",
   "webRemoteControl.qr.cancel": "キャンセル",
   "webRemoteControl.qr.confirmRefresh.title": "QR コードを更新しますか？",
-  "webRemoteControl.qr.confirmRefresh.description": "更新すると、以前にコピーまたはスキャンした遠隔操作リンクは無効になります。接続済みのスマートフォンは再度スキャンが必要です。",
+  "webRemoteControl.qr.confirmRefresh.description":
+    "更新すると、以前にコピーまたはスキャンした遠隔操作リンクは無効になります。接続済みのスマートフォンは再度スキャンが必要です。",
   "webRemoteControl.qr.copiedToast": "遠隔操作リンクをコピーしました",
   "webRemoteControl.qr.copy": "リンクをコピー",
   "skin.title": "スキン設定",
-  "skin.description": "有効にすると UI の背後に壁紙が表示され、ゾーンごとの不透明度、すりガラス、動的エフェクトを設定できます。",
+  "skin.description":
+    "有効にすると UI の背後に壁紙が表示され、ゾーンごとの不透明度、すりガラス、動的エフェクトを設定できます。",
   "skin.enabled": "スキンを有効化",
   "skin.wallpaper": "壁紙",
   "skin.browse": "参照…",
@@ -6584,8 +9023,10 @@ const jaJP: Record<string, string> = {
   "skin.effect.snow": "雪",
   "skin.effect.aurora": "オーロラ",
   "webRemoteControl.qr.copied": "コピーしました",
-  "webRemoteControl.qr.fallback": "スキャンできない場合は、スマートフォンでリンクを開いてください。",
-  "webRemoteControl.qr.loopbackOnly": "このマシンに LAN ネットワークがないため、リンクはローカルでのみ動作します。ネットワークに接続してから再接続してください。",
+  "webRemoteControl.qr.fallback":
+    "スキャンできない場合は、スマートフォンでリンクを開いてください。",
+  "webRemoteControl.qr.loopbackOnly":
+    "このマシンに LAN ネットワークがないため、リンクはローカルでのみ動作します。ネットワークに接続してから再接続してください。",
   "webRemoteControl.statusLabel": "セッションの状態",
   "webRemoteControl.status.idle": "待機中",
   "webRemoteControl.status.starting": "開始中",
@@ -6596,73 +9037,109 @@ const jaJP: Record<string, string> = {
   "webRemoteControl.themeMenu.trigger": "テーマを選択",
   "webRemoteControl.statusDetail.idle": "接続の準備ができました。",
   "webRemoteControl.statusDetail.starting": "リモート操作を開始しています...",
-  "webRemoteControl.statusDetail.running": "スマートフォンで QR コードをスキャンするか、リンクを開いてください。",
-  "webRemoteControl.statusDetail.connecting": "スマートフォンが接続しています...",
-  "webRemoteControl.statusDetail.active": "スマートフォンからこのワークスペースを操作できます。",
-  "webRemoteControl.statusDetail.error": "モバイルリモート操作を開始できませんでした。",
+  "webRemoteControl.statusDetail.running":
+    "スマートフォンで QR コードをスキャンするか、リンクを開いてください。",
+  "webRemoteControl.statusDetail.connecting":
+    "スマートフォンが接続しています...",
+  "webRemoteControl.statusDetail.active":
+    "スマートフォンからこのワークスペースを操作できます。",
+  "webRemoteControl.statusDetail.error":
+    "モバイルリモート操作を開始できませんでした。",
   "webRemoteControl.generating": "QR コードを準備中...",
   "webRemoteControl.qrAlt": "Web リモート操作の QR コード",
   "webRemoteControl.mobileQr.title": "スマートフォンでスキャン",
-  "webRemoteControl.mobileQr.description": "スマートフォンのカメラでこのワークスペースをリモートで開きます。",
+  "webRemoteControl.mobileQr.description":
+    "スマートフォンのカメラでこのワークスペースをリモートで開きます。",
   "webRemoteControl.pullMobileLogs": "モバイルのログを取得",
   "webRemoteControl.authRequired.title": "サインインが必要です",
-  "webRemoteControl.authRequired.description": "スマートフォンからこのコンピューターを操作するにはサインインしてください。両方のデバイスで同じアカウントを使用してください。",
+  "webRemoteControl.authRequired.description":
+    "スマートフォンからこのコンピューターを操作するにはサインインしてください。両方のデバイスで同じアカウントを使用してください。",
   "webRemoteControl.authRequired.login": "サインイン",
   "webRemoteControl.statusTag.phone": "スマートフォン",
   "webRemoteControl.statusTag.ready": "準備完了",
   "webRemoteControl.botChannel.title": "ボットチャネルを使用",
-  "webRemoteControl.botChannel.description": "チャットボットを接続すると、より長時間のモバイルアクセスが可能になります。",
+  "webRemoteControl.botChannel.description":
+    "チャットボットを接続すると、より長時間のモバイルアクセスが可能になります。",
   "webRemoteControl.botChannel.weixin.title": "Weixin",
-  "webRemoteControl.botChannel.weixin.description": "Weixin のチャットからこのワークスペースを開きます。",
+  "webRemoteControl.botChannel.weixin.description":
+    "Weixin のチャットからこのワークスペースを開きます。",
   "webRemoteControl.botChannel.feishu.title": "Feishu",
-  "webRemoteControl.botChannel.feishu.description": "Feishu からこのワークスペースを開きます。",
+  "webRemoteControl.botChannel.feishu.description":
+    "Feishu からこのワークスペースを開きます。",
   "webRemoteControl.botChannel.lark.title": "Lark",
-  "webRemoteControl.botChannel.lark.description": "Lark からこのワークスペースを開きます。",
+  "webRemoteControl.botChannel.lark.description":
+    "Lark からこのワークスペースを開きます。",
   "webRemoteControl.botChannel.telegram.title": "Telegram",
-  "webRemoteControl.botChannel.telegram.description": "Telegram からこのワークスペースを開きます。",
+  "webRemoteControl.botChannel.telegram.description":
+    "Telegram からこのワークスペースを開きます。",
   "webRemoteControl.botChannel.configure": "ボットチャネルで構成",
   "webRemoteControl.botChannel.manageBots": "ボットを管理",
   "webRemoteControl.linkLabel": "リモート操作リンク",
-  "webRemoteControl.linkPending": "準備ができるとリモート操作リンクがここに表示されます。",
-  "webRemoteControl.singlePageNote": "このリレーのペアリングでは、同時に 1 つのスマートフォンページのみ利用できます。既に別の場所で開いている場合は、先に古いページを閉じてください。",
-  "webRemoteControl.copyLink.description": "スキャンできない場合は、スマートフォンでリンクを開いてください。",
-  "webRemoteControl.failure.sessionNotFound": "この Web リモート操作リンクは無効になりました。デスクトップからもう一度開始してください。",
-  "webRemoteControl.failure.sessionExpired": "この Web リモート操作セッションは既に終了しています。続行するにはデスクトップで新しいリンクを生成してください。",
-  "webRemoteControl.failure.sessionConflict": "このリンクは別のページで使用されています。そのページを閉じてからもう一度スキャンしてください。",
-  "webRemoteControl.failure.kicked": "リレーによってこのペアリングが切断されました。別のページを閉じ、デスクトップで新しい QR コードを生成してください。",
-  "webRemoteControl.failure.workspaceClosed": "共有中のデスクトップウィンドウが閉じられました。デスクトップに戻り、Web リモート操作をもう一度開始してください。",
-  "webRemoteControl.failure.desktopDisconnected": "デスクトップ側の接続が切れたため、この Web リモート操作セッションは続行できません。",
-  "webRemoteControl.failure.invalidMobileConnection": "現在のモバイル接続は無効になりました。ページを再読み込みして再接続してください。",
-  "webRemoteControl.failure.desktopBootstrapTimeout": "デスクトップウィンドウが時間内に応答しませんでした。実行中であることを確認してから再読み込みしてください。",
-  "webRemoteControl.failure.connectionRecoveryTimeout": "モバイル接続が時間内に回復しなかったため、Web リモート操作の同期を続行できません。",
-  "webRemoteControl.failure.relayUnavailable": "外部リレーに接続できません。デスクトップがオンラインであることを確認してから、もう一度お試しください。",
-  "webRemoteControl.failure.unsupportedAction": "Web リモート操作モードでは、現在のデスクトップウィンドウで既に開いているワークスペースのみ開けます。",
-  "webRemoteControl.failure.unexpectedError": "モバイルリモート操作を開始できませんでした。デスクトップからもう一度お試しください。",
+  "webRemoteControl.linkPending":
+    "準備ができるとリモート操作リンクがここに表示されます。",
+  "webRemoteControl.singlePageNote":
+    "このリレーのペアリングでは、同時に 1 つのスマートフォンページのみ利用できます。既に別の場所で開いている場合は、先に古いページを閉じてください。",
+  "webRemoteControl.copyLink.description":
+    "スキャンできない場合は、スマートフォンでリンクを開いてください。",
+  "webRemoteControl.failure.sessionNotFound":
+    "この Web リモート操作リンクは無効になりました。デスクトップからもう一度開始してください。",
+  "webRemoteControl.failure.sessionExpired":
+    "この Web リモート操作セッションは既に終了しています。続行するにはデスクトップで新しいリンクを生成してください。",
+  "webRemoteControl.failure.sessionConflict":
+    "このリンクは別のページで使用されています。そのページを閉じてからもう一度スキャンしてください。",
+  "webRemoteControl.failure.kicked":
+    "リレーによってこのペアリングが切断されました。別のページを閉じ、デスクトップで新しい QR コードを生成してください。",
+  "webRemoteControl.failure.workspaceClosed":
+    "共有中のデスクトップウィンドウが閉じられました。デスクトップに戻り、Web リモート操作をもう一度開始してください。",
+  "webRemoteControl.failure.desktopDisconnected":
+    "デスクトップ側の接続が切れたため、この Web リモート操作セッションは続行できません。",
+  "webRemoteControl.failure.invalidMobileConnection":
+    "現在のモバイル接続は無効になりました。ページを再読み込みして再接続してください。",
+  "webRemoteControl.failure.desktopBootstrapTimeout":
+    "デスクトップウィンドウが時間内に応答しませんでした。実行中であることを確認してから再読み込みしてください。",
+  "webRemoteControl.failure.connectionRecoveryTimeout":
+    "モバイル接続が時間内に回復しなかったため、Web リモート操作の同期を続行できません。",
+  "webRemoteControl.failure.relayUnavailable":
+    "外部リレーに接続できません。デスクトップがオンラインであることを確認してから、もう一度お試しください。",
+  "webRemoteControl.failure.unsupportedAction":
+    "Web リモート操作モードでは、現在のデスクトップウィンドウで既に開いているワークスペースのみ開けます。",
+  "webRemoteControl.failure.unexpectedError":
+    "モバイルリモート操作を開始できませんでした。デスクトップからもう一度お試しください。",
   "webRemoteControl.copyLink": "リンクをコピー",
   "webRemoteControl.copyLink.copied": "リモート操作リンクをコピーしました",
-  "webRemoteControl.copyLinkFailed": "リモート操作リンクをコピーできませんでした: {error}",
+  "webRemoteControl.copyLinkFailed":
+    "リモート操作リンクをコピーできませんでした: {error}",
   "webRemoteControl.refreshQr": "QR を更新",
   "webRemoteControl.refreshQr.confirmTitle": "QR コードを更新しますか？",
-  "webRemoteControl.refreshQr.confirmDescription": "更新すると、以前にコピーまたはスキャンしたリモート操作リンクはすべて無効になります。接続中のスマートフォンは新しい QR コードをスキャンする必要があります。",
+  "webRemoteControl.refreshQr.confirmDescription":
+    "更新すると、以前にコピーまたはスキャンしたリモート操作リンクはすべて無効になります。接続中のスマートフォンは新しい QR コードをスキャンする必要があります。",
   "webRemoteControl.refreshQr.success": "リモート操作の QR を更新しました",
-  "webRemoteControl.refreshQr.failed": "リモート操作の QR を更新できませんでした: {error}",
+  "webRemoteControl.refreshQr.failed":
+    "リモート操作の QR を更新できませんでした: {error}",
   "webRemoteControl.stop": "停止",
   "webRemoteControl.switchWorkspace": "ワークスペースを切り替え",
   "webRemoteControl.expandNavigation": "タスクとワークスペースを展開",
   "webRemoteControl.collapseNavigation": "タスクとワークスペースを折りたたむ",
-  "webRemoteControl.noSwitchableWorkspaces": "切り替え可能なワークスペースはありません",
-  "webRemoteControl.noTasks": "現在のデスクトップウィンドウに利用できるタスクはありません",
+  "webRemoteControl.noSwitchableWorkspaces":
+    "切り替え可能なワークスペースはありません",
+  "webRemoteControl.noTasks":
+    "現在のデスクトップウィンドウに利用できるタスクはありません",
   "webRemoteControl.openTask": "タスク {title}を開く",
   "webRemoteControl.taskStatus.idle": "待機中",
   "webRemoteControl.taskStatus.running": "実行中",
   "webRemoteControl.taskStatus.completed": "完了",
   "webRemoteControl.taskStatus.error": "エラー",
   "webRemoteControl.mobileHome.title": "Quin Work 遠隔操作",
-  "webRemoteControl.mobileHome.connected": "このデスクトップウィンドウに接続しています",
-  "webRemoteControl.mobileHome.notice": "この接続では、このデバイスで現在開いているプロジェクト、タスク、セッションを表示できます。QR コードの有効期限が切れた場合は、デスクトップに戻って再接続してください。",
-  "webRemoteControl.mobileHome.sectionTitle": "このデバイスのワークスペースとタスク",
-  "webRemoteControl.mobileHome.summary": "{workspaceCount} ワークスペース · {taskCount} タスク",
-  "webRemoteControl.mobileHome.collapseAll": "すべてのワークスペースを折りたたむ",
+  "webRemoteControl.mobileHome.connected":
+    "このデスクトップウィンドウに接続しています",
+  "webRemoteControl.mobileHome.notice":
+    "この接続では、このデバイスで現在開いているプロジェクト、タスク、セッションを表示できます。QR コードの有効期限が切れた場合は、デスクトップに戻って再接続してください。",
+  "webRemoteControl.mobileHome.sectionTitle":
+    "このデバイスのワークスペースとタスク",
+  "webRemoteControl.mobileHome.summary":
+    "{workspaceCount} ワークスペース · {taskCount} タスク",
+  "webRemoteControl.mobileHome.collapseAll":
+    "すべてのワークスペースを折りたたむ",
   "webRemoteControl.mobileHome.organize": "タスクを整理",
   "webRemoteControl.mobileHome.organizeByWorkspace": "ワークスペース別",
   "webRemoteControl.mobileHome.organizeByTimeline": "タイムライン",
@@ -6678,19 +9155,24 @@ const jaJP: Record<string, string> = {
   "webRemoteControl.mobileHome.reconnecting": "再接続中",
   "webRemoteControl.mobileHome.updatedAt": "{time} に更新",
   "webRemoteControl.mobileHome.taskCount": "{count} タスク",
-  "webRemoteControl.mobileHome.workspaceEmpty": "このワークスペースにタスクはありません",
+  "webRemoteControl.mobileHome.workspaceEmpty":
+    "このワークスペースにタスクはありません",
   "webRemoteControl.mobileShell.backHome": "タスクのホームに戻る",
   "webRemoteControl.mobileShell.chatTitle": "タスクのチャット",
   "webRemoteControl.mobileShell.reconnecting": "自動的に再接続しています...",
   "webRemoteControl.stopSuccess": "Web リモート操作を停止しました",
-  "webRemoteControl.startFailed": "Web リモート操作を開始できませんでした: {error}",
-  "webRemoteControl.stopFailed": "Web リモート操作を停止できませんでした: {error}",
+  "webRemoteControl.startFailed":
+    "Web リモート操作を開始できませんでした: {error}",
+  "webRemoteControl.stopFailed":
+    "Web リモート操作を停止できませんでした: {error}",
   "remote.title": "リモート環境に接続",
-  "remote.description": "SSH、Server、WSL、Docker でリモートワークスペースに接続し、現在のウィンドウでディレクトリを選択します。",
+  "remote.description":
+    "SSH、Server、WSL、Docker でリモートワークスペースに接続し、現在のウィンドウでディレクトリを選択します。",
   "remote.step.connect": "接続",
   "remote.step.selectDirectory": "ディレクトリを選択",
   "remote.selectDirectoryTitle": "ディレクトリを選択",
-  "remote.selectDirectoryDescription": "リモート接続の準備ができたら、このウィンドウで開くディレクトリを選択してください。",
+  "remote.selectDirectoryDescription":
+    "リモート接続の準備ができたら、このウィンドウで開くディレクトリを選択してください。",
   "remote.backToConnection": "構成に戻る",
   "remote.selectedMethod": "選択した方式",
   "remote.methods": "接続方式",
@@ -6711,18 +9193,24 @@ const jaJP: Record<string, string> = {
   "remote.connectionLog": "接続ログ",
   "remote.connectionLogEmpty": "接続の出力を待っています...",
   "remote.connectingConfirmTitle": "現在の接続を中止しますか？",
-  "remote.connectingConfirmDescription": "リモート接続はまだ進行中です。今戻るかこのウィンドウを閉じると、現在の接続試行はキャンセルされます。",
+  "remote.connectingConfirmDescription":
+    "リモート接続はまだ進行中です。今戻るかこのウィンドウを閉じると、現在の接続試行はキャンセルされます。",
   "remote.stopConnecting": "接続を中止",
   "remote.connectedConfirmTitle": "接続済みのセッションを終了しますか？",
-  "remote.connectedConfirmDescription": "リモート接続の準備はできていますが、まだディレクトリが開かれていません。今戻るかこのウィンドウを閉じると、現在のリモートセッションは破棄されます。",
+  "remote.connectedConfirmDescription":
+    "リモート接続の準備はできていますが、まだディレクトリが開かれていません。今戻るかこのウィンドウを閉じると、現在のリモートセッションは破棄されます。",
   "remote.leaveConnectedSession": "セッションを終了",
   "remote.success": "接続しました。続行するディレクトリを選択してください。",
-  "remote.optionsLoadFailed": "ローカルの実行環境オプションを読み込めませんでした。値は手動で入力できます。",
-  "remote.log.prepare": "ウィザードのパラメーターを検証しました。接続リクエストを準備しています。",
+  "remote.optionsLoadFailed":
+    "ローカルの実行環境オプションを読み込めませんでした。値は手動で入力できます。",
+  "remote.log.prepare":
+    "ウィザードのパラメーターを検証しました。接続リクエストを準備しています。",
   "remote.log.sshTarget": "SSH ターゲット: {username}@{host}:{port}",
   "remote.log.dockerTarget": "Docker コンテナーのターゲット: {container}",
-  "remote.log.requestingSession": "ホストプロセスにリモートセッションの作成を要求しています...",
-  "remote.log.sessionReady": "リモートセッションを作成しました。次にディレクトリを選択できます。",
+  "remote.log.requestingSession":
+    "ホストプロセスにリモートセッションの作成を要求しています...",
+  "remote.log.sessionReady":
+    "リモートセッションを作成しました。次にディレクトリを選択できます。",
   "server.description": "既に実行中の Quin サーバーに接続します。",
   "server.url": "サーバー URL",
   "server.urlPlaceholder": "例: https://studio.example.com:3030",
@@ -6732,25 +9220,35 @@ const jaJP: Record<string, string> = {
   "server.tokenPlaceholder": "接続トークンを入力",
   "server.workspacePath": "デフォルトのディレクトリ（任意）",
   "server.workspacePathPlaceholder": "例: /srv/project",
-  "server.workspacePathDescription": "空欄の場合は、接続後にサーバー上のディレクトリを選択します。",
+  "server.workspacePathDescription":
+    "空欄の場合は、接続後にサーバー上のディレクトリを選択します。",
   "server.validation.urlRequired": "サーバー URL は必須です",
   "server.validation.invalidUrl": "サーバー URL が無効です",
-  "wsl.description": "既定のディストリビューションに接続するか、このデバイスにインストールされている特定のディストリビューションを選択します。",
+  "wsl.description":
+    "既定のディストリビューションに接続するか、このデバイスにインストールされている特定のディストリビューションを選択します。",
   "wsl.distro": "ディストリビューション",
   "wsl.selectDistro": "ディストリビューションを選択",
   "wsl.defaultDistro": "デフォルトのディストリビューション",
   "wsl.user": "Linux ユーザー",
   "wsl.defaultUser": "デフォルトのユーザー",
-  "wsl.userDescription": "空欄の場合はディストリビューションのデフォルトユーザーを使用します。root または既存の Linux ユーザーを入力すると、そのユーザーで WSL コマンドを実行します。",
-  "wsl.rootWarning": "root モードでは、リモートホスト、エージェント、ターミナルを root として実行します。セッション中に作成されたファイルの所有者が root になる場合があります。",
-  "wsl.validation.invalidUser": "Linux ユーザー名に制御文字、コロン、スラッシュ、バックスラッシュは使用できず、64 文字以内である必要があります。",
+  "wsl.userDescription":
+    "空欄の場合はディストリビューションのデフォルトユーザーを使用します。root または既存の Linux ユーザーを入力すると、そのユーザーで WSL コマンドを実行します。",
+  "wsl.rootWarning":
+    "root モードでは、リモートホスト、エージェント、ターミナルを root として実行します。セッション中に作成されたファイルの所有者が root になる場合があります。",
+  "wsl.validation.invalidUser":
+    "Linux ユーザー名に制御文字、コロン、スラッシュ、バックスラッシュは使用できず、64 文字以内である必要があります。",
   "wsl.loading": "WSL ディストリビューションを検出中...",
-  "wsl.detectedCount": "このデバイスで {count} 個のディストリビューションを検出しました。",
-  "wsl.noDistros": "WSL ディストリビューションが検出されませんでした。WSL がインストールされていれば、デフォルトのディストリビューションに接続できます。",
-  "docker.description": "docker exec と docker cp を使ってローカルコンテナに接続します。",
+  "wsl.detectedCount":
+    "このデバイスで {count} 個のディストリビューションを検出しました。",
+  "wsl.noDistros":
+    "WSL ディストリビューションが検出されませんでした。WSL がインストールされていれば、デフォルトのディストリビューションに接続できます。",
+  "docker.description":
+    "docker exec と docker cp を使ってローカルコンテナに接続します。",
   "docker.container": "コンテナー",
-  "docker.containerPlaceholder": "コンテナー名または ID を入力（例: my-container）",
-  "docker.manualContainerHint": "実行中のコンテナー一覧が不完全な場合は、コンテナー名または ID を手動で入力して接続してください。",
+  "docker.containerPlaceholder":
+    "コンテナー名または ID を入力（例: my-container）",
+  "docker.manualContainerHint":
+    "実行中のコンテナー一覧が不完全な場合は、コンテナー名または ID を手動で入力して接続してください。",
   "docker.selectContainer": "実行中のコンテナーを選択",
   "docker.loading": "実行中のコンテナーを検出中...",
   "docker.unavailable": "Docker を利用できません",
@@ -6816,7 +9314,8 @@ const jaJP: Record<string, string> = {
   "taskList.markAsUnreadFailed": "タスクを未読にできませんでした",
   "taskList.feedback": "問題を報告",
   "taskList.viewModelTrajectory": "モデルの軌跡を表示",
-  "taskList.feedbackOpened": "現在のタスクのコンテキストを添付してフィードバックを開きました",
+  "taskList.feedbackOpened":
+    "現在のタスクのコンテキストを添付してフィードバックを開きました",
   "taskList.resume": "再開",
   "taskList.untitled": "新しいタスク",
   "taskList.justNow": "たった今",
@@ -6838,7 +9337,8 @@ const jaJP: Record<string, string> = {
   "taskList.changeStats": "+{added} -{removed}",
   "taskGroup.newGroup": "新しいグループ",
   "taskGroup.newTask": "グループ内に新しいタスク",
-  "taskGroup.emptyDropZoneAction": "新しいタスクを作成するか、ここにドラッグします。",
+  "taskGroup.emptyDropZoneAction":
+    "新しいタスクを作成するか、ここにドラッグします。",
   "taskGroup.rename": "グループの名前を変更",
   "taskGroup.renameAction": "名前を変更",
   "taskGroup.color": "グループの色",
@@ -6880,7 +9380,8 @@ const jaJP: Record<string, string> = {
   "taskNav.forward": "進む",
   "taskNav.noMoreBack": "前のタスクはありません",
   "taskNav.noMoreForward": "次のタスクはありません",
-  "taskList.switchBlockedByModelRestart": "モデルプロバイダーを切り替え中です。タスクの切り替えは一時的に無効になっています。",
+  "taskList.switchBlockedByModelRestart":
+    "モデルプロバイダーを切り替え中です。タスクの切り替えは一時的に無効になっています。",
   "sidebar.exportLogs": "ログをエクスポート",
   "sidebar.exportLogs.pending": "ログをエクスポート中...",
   "sidebar.exportLogs.error": "ログをエクスポートできませんでした: {error}",
@@ -6920,7 +9421,8 @@ const jaJP: Record<string, string> = {
   "library.editor.codeBlock": "コードブロック",
   "library.editor.indent": "インデントを増やす",
   "library.editor.outdent": "インデントを減らす",
-  "library.editor.indentListOnly": "インデントはリスト項目でのみ利用できます（段落のインデントは Markdown に保存できません）",
+  "library.editor.indentListOnly":
+    "インデントはリスト項目でのみ利用できます（段落のインデントは Markdown に保存できません）",
   "library.editor.indentAlign": "インデントと配置",
   "library.editor.alignLeft": "左揃え",
   "library.editor.alignCenter": "中央揃え",
@@ -6930,9 +9432,11 @@ const jaJP: Record<string, string> = {
   "library.editor.paragraph": "テキスト",
   "library.editor.taskList": "タスクリスト",
   "library.editor.aiEdit": "AI 編集",
-  "library.editor.aiCopied": "選択したテキストをコピーしました — 会話に貼り付けてください",
+  "library.editor.aiCopied":
+    "選択したテキストをコピーしました — 会話に貼り付けてください",
   "library.editor.aiSelectText": "AI 編集を使う前にテキストを選択してください",
-  "library.editor.imagePasteFailed": "画像の貼り付けに失敗しました。もう一度お試しください。",
+  "library.editor.imagePasteFailed":
+    "画像の貼り付けに失敗しました。もう一度お試しください。",
   "library.editor.duplicate": "複製",
   "library.editor.copy": "コピー",
   "library.editor.cut": "切り取り",
@@ -6940,7 +9444,8 @@ const jaJP: Record<string, string> = {
   "library.editor.comment": "コメント",
   "library.editor.commentUnavailable": "コメントはまだ利用できません",
   "library.editor.textPlaceholder": "テキスト",
-  "library.editor.placeholder": "入力を開始するか、/ を入力してコンテンツを挿入します",
+  "library.editor.placeholder":
+    "入力を開始するか、/ を入力してコンテンツを挿入します",
   "library.editor.underline": "下線",
   "library.editor.link": "リンク",
   "library.editor.linkPlaceholder": "リンクを貼り付けるか入力",
@@ -7010,21 +9515,29 @@ const jaJP: Record<string, string> = {
   "library.editor.emptyHeading": "（無題の見出し）",
   "library.editor.aiSelection": "選択したコンテンツ",
   "library.editor.aiInstruction": "AI 編集の指示",
-  "library.editor.aiInstructionPlaceholder": "このコンテンツをどう変更するか AI に指示してください…",
-  "library.editor.aiDefaultInstruction": "意味を保ったままこのコンテンツを整えてください。",
+  "library.editor.aiInstructionPlaceholder":
+    "このコンテンツをどう変更するか AI に指示してください…",
+  "library.editor.aiDefaultInstruction":
+    "意味を保ったままこのコンテンツを整えてください。",
   "library.editor.aiSend": "チャットに送信",
   "library.editor.aiClose": "AI 編集を閉じる",
   "library.editor.aiShortcutHint": "送信は ⌘/Ctrl + Enter、キャンセルは Esc",
   "library.editor.aiTaskStarted": "AI 編集タスクを作成しました",
   "library.editor.aiTaskUnavailable": "AI 編集はまだ利用できません",
   "library.editor.assetUnavailable": "このホストではファイルを選択できません。",
-  "library.editor.assetPickFailed": "ファイルの選択に失敗しました。もう一度お試しください。",
-  "library.editor.assetReadFailed": "ファイルの読み込みに失敗しました。もう一度お試しください。",
-  "library.editor.assetWriteFailed": "ライブラリの添付ファイルの書き込みに失敗しました。もう一度お試しください。",
-  "library.editor.assetKindMismatch": "選択したファイルが挿入する種類と一致しません。",
+  "library.editor.assetPickFailed":
+    "ファイルの選択に失敗しました。もう一度お試しください。",
+  "library.editor.assetReadFailed":
+    "ファイルの読み込みに失敗しました。もう一度お試しください。",
+  "library.editor.assetWriteFailed":
+    "ライブラリの添付ファイルの書き込みに失敗しました。もう一度お試しください。",
+  "library.editor.assetKindMismatch":
+    "選択したファイルが挿入する種類と一致しません。",
   "library.editor.divider": "区切り線",
-  "library.editor.imageUnavailable": "画像の挿入はまだ利用できません。代わりに画像を貼り付けてください。",
-  "library.editor.fileUnavailable": "動画またはファイルの挿入はまだ利用できません",
+  "library.editor.imageUnavailable":
+    "画像の挿入はまだ利用できません。代わりに画像を貼り付けてください。",
+  "library.editor.fileUnavailable":
+    "動画またはファイルの挿入はまだ利用できません",
   "library.editor.outline": "ドキュメントのアウトライン",
   "library.code.lineNumbers": "行番号",
   "library.code.wrap": "行を折り返す",
@@ -7092,9 +9605,11 @@ const jaJP: Record<string, string> = {
   "library.preview.exportPdf": "PDF をエクスポート",
   "library.preview.exportMarkdown": "Markdown バンドルをエクスポート",
   "library.preview.exportPdfSuccess": "PDF を {path} に保存しました",
-  "library.preview.exportMarkdownSuccess": "Markdown バンドルを {path} に保存しました",
+  "library.preview.exportMarkdownSuccess":
+    "Markdown バンドルを {path} に保存しました",
   "library.preview.exportFailed": "エクスポートに失敗しました",
-  "library.preview.exportUnavailable": "このホストではエクスポートを利用できません。",
+  "library.preview.exportUnavailable":
+    "このホストではエクスポートを利用できません。",
   "library.visualize.started": "可視化タスクを作成しました",
   "library.visualize.unavailable": "可視化はまだ利用できません",
   "library.preview.rotateLeft": "左に回転",
@@ -7115,7 +9630,8 @@ const jaJP: Record<string, string> = {
   "library.searchDialogClose": "閉じる",
   "library.searchDialogNoResults": "一致するドキュメントがありません",
   "library.search.placeholder": "ライブラリを検索",
-  "library.empty.folders": "資料はまだありません — ファイルをインポートして始めましょう。",
+  "library.empty.folders":
+    "資料はまだありません — ファイルをインポートして始めましょう。",
   "library.empty.recent": "最近使用した項目がここに表示されます。",
   "library.empty.items": "ローカルアセットがここに表示されます。",
   "library.empty.search": "一致する資料がありません。",
@@ -7137,22 +9653,30 @@ const jaJP: Record<string, string> = {
   "library.preview.unpin": "ピン留めを解除",
   "library.breadcrumb": "現在のフォルダー",
   "library.deleteConfirm.title": "この項目を削除しますか？",
-  "library.deleteConfirm.description": "「{name}」とその内容が削除されます。この操作は元に戻せません。",
+  "library.deleteConfirm.description":
+    "「{name}」とその内容が削除されます。この操作は元に戻せません。",
   "library.deleteConfirm.confirm": "削除",
   "library.deleteConfirm.cancel": "キャンセル",
   "library.preview.stableText": "固定テキスト",
   "library.preview.truncated": "サイズ上限に達したためテキストを切り詰めました",
-  "library.preview.loadFailed": "読み込みに失敗しました。もう一度お試しください。",
+  "library.preview.loadFailed":
+    "読み込みに失敗しました。もう一度お試しください。",
   "library.preview.loading": "読み込み中…",
   "library.preview.empty": "このファイルは空です",
-  "library.preview.oversized": "このファイルは組み込みプレビューの上限{size}を超えています。ダウンロードするか、外部アプリで開いてください。",
+  "library.preview.oversized":
+    "このファイルは組み込みプレビューの上限{size}を超えています。ダウンロードするか、外部アプリで開いてください。",
   "library.preview.oversizedSize": "（{megabytes} MB）",
   "library.preview.unsupported": "この形式はまだここでプレビューできません。",
-  "library.preview.binaryUnsupported": "このバイナリファイルはまだここでプレビューできません。",
-  "library.preview.videoUnsupported": "この動画は現在の環境では再生できません。",
-  "library.preview.csvParseFailed": "表のテキストを解析できませんでした。ファイルのエンコーディングまたは区切り文字を確認してください。",
-  "library.preview.notWired": "この形式のプレビュー機能は今後のバージョンで提供予定です。",
-  "library.preview.externalHint": "この形式は代わりにドキュメントプレビューで開きます。",
+  "library.preview.binaryUnsupported":
+    "このバイナリファイルはまだここでプレビューできません。",
+  "library.preview.videoUnsupported":
+    "この動画は現在の環境では再生できません。",
+  "library.preview.csvParseFailed":
+    "表のテキストを解析できませんでした。ファイルのエンコーディングまたは区切り文字を確認してください。",
+  "library.preview.notWired":
+    "この形式のプレビュー機能は今後のバージョンで提供予定です。",
+  "library.preview.externalHint":
+    "この形式は代わりにドキュメントプレビューで開きます。",
   "library.preview.openExternal": "プレビューで開く",
   "library.addToTask": "タスクに追加",
   "library.addToTask.emptyHint": "この項目に利用できるコンテンツがありません。",
@@ -7167,15 +9691,19 @@ const jaJP: Record<string, string> = {
   "library.recent.col.lastAccessed": "最終アクセス",
   "library.allItemsTitle": "ローカルアセット",
   "library.searchResultsTitle": "検索結果",
-  "library.searchInResultsHint": "一致した項目はコンテンツ領域に一覧表示されます。",
+  "library.searchInResultsHint":
+    "一致した項目はコンテンツ領域に一覧表示されます。",
   "library.preview.back": "戻る",
   "library.backToLibrary": "ライブラリに戻る",
-  "audit.unsupported": "この接続では監査レコードを利用できません。監査ログはこのマシンまたはセルフホスト環境にのみ保存されます。",
+  "audit.unsupported":
+    "この接続では監査レコードを利用できません。監査ログはこのマシンまたはセルフホスト環境にのみ保存されます。",
   "audit.filter.class": "イベントの種類",
   "audit.filter.all": "すべての種類",
   "audit.refresh": "更新",
-  "audit.readFailed": "監査ログを読み込めませんでした。ファイルがロックされているか破損している可能性があります — 監査証跡の欠落は決して黙ってスキップされないため、監査ファイルを確認してください。",
-  "audit.empty": "監査イベントはまだありません。サインイン、権限の付与、破壊的なツールの実行、共有、メンバーシップの変更がここに表示されます。",
+  "audit.readFailed":
+    "監査ログを読み込めませんでした。ファイルがロックされているか破損している可能性があります — 監査証跡の欠落は決して黙ってスキップされないため、監査ファイルを確認してください。",
+  "audit.empty":
+    "監査イベントはまだありません。サインイン、権限の付与、破壊的なツールの実行、共有、メンバーシップの変更がここに表示されます。",
   "audit.emptyForFilter": "この種類のイベントはまだありません。",
   "audit.class.credential": "認証情報",
   "audit.class.destructive_tool": "破壊的ツール",
@@ -7192,7 +9720,8 @@ const jaJP: Record<string, string> = {
   "audit.outcome.failed": "失敗",
   "audit.outcome.succeeded": "成功",
   "canvas.emptyTitle": "キャンバスは空です",
-  "canvas.emptyHint": "成果物は接続されるとここに表示されます。ズーム、ドラッグ、複数選択、整列はすでに利用できます。",
+  "canvas.emptyHint":
+    "成果物は接続されるとここに表示されます。ズーム、ドラッグ、複数選択、整列はすでに利用できます。",
   "canvas.zoomIn": "拡大",
   "canvas.zoomOut": "縮小",
   "canvas.zoomReset": "100%",
@@ -7217,7 +9746,8 @@ const jaJP: Record<string, string> = {
   "canvas.export": "一覧をエクスポート",
   "canvas.exportPng": "画像をエクスポート（PNG）",
   "canvas.exportSvg": "画像をエクスポート（SVG）",
-  "canvas.exportImage.saved": "画像を {name} にエクスポートしました（{width}×{height}）",
+  "canvas.exportImage.saved":
+    "画像を {name} にエクスポートしました（{width}×{height}）",
   "canvas.exportImage.empty": "キャンバスにエクスポートするものがありません",
   "canvas.snap": "スナップ",
   "canvas.grid": "グリッド",
@@ -7241,7 +9771,8 @@ const jaJP: Record<string, string> = {
   "canvas.fileCard.openPdf": "PDF プレビューを開く",
   "canvas.alignMenu": "整列と分布",
   "canvas.more": "その他の操作",
-  "canvas.scale.reduced": "このキャンバスには {count} 個のノードがあるため、ドラッグを滑らかに保つためにグリッドとガイドをオフにしています。",
+  "canvas.scale.reduced":
+    "このキャンバスには {count} 個のノードがあるため、ドラッグを滑らかに保つためにグリッドとガイドをオフにしています。",
   "canvas.documents.pick": "キャンバスを切り替え",
   "canvas.documents.create": "新しいキャンバス",
   "canvas.documents.rename": "名前を変更",
@@ -7288,7 +9819,8 @@ const jaJP: Record<string, string> = {
   "canvas.board.action.deleteSelection": "選択範囲を削除",
   "canvas.board.action.clear": "ボードをクリア",
   "canvas.board.action.copyImage": "画像としてコピー",
-  "canvas.board.action.copyFailed": "コピーに失敗しました: ブラウザーがクリップボードへのアクセスをブロックしました",
+  "canvas.board.action.copyFailed":
+    "コピーに失敗しました: ブラウザーがクリップボードへのアクセスをブロックしました",
   "canvas.board.action.transparent": "PNG をエクスポート — 透明背景",
   "canvas.board.action.search": "ボードを検索",
   "canvas.board.action.filter": "種類で選択",
@@ -7313,10 +9845,12 @@ const jaJP: Record<string, string> = {
   "canvas.board.theme.light": "ライト",
   "canvas.board.theme.dark": "ダーク",
   "canvas.export.saved": "{count} 件の項目を {name} にエクスポートしました",
-  "canvas.export.unsupported": "このホストはファイルを保存できないため、何もエクスポートされませんでした",
+  "canvas.export.unsupported":
+    "このホストはファイルを保存できないため、何もエクスポートされませんでした",
   "canvas.export.failed": "エクスポートに失敗しました: {message}",
   "canvas.batch.title": "{count} 件を選択中",
-  "canvas.batch.hint": "ここでの操作は選択したすべての項目に適用されます。名前の変更や注釈は 1 件ずつ行ってください。",
+  "canvas.batch.hint":
+    "ここでの操作は選択したすべての項目に適用されます。名前の変更や注釈は 1 件ずつ行ってください。",
   "canvas.hide": "キャンバスから削除",
   "canvas.restoreHidden": "削除した {count} 件を復元",
   "canvas.inspector.title": "この項目",
@@ -7326,18 +9860,24 @@ const jaJP: Record<string, string> = {
   "canvas.inspector.tags": "タグ",
   "canvas.inspector.addTag": "入力して Enter で追加",
   "canvas.inspector.note": "メモ",
-  "canvas.inspector.notePlaceholder": "自分用のメモ（例: これを残しておく理由）",
+  "canvas.inspector.notePlaceholder":
+    "自分用のメモ（例: これを残しておく理由）",
   "canvas.toolArtifact.image": "画像",
   "canvas.toolArtifact.video": "動画",
   "canvas.toolArtifact.file": "ファイル",
   "canvas.toolArtifact.loading": "成果物を読み込み中…",
-  "canvas.toolArtifact.unreadable": "読み込めませんでした（またはファイルが大きすぎます）",
+  "canvas.toolArtifact.unreadable":
+    "読み込めませんでした（またはファイルが大きすぎます）",
   "canvas.video.play": "再生",
   "canvas.video.loading": "再生を準備中…",
-  "canvas.video.unavailable.service": "このホストでは動画をプレビューできません（例: ウェブ版）",
-  "canvas.video.unavailable.remote": "リモートセッションの動画はここにストリーミングされません（全体をダウンロードしません）",
-  "canvas.video.unavailable.inline": "動画がインラインデータとして渡されたため、キャンバスでは再生できません",
-  "canvas.video.unavailable.prepare": "動画を準備できませんでした: ファイルが存在しないか読み込めない可能性があります",
+  "canvas.video.unavailable.service":
+    "このホストでは動画をプレビューできません（例: ウェブ版）",
+  "canvas.video.unavailable.remote":
+    "リモートセッションの動画はここにストリーミングされません（全体をダウンロードしません）",
+  "canvas.video.unavailable.inline":
+    "動画がインラインデータとして渡されたため、キャンバスでは再生できません",
+  "canvas.video.unavailable.prepare":
+    "動画を準備できませんでした: ファイルが存在しないか読み込めない可能性があります",
   "canvas.compare": "並べて比較",
   "canvas.compareView": "比較ビュー",
   "canvas.compareCount": "{count} 件を選択中",
@@ -7346,9 +9886,12 @@ const jaJP: Record<string, string> = {
   "canvas.compareSliderHint": "仕切りをドラッグして比較",
   "canvas.compareDiff": "差分を強調表示",
   "canvas.compareDiffExit": "強調表示を終了",
-  "canvas.compareDiffSummary": "ピクセルの {ratio} が異なります（許容値 {tolerance}/255）",
-  "canvas.compareDiffUnavailable": "この 2 つはピクセル単位で比較できません — 同じサイズの画像が 2 枚必要です。",
-  "canvas.compareDiffFailed": "画像のピクセルを読み込めなかったため、差分は計算されませんでした。",
+  "canvas.compareDiffSummary":
+    "ピクセルの {ratio} が異なります（許容値 {tolerance}/255）",
+  "canvas.compareDiffUnavailable":
+    "この 2 つはピクセル単位で比較できません — 同じサイズの画像が 2 枚必要です。",
+  "canvas.compareDiffFailed":
+    "画像のピクセルを読み込めなかったため、差分は計算されませんでした。",
   "canvas.selectionCount": "{total} 件中 {count} 件を選択中",
   "notification.taskWithTitle": "タスク: {title}",
   "notification.taskWaiting": "タスクがあなたの確認を待っています",
@@ -7370,10 +9913,12 @@ const jaJP: Record<string, string> = {
   "sidebar.settings.theme.zai-dark": "ダークテーマ",
   "sidebar.settings.theme.dark": "ダークテーマ",
   "externalImport.title": "アプリからインポート",
-  "externalImport.description": "他のコーディングツールからセッション履歴をインポートします。自動同期は行わず、元のデータは変更されません。",
+  "externalImport.description":
+    "他のコーディングツールからセッション履歴をインポートします。自動同期は行わず、元のデータは変更されません。",
   "externalImport.detectedApps": "検出されたアプリ",
   "externalImport.redetect": "再検出",
-  "externalImport.empty": "インポート可能なアプリデータが検出されませんでした。",
+  "externalImport.empty":
+    "インポート可能なアプリデータが検出されませんでした。",
   "externalImport.notDetected": "未検出",
   "externalImport.selected": "{count} 件を選択中",
   "externalImport.import": "セッションをインポート",
@@ -7389,20 +9934,32 @@ const jaJP: Record<string, string> = {
   "externalImport.source.pi": "PI",
   "externalImport.category.sessions": "セッション履歴",
   "externalImport.category.empty": "新しいデータは見つかりませんでした。",
-  "externalImport.category.found": "インポート可能なセッションが {count} 件見つかりました。",
-  "externalImport.category.memorySummaryOnly": "{count} 件のセッションメモリを検出しました。これらはセッションごとに 1 つの要約を保持するもので会話ではないため、インポートしません。",
+  "externalImport.category.found":
+    "インポート可能なセッションが {count} 件見つかりました。",
+  "externalImport.category.memorySummaryOnly":
+    "{count} 件のセッションメモリを検出しました。これらはセッションごとに 1 つの要約を保持するもので会話ではないため、インポートしません。",
   "externalImport.sessions.scanning": "セッション履歴をスキャン中…",
-  "externalImport.sessions.scanFailed": "セッション履歴のスキャンに失敗しました。もう一度お試しください。",
-  "externalImport.sessions.empty": "インポート可能なセッション履歴がありません（空のセッション、またはシステムプロンプトのみ）。",
-  "externalImport.sessions.summary": "インポート可能 {total} 件: {matched} 件は元のプロジェクトに戻り、{unmatched} 件は対象プロジェクトの指定が必要です。",
-  "externalImport.sessions.allMatched": "インポート可能 {total} 件。すべて元のプロジェクトに戻ります。",
+  "externalImport.sessions.scanFailed":
+    "セッション履歴のスキャンに失敗しました。もう一度お試しください。",
+  "externalImport.sessions.empty":
+    "インポート可能なセッション履歴がありません（空のセッション、またはシステムプロンプトのみ）。",
+  "externalImport.sessions.summary":
+    "インポート可能 {total} 件: {matched} 件は元のプロジェクトに戻り、{unmatched} 件は対象プロジェクトの指定が必要です。",
+  "externalImport.sessions.allMatched":
+    "インポート可能 {total} 件。すべて元のプロジェクトに戻ります。",
   "externalImport.sessions.targetLabel": "一致しないセッションのインポート先",
-  "externalImport.sessions.noTarget": "ローカルプロジェクトがないため、一致しないセッションはインポートできません。",
-  "externalImport.report.sessions": "{count} 件のセッションをインポートしました。",
-  "externalImport.report.sessionsSkipped": "{count} 件のセッションをスキップしました（一致するプロジェクトがない、元のアプリから削除済み、または保存時に拒否されました。ログを参照してください）。",
-  "externalImport.report.sessionsFailed": "{count} 件のセッションのインポートに失敗しました（ログを参照してください）。",
-  "externalImport.report.errors": "一部の項目のインポートに失敗しました。ログを参照してください。",
-  "externalImport.report.failed": "インポートに失敗しました。もう一度お試しください。",
+  "externalImport.sessions.noTarget":
+    "ローカルプロジェクトがないため、一致しないセッションはインポートできません。",
+  "externalImport.report.sessions":
+    "{count} 件のセッションをインポートしました。",
+  "externalImport.report.sessionsSkipped":
+    "{count} 件のセッションをスキップしました（一致するプロジェクトがない、元のアプリから削除済み、または保存時に拒否されました。ログを参照してください）。",
+  "externalImport.report.sessionsFailed":
+    "{count} 件のセッションのインポートに失敗しました（ログを参照してください）。",
+  "externalImport.report.errors":
+    "一部の項目のインポートに失敗しました。ログを参照してください。",
+  "externalImport.report.failed":
+    "インポートに失敗しました。もう一度お試しください。",
   "resourceManager.storage.summaryTotal": "Quin の合計使用量",
   "resourceManager.storage.scanning": "計算中…",
   "resourceManager.storage.lastScanned": "最終計算 {time}",
@@ -7415,8 +9972,10 @@ const jaJP: Record<string, string> = {
   "resourceManager.storage.diskUnknown": "ディスク容量を取得できません",
   "resourceManager.storage.roots": "データディレクトリ",
   "resourceManager.storage.legendMore": "その他 {count} カテゴリ",
-  "resourceManager.storage.estimate": "サイズは推定値です。ハードリンクやクローンされたファイルは重複して数えられる場合があります。",
-  "resourceManager.storage.errors": "{count} 個のディレクトリを読み込めなかったため、合計が実際より少ない可能性があります。",
+  "resourceManager.storage.estimate":
+    "サイズは推定値です。ハードリンクやクローンされたファイルは重複して数えられる場合があります。",
+  "resourceManager.storage.errors":
+    "{count} 個のディレクトリを読み込めなかったため、合計が実際より少ない可能性があります。",
   "resourceManager.storage.filesCount": "{count} 個のファイル",
   "resourceManager.storage.moreEntries": "ほか {count} 項目",
   "resourceManager.storage.reveal": "ファイルマネージャーで表示",
@@ -7424,38 +9983,59 @@ const jaJP: Record<string, string> = {
   "resourceManager.storage.clean": "クリーンアップ",
   "resourceManager.storage.cleaning": "クリーンアップ中…",
   "resourceManager.storage.cleanSuccess": "{size}を解放しました",
-  "resourceManager.storage.cleanPartial": "{size}を解放しました。{count} 項目は削除できませんでした",
+  "resourceManager.storage.cleanPartial":
+    "{size}を解放しました。{count} 項目は削除できませんでした",
   "resourceManager.storage.cleanNothing": "クリーンアップするものはありません",
   "resourceManager.storage.cleanFailed": "クリーンアップに失敗しました",
-  "resourceManager.storage.confirmTitle": "「{category}」をクリーンアップしますか？",
+  "resourceManager.storage.confirmTitle":
+    "「{category}」をクリーンアップしますか？",
   "resourceManager.storage.confirmSize": "約 {size}が削除されます。",
   "resourceManager.storage.category.sessionStore": "セッションとデータベース",
-  "resourceManager.storage.category.subagentTranscripts": "サブエージェントのトランスクリプト",
-  "resourceManager.storage.category.toolOutputs": "ツールの出力と一時キャッシュ",
+  "resourceManager.storage.category.subagentTranscripts":
+    "サブエージェントのトランスクリプト",
+  "resourceManager.storage.category.toolOutputs":
+    "ツールの出力と一時キャッシュ",
   "resourceManager.storage.category.modelTrajectory": "モデル呼び出しの軌跡",
   "resourceManager.storage.category.devTraces": "開発用トレース",
   "resourceManager.storage.category.logs": "ログとクラッシュレポート",
   "resourceManager.storage.category.backups": "バックアップ",
-  "resourceManager.storage.category.exports": "エクスポートとフィードバックバンドル",
-  "resourceManager.storage.category.runtimes": "エージェントランタイムとプラグイン",
+  "resourceManager.storage.category.exports":
+    "エクスポートとフィードバックバンドル",
+  "resourceManager.storage.category.runtimes":
+    "エージェントランタイムとプラグイン",
   "resourceManager.storage.category.config": "設定、認証情報、ワークスペース",
   "resourceManager.storage.category.other": "その他",
-  "resourceManager.storage.categoryDescription.sessionStore": "タスクのインデックス、セッションのスナップショット、チェックポイント。タスクを削除またはアーカイブするとクリーンアップされます。",
-  "resourceManager.storage.categoryDescription.subagentTranscripts": "サブエージェント実行の完全な会話記録（transcript.jsonl）で、1 件あたり数十 MB になることもあります。過去 24 時間以内にアクティブだったセッションは保持されます。",
-  "resourceManager.storage.categoryDescription.toolOutputs": "アーカイブされたツールの結果、コマンドの完全な出力、画像キャッシュ、一時ファイル。現在はクリーンアップできません。",
-  "resourceManager.storage.categoryDescription.modelTrajectory": "軌跡ビューアーで使用される、モデルのリクエスト/応答の完全な記録。",
-  "resourceManager.storage.categoryDescription.devTraces": "開発用のプロトコルキャプチャと廃止された診断ディレクトリ。",
-  "resourceManager.storage.categoryDescription.logs": "アプリとエージェントのログ、クラッシュレポート。当日のファイルは保持されます。",
-  "resourceManager.storage.categoryDescription.backups": "アップグレードや移行の前に作成されたデータベースと設定のコピー。",
-  "resourceManager.storage.categoryDescription.exports": "エクスポートしたログバンドルとフィードバックの添付ファイル。",
-  "resourceManager.storage.categoryDescription.runtimes": "同梱のエージェントランタイム、Computer Use コンポーネント、プラグイン。",
-  "resourceManager.storage.categoryDescription.config": "設定、認証情報、メモリ、デフォルトのワークスペースファイル。",
-  "resourceManager.storage.categoryDescription.other": "未分類のファイルと、データディレクトリの変更後に残った古いコピー。",
-  "resourceManager.storage.confirmDescription.backups": "これらのコピーは、アップグレードや移行で問題が起きた場合の復旧に使用されます。削除すると元に戻せません。",
+  "resourceManager.storage.categoryDescription.sessionStore":
+    "タスクのインデックス、セッションのスナップショット、チェックポイント。タスクを削除またはアーカイブするとクリーンアップされます。",
+  "resourceManager.storage.categoryDescription.subagentTranscripts":
+    "サブエージェント実行の完全な会話記録（transcript.jsonl）で、1 件あたり数十 MB になることもあります。過去 24 時間以内にアクティブだったセッションは保持されます。",
+  "resourceManager.storage.categoryDescription.toolOutputs":
+    "アーカイブされたツールの結果、コマンドの完全な出力、画像キャッシュ、一時ファイル。現在はクリーンアップできません。",
+  "resourceManager.storage.categoryDescription.modelTrajectory":
+    "軌跡ビューアーで使用される、モデルのリクエスト/応答の完全な記録。",
+  "resourceManager.storage.categoryDescription.devTraces":
+    "開発用のプロトコルキャプチャと廃止された診断ディレクトリ。",
+  "resourceManager.storage.categoryDescription.logs":
+    "アプリとエージェントのログ、クラッシュレポート。当日のファイルは保持されます。",
+  "resourceManager.storage.categoryDescription.backups":
+    "アップグレードや移行の前に作成されたデータベースと設定のコピー。",
+  "resourceManager.storage.categoryDescription.exports":
+    "エクスポートしたログバンドルとフィードバックの添付ファイル。",
+  "resourceManager.storage.categoryDescription.runtimes":
+    "同梱のエージェントランタイム、Computer Use コンポーネント、プラグイン。",
+  "resourceManager.storage.categoryDescription.config":
+    "設定、認証情報、メモリ、デフォルトのワークスペースファイル。",
+  "resourceManager.storage.categoryDescription.other":
+    "未分類のファイルと、データディレクトリの変更後に残った古いコピー。",
+  "resourceManager.storage.confirmDescription.backups":
+    "これらのコピーは、アップグレードや移行で問題が起きた場合の復旧に使用されます。削除すると元に戻せません。",
   "model.capability.vision": "画像認識",
-  "usage.error.entitlement.credential": "Coding Plan の利用権が見つかりませんでした。Coding Plan アカウントを再接続するか、アカウントに有効なプランがあることを確認してください。",
-  "usage.error.entitlement.generic": "Coding Plan の利用権を読み込めません。しばらくしてからもう一度お試しいただくか、プロバイダーの構成を確認してください。",
-  "codingPlan.quotaReset.openDialog": "リセット可能なクォータを {count} 回分取得",
+  "usage.error.entitlement.credential":
+    "Coding Plan の利用権が見つかりませんでした。Coding Plan アカウントを再接続するか、アカウントに有効なプランがあることを確認してください。",
+  "usage.error.entitlement.generic":
+    "Coding Plan の利用権を読み込めません。しばらくしてからもう一度お試しいただくか、プロバイダーの構成を確認してください。",
+  "codingPlan.quotaReset.openDialog":
+    "リセット可能なクォータを {count} 回分取得",
   "codingPlan.quotaReset.countdown.daysHours": "{days}日 {hours}時間",
   "codingPlan.quotaReset.countdown.daysOnly": "{days}日",
   "codingPlan.quotaReset.countdown.hoursMinutes": "{hours}時間 {minutes}分",
@@ -7471,7 +10051,8 @@ const jaJP: Record<string, string> = {
   "codingPlan.quotaReset.dialog.itemCount": "×{count}",
   "codingPlan.quotaReset.opportunity": "リセット {count} 回分が利用可能",
   "codingPlan.quotaReset.expiresIn": "あと {time}で期限切れ",
-  "codingPlan.quotaReset.contextReminder.available": "リセット {count} 回分が利用可能",
+  "codingPlan.quotaReset.contextReminder.available":
+    "リセット {count} 回分が利用可能",
   "codingPlan.quotaReset.contextReminder.expiresIn": "リセットの期限まで",
   "codingPlan.quotaReset.contextReminder.dismiss": "リマインダーを閉じる",
   "codingPlan.quotaReset.reset": "リセット",
@@ -7479,13 +10060,16 @@ const jaJP: Record<string, string> = {
   "codingPlan.quotaReset.resetAriaWeek": "週間クォータをリセット",
   "codingPlan.quotaReset.confirm": "リセット",
   "codingPlan.quotaReset.confirmTitle": "5 時間クォータをリセットしますか？",
-  "codingPlan.quotaReset.confirmTitleWeek": "今週のクォータをリセットしますか？",
+  "codingPlan.quotaReset.confirmTitleWeek":
+    "今週のクォータをリセットしますか？",
   "codingPlan.quotaReset.confirmAria": "5 時間クォータのリセットを確認",
   "codingPlan.quotaReset.confirmAriaWeek": "週間クォータのリセットを確認",
   "codingPlan.quotaReset.dialog.back": "戻る",
-  "codingPlan.quotaReset.dialog.confirmHint": "リセットを 1 回分使用します（有効期限 {date}）。この操作は元に戻せません。",
+  "codingPlan.quotaReset.dialog.confirmHint":
+    "リセットを 1 回分使用します（有効期限 {date}）。この操作は元に戻せません。",
   "codingPlan.quotaReset.success": "リセットしました",
-  "codingPlan.quotaReset.failed": "リセットに失敗しました。もう一度お試しください。",
+  "codingPlan.quotaReset.failed":
+    "リセットに失敗しました。もう一度お試しください。",
   "codingPlan.quotaReset.processing": "5 時間クォータをリセット中…",
   "codingPlan.quotaReset.processingWeek": "週間クォータをリセット中…",
   "codingPlan.quotaReset.done": "5 時間クォータをリセットしました",
@@ -7499,8 +10083,10 @@ const jaJP: Record<string, string> = {
   "sidebar.usage.plan.open": "詳細",
   "sidebar.usage.plan.loading": "同期中...",
   "sidebar.usage.plan.unavailable": "利用可能な利用権データはまだありません。",
-  "sidebar.usage.plan.loginRequired": "サインインするとプランの使用状況を表示できます。",
-  "sidebar.usage.plan.notConfigured": "接続済みの Coding Plan アカウントが見つかりません。",
+  "sidebar.usage.plan.loginRequired":
+    "サインインするとプランの使用状況を表示できます。",
+  "sidebar.usage.plan.notConfigured":
+    "接続済みの Coding Plan アカウントが見つかりません。",
   "sidebar.usage.plan.noPlanShort": "プランなし",
   "sidebar.usage.plan.remainingShort": "残り {value}",
   "sidebar.usage.plan.planTypeValue": "プラン: {plan}",
@@ -7520,7 +10106,8 @@ const jaJP: Record<string, string> = {
   "sidebar.usage.plan.noLimits": "クォータの詳細を取得できません。",
   "sidebar.usage.plan.remaining": "ツールクォータの残り",
   "sidebar.usage.plan.realtime": "クォータ API から同期",
-  "sidebar.usage.plan.hidden": "プロバイダーによりこの残高は非表示に設定されています",
+  "sidebar.usage.plan.hidden":
+    "プロバイダーによりこの残高は非表示に設定されています",
   "sidebar.usage.plan.currentPlan": "プランレベル",
   "sidebar.usage.plan.noPlan": "有効な Coding Plan はありません",
   "sidebar.usage.plan.expires": "リセット",
@@ -7529,13 +10116,19 @@ const jaJP: Record<string, string> = {
   "sidebar.usage.plan.toolCalls": "ツール呼び出し",
   "sidebar.usage.plan.mcp": "Quin MCP",
   "sidebar.usage.plan.quinMcp": "Quin Work MCP",
-  "sidebar.usage.plan.quinMcpDescription": "Quin Work 内蔵プラグイン MCP の 1 日あたりの集計クォータ",
-  "usage.error.chatPlan.credential": "プランのクォータを読み取れません。Coding Plan アカウントを再接続するか、アカウントに有効なプランがあることを確認してください。",
-  "usage.error.chatPlan.generic": "プランのクォータを読み取れません。しばらくしてからもう一度お試しいただくか、プロバイダーの構成を確認してください。",
-  "usage.error.stats.credential": "使用状況の統計を読み込めません。Coding Plan アカウントを再接続するか、アカウントに有効なプランがあることを確認してください。",
-  "usage.error.stats.generic": "使用状況の統計を読み込めません。しばらくしてからもう一度お試しいただくか、ネットワークとプロバイダーの構成を確認してください。",
+  "sidebar.usage.plan.quinMcpDescription":
+    "Quin Work 内蔵プラグイン MCP の 1 日あたりの集計クォータ",
+  "usage.error.chatPlan.credential":
+    "プランのクォータを読み取れません。Coding Plan アカウントを再接続するか、アカウントに有効なプランがあることを確認してください。",
+  "usage.error.chatPlan.generic":
+    "プランのクォータを読み取れません。しばらくしてからもう一度お試しいただくか、プロバイダーの構成を確認してください。",
+  "usage.error.stats.credential":
+    "使用状況の統計を読み込めません。Coding Plan アカウントを再接続するか、アカウントに有効なプランがあることを確認してください。",
+  "usage.error.stats.generic":
+    "使用状況の統計を読み込めません。しばらくしてからもう一度お試しいただくか、ネットワークとプロバイダーの構成を確認してください。",
   "personalization.replyStyle": "返信スタイル",
-  "personalization.replyStyle.description": "Quin Work の返信の既定のトーンを選択",
+  "personalization.replyStyle.description":
+    "Quin Work の返信の既定のトーンを選択",
   "personalization.style.default": "既定",
   "personalization.style.default.hint": "特定のスタイルなし",
   "personalization.style.professional": "プロフェッショナル",
@@ -7553,19 +10146,25 @@ const jaJP: Record<string, string> = {
   "personalization.style.coaching": "コーチング",
   "personalization.style.coaching.hint": "質問で思考を導く",
   "personalization.greeting": "あいさつを読み込み中",
-  "personalization.greeting.placeholder": "会話の読み込み中に表示する親しみやすい一言",
+  "personalization.greeting.placeholder":
+    "会話の読み込み中に表示する親しみやすい一言",
   "personalization.customInstructions": "カスタム指示",
-  "personalization.customInstructions.description": "Quin Work のルールを設定します — すべてのタスクに適用されます",
+  "personalization.customInstructions.description":
+    "Quin Work のルールを設定します — すべてのタスクに適用されます",
   "personalization.customInstructions.placeholderLabel": "カスタム指示",
-  "personalization.customInstructions.placeholder": "例: 結論から先に答えてください…",
+  "personalization.customInstructions.placeholder":
+    "例: 結論から先に答えてください…",
   "personalization.identity": "名前とアイデンティティ",
-  "personalization.identity.description": "Quin Work があなたをどう呼ぶか、そして自身の名前",
+  "personalization.identity.description":
+    "Quin Work があなたをどう呼ぶか、そして自身の名前",
   "personalization.persona": "Quin Work のペルソナ",
-  "personalization.persona.placeholder": "Quin Work のペルソナと性格を説明してください…",
+  "personalization.persona.placeholder":
+    "Quin Work のペルソナと性格を説明してください…",
   "personalization.longTermMemory": "Quin Work の長期メモリ",
   "personalization.longTermMemory.placeholder": "空です — クリックして編集",
   "settingsSync.dialog.title": "設定をインポート",
-  "settingsSync.dialog.description": "まだ存在しない項目のみインポートされます。既存の設定は自動的にスキップされます。",
+  "settingsSync.dialog.description":
+    "まだ存在しない項目のみインポートされます。既存の設定は自動的にスキップされます。",
   "settingsSync.action.skip": "今はしない",
   "settingsSync.action.rescan": "再スキャン",
   "settingsSync.action.rescanning": "スキャン中...",
@@ -7593,7 +10192,8 @@ const jaJP: Record<string, string> = {
   "settingsSync.category.providers": "プロバイダー",
   "settingsSync.category.providers.description": "モデルと認証情報",
   "settingsSync.category.skills": "スキル",
-  "settingsSync.category.skills.description": "外部エージェントのローカル SKILL.md ワークフローをコピーします",
+  "settingsSync.category.skills.description":
+    "外部エージェントのローカル SKILL.md ワークフローをコピーします",
   "settingsSync.category.default.description": "インポート可能な設定です。",
   "settingsSync.unit.categoryCount": "{count} カテゴリ",
   "settingsSync.unit.itemCount": "{count} 項目",
@@ -7614,23 +10214,68 @@ const jaJP: Record<string, string> = {
   "settingsSync.importing.summary.skipped": "スキップ {count}",
   "settingsSync.importing.summary.failed": "失敗 {count}",
   "settingsSync.complete.title": "設定のインポートが完了しました",
-  "settingsSync.complete.summary": "{successCount} 項目をインポート、{skippedCount} 項目をスキップ、{failedCount} 項目が失敗しました。",
+  "settingsSync.complete.summary":
+    "{successCount} 項目をインポート、{skippedCount} 項目をスキップ、{failedCount} 項目が失敗しました。",
   "settingsSync.complete.finished": "インポートの処理が完了しました。",
   "settingsSync.discovery.title": "インポート可能な設定が見つかりました",
-  "settingsSync.discovery.description": "インポート可能なエージェント設定は自動的にスキャンされなくなりました。",
-  "settingsSync.discovery.helper": "まだ存在しない項目のみインポートされ、現在の Quin の設定は上書きされません。",
+  "settingsSync.discovery.description":
+    "インポート可能なエージェント設定は自動的にスキャンされなくなりました。",
+  "settingsSync.discovery.helper":
+    "まだ存在しない項目のみインポートされ、現在の Quin の設定は上書きされません。",
   "settingsSync.discovery.agentCount": "見つかったエージェント: {count}",
   "settingsSync.discovery.categoryCount": "見つかったカテゴリ: {count}",
   "settingsSync.discovery.error": "スキャンに失敗しました: {error}",
   "settingsSync.discovery.continue": "続行",
+  "onboarding.entry.brandSubtitle":
+    "エンタープライズ向けエージェントワークスペース",
+  "onboarding.entry.eyebrow": "初回利用",
+  "onboarding.entry.title": "働き方を選択",
+  "onboarding.entry.description":
+    "個人利用はすべてこの端末で動作します。企業利用は企業サービスに接続し、管理者のポリシーに従います。",
+  "onboarding.entry.personal": "個人利用",
+  "onboarding.entry.personalDescription":
+    "企業アカウントは不要です。ワークスペース、セッション、モデル設定はこの端末に保存されます。",
+  "onboarding.entry.enterprise": "企業利用",
+  "onboarding.entry.enterpriseDescription":
+    "企業サービスに接続し、会社のアカウント、ナレッジ、スキル、チーム連携を利用します。",
+  "onboarding.entry.enterpriseFormDescription":
+    "会社から提供されたサービスアドレスとアカウント情報を入力して、会社の Quin Work サービスに接続します。",
+  "onboarding.entry.back": "戻る",
+  "onboarding.entry.enterpriseTitle": "企業に接続",
+  "onboarding.entry.baseUrl": "企業アドレス",
+  "onboarding.entry.baseUrlPlaceholder": "https://team.example.com",
+  "onboarding.entry.username": "アカウント",
+  "onboarding.entry.usernamePlaceholder": "メールアドレスまたはユーザー名",
+  "onboarding.entry.password": "パスワード",
+  "onboarding.entry.passwordPlaceholder": "企業アカウントのパスワードを入力",
+  "onboarding.entry.showPassword": "パスワードを表示",
+  "onboarding.entry.hidePassword": "パスワードを隠す",
+  "onboarding.entry.login": "企業ワークスペースにログイン",
+  "onboarding.entry.loggingIn": "企業に接続しています…",
+  "onboarding.entry.required":
+    "企業アドレス、アカウント、パスワードを入力してください。",
+  "onboarding.entry.invalidUrl":
+    "企業アドレスが無効です。http:// または https:// で始まるアドレスを入力してください。",
+  "onboarding.entry.invalidCredentials":
+    "アカウントまたはパスワードが正しくありません。",
+  "onboarding.entry.rateLimited":
+    "試行回数が多すぎます。しばらくしてから再試行してください。",
+  "onboarding.entry.unreachable":
+    "企業サービスに接続できません。アドレスとネットワークを確認してください。",
+  "onboarding.entry.privacyHint":
+    "個人利用ではファイルとセッションはこの端末に保存されます。クラウド機能を自分で使ったときだけネットワークリクエストが発生します。",
+  "onboarding.entry.credentialHint":
+    "ログイン情報は現在の企業インスタンスにのみ使用され、パスワードはこの端末に保存されません。",
   "onboarding.dialog.title": "Quin Work へようこそ",
-  "onboarding.dialog.description": "最初のセッションの開始方法を選択してください。",
+  "onboarding.dialog.description":
+    "最初のセッションの開始方法を選択してください。",
   "onboarding.wizard.label": "移行ガイド",
   "onboarding.welcome.eyebrow": "初回セットアップ",
   "onboarding.welcome.title": "Quin Work へようこそ",
   "onboarding.welcome.start": "Quin Work を開始",
   "onboarding.welcome.migrate": "移行ガイド",
-  "onboarding.welcome.helper": "既存のツール設定を今すぐインポートするか、スキップして後で設定から続行できます。",
+  "onboarding.welcome.helper":
+    "既存のツール設定を今すぐインポートするか、スキップして後で設定から続行できます。",
   "onboarding.step.session": "セッション",
   "onboarding.step.skillsImport": "スキル",
   "onboarding.step.mcpImport": "MCP サーバー",
@@ -7640,34 +10285,51 @@ const jaJP: Record<string, string> = {
   "onboarding.step.agentsFile": "AGENTS.md",
   "onboarding.step.agentSettings": "エージェント設定",
   "onboarding.step.migration": "移行",
-  "onboarding.stepDescription.session": "見つかった内容を確認し、移行するセッションとワークスペースを選択してください。",
-  "onboarding.stepDescription.skillsImport": "最終的な移行の前に、外部エージェントから選択したスキルをインポートします。",
-  "onboarding.stepDescription.mcpImport": "外部エージェントの構成から、選択した MCP サーバー定義をインポートします。",
-  "onboarding.stepDescription.pluginsImport": "最終的な移行の前に、外部エージェントから選択したプラグインをインポートします。",
-  "onboarding.stepDescription.legacyImport": "最終移行の前に、古いデータディレクトリからセッション、タスクインデックス、スキル、ワークフロー、メモリを一度にコピーします。",
-  "onboarding.stepDescription.commandsImport": "最終的な移行の前に、外部エージェントから選択したコマンドをインポートします。",
-  "onboarding.stepDescription.agentSettings": "どのエージェントのプロバイダーを取り込むか選択してください。",
-  "onboarding.stepDescription.migration": "移行を開始し、Quin が選択した項目をインポートするまでお待ちください。",
-  "onboarding.sessions.empty": "ワークスペースはまだありません。ローカル履歴をスキャンしてから、移行するワークスペースを選択してください。",
+  "onboarding.stepDescription.session":
+    "見つかった内容を確認し、移行するセッションとワークスペースを選択してください。",
+  "onboarding.stepDescription.skillsImport":
+    "最終的な移行の前に、外部エージェントから選択したスキルをインポートします。",
+  "onboarding.stepDescription.mcpImport":
+    "外部エージェントの構成から、選択した MCP サーバー定義をインポートします。",
+  "onboarding.stepDescription.pluginsImport":
+    "最終的な移行の前に、外部エージェントから選択したプラグインをインポートします。",
+  "onboarding.stepDescription.legacyImport":
+    "最終移行の前に、古いデータディレクトリからセッション、タスクインデックス、スキル、ワークフロー、メモリを一度にコピーします。",
+  "onboarding.stepDescription.commandsImport":
+    "最終的な移行の前に、外部エージェントから選択したコマンドをインポートします。",
+  "onboarding.stepDescription.agentSettings":
+    "どのエージェントのプロバイダーを取り込むか選択してください。",
+  "onboarding.stepDescription.migration":
+    "移行を開始し、Quin が選択した項目をインポートするまでお待ちください。",
+  "onboarding.sessions.empty":
+    "ワークスペースはまだありません。ローカル履歴をスキャンしてから、移行するワークスペースを選択してください。",
   "onboarding.sessions.count": "{count} 件のセッション",
   "onboarding.sessions.unlimited": "無制限",
   "onboarding.sessions.chooseWorkspace": "ワークスペースを選択",
-  "onboarding.agentSettings.empty": "現在インポートできるものはありません。再スキャンするか、移行せずに続行してください。",
-  "onboarding.agentSettings.providersToggleAllAria": "すべてのエージェントのプロバイダーを選択またはクリア",
-  "onboarding.agentSettings.categoryToggleAllAria": "すべてのエージェントの {category}を選択またはクリア",
+  "onboarding.agentSettings.empty":
+    "現在インポートできるものはありません。再スキャンするか、移行せずに続行してください。",
+  "onboarding.agentSettings.providersToggleAllAria":
+    "すべてのエージェントのプロバイダーを選択またはクリア",
+  "onboarding.agentSettings.categoryToggleAllAria":
+    "すべてのエージェントの {category}を選択またはクリア",
   "onboarding.agentsFile.copyTitle": "CLAUDE.md を AGENTS.md にコピー",
   "onboarding.agentsFile.sourceLabel": "コピー元",
   "onboarding.agentsFile.targetLabel": "コピー先",
   "onboarding.agentsFile.loading": "確認中...",
-  "onboarding.agentsFile.missingSource": "~/.claude/CLAUDE.md が見つからないため、Claude のユーザーメモリを移行できません。",
-  "onboarding.agentsFile.error": "AGENTS.md の移行状況を確認できませんでした: {error}",
-  "onboarding.agentsFile.confirmTitle": "デフォルトの AGENTS.md を上書きしますか？",
-  "onboarding.agentsFile.confirmDescription": "Quin は {source}を {target}にコピーします。\nコピー先のファイルがすでに存在する場合、Quin のデフォルトの AGENTS 構成は上書きされます。",
+  "onboarding.agentsFile.missingSource":
+    "~/.claude/CLAUDE.md が見つからないため、Claude のユーザーメモリを移行できません。",
+  "onboarding.agentsFile.error":
+    "AGENTS.md の移行状況を確認できませんでした: {error}",
+  "onboarding.agentsFile.confirmTitle":
+    "デフォルトの AGENTS.md を上書きしますか？",
+  "onboarding.agentsFile.confirmDescription":
+    "Quin は {source}を {target}にコピーします。\nコピー先のファイルがすでに存在する場合、Quin のデフォルトの AGENTS 構成は上書きされます。",
   "onboarding.agentsFile.confirmAction": "上書きして移行",
   "onboarding.finish.summary.label.imported": "インポート済み",
   "onboarding.finish.summary.label.skipped": "スキップ",
   "onboarding.finish.summary.label.failed": "失敗",
-  "onboarding.footer.helper": "いつでもスキップでき、後から設定で移行を再開できます。",
+  "onboarding.footer.helper":
+    "いつでもスキップでき、後から設定で移行を再開できます。",
   "onboarding.footer.selection": "{count} 項目を選択",
   "onboarding.footer.workspaceSelection": "{count} 個のワークスペースを選択",
   "onboarding.action.continue": "続行",
@@ -7675,22 +10337,28 @@ const jaJP: Record<string, string> = {
   "onboarding.migration.progress": "移行中... {progress}%",
   "onboarding.migration.ready": "移行プランを準備中...",
   "onboarding.migration.confirmCloseTitle": "移行はまだ実行中です",
-  "onboarding.migration.confirmCloseDescription": "履歴の移行はまだ進行中です。今閉じると、現在のインポート処理が中断されます。閉じてもよろしいですか？",
+  "onboarding.migration.confirmCloseDescription":
+    "履歴の移行はまだ進行中です。今閉じると、現在のインポート処理が中断されます。閉じてもよろしいですか？",
   "onboarding.migration.confirmCloseConfirm": "閉じる",
   "onboarding.finish.done": "移行が完了しました",
-  "onboarding.finish.ready": "続行する前に、インポートされた内容を確認してください。",
+  "onboarding.finish.ready":
+    "続行する前に、インポートされた内容を確認してください。",
   "onboarding.finish.currentWorkspace": "{workspace}からセッションを移行中",
   "onboarding.finish.currentAgentsFile": "AGENTS.md を移行中",
   "onboarding.finish.currentSettings": "エージェント設定をインポート中",
   "onboarding.finish.summary.sessions": "セッションの移行",
-  "onboarding.finish.summary.sessions.detail": "{imported} 件をインポート、{skipped} 件をスキップ、{failed} 件が失敗しました。",
+  "onboarding.finish.summary.sessions.detail":
+    "{imported} 件をインポート、{skipped} 件をスキップ、{failed} 件が失敗しました。",
   "onboarding.finish.summary.settings": "設定のインポート",
   "onboarding.finish.summary.agentsFile": "AGENTS.md",
-  "onboarding.finish.summary.settings.detail": "{imported} 件をインポート、{skipped} 件をスキップ、{failed} 件が失敗しました。",
+  "onboarding.finish.summary.settings.detail":
+    "{imported} 件をインポート、{skipped} 件をスキップ、{failed} 件が失敗しました。",
   "tokenDebug.open": "トークンデバッグを開く",
   "tokenDebug.column.tps": "TPS（トークン/秒）",
-  "tokenDebug.tpsDescription": "出力トークン数 ÷ 最初の出力トークンからリクエスト完了までの秒数",
-  "developerTools.loadError": "デバッグデータを読み取れません。再試行中です。以前の記録は古い可能性があります。",
+  "tokenDebug.tpsDescription":
+    "出力トークン数 ÷ 最初の出力トークンからリクエスト完了までの秒数",
+  "developerTools.loadError":
+    "デバッグデータを読み取れません。再試行中です。以前の記録は古い可能性があります。",
   "tokenDebug.title": "トークンデバッグ",
   "tokenDebug.summary.requests": "メインリクエスト",
   "tokenDebug.summary.average": "平均ヒット率",
@@ -7708,7 +10376,8 @@ const jaJP: Record<string, string> = {
   "developerTools.title": "開発者ツール",
   "developerTools.tokenSection": "トークンデバッグ",
   "developerTools.networkSection": "ネットワークの状態",
-  "developerTools.network.empty": "モデルのネットワーク状態の記録はまだありません",
+  "developerTools.network.empty":
+    "モデルのネットワーク状態の記録はまだありません",
   "developerTools.network.model": "モデル",
   "developerTools.network.provider": "プロバイダー",
   "developerTools.network.attempt": "試行",
@@ -7727,7 +10396,8 @@ const jaJP: Record<string, string> = {
   "automations.pageTab.ariaLabel": "オートメーションページ",
   "automations.pageTab.automation": "オートメーション",
   "automations.pageTab.workflow": "ワークフロー",
-  "workflows.hub.description": "開いているプロジェクトに保存されたワークフローです。引数を入力して再実行できます。",
+  "workflows.hub.description":
+    "開いているプロジェクトに保存されたワークフローです。引数を入力して再実行できます。",
   "workflows.hub.sectionTitle": "保存済みのワークフロー",
   "workflows.hub.refresh": "更新",
   "workflows.hub.openSettings": "ワークフローの設定",
@@ -7735,12 +10405,18 @@ const jaJP: Record<string, string> = {
   "workflows.hub.group.current": "現在",
   "workflows.hub.global.title": "グローバル",
   "workflows.hub.global.hint": "すべてのプロジェクトから表示",
-  "workflows.hub.global.empty": "グローバルワークフローはまだありません。ディープリサーチなど、特定のプロジェクトに依存しないフローに適しています。",
-  "workflows.hub.global.unsupported": "現在のエージェントはグローバルワークフローをサポートしていません。",
-  "workflows.hub.global.noLocalRuntime": "ローカルエージェントに接続できなかったため、グローバルワークフローは利用できません。",
-  "workflows.hub.empty.title": "開いているプロジェクトに保存済みのワークフローはまだありません",
-  "workflows.hub.empty.hint": "チャットで Quin と一緒にワークフローを設計し、動作したらプロジェクトに保存してもらいましょう。開いていないプロジェクトはここに表示されません。",
-  "workflows.hub.noWorkspace": "ワークスペースを開くと、そのワークフローを表示できます。",
+  "workflows.hub.global.empty":
+    "グローバルワークフローはまだありません。ディープリサーチなど、特定のプロジェクトに依存しないフローに適しています。",
+  "workflows.hub.global.unsupported":
+    "現在のエージェントはグローバルワークフローをサポートしていません。",
+  "workflows.hub.global.noLocalRuntime":
+    "ローカルエージェントに接続できなかったため、グローバルワークフローは利用できません。",
+  "workflows.hub.empty.title":
+    "開いているプロジェクトに保存済みのワークフローはまだありません",
+  "workflows.hub.empty.hint":
+    "チャットで Quin と一緒にワークフローを設計し、動作したらプロジェクトに保存してもらいましょう。開いていないプロジェクトはここに表示されません。",
+  "workflows.hub.noWorkspace":
+    "ワークスペースを開くと、そのワークフローを表示できます。",
   "workflows.hub.loadError": "ワークフローを読み取れませんでした: {error}",
   "workflows.hub.invalid": "{count} 個のファイルを読み取れませんでした",
   "workflows.hub.invalidOne": "{count} 個のファイルを読み取れませんでした",
@@ -7760,20 +10436,24 @@ const jaJP: Record<string, string> = {
   "workflows.hub.lastRun.stopped": "停止",
   "workflows.hub.copied": "パスをコピーしました",
   "workflows.hub.delete.title": "ワークフロー「{name}」を削除しますか？",
-  "workflows.hub.delete.description": "プロジェクトから {path}を削除します。既存の実行記録は保持されます。",
+  "workflows.hub.delete.description":
+    "プロジェクトから {path}を削除します。既存の実行記録は保持されます。",
   "workflows.hub.delete.confirm": "削除",
   "workflows.hub.deleted": "ワークフロー「{name}」を削除しました",
   "workflows.hub.deleteFailed": "削除に失敗しました: {reason}",
   "workflows.hub.promote.failed": "昇格に失敗しました: {reason}",
   "workflows.hub.move.toast.project": "{project}に移動しました",
-  "workflows.hub.move.targetExists": "移動先に同じ名前のワークフローがすでに存在します",
+  "workflows.hub.move.targetExists":
+    "移動先に同じ名前のワークフローがすでに存在します",
   "workflows.hub.move.failed": "移動に失敗しました: {reason}",
   "workflows.hub.moveDialog.title": "プロジェクトに移動",
-  "workflows.hub.moveDialog.noLocalProject": "このワークフローを移動するには、ローカルプロジェクトを開いてください",
+  "workflows.hub.moveDialog.noLocalProject":
+    "このワークフローを移動するには、ローカルプロジェクトを開いてください",
   "workflows.hub.moveDialog.submit": "移動",
   "workflows.hub.launch.title": "{name}を実行",
   "workflows.hub.launch.target": "実行先",
-  "workflows.hub.launch.noLocalProject": "このワークフローを実行するには、ローカルプロジェクトを開いてください",
+  "workflows.hub.launch.noLocalProject":
+    "このワークフローを実行するには、ローカルプロジェクトを開いてください",
   "workflows.hub.launch.required": "必須",
   "workflows.hub.launch.scope.project": "プロジェクト",
   "workflows.hub.launch.scope.global": "グローバル",
@@ -7784,12 +10464,17 @@ const jaJP: Record<string, string> = {
   "workflows.hub.launch.error.invalid_number": "数値を入力してください",
   "workflows.hub.launch.error.invalid_json": "有効な JSON ではありません",
   "workflows.hub.launch.error.invalid_name": "ワークフロー名が無効です",
-  "workflows.hub.launch.error.not_found": "このワークフローが見つかりませんでした",
+  "workflows.hub.launch.error.not_found":
+    "このワークフローが見つかりませんでした",
   "workflows.hub.launch.error.invalid_args": "一部の引数が無効です",
-  "workflows.hub.launch.error.compile_failed": "ワークフロースクリプトをコンパイルできませんでした",
-  "workflows.hub.launch.error.session_busy": "セッションが使用中です。もう一度お試しください",
-  "workflows.hub.launch.error.start_failed": "ワークフローを開始できませんでした",
-  "workflows.hub.launch.error.unsupported": "現在のエージェントはワークフローの直接実行をサポートしていません",
+  "workflows.hub.launch.error.compile_failed":
+    "ワークフロースクリプトをコンパイルできませんでした",
+  "workflows.hub.launch.error.session_busy":
+    "セッションが使用中です。もう一度お試しください",
+  "workflows.hub.launch.error.start_failed":
+    "ワークフローを開始できませんでした",
+  "workflows.hub.launch.error.unsupported":
+    "現在のエージェントはワークフローの直接実行をサポートしていません",
   "workflows.hub.launch.error.generic": "ワークフローを開始できませんでした",
   "workflows.hub.detail.tab.definition": "定義",
   "workflows.hub.detail.tab.history": "実行履歴",
@@ -7799,7 +10484,8 @@ const jaJP: Record<string, string> = {
   "workflows.hub.detail.basics": "基本情報",
   "workflows.hub.detail.description": "説明",
   "workflows.hub.detail.whenToUse": "使用するタイミング",
-  "workflows.hub.detail.whenToUse.help": "Quin 向けのルーティングのヒントです。このワークフローが適しているのはどんなときかを記述します。",
+  "workflows.hub.detail.whenToUse.help":
+    "Quin 向けのルーティングのヒントです。このワークフローが適しているのはどんなときかを記述します。",
   "workflows.hub.detail.args": "引数",
   "workflows.hub.detail.args.name": "名前",
   "workflows.hub.detail.args.type": "型",
@@ -7810,26 +10496,33 @@ const jaJP: Record<string, string> = {
   "workflows.hub.detail.args.remove": "引数を削除",
   "workflows.hub.detail.args.error.empty_name": "引数には名前が必要です",
   "workflows.hub.detail.args.error.duplicate_name": "引数名が重複しています",
-  "workflows.hub.detail.args.error.invalid_default": "デフォルト値が型と一致しません",
-  "workflows.hub.detail.meta.note": "変更されるのはファイル先頭のメタデータのみで、スクリプト本体はそのまま保持されます。",
+  "workflows.hub.detail.args.error.invalid_default":
+    "デフォルト値が型と一致しません",
+  "workflows.hub.detail.meta.note":
+    "変更されるのはファイル先頭のメタデータのみで、スクリプト本体はそのまま保持されます。",
   "workflows.hub.detail.meta.discard": "変更を破棄",
   "workflows.hub.detail.meta.save": "メタデータを保存",
   "workflows.hub.detail.meta.saved": "メタデータを保存しました",
   "workflows.hub.detail.meta.saveFailed": "保存に失敗しました: {reason}",
   "workflows.hub.detail.meta.descriptionRequired": "説明は必須です",
   "workflows.hub.detail.script": "スクリプト",
-  "workflows.hub.detail.script.note": "スクリプトは読み取り専用です。変更するには、チャットで Quin と一緒に修正し、新しいバージョンを保存してください。",
+  "workflows.hub.detail.script.note":
+    "スクリプトは読み取り専用です。変更するには、チャットで Quin と一緒に修正し、新しいバージョンを保存してください。",
   "workflows.hub.detail.script.copy": "スクリプトをコピー",
-  "workflows.hub.detail.loadError": "このワークフローを読み取れませんでした: {reason}",
-  "workflows.hub.detail.notFound": "このワークフローはプロジェクト内に存在しなくなりました。",
+  "workflows.hub.detail.loadError":
+    "このワークフローを読み取れませんでした: {reason}",
+  "workflows.hub.detail.notFound":
+    "このワークフローはプロジェクト内に存在しなくなりました。",
   "workflows.hub.history.empty": "まだ実行されていません。",
   "workflows.hub.history.open": "実行を開く",
-  "workflows.hub.history.note": "実行記録はこのプロジェクトのワークフロージャーナルから取得され、再起動後も保持されます。「実行を開く」を選ぶと、その実行を開始したチャットに戻り、実行の詳細が開きます。",
+  "workflows.hub.history.note":
+    "実行記録はこのプロジェクトのワークフロージャーナルから取得され、再起動後も保持されます。「実行を開く」を選ぶと、その実行を開始したチャットに戻り、実行の詳細が開きます。",
   "workflows.hub.history.tokens": "{tokens} トークン",
   "workflows.hub.artifacts.latest": "最新の成果物",
   "workflows.hub.reason.invalid_name": "名前が無効です",
   "workflows.hub.reason.not_found": "ファイルが見つかりません",
-  "workflows.hub.reason.parse_error": "ファイル先頭のメタデータを解析できませんでした",
+  "workflows.hub.reason.parse_error":
+    "ファイル先頭のメタデータを解析できませんでした",
   "workflows.hub.reason.read_error": "ファイルを読み取れませんでした",
   "workflows.hub.time.duration.seconds": "{seconds}秒",
   "workflows.hub.time.duration.minutes": "{minutes}分 {seconds}秒",
@@ -7843,7 +10536,8 @@ const jaJP: Record<string, string> = {
   "markdownImage.downloadSucceeded": "画像を {path} に保存しました",
   "imageEditor.noComposer": "この画像に使用できるチャット入力欄がありません",
   "imageEditor.addedToChat": "追加しました。送信前に削除できます。",
-  "imageEditor.saveFailed": "画像を保存できませんでした。もう一度お試しください。",
+  "imageEditor.saveFailed":
+    "画像を保存できませんでした。もう一度お試しください。",
   "imageEditor.textValue": "注釈テキスト",
   "imageEditor.applyText": "テキストを追加",
   "imageEditor.unsavedTitle": "描画はまだ追加されていません",
@@ -7859,9 +10553,11 @@ const jaJP: Record<string, string> = {
   "preview.image.copy": "画像をコピー",
   "preview.image.actions": "画像の操作",
   "preview.image.added": "チャットに追加しました",
-  "preview.image.addFailed": "画像を追加できませんでした。先にこのワークスペースで編集可能なチャットを開いてください。",
+  "preview.image.addFailed":
+    "画像を追加できませんでした。先にこのワークスペースで編集可能なチャットを開いてください。",
   "preview.image.copied": "画像をコピーしました",
-  "preview.image.copyFailed": "画像をコピーできませんでした。クリップボードへのアクセスを確認して、もう一度お試しください。",
+  "preview.image.copyFailed":
+    "画像をコピーできませんでした。クリップボードへのアクセスを確認して、もう一度お試しください。",
   "mode.default": "デフォルト",
   "mode.plan": "プラン",
   "mode.acceptEdits": "編集を承認",
@@ -7872,15 +10568,21 @@ const jaJP: Record<string, string> = {
   "mode.label.glm.guarded": "自律モード",
   "mode.description.glm.guarded": "リスクがあるときに確認",
   "mode.yoloConfirmation.title": "フルアクセスを有効にしますか？",
-  "mode.yoloConfirmation.description": "タスクは、毎回あなたの承認を求めることなく次の操作を実行できるようになります。",
+  "mode.yoloConfirmation.description":
+    "タスクは、毎回あなたの承認を求めることなく次の操作を実行できるようになります。",
   "mode.yoloConfirmation.files": "ファイルとフォルダ",
-  "mode.yoloConfirmation.files.description": "アクセス可能なファイルの読み取り、作成、変更、削除。",
+  "mode.yoloConfirmation.files.description":
+    "アクセス可能なファイルの読み取り、作成、変更、削除。",
   "mode.yoloConfirmation.commands": "ターミナルコマンド",
-  "mode.yoloConfirmation.commands.description": "コマンドの実行、ソフトウェアのインストール、システム設定の変更。",
+  "mode.yoloConfirmation.commands.description":
+    "コマンドの実行、ソフトウェアのインストール、システム設定の変更。",
   "mode.yoloConfirmation.network": "ネットワークとアプリ",
-  "mode.yoloConfirmation.network.description": "ネットワークへのアクセス、データの送信、接続済みアプリの使用。",
-  "mode.yoloConfirmation.risk": "これらの操作により、データの損失や漏えいが発生する可能性があります。信頼できるタスクでのみ有効にしてください。いつでも別の権限モードに切り替えられます。",
-  "mode.yoloConfirmation.acknowledgement": "リスクを理解し、自分のデータセキュリティに責任を持ちます。",
+  "mode.yoloConfirmation.network.description":
+    "ネットワークへのアクセス、データの送信、接続済みアプリの使用。",
+  "mode.yoloConfirmation.risk":
+    "これらの操作により、データの損失や漏えいが発生する可能性があります。信頼できるタスクでのみ有効にしてください。いつでも別の権限モードに切り替えられます。",
+  "mode.yoloConfirmation.acknowledgement":
+    "リスクを理解し、自分のデータセキュリティに責任を持ちます。",
   "mode.yoloConfirmation.confirm": "確認",
   "mode.label.glm.yolo": "フルアクセス",
   "mode.description.glm.default": "デフォルトの確認を使用します。",
@@ -7897,7 +10599,8 @@ const jaJP: Record<string, string> = {
   "planTool.panel.rawTab": "生データ",
   "planTool.panel.currentMode": "モード {mode}",
   "planTool.panel.modeActions": "モードを切り替え",
-  "planTool.panel.modeSwitchFailed": "モードの切り替えに失敗しました: {message}",
+  "planTool.panel.modeSwitchFailed":
+    "モードの切り替えに失敗しました: {message}",
   "planTool.panel.empty": "構造化されたステップはまだありません。",
   "planTool.panel.expand": "プランを展開",
   "planTool.panel.collapse": "プランを折りたたむ",
@@ -7909,28 +10612,50 @@ const jaJP: Record<string, string> = {
   "planTool.guidance.enterMode": "プランモードに入りました",
   "quin.unavailable": "AI agent を利用できません",
   "quin.initFailed": "AI agent の起動に失敗しました",
-  "quin.error.TASK_OWNED_BY_OTHER_HOST": "このタスクは別の接続済みビューですでに実行中です。",
-  "quin.error.STALE_TASK_OWNER_COMMAND": "この操作は古い実行に属しているため無視されました。",
-  "quin.error.NO_ACTIVE_TASK_OWNER": "この操作に利用できるアクティブなタスク所有者がいません。",
-  "quin.error.OWNER_COMMAND_FAILED": "タスク所有者がこの操作を完了できませんでした。",
-  "quin.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE": "現在の添付ファイルは 1 回のリクエストには大きすぎます。添付ファイルを削除または圧縮して、もう一度お試しください。",
-  "quin.error.MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE": "現在の画像添付は大きすぎます。画像を削除または圧縮して、もう一度お試しください。",
-  "quin.error.MEDIA_BUDGET_CURRENT_VIDEO_TOO_LARGE": "現在の動画添付は大きすぎます。動画を削除または圧縮して、もう一度お試しください。",
-  "quin.error.QUIN_RUNTIME_MODEL_UNAVAILABLE": "現在のモデルは利用できなくなりました。続行するには、現在のモデル一覧から利用可能なモデルを選択してください。",
-  "quin.error.QUIN_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED": "現在のモデルは利用できません。現在のアカウントがプロジェクトのメンバー一覧に追加されているか確認してください。",
-  "quin.error.CLAUDE_UNKNOWN_COMMAND": "Claude Code は {command} を認識しません。コマンド名を確認するか、対応している Agent/スキルに切り替えて再度お試しください。",
-  "quin.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS": "Claude Code は {command}（引数: {args}）を認識しません。コマンド名を確認するか、対応している Agent/スキルに切り替えて再度お試しください。",
-  "quin.error.providerBusiness.1006": "ログインセッションの有効期限が切れました。もう一度サインインしてください。",
-  "quin.error.providerBusiness.1005": "本日の無料プランのクォータを使い切りました。今すぐアップグレードして続行するか、クォータのリセットをお待ちください。",
-  "quin.error.providerBusiness.3006": "現在のモデルはこのプランに含まれていません。許可されているモデルに切り替えて再度お試しください。",
-  "quin.error.providerBusiness.3002": "リクエストの送信が速すぎます。しばらくしてから再度お試しください。",
-  "quin.error.providerBusiness.3001": "リクエストパラメーターが無効です。入力を確認して再度お試しください。",
-  "quin.error.providerBusiness.3008": "システムが混雑しています。モデルを切り替えるか、アカウントをアップグレードするか、しばらくしてから再度お試しください。",
-  "quin.error.providerBusiness.3009": "システムが混雑しています。モデルを切り替えるか、アカウントをアップグレードするか、しばらくしてから再度お試しください。",
-  "quin.error.providerBusiness.3010": "システムが混雑しています。モデルを切り替えるか、アカウントをアップグレードするか、しばらくしてから再度お試しください。",
-  "quin.error.providerBusiness.3102": "この実行は 1 回あたりの最大実行時間を超えました。続行するには新しいオフピークタスクを作成してください。",
-  "quin.error.providerBusiness.2007": "上流サービスが一時的に利用できません。しばらくしてから再度お試しください。",
-  "quin.error.providerBusiness.429": "リクエストの送信が速すぎます。しばらくしてから再度お試しください。",
+  "quin.error.TASK_OWNED_BY_OTHER_HOST":
+    "このタスクは別の接続済みビューですでに実行中です。",
+  "quin.error.STALE_TASK_OWNER_COMMAND":
+    "この操作は古い実行に属しているため無視されました。",
+  "quin.error.NO_ACTIVE_TASK_OWNER":
+    "この操作に利用できるアクティブなタスク所有者がいません。",
+  "quin.error.OWNER_COMMAND_FAILED":
+    "タスク所有者がこの操作を完了できませんでした。",
+  "quin.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
+    "現在の添付ファイルは 1 回のリクエストには大きすぎます。添付ファイルを削除または圧縮して、もう一度お試しください。",
+  "quin.error.MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE":
+    "現在の画像添付は大きすぎます。画像を削除または圧縮して、もう一度お試しください。",
+  "quin.error.MEDIA_BUDGET_CURRENT_VIDEO_TOO_LARGE":
+    "現在の動画添付は大きすぎます。動画を削除または圧縮して、もう一度お試しください。",
+  "quin.error.QUIN_RUNTIME_MODEL_UNAVAILABLE":
+    "現在のモデルは利用できなくなりました。続行するには、現在のモデル一覧から利用可能なモデルを選択してください。",
+  "quin.error.QUIN_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
+    "現在のモデルは利用できません。現在のアカウントがプロジェクトのメンバー一覧に追加されているか確認してください。",
+  "quin.error.CLAUDE_UNKNOWN_COMMAND":
+    "Claude Code は {command} を認識しません。コマンド名を確認するか、対応している Agent/スキルに切り替えて再度お試しください。",
+  "quin.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":
+    "Claude Code は {command}（引数: {args}）を認識しません。コマンド名を確認するか、対応している Agent/スキルに切り替えて再度お試しください。",
+  "quin.error.providerBusiness.1006":
+    "ログインセッションの有効期限が切れました。もう一度サインインしてください。",
+  "quin.error.providerBusiness.1005":
+    "本日の無料プランのクォータを使い切りました。今すぐアップグレードして続行するか、クォータのリセットをお待ちください。",
+  "quin.error.providerBusiness.3006":
+    "現在のモデルはこのプランに含まれていません。許可されているモデルに切り替えて再度お試しください。",
+  "quin.error.providerBusiness.3002":
+    "リクエストの送信が速すぎます。しばらくしてから再度お試しください。",
+  "quin.error.providerBusiness.3001":
+    "リクエストパラメーターが無効です。入力を確認して再度お試しください。",
+  "quin.error.providerBusiness.3008":
+    "システムが混雑しています。モデルを切り替えるか、アカウントをアップグレードするか、しばらくしてから再度お試しください。",
+  "quin.error.providerBusiness.3009":
+    "システムが混雑しています。モデルを切り替えるか、アカウントをアップグレードするか、しばらくしてから再度お試しください。",
+  "quin.error.providerBusiness.3010":
+    "システムが混雑しています。モデルを切り替えるか、アカウントをアップグレードするか、しばらくしてから再度お試しください。",
+  "quin.error.providerBusiness.3102":
+    "この実行は 1 回あたりの最大実行時間を超えました。続行するには新しいオフピークタスクを作成してください。",
+  "quin.error.providerBusiness.2007":
+    "上流サービスが一時的に利用できません。しばらくしてから再度お試しください。",
+  "quin.error.providerBusiness.429":
+    "リクエストの送信が速すぎます。しばらくしてから再度お試しください。",
   "debugInfo.taskId": "タスク ID",
   "debugInfo.traceId": "Trace ID",
   "debugInfo.sessionId": "セッション ID",
@@ -7938,22 +10663,27 @@ const jaJP: Record<string, string> = {
   "debugInfo.copied": "コピーしました",
   "resourceManager.title": "リソースマネージャー",
   "resourceManager.loading": "リソース使用状況を読み取り中...",
-  "resourceManager.unavailable": "リソースマネージャーのブリッジを利用できません",
+  "resourceManager.unavailable":
+    "リソースマネージャーのブリッジを利用できません",
   "resourceManager.processCount": "{count} 個のプロセス",
   "resourceManager.cpu": "CPU",
   "resourceManager.memory": "メモリ",
   "resourceManager.network": "ネットワーク",
-  "resourceManager.network.description": "このウィンドウを開いている間、ローカルアプリのリクエストを記録します。最新の 1,000 件を保持します。",
+  "resourceManager.network.description":
+    "このウィンドウを開いている間、ローカルアプリのリクエストを記録します。最新の 1,000 件を保持します。",
   "resourceManager.network.filter": "URL、プロセス、PID、メソッドで絞り込み",
   "resourceManager.network.clear": "クリア",
-  "resourceManager.network.unavailable": "ネットワークリクエストは利用できません",
-  "resourceManager.network.count": "{count} 件のリクエスト · {dropped} 件を削除または破棄",
+  "resourceManager.network.unavailable":
+    "ネットワークリクエストは利用できません",
+  "resourceManager.network.count":
+    "{count} 件のリクエスト · {dropped} 件を削除または破棄",
   "resourceManager.network.previous": "前へ",
   "resourceManager.network.next": "次へ",
   "resourceManager.network.time": "時刻",
   "resourceManager.network.process": "プロセス / PID",
   "resourceManager.network.method": "メソッド",
-  "resourceManager.network.empty": "新しいネットワークリクエストを待っています…",
+  "resourceManager.network.empty":
+    "新しいネットワークリクエストを待っています…",
   "resourceManager.network.noMatches": "一致するリクエストはありません",
   "resourceManager.storage": "ストレージ",
   "resourceManager.appUsage": "Quin",
@@ -7976,7 +10706,8 @@ const jaJP: Record<string, string> = {
   "feedback.background.title": "フィードバックを送信中",
   "feedback.background.open": "フィードバック送信の詳細を開く",
   "feedback.background.openDetail": "詳細を開く",
-  "feedback.background.defaultDetail": "フィードバックの送信は継続されます。アプリを終了すると停止します",
+  "feedback.background.defaultDetail":
+    "フィードバックの送信は継続されます。アプリを終了すると停止します",
   "feedback.background.expand": "フィードバック送信の状態を展開",
   "feedback.background.collapse": "フィードバック送信の状態を折りたたむ",
   "feedback.background.dismiss": "フィードバック送信の状態を非表示",
@@ -8003,14 +10734,21 @@ const jaJP: Record<string, string> = {
   "feedback.status.resolved": "解決済み",
   "feedback.status.released": "リリース済み",
   "feedback.statusHint.pendingReview": "受け付けました。まもなく対応します。",
-  "feedback.statusHint.needInfo": "もう少し情報が必要です。下のチームからの返信をご確認ください。",
-  "feedback.statusHint.accepted": "フィードバックは受理されました。修正または改善を予定します。",
-  "feedback.statusHint.closedByReply": "プロダクトチームが返信し、このフィードバックをクローズしました。問題が解決しない場合は、新しいフィードバックを送信してください。",
-  "feedback.statusHint.archived": "プロダクトチームが返信し、このフィードバックをクローズしました。問題が解決しない場合は、新しいフィードバックを送信してください。",
-  "feedback.statusHint.rejected": "このフィードバックは現時点では対応予定がありません。下の説明をご確認ください。",
-  "feedback.statusHint.inDevelopment": "対応中です。更新はこの下に表示されます。",
+  "feedback.statusHint.needInfo":
+    "もう少し情報が必要です。下のチームからの返信をご確認ください。",
+  "feedback.statusHint.accepted":
+    "フィードバックは受理されました。修正または改善を予定します。",
+  "feedback.statusHint.closedByReply":
+    "プロダクトチームが返信し、このフィードバックをクローズしました。問題が解決しない場合は、新しいフィードバックを送信してください。",
+  "feedback.statusHint.archived":
+    "プロダクトチームが返信し、このフィードバックをクローズしました。問題が解決しない場合は、新しいフィードバックを送信してください。",
+  "feedback.statusHint.rejected":
+    "このフィードバックは現時点では対応予定がありません。下の説明をご確認ください。",
+  "feedback.statusHint.inDevelopment":
+    "対応中です。更新はこの下に表示されます。",
   "feedback.statusHint.resolved": "問題は修正済みで、リリースを待っています。",
-  "feedback.statusHint.released": "関連する修正または改善が公開されました。フィードバックありがとうございました。",
+  "feedback.statusHint.released":
+    "関連する修正または改善が公開されました。フィードバックありがとうございました。",
   "feedback.time.justNow": "たった今",
   "feedback.time.minutesAgo": "{count} 分前",
   "feedback.time.hoursAgo": "{count} 時間前",
@@ -8021,10 +10759,13 @@ const jaJP: Record<string, string> = {
   "feedback.tickets.newFeedback": "新しいフィードバック",
   "feedback.tickets.backToList": "一覧に戻る",
   "feedback.tickets.empty.title": "フィードバックはまだありません",
-  "feedback.tickets.empty.description": "問題が発生したらいつでもお知らせください。進捗はここに同期されます。",
+  "feedback.tickets.empty.description":
+    "問題が発生したらいつでもお知らせください。進捗はここに同期されます。",
   "feedback.tickets.empty.action": "フィードバックを送信",
-  "feedback.tickets.placeholder.title": "フィードバックを選択すると詳細が表示されます",
-  "feedback.tickets.placeholder.description": "チームからの返信はここに表示されます。詳細画面で再現手順、スクリーンショット、ログを追加することもできます。",
+  "feedback.tickets.placeholder.title":
+    "フィードバックを選択すると詳細が表示されます",
+  "feedback.tickets.placeholder.description":
+    "チームからの返信はここに表示されます。詳細画面で再現手順、スクリーンショット、ログを追加することもできます。",
   "feedback.tickets.group.last24h": "過去 24 時間",
   "feedback.tickets.group.last7d": "過去 7 日間",
   "feedback.tickets.group.earlier": "それ以前",
@@ -8055,17 +10796,23 @@ const jaJP: Record<string, string> = {
   "feedback.timeline.syncWhenUpdated": "更新はここに同期されます",
   "feedback.timeline.officialReply": "チームからの返信",
   "feedback.timeline.yourSupplement": "あなたが情報を追加しました",
-  "feedback.timeline.empty": "アクティビティはまだありません。進捗があればここでお知らせします。",
+  "feedback.timeline.empty":
+    "アクティビティはまだありません。進捗があればここでお知らせします。",
   "feedback.timeline.duration": "所要時間 {time}",
   "feedback.timeline.assignedToDev": "開発に割り当てられました",
   "feedback.timeline.event.submitted": "フィードバックが送信されました",
   "feedback.timeline.event.progressUpdated": "進捗が更新されました",
   "feedback.timeline.event.conclusion": "結論が追加されました",
-  "feedback.timeline.event.fullLogUploaded": "完全なログをアップロードし、フィードバックを送信しました",
-  "feedback.timeline.event.statusChanged": "ステータスが {status}に変更されました",
-  "feedback.timeline.event.agentSubmitted": "{name}がエージェント経由でフィードバックを送信しました",
-  "feedback.timeline.event.progressUpdatedWithStatus": "進捗が更新されました（ステータス: {status}）: {message}",
-  "feedback.timeline.event.progressUpdatedWithMessage": "進捗が更新されました: {message}",
+  "feedback.timeline.event.fullLogUploaded":
+    "完全なログをアップロードし、フィードバックを送信しました",
+  "feedback.timeline.event.statusChanged":
+    "ステータスが {status}に変更されました",
+  "feedback.timeline.event.agentSubmitted":
+    "{name}がエージェント経由でフィードバックを送信しました",
+  "feedback.timeline.event.progressUpdatedWithStatus":
+    "進捗が更新されました（ステータス: {status}）: {message}",
+  "feedback.timeline.event.progressUpdatedWithMessage":
+    "進捗が更新されました: {message}",
   "feedback.timeline.event.markedStatus": "{status}としてマーク: {message}",
   "feedback.actor.user": "ユーザー",
   "feedback.actor.productManager": "プロダクトマネージャー",
@@ -8076,17 +10823,23 @@ const jaJP: Record<string, string> = {
   "feedback.duration.hours": "{count} 時間",
   "feedback.duration.days": "{count} 日",
   "feedback.supplement.title": "追加情報",
-  "feedback.supplement.description": "再現手順、スクリーンショットの説明、ログの抜粋、その他の手がかりをここに追加してください。",
+  "feedback.supplement.description":
+    "再現手順、スクリーンショットの説明、ログの抜粋、その他の手がかりをここに追加してください。",
   "feedback.supplement.continueTitle": "情報を追加",
-  "feedback.supplement.continueDescription": "経過を確認しながら、再現手順、スクリーンショットの説明、ログの抜粋、新しい手がかりを追加できます。",
-  "feedback.supplement.attachmentLimit": "添付ファイルは最大 {count} 個まで追加できます",
-  "feedback.supplement.attachmentTooLarge": "{name}は 100 MB を超えているため、現在アップロードできません。",
+  "feedback.supplement.continueDescription":
+    "経過を確認しながら、再現手順、スクリーンショットの説明、ログの抜粋、新しい手がかりを追加できます。",
+  "feedback.supplement.attachmentLimit":
+    "添付ファイルは最大 {count} 個まで追加できます",
+  "feedback.supplement.attachmentTooLarge":
+    "{name}は 100 MB を超えているため、現在アップロードできません。",
   "feedback.supplement.attachment": "添付ファイル",
   "feedback.supplement.uploadedAttachments": "添付ファイル: {names}",
   "feedback.supplement.addAttachment": "添付ファイルを追加",
-  "feedback.supplement.placeholder": "詳細を追加するか、スクリーンショットを貼り付けるか、ローカルファイルを追加してください...",
+  "feedback.supplement.placeholder":
+    "詳細を追加するか、スクリーンショットを貼り付けるか、ローカルファイルを追加してください...",
   "feedback.supplement.removeAttachment": "{name}を削除",
-  "feedback.supplement.attachmentHint": "スクリーンショットの貼り付けやローカルファイルに対応しています。各添付ファイルは 100 MB 未満にしてください。",
+  "feedback.supplement.attachmentHint":
+    "スクリーンショットの貼り付けやローカルファイルに対応しています。各添付ファイルは 100 MB 未満にしてください。",
   "feedback.supplement.sending": "送信中",
   "feedback.supplement.send": "更新を送信",
   "feedback.type.bug.label": "バグ",
@@ -8096,7 +10849,8 @@ const jaJP: Record<string, string> = {
   "feedback.type.feature.label": "提案",
   "feedback.type.feature.description": "新機能や UX の改善",
   "feedback.type.performance.label": "パフォーマンスが遅い",
-  "feedback.type.performance.description": "動作が重い、応答が遅い、リソースの問題",
+  "feedback.type.performance.description":
+    "動作が重い、応答が遅い、リソースの問題",
   "feedback.severity.P1-高.label": "使用できない",
   "feedback.severity.P2-中.label": "使用に影響がある",
   "feedback.severity.P3-低.label": "軽微な問題/提案",
@@ -8104,54 +10858,71 @@ const jaJP: Record<string, string> = {
   "feedback.submit.bug.titleLabel": "タイトル",
   "feedback.submit.bug.titlePlaceholder": "例: SSH 接続に失敗する",
   "feedback.submit.bug.descriptionLabel": "詳細",
-  "feedback.submit.bug.descriptionPlaceholder": "発生した内容を記述してください: どこをクリックしたか、何が起きたか、何を期待していたか、エラーが出たかどうか。元の説明は保持され、送信後に分析されます。",
+  "feedback.submit.bug.descriptionPlaceholder":
+    "発生した内容を記述してください: どこをクリックしたか、何が起きたか、何を期待していたか、エラーが出たかどうか。元の説明は保持され、送信後に分析されます。",
   "feedback.submit.bug.helper.1": "場所",
   "feedback.submit.bug.helper.2": "再現手順",
   "feedback.submit.bug.helper.3": "期待される結果",
   "feedback.submit.bug.helper.4": "実際の結果 / エラー",
   "feedback.submit.bug.supplementalDescription": "",
-  "feedback.submit.bug.screenshotHint": "スクリーンショットを貼り付けるか、ローカルのスクリーンショットを添付ファイルとして追加してください。",
+  "feedback.submit.bug.screenshotHint":
+    "スクリーンショットを貼り付けるか、ローカルのスクリーンショットを添付ファイルとして追加してください。",
   "feedback.submit.bug.missingTitle": "タイトルを入力してください",
   "feedback.submit.bug.missingDescription": "問題を記述してください",
   "feedback.submit.usage.sectionTitle": "どこで困っていますか？",
   "feedback.submit.usage.titleLabel": "質問のタイトル",
-  "feedback.submit.usage.titlePlaceholder": "例: リモート接続の構成方法がわからない",
+  "feedback.submit.usage.titlePlaceholder":
+    "例: リモート接続の構成方法がわからない",
   "feedback.submit.usage.descriptionLabel": "行き詰まっている手順",
-  "feedback.submit.usage.descriptionPlaceholder": "何をしようとしているか、どこで行き詰まったか、どんなメッセージが表示されたか、どのような説明や案内を求めているかを記述してください。",
+  "feedback.submit.usage.descriptionPlaceholder":
+    "何をしようとしているか、どこで行き詰まったか、どんなメッセージが表示されたか、どのような説明や案内を求めているかを記述してください。",
   "feedback.submit.usage.helper.1": "現在のタスク",
   "feedback.submit.usage.helper.2": "行き詰まっている手順",
   "feedback.submit.usage.helper.3": "試したこと",
   "feedback.submit.usage.helper.4": "必要なサポート",
-  "feedback.submit.usage.supplementalDescription": "モジュールとモデルを指定いただくと、ドキュメント、ガイダンス、デフォルト構成の問題を特定しやすくなります。",
-  "feedback.submit.usage.screenshotHint": "行き詰まっている画面のスクリーンショットを貼り付けることができます。",
+  "feedback.submit.usage.supplementalDescription":
+    "モジュールとモデルを指定いただくと、ドキュメント、ガイダンス、デフォルト構成の問題を特定しやすくなります。",
+  "feedback.submit.usage.screenshotHint":
+    "行き詰まっている画面のスクリーンショットを貼り付けることができます。",
   "feedback.submit.usage.missingTitle": "質問のタイトルを入力してください",
-  "feedback.submit.usage.missingDescription": "どこで困っているかを記述してください",
+  "feedback.submit.usage.missingDescription":
+    "どこで困っているかを記述してください",
   "feedback.submit.feature.sectionTitle": "どのような提案がありますか？",
   "feedback.submit.feature.titleLabel": "提案のタイトル",
-  "feedback.submit.feature.titlePlaceholder": "例: タスクレポートをワンクリックでエクスポートできるようにしてほしい",
+  "feedback.submit.feature.titlePlaceholder":
+    "例: タスクレポートをワンクリックでエクスポートできるようにしてほしい",
   "feedback.submit.feature.descriptionLabel": "提案",
-  "feedback.submit.feature.descriptionPlaceholder": "追加または改善してほしい内容を記述してください: 利用シーン、現在不便な点、理想的な動作、それによって節約できること。",
+  "feedback.submit.feature.descriptionPlaceholder":
+    "追加または改善してほしい内容を記述してください: 利用シーン、現在不便な点、理想的な動作、それによって節約できること。",
   "feedback.submit.feature.helper.1": "利用シーン",
   "feedback.submit.feature.helper.2": "現在の不便な点",
   "feedback.submit.feature.helper.3": "期待する機能 / 操作",
   "feedback.submit.feature.helper.4": "価値",
-  "feedback.submit.feature.supplementalDescription": "優先度と影響を評価できるよう、モジュールを選択してください。",
-  "feedback.submit.feature.screenshotHint": "参考となるスクリーンショット、スケッチ、または現在使いにくい画面を添付できます。",
+  "feedback.submit.feature.supplementalDescription":
+    "優先度と影響を評価できるよう、モジュールを選択してください。",
+  "feedback.submit.feature.screenshotHint":
+    "参考となるスクリーンショット、スケッチ、または現在使いにくい画面を添付できます。",
   "feedback.submit.feature.missingTitle": "提案のタイトルを入力してください",
   "feedback.submit.feature.missingDescription": "提案内容を記述してください",
   "feedback.submit.performance.sectionTitle": "何が遅いと感じますか？",
   "feedback.submit.performance.titleLabel": "パフォーマンスの問題のタイトル",
-  "feedback.submit.performance.titlePlaceholder": "例: タスク一覧を開くのが遅い",
+  "feedback.submit.performance.titlePlaceholder":
+    "例: タスク一覧を開くのが遅い",
   "feedback.submit.performance.descriptionLabel": "遅い箇所",
-  "feedback.submit.performance.descriptionPlaceholder": "どの操作が遅いか、どのくらい遅く感じるか、毎回発生するか、おおよそのデータ量やタスクの規模を記述してください。",
+  "feedback.submit.performance.descriptionPlaceholder":
+    "どの操作が遅いか、どのくらい遅く感じるか、毎回発生するか、おおよそのデータ量やタスクの規模を記述してください。",
   "feedback.submit.performance.helper.1": "操作",
   "feedback.submit.performance.helper.2": "体感の遅延",
   "feedback.submit.performance.helper.3": "安定して再現するか",
   "feedback.submit.performance.helper.4": "タスクの規模 / データ量",
-  "feedback.submit.performance.supplementalDescription": "パフォーマンスの報告には、デフォルトでログが添付されます。モジュールとモデルを指定いただくと、遅い箇所を特定しやすくなります。",
-  "feedback.submit.performance.screenshotHint": "読み込み中、フリーズ、リソース使用状況のスクリーンショットを添付できます。",
-  "feedback.submit.performance.missingTitle": "パフォーマンスの問題のタイトルを入力してください",
-  "feedback.submit.performance.missingDescription": "遅い内容を記述してください",
+  "feedback.submit.performance.supplementalDescription":
+    "パフォーマンスの報告には、デフォルトでログが添付されます。モジュールとモデルを指定いただくと、遅い箇所を特定しやすくなります。",
+  "feedback.submit.performance.screenshotHint":
+    "読み込み中、フリーズ、リソース使用状況のスクリーンショットを添付できます。",
+  "feedback.submit.performance.missingTitle":
+    "パフォーマンスの問題のタイトルを入力してください",
+  "feedback.submit.performance.missingDescription":
+    "遅い内容を記述してください",
   "feedback.submit.template.bug.problem": "問題:",
   "feedback.submit.template.bug.steps": "手順:",
   "feedback.submit.template.bug.expected": "期待される結果:",
@@ -8170,49 +10941,64 @@ const jaJP: Record<string, string> = {
   "feedback.submit.template.occurredAtPrefix": "日時:",
   "feedback.submit.template.proposedAt": "提案日時: {timestamp}",
   "feedback.submit.template.proposedAtPrefix": "提案日時:",
-  "feedback.submit.template.section.errorHeading": "使用中にエラーが発生しました。調査をお願いします。",
+  "feedback.submit.template.section.errorHeading":
+    "使用中にエラーが発生しました。調査をお願いします。",
   "feedback.submit.template.section.errorSummary": "エラーの概要",
-  "feedback.submit.template.section.errorSummaryLine": "エラーの概要: {message}",
+  "feedback.submit.template.section.errorSummaryLine":
+    "エラーの概要: {message}",
   "feedback.submit.template.section.errorDetail": "エラーの詳細",
   "feedback.submit.template.section.errorTraceId": "TraceID: {traceId}",
   "feedback.submit.template.section.copyErrorHeading": "Quin のエラー情報",
   "feedback.submit.template.section.notProvided": "未入力",
-  "feedback.submit.template.section.remoteLogEmpty": "接続ログは取得されていません",
-  "feedback.submit.template.section.taskFeedbackTitle": "タスクに関するフィードバック: {title}",
-  "feedback.submit.template.section.remoteConnectFailed": "リモート接続に失敗しました",
-  "feedback.submit.template.section.taskHeading": "このタスクで問題が発生しました。調査をお願いします。",
+  "feedback.submit.template.section.remoteLogEmpty":
+    "接続ログは取得されていません",
+  "feedback.submit.template.section.taskFeedbackTitle":
+    "タスクに関するフィードバック: {title}",
+  "feedback.submit.template.section.remoteConnectFailed":
+    "リモート接続に失敗しました",
+  "feedback.submit.template.section.taskHeading":
+    "このタスクで問題が発生しました。調査をお願いします。",
   "feedback.submit.template.section.taskInfo": "タスク情報",
   "feedback.submit.template.section.taskTitle": "タスクのタイトル: {title}",
   "feedback.submit.template.section.taskId": "タスク ID: {id}",
   "feedback.submit.template.section.taskWorkspace": "ワークスペース: {path}",
-  "feedback.submit.template.section.taskSessionPath": "タスクのセッション: {path}",
+  "feedback.submit.template.section.taskSessionPath":
+    "タスクのセッション: {path}",
   "feedback.submit.template.section.taskLogPath": "タスクのログ: {path}",
   "feedback.submit.template.section.problem": "問題",
   "feedback.submit.template.section.whatDoing": "行っていた操作",
   "feedback.submit.template.section.expectedResult": "期待される結果",
   "feedback.submit.template.section.supplement": "内容を記述してください:",
-  "feedback.submit.template.section.remoteHeading": "リモート接続中にエラーが発生しました。調査をお願いします。",
+  "feedback.submit.template.section.remoteHeading":
+    "リモート接続中にエラーが発生しました。調査をお願いします。",
   "feedback.submit.template.section.remoteLog": "接続ログ（直近 30 件）",
-  "feedback.submit.template.section.remoteEnvironment": "接続しようとしていた環境",
+  "feedback.submit.template.section.remoteEnvironment":
+    "接続しようとしていた環境",
   "feedback.submit.template.section.featureSource": "ソース",
   "feedback.submit.type.label": "フィードバックの種類",
   "feedback.submit.type.hint": "変更すると、下の記述ガイドが更新されます",
   "feedback.submit.simple.descriptionTitle": "問題の説明",
   "feedback.submit.simple.descriptionLabel": "説明",
-  "feedback.submit.simple.descriptionPlaceholder": "問題の内容、発生した場所、期待していた結果、または改善してほしい点を記述してください。",
+  "feedback.submit.simple.descriptionPlaceholder":
+    "問題の内容、発生した場所、期待していた結果、または改善してほしい点を記述してください。",
   "feedback.submit.simple.screenshotTitle": "スクリーンショット",
-  "feedback.submit.simple.screenshotHint": "貼り付けるか、画像をここにドラッグするか、ファイルを選択してください。",
-  "feedback.submit.simple.screenshotPrivacyHint": "アップロードする前に、画像に個人情報が含まれていないか確認してください。",
+  "feedback.submit.simple.screenshotHint":
+    "貼り付けるか、画像をここにドラッグするか、ファイルを選択してください。",
+  "feedback.submit.simple.screenshotPrivacyHint":
+    "アップロードする前に、画像に個人情報が含まれていないか確認してください。",
   "feedback.submit.simple.contactTitle": "連絡先",
   "feedback.submit.simple.logsTitle": "ログ",
   "feedback.submit.simple.logsLabel": "診断ログをアップロード",
-  "feedback.submit.simple.logsHint": "デフォルトでオンになっており、オフにすることもできます。本日の診断ログ、CLI 構成の安全な抜粋、本日のモデル呼び出しのトレースをアップロードします。データベースは含まれません。自動マスキングではすべての業務情報を除去できない場合があります。慎重に選択してください。",
-  "feedback.submit.simple.footerHint": "進捗は後で「自分のフィードバック」から確認できます。",
+  "feedback.submit.simple.logsHint":
+    "デフォルトでオンになっており、オフにすることもできます。本日の診断ログ、CLI 構成の安全な抜粋、本日のモデル呼び出しのトレースをアップロードします。データベースは含まれません。自動マスキングではすべての業務情報を除去できない場合があります。慎重に選択してください。",
+  "feedback.submit.simple.footerHint":
+    "進捗は後で「自分のフィードバック」から確認できます。",
   "feedback.submit.missingDescription": "先に問題を記述してください",
   "feedback.submit.addScreenshot": "スクリーンショットを追加",
   "feedback.submit.removeScreenshot": "削除",
   "feedback.submit.contact.label": "連絡先",
-  "feedback.submit.contact.hint": "任意。フォローアップ用です。他の SNS アカウントを入力することもできます。",
+  "feedback.submit.contact.hint":
+    "任意。フォローアップ用です。他の SNS アカウントを入力することもできます。",
   "feedback.submit.contact.placeholder": "example@domain.com / SNS アカウント",
   "feedback.submit.supplemental.title": "追加情報",
   "feedback.submit.module.label": "モジュール",
@@ -8223,39 +11009,58 @@ const jaJP: Record<string, string> = {
   "feedback.submit.processing": "処理中",
   "feedback.submit.submitting": "送信中",
   "feedback.submit.submit": "フィードバックを送信",
-  "feedback.submit.screenshotLimit": "スクリーンショットは最大 {count} 枚まで追加できます",
+  "feedback.submit.screenshotLimit":
+    "スクリーンショットは最大 {count} 枚まで追加できます",
   "feedback.featureRequest.title": "機能をリクエスト",
   "feedback.featureRequest.descriptionLabel": "リクエストの内容",
-  "feedback.featureRequest.descriptionPlaceholder": "例: タスクの実行中によく使うプロンプトを保存し、後からワンクリックで挿入したい。",
+  "feedback.featureRequest.descriptionPlaceholder":
+    "例: タスクの実行中によく使うプロンプトを保存し、後からワンクリックで挿入したい。",
   "feedback.featureRequest.solutionLabel": "期待する解決策",
-  "feedback.featureRequest.solutionPlaceholder": "例: 入力欄の横にクイックプロンプトメニューを追加し、作成・編集・挿入の操作を用意する。",
+  "feedback.featureRequest.solutionPlaceholder":
+    "例: 入力欄の横にクイックプロンプトメニューを追加し、作成・編集・挿入の操作を用意する。",
   "feedback.featureRequest.contactLabel": "連絡先",
   "feedback.featureRequest.reset": "リセット",
   "feedback.featureRequest.submit": "リクエストを送信",
-  "feedback.featureRequest.missingRequired": "リクエストの内容と期待する解決策を入力してください",
-  "feedback.featureRequest.source": "Workspace Header help menu / Request a feature",
-  "feedback.featureRequest.submittedToast": "リクエストを送信しました。慎重に検討いたします。",
+  "feedback.featureRequest.missingRequired":
+    "リクエストの内容と期待する解決策を入力してください",
+  "feedback.featureRequest.source":
+    "Workspace Header help menu / Request a feature",
+  "feedback.featureRequest.submittedToast":
+    "リクエストを送信しました。慎重に検討いたします。",
   "feedback.submission.connectingLabel": "フィードバックサービスに接続中",
-  "feedback.submission.connectingDetail": "チケットの作成後も、スクリーンショットとログのアップロードは継続されます",
+  "feedback.submission.connectingDetail":
+    "チケットの作成後も、スクリーンショットとログのアップロードは継続されます",
   "feedback.submission.cancelingCreateLabel": "送信をキャンセル中",
-  "feedback.submission.cancelingCreateDetail": "キャンセルのリクエストを受け付けました。チケットの作成を停止しています。",
-  "feedback.submission.canceledLabel": "フィードバックの送信をキャンセルしました",
-  "feedback.submission.canceledDetail": "フィードバックの送信をキャンセルしました",
-  "feedback.submission.uploadingScreenshotLabel": "スクリーンショットをアップロード中",
+  "feedback.submission.cancelingCreateDetail":
+    "キャンセルのリクエストを受け付けました。チケットの作成を停止しています。",
+  "feedback.submission.canceledLabel":
+    "フィードバックの送信をキャンセルしました",
+  "feedback.submission.canceledDetail":
+    "フィードバックの送信をキャンセルしました",
+  "feedback.submission.uploadingScreenshotLabel":
+    "スクリーンショットをアップロード中",
   "feedback.submission.submittedLabel": "フィードバックを送信しました",
   "feedback.submission.submittedDetail": "まもなく確認いたします。",
-  "feedback.submission.submittedToast": "フィードバックを送信しました。まもなく確認いたします。",
+  "feedback.submission.submittedToast":
+    "フィードバックを送信しました。まもなく確認いたします。",
   "feedback.submission.failedLabel": "フィードバックの送信に失敗しました",
-  "feedback.submission.networkErrorDetail": "フィードバックサービスに接続できませんでした。ネットワーク、VPN、プロキシの設定を確認してから、もう一度お試しください。",
-  "feedback.submission.postCreateNetworkErrorDetail": "フィードバックは作成されましたが、追加資料のアップロードに失敗しました。既存のフィードバックを開いて不足しているファイルを追加してください。再送信はしないでください。",
+  "feedback.submission.networkErrorDetail":
+    "フィードバックサービスに接続できませんでした。ネットワーク、VPN、プロキシの設定を確認してから、もう一度お試しください。",
+  "feedback.submission.postCreateNetworkErrorDetail":
+    "フィードバックは作成されましたが、追加資料のアップロードに失敗しました。既存のフィードバックを開いて不足しているファイルを追加してください。再送信はしないでください。",
   "feedback.submission.pausingLogLabel": "ログのアップロードを一時停止中",
-  "feedback.submission.pausingLogDetail": "キャンセルのリクエストを受け付けました。しばらくお待ちください。",
+  "feedback.submission.pausingLogDetail":
+    "キャンセルのリクエストを受け付けました。しばらくお待ちください。",
   "feedback.submission.exportingLogLabel": "完全なログをエクスポート中",
-  "feedback.submission.exportingLogDetail": "ローカルのログのサイズによっては数秒かかる場合があります",
+  "feedback.submission.exportingLogDetail":
+    "ローカルのログのサイズによっては数秒かかる場合があります",
   "feedback.submission.uploadingLogLabel": "完全なログをアップロード中",
-  "feedback.submission.logUploadSuccessLabel": "ログのアップロードが完了しました",
-  "feedback.submission.logUploadPausedLabel": "ログのアップロードを一時停止しました",
-  "feedback.submission.logUploadPausedDetail": "調査にはログが必要です。アップロードを続行してください。",
+  "feedback.submission.logUploadSuccessLabel":
+    "ログのアップロードが完了しました",
+  "feedback.submission.logUploadPausedLabel":
+    "ログのアップロードを一時停止しました",
+  "feedback.submission.logUploadPausedDetail":
+    "調査にはログが必要です。アップロードを続行してください。",
   "feedback.submission.preparingUploadDetail": "アップロードを準備中",
   "forms.labels.name": "名前",
   "forms.labels.description": "説明",
@@ -8267,12 +11072,15 @@ const jaJP: Record<string, string> = {
   "forms.validation.nameRequired": "名前は必須です",
   "forms.validation.nameMinLength": "名前は {min} 文字以上で入力してください",
   "forms.validation.nameMaxLength": "名前は {max} 文字以内で入力してください",
-  "forms.validation.namePattern": "名前に使用できるのは英字、数字、ハイフンのみです",
+  "forms.validation.namePattern":
+    "名前に使用できるのは英字、数字、ハイフンのみです",
   "forms.validation.descriptionRequired": "説明は必須です",
   "forms.validation.systemPromptRequired": "システムプロンプトは必須です",
   "forms.validation.agentNameHint": "英字、数字、ハイフンのみ、3〜50 文字",
-  "forms.validation.agentDescriptionHint": "サブエージェントの目的を簡潔に記述してください",
-  "forms.validation.agentSystemPromptHint": "サブエージェントの動作と機能を定義してください",
+  "forms.validation.agentDescriptionHint":
+    "サブエージェントの目的を簡潔に記述してください",
+  "forms.validation.agentSystemPromptHint":
+    "サブエージェントの動作と機能を定義してください",
   "forms.validation.fileExists": "ファイル {fileName}はすでに存在します",
   "taskList.cronTaskLabel": "スケジュールタスク",
   "taskList.offPeakTaskLabel": "アイドル時間タスク",
@@ -8283,15 +11091,19 @@ const jaJP: Record<string, string> = {
   "taskGroup.cronGroupName": "スケジュールタスク",
   "workspace.openScheduledSettings": "オートメーション",
   "automations.breadcrumbLabel": "オートメーションのパス",
-  "automations.noWorkspace": "ワークスペースを開くと、そのスケジュールタスクを管理できます。",
+  "automations.noWorkspace":
+    "ワークスペースを開くと、そのスケジュールタスクを管理できます。",
   "automations.workspace.label": "プロジェクト",
-  "automations.description": "定期的なタスクをスケジュールしたり、アイドル時間に実行するバックグラウンド作業をキューに入れたりできます。",
-  "automations.description.populated": "スケジュールに沿って、または必要なときにいつでもタスクを実行します。",
+  "automations.description":
+    "定期的なタスクをスケジュールしたり、アイドル時間に実行するバックグラウンド作業をキューに入れたりできます。",
+  "automations.description.populated":
+    "スケジュールに沿って、または必要なときにいつでもタスクを実行します。",
   "automations.refresh": "更新",
   "automations.refreshing": "更新中…",
   "automations.create": "作成",
   "automations.createViaChat": "チャットで作成",
-  "automations.createViaChat.prompt": "平日の毎朝 9 時に、このプロジェクトのコード変更とフォローアップ事項をまとめてください。",
+  "automations.createViaChat.prompt":
+    "平日の毎朝 9 時に、このプロジェクトのコード変更とフォローアップ事項をまとめてください。",
   "automations.createManually": "スケジュールタスクを作成",
   "automations.list.title": "スケジュールタスク",
   "automations.createdLabel": "タスクを作成しました",
@@ -8300,26 +11112,35 @@ const jaJP: Record<string, string> = {
   "offPeak.notify.failed.title": "アイドル時間タスクが失敗しました",
   "offPeak.notify.failed.body": "「{title}」はエラーで停止しました。",
   "offPeak.sidebar.groupTitle": "アイドル時間タスク",
-  "offPeak.newTask.bannerText": "サブスクリプション会員向けの新機能:「アイドル時間タスク」を作成すると、計算リソースに余裕がある時間帯に、割り当てたタスクを無料で完了します。",
-  "offPeak.newTask.bannerTipText": "この機能はサブスクリプションプランのクォータを消費せず、サブスクリプション会員のみご利用いただけます。",
-  "offPeak.newTask.carousel.goToSlide": "アイドル時間タスクのテンプレート {index}に移動",
+  "offPeak.newTask.bannerText":
+    "サブスクリプション会員向けの新機能:「アイドル時間タスク」を作成すると、計算リソースに余裕がある時間帯に、割り当てたタスクを無料で完了します。",
+  "offPeak.newTask.bannerTipText":
+    "この機能はサブスクリプションプランのクォータを消費せず、サブスクリプション会員のみご利用いただけます。",
+  "offPeak.newTask.carousel.goToSlide":
+    "アイドル時間タスクのテンプレート {index}に移動",
   "offPeak.newTask.template.customize.title": "カスタマイズ",
-  "offPeak.newTask.template.customize.description": "テンプレートを使わず、やりたいことを直接伝えてください。",
+  "offPeak.newTask.template.customize.description":
+    "テンプレートを使わず、やりたいことを直接伝えてください。",
   "offPeak.tabs.scheduled": "スケジュールタスク",
   "offPeak.tabs.idle": "アイドル時間タスク",
   "automations.statusFilter.all": "すべて",
   "automations.statusFilter.inProgress": "進行中",
   "automations.statusFilter.completed": "完了",
   "automations.statusFilter.failed": "失敗",
-  "automations.statusFilter.empty": "このフィルターに一致するタスクはありません",
-  "offPeak.keepAwakeBanner": "Quin がチャットを実行している間は、コンピューターをスリープさせないでください。",
+  "automations.statusFilter.empty":
+    "このフィルターに一致するタスクはありません",
+  "offPeak.keepAwakeBanner":
+    "Quin がチャットを実行している間は、コンピューターをスリープさせないでください。",
   "offPeak.sectionTitle": "アイドル時間タスク",
   "offPeak.createButton": "アイドル時間タスクを作成",
   "offPeak.templates.sectionTitle": "アイドル時間タスクのテンプレート",
-  "offPeak.list.empty": "アイドル時間タスクはまだありません。作成すると、オフピーク時間に追加料金なしで実行されます。",
+  "offPeak.list.empty":
+    "アイドル時間タスクはまだありません。作成すると、オフピーク時間に追加料金なしで実行されます。",
   "offPeak.badge.pausedPosition": "#{position} 一時停止中",
-  "offPeak.action.pauseHint": "キューの待機時間を超えて一時停止したタスクは、キューに戻されます",
-  "offPeak.action.continueHint": "キューのチケットの有効期限が切れている場合、「続行」を押すとタスクはキューの最後尾に再登録されます。",
+  "offPeak.action.pauseHint":
+    "キューの待機時間を超えて一時停止したタスクは、キューに戻されます",
+  "offPeak.action.continueHint":
+    "キューのチケットの有効期限が切れている場合、「続行」を押すとタスクはキューの最後尾に再登録されます。",
   "offPeak.badge.queuePosition": "キューの {position} 番目",
   "offPeak.status.queued": "アイドル状態の計算リソースを待っています",
   "offPeak.status.paused": "一時停止中",
@@ -8329,37 +11150,51 @@ const jaJP: Record<string, string> = {
   "offPeak.status.cancelled": "キャンセル済み",
   "offPeak.goToSession": "セッションに移動",
   "offPeak.boundSession.label": "実行先: {title}",
-  "offPeak.nav.listUnavailable": "アイドル時間タスクの一覧を読み込めませんでした。更新してもう一度お試しください。",
-  "offPeak.boundSession.hint": "そのセッションで実行されます。タスクの実行中にセッションを停止するとキャンセルされます。",
+  "offPeak.nav.listUnavailable":
+    "アイドル時間タスクの一覧を読み込めませんでした。更新してもう一度お試しください。",
+  "offPeak.boundSession.hint":
+    "そのセッションで実行されます。タスクの実行中にセッションを停止するとキャンセルされます。",
   "offPeak.chatCreated.boundHint": "このセッションで実行",
   "offPeak.action.pause": "一時停止",
   "offPeak.action.continue": "続行",
   "offPeak.action.cancel": "タスクをキャンセル",
   "offPeak.cancel.title": "アイドル時間タスクをキャンセルしますか？",
-  "offPeak.cancel.description": "「{title}」の実行を停止します。すでに変更されたファイルは保持されます。",
+  "offPeak.cancel.description":
+    "「{title}」の実行を停止します。すでに変更されたファイルは保持されます。",
   "offPeak.delete.title": "このアイドル時間タスクを削除しますか？",
-  "offPeak.delete.description": "この操作は元に戻せません。タスクがキューにある場合や実行中の場合は、すぐに停止します。",
+  "offPeak.delete.description":
+    "この操作は元に戻せません。タスクがキューにある場合や実行中の場合は、すぐに停止します。",
   "offPeak.delete.confirm": "アイドル時間タスクを削除",
-  "offPeak.error.quota": "無料枠の上限に達しました。しばらくしてからもう一度お試しください。",
-  "offPeak.error.unavailable": "アイドル時間タスクのサービスは一時的に利用できません。しばらくしてからもう一度お試しください。",
+  "offPeak.error.quota":
+    "無料枠の上限に達しました。しばらくしてからもう一度お試しください。",
+  "offPeak.error.unavailable":
+    "アイドル時間タスクのサービスは一時的に利用できません。しばらくしてからもう一度お試しください。",
   "offPeak.error.generic": "アイドル時間タスクの操作に失敗しました。",
   "offPeak.create.title": "新しいアイドル時間タスク",
-  "offPeak.create.subtitle": "指示内容と、アイドル時間にこのタスクをどのように実行するかを構成します。",
+  "offPeak.create.subtitle":
+    "指示内容と、アイドル時間にこのタスクをどのように実行するかを構成します。",
   "offPeak.create.defaultTitle": "無題",
   "offPeak.edit.title": "アイドル時間タスクを編集",
-  "offPeak.edit.subtitle": "指示内容と、アイドル時間にこのタスクをどのように実行するかを更新します。",
-  "offPeak.modelSelection.repairRequired": "モデルの構成を更新する必要があります。もう一度モデルを選択して保存してください。",
-  "modelSelection.invalidated.fallback": "以前に選択したモデルは利用できなくなりました。現在のデフォルトに切り替えたので、続行する前に確認してください。",
-  "modelSelection.invalidated.reselect": "以前に選択したモデルは利用できなくなりました。もう一度モデルを選択してください。",
+  "offPeak.edit.subtitle":
+    "指示内容と、アイドル時間にこのタスクをどのように実行するかを更新します。",
+  "offPeak.modelSelection.repairRequired":
+    "モデルの構成を更新する必要があります。もう一度モデルを選択して保存してください。",
+  "modelSelection.invalidated.fallback":
+    "以前に選択したモデルは利用できなくなりました。現在のデフォルトに切り替えたので、続行する前に確認してください。",
+  "modelSelection.invalidated.reselect":
+    "以前に選択したモデルは利用できなくなりました。もう一度モデルを選択してください。",
   "offPeak.create.submit": "アイドル時間タスクを作成",
   "offPeak.edit.save": "保存",
-  "offPeak.edit.peakHoursWarning": "このタスクはピーク時間帯に実行されるため、エラーが発生する可能性があります。",
+  "offPeak.edit.peakHoursWarning":
+    "このタスクはピーク時間帯に実行されるため、エラーが発生する可能性があります。",
   "offPeak.form.soonestAvailable": "最も早い空き時間",
   "offPeak.form.titleLabel": "タスクのタイトル",
   "offPeak.form.titlePlaceholder": "例: 夜間のリファクタリング",
   "offPeak.form.instructionsLabel": "指示",
-  "offPeak.form.instructionsPlaceholder": "Quin がバックグラウンドで作業できるタスクを、期待する結果や制約も含めて記述してください…",
-  "offPeak.form.permissionWarning": "アイドル時間の実行は無人で行われます。確認が必要な操作があると、応答するまでタスクは一時停止します。",
+  "offPeak.form.instructionsPlaceholder":
+    "Quin がバックグラウンドで作業できるタスクを、期待する結果や制約も含めて記述してください…",
+  "offPeak.form.permissionWarning":
+    "アイドル時間の実行は無人で行われます。確認が必要な操作があると、応答するまでタスクは一時停止します。",
   "offPeak.form.modelLabel": "モデル",
   "offPeak.thought.max": "最大",
   "offPeak.thought.high": "高",
@@ -8368,49 +11203,67 @@ const jaJP: Record<string, string> = {
   "offPeak.thought.off": "オフ",
   "offPeak.thought.nothink": "思考なし",
   "offPeak.form.keepAwakeLabel": "コンピューターを起動したままにする",
-  "offPeak.form.keepAwakeHint": "アイドル時のスリープを防止します（デスクトップ全体のスイッチで、「設定 → 一般」からも変更できます）。",
+  "offPeak.form.keepAwakeHint":
+    "アイドル時のスリープを防止します（デスクトップ全体のスイッチで、「設定 → 一般」からも変更できます）。",
   "offPeak.tab.settings": "設定",
   "offPeak.tab.history": "履歴",
   "offPeak.history.empty": "履歴はまだありません。",
   "offPeak.history.col.instructions": "指示",
   "offPeak.history.delete": "履歴を削除",
   "offPeak.history.durationMinutes": "{count} 分",
-  "offPeak.form.fullAccessHint": "タスクの失敗を減らすには、権限をフルアクセスに切り替えてください",
+  "offPeak.form.fullAccessHint":
+    "タスクの失敗を減らすには、権限をフルアクセスに切り替えてください",
   "offPeak.discard.title": "アイドル時間タスクの下書きを破棄しますか？",
-  "offPeak.discard.description": "現在のアイドル時間タスクへの変更は失われます。",
+  "offPeak.discard.description":
+    "現在のアイドル時間タスクへの変更は失われます。",
   "offPeak.discard.confirm": "破棄",
   "offPeak.create.codingPlanOnly": "Coding Plan ユーザー限定",
-  "offPeak.create.availabilityUnavailable": "利用可否を確認できませんでした。更新してもう一度お試しください。",
-  "offPeak.create.limitReachedAt": "無料枠の上限に達しました。{time} 後に別のタスクを作成できます。",
+  "offPeak.create.availabilityUnavailable":
+    "利用可否を確認できませんでした。更新してもう一度お試しください。",
+  "offPeak.create.limitReachedAt":
+    "無料枠の上限に達しました。{time} 後に別のタスクを作成できます。",
   "offPeak.create.remaining.hoursMinutes": "{hours} 時間 {minutes} 分",
   "offPeak.create.remaining.hours": "{hours} 時間",
   "offPeak.create.remaining.minutes": "{minutes} 分",
   "offPeak.create.remaining.lessThanMinute": "1 分未満",
-  "offPeak.create.codingPlanToast": "アイドル時間タスクは Coding Plan のサブスクリプション会員のみご利用いただけます。",
+  "offPeak.create.codingPlanToast":
+    "アイドル時間タスクは Coding Plan のサブスクリプション会員のみご利用いただけます。",
   "automations.moreIdeas": "スケジュールタスクのテンプレート",
   "automations.templates.unavailable": "利用可能なテンプレートはありません",
   "automations.runNow": "今すぐ実行",
   "automations.runNowQueued": "トリガーしました。まもなく開始します",
   "automations.runNowAlreadyRunning": "すでに実行中です",
   "automations.runNowFailed": "実行をトリガーできませんでした",
-  "automations.runNowHostMismatch": "このタスクは別のデバイスに属しているため、ここでは実行できません",
-  "automations.error.create": "タスクを作成できませんでした。もう一度お試しください。",
-  "automations.error.createLimit": "スケジュールタスクは、一時停止、完了、失敗したものを含めて最大 {limit} 件まで保持できます。新しく作成する前に 1 件削除してください。",
-  "automations.error.update": "変更を保存できませんでした。もう一度お試しください。",
-  "automations.error.toggle": "タスクのステータスを更新できませんでした。もう一度お試しください。",
-  "automations.error.restart": "タスクを再開できませんでした。もう一度お試しください。",
-  "automations.error.delete": "タスクを削除できませんでした。もう一度お試しください。",
-  "automations.error.targetNotFound": "このスケジュールタスクが見つかりませんでした。削除された可能性があります。",
+  "automations.runNowHostMismatch":
+    "このタスクは別のデバイスに属しているため、ここでは実行できません",
+  "automations.error.create":
+    "タスクを作成できませんでした。もう一度お試しください。",
+  "automations.error.createLimit":
+    "スケジュールタスクは、一時停止、完了、失敗したものを含めて最大 {limit} 件まで保持できます。新しく作成する前に 1 件削除してください。",
+  "automations.error.update":
+    "変更を保存できませんでした。もう一度お試しください。",
+  "automations.error.toggle":
+    "タスクのステータスを更新できませんでした。もう一度お試しください。",
+  "automations.error.restart":
+    "タスクを再開できませんでした。もう一度お試しください。",
+  "automations.error.delete":
+    "タスクを削除できませんでした。もう一度お試しください。",
+  "automations.error.targetNotFound":
+    "このスケジュールタスクが見つかりませんでした。削除された可能性があります。",
   "automations.edit.newTask": "新しいタスク",
-  "automations.edit.createSubtitle": "このタスクをいつ実行し、何を行い、どのように動作するかを構成します。",
-  "automations.edit.editSubtitle": "このタスクをいつ実行し、何を行い、どのように動作するかを調整します。",
+  "automations.edit.createSubtitle":
+    "このタスクをいつ実行し、何を行い、どのように動作するかを構成します。",
+  "automations.edit.editSubtitle":
+    "このタスクをいつ実行し、何を行い、どのように動作するかを調整します。",
   "automations.edit.tab.settings": "設定",
   "automations.edit.tab.history": "履歴",
   "automations.edit.createButton": "スケジュールタスクを作成",
   "automations.edit.titlePlaceholder": "無題のオートメーション",
-  "automations.edit.promptPlaceholder": "例: 過去 24 時間のコミットをレビューし、考えられるバグと修正方法をまとめる",
+  "automations.edit.promptPlaceholder":
+    "例: 過去 24 時間のコミットをレビューし、考えられるバグと修正方法をまとめる",
   "automations.empty.title": "スケジュールタスクはまだありません。",
-  "automations.empty.description": "タスクを作成すると、プロンプトを定期的なスケジュールで実行できます。",
+  "automations.empty.description":
+    "タスクを作成すると、プロンプトを定期的なスケジュールで実行できます。",
   "automations.empty.createManually": "手動で作成",
   "automations.lifecycle.active": "有効",
   "automations.lifecycle.paused": "一時停止中",
@@ -8428,7 +11281,8 @@ const jaJP: Record<string, string> = {
   "automations.viewHistory": "履歴を表示",
   "automations.delete": "削除",
   "automations.delete.title": "スケジュールタスクを削除",
-  "automations.delete.description": "「{title}」を削除しますか？この操作は元に戻せません。",
+  "automations.delete.description":
+    "「{title}」を削除しますか？この操作は元に戻せません。",
   "automations.frequency.hourly": "1 時間ごと",
   "automations.frequency.daily": "毎日",
   "automations.frequency.weekdays": "平日の毎日",
@@ -8453,9 +11307,12 @@ const jaJP: Record<string, string> = {
   "automations.schedule.customDaily": "{interval} 日ごとの {time}",
   "automations.schedule.custom": "{interval} {unit}ごとの {time}",
   "automations.schedule.customWeekly": "{interval} 週ごとの {days}の {time}",
-  "automations.schedule.customMonthlyDates": "{interval} か月ごとの {days} 日の {time}",
-  "automations.schedule.customMonthlyWeekday": "{interval} か月ごとの最初の {day}の {time}",
-  "automations.schedule.customYearly": "{interval} 年ごとの {month}/{day}の {time}",
+  "automations.schedule.customMonthlyDates":
+    "{interval} か月ごとの {days} 日の {time}",
+  "automations.schedule.customMonthlyWeekday":
+    "{interval} か月ごとの最初の {day}の {time}",
+  "automations.schedule.customYearly":
+    "{interval} 年ごとの {month}/{day}の {time}",
   "automations.schedule.once": "1 回のみ",
   "automations.time.soon": "まもなく",
   "automations.time.justNow": "たった今",
@@ -8474,7 +11331,8 @@ const jaJP: Record<string, string> = {
   "automations.form.status.label": "ステータス",
   "automations.form.title.label": "タスクのタイトル",
   "automations.form.title.placeholder": "例: 毎日のスタンドアップのまとめ",
-  "automations.form.project.localRequired": "先にローカルプロジェクトを開いてください",
+  "automations.form.project.localRequired":
+    "先にローカルプロジェクトを開いてください",
   "automations.form.schedule.label": "スケジュール",
   "automations.form.schedule.preview": "実行タイミング: {summary}",
   "automations.form.schedule.at": "時刻",
@@ -8507,24 +11365,31 @@ const jaJP: Record<string, string> = {
   "automations.customRepeat.monthLabel": "{year}/{month}",
   "automations.form.dayOfMonth": "{day} 日",
   "automations.form.prompt.label": "指示",
-  "automations.form.prompt.placeholder": "このタスクは実行のたびに何を行いますか？",
+  "automations.form.prompt.placeholder":
+    "このタスクは実行のたびに何を行いますか？",
   "automations.form.model.label": "モデル",
-  "automations.form.model.previewRetry": "モデル情報を読み込めませんでした。再試行",
-  "automations.form.workspaceUnavailableLabel": "利用可能なプロジェクトがありません",
-  "automations.form.workspaceUnavailable": "スケジュールタスクを作成する前に、利用可能なプロジェクトを開いてください。",
+  "automations.form.model.previewRetry":
+    "モデル情報を読み込めませんでした。再試行",
+  "automations.form.workspaceUnavailableLabel":
+    "利用可能なプロジェクトがありません",
+  "automations.form.workspaceUnavailable":
+    "スケジュールタスクを作成する前に、利用可能なプロジェクトを開いてください。",
   "automations.form.recurring.label": "無期限に繰り返す",
-  "automations.form.recurring.hint": "オフにすると、指定した回数の実行後に停止します。",
+  "automations.form.recurring.hint":
+    "オフにすると、指定した回数の実行後に停止します。",
   "automations.form.maxRuns.label": "最大実行回数",
   "automations.form.maxRuns.placeholder": "例: 5",
   "automations.form.cancel": "キャンセル",
   "automations.form.save": "保存",
   "automations.form.saving": "保存中…",
   "automations.unsaved.title": "スケジュールタスクの下書きを破棄しますか？",
-  "automations.unsaved.description": "このスケジュールタスクへの変更は失われます",
+  "automations.unsaved.description":
+    "このスケジュールタスクへの変更は失われます",
   "automations.unsaved.discard": "破棄",
   "automations.unsaved.save": "保存",
   "automations.runs.title": "実行履歴",
-  "automations.runs.awakeHint": "スケジュールタスクは、コンピューターがスリープしていない間のみ実行されます。",
+  "automations.runs.awakeHint":
+    "スケジュールタスクは、コンピューターがスリープしていない間のみ実行されます。",
   "automations.runs.empty": "まだ実行されていません。",
   "automations.runs.col.triggered": "トリガー日時",
   "automations.runs.col.trigger": "ソース",
@@ -8537,38 +11402,51 @@ const jaJP: Record<string, string> = {
   "automations.runs.status.stopped": "停止",
   "automations.runs.status.skipped": "スキップ",
   "automations.runs.openSession": "セッションに移動",
-  "automations.runs.openSessionFailed": "対象のプロジェクトが接続されていないため、このセッションを開けません。",
+  "automations.runs.openSessionFailed":
+    "対象のプロジェクトが接続されていないため、このセッションを開けません。",
   "automations.runs.delete": "実行を削除",
   "automations.runs.prevPage": "前へ",
   "automations.runs.nextPage": "次へ",
-  "cuaPermission.modal.unavailable": "Helper の権限の状態をまだ確認できません（起動中の可能性があります）。システム設定を開く前に、もう一度確認してください。",
+  "cuaPermission.modal.unavailable":
+    "Helper の権限の状態をまだ確認できません（起動中の可能性があります）。システム設定を開く前に、もう一度確認してください。",
   "cuaPermission.live.title": "Computer Use には macOS の権限が必要です",
-  "cuaPermission.live.description": "実行中の Computer Use タスクには macOS の権限が必要です。認証ガイドを開きますか？",
+  "cuaPermission.live.description":
+    "実行中の Computer Use タスクには macOS の権限が必要です。認証ガイドを開きますか？",
   "cuaPermission.live.confirm": "許可する",
   "cuaPermission.live.cancel": "今はしない",
   "cuaPermission.modal.restartButton": "Helper を再起動",
   "cuaPermission.modal.restarting": "Helper を再起動中…",
-  "cuaPermission.modal.restartFailed": "Helper を再起動できませんでした: {error}",
+  "cuaPermission.modal.restartFailed":
+    "Helper を再起動できませんでした: {error}",
   "cuaPermission.modal.relaunchAppButton": "Quin を再起動",
-  "cuaPermission.modal.relaunchAppHint": "Helper を再起動しても解決しない場合は、Quin を再起動して Helper プロセスを完全に再読み込みしてください。",
+  "cuaPermission.modal.relaunchAppHint":
+    "Helper を再起動しても解決しない場合は、Quin を再起動して Helper プロセスを完全に再読み込みしてください。",
   "cuaPermission.status.granted": "許可済み",
   "cuaPermission.status.missing": "不足",
   "cuaPermission.status.unknown": "不明",
   "cuaPermission.status.stale": "許可の確認が必要です",
   "cuaPermission.status.verifying": "許可済み、確認中",
-  "cuaPermission.probeVerifyingHint": "システムの権限はあります。実際の操作と画面キャプチャを確認しています。",
-  "cuaPermission.tools.preparing": "システムの権限とローカル制御の準備ができました。このセッションで Computer Use ツールが読み込まれるのを待っています。",
+  "cuaPermission.probeVerifyingHint":
+    "システムの権限はあります。実際の操作と画面キャプチャを確認しています。",
+  "cuaPermission.tools.preparing":
+    "システムの権限とローカル制御の準備ができました。このセッションで Computer Use ツールが読み込まれるのを待っています。",
   "cuaPermission.grantAlreadySatisfied": "この権限はすでに許可されています。",
-  "cuaPermission.tools.agentUpdateRequired": "接続中のエージェントが古いため、安全な準備状況の確認ができません。更新または再起動してから、もう一度確認してください。",
-  "cuaPermission.tools.untrustedRuntime": "Computer Use ツールが見つかりましたが、検証済みの Quin プラグインから提供されたものではありません。プラグインのインストールを確認してから、もう一度確認してください。",
+  "cuaPermission.tools.agentUpdateRequired":
+    "接続中のエージェントが古いため、安全な準備状況の確認ができません。更新または再起動してから、もう一度確認してください。",
+  "cuaPermission.tools.untrustedRuntime":
+    "Computer Use ツールが見つかりましたが、検証済みの Quin プラグインから提供されたものではありません。プラグインのインストールを確認してから、もう一度確認してください。",
   "cuaPermission.perm.accessibility": "アクセシビリティ",
-  "cuaPermission.perm.accessibility.purpose": "UI 要素の読み取り/操作 + 入力の合成",
+  "cuaPermission.perm.accessibility.purpose":
+    "UI 要素の読み取り/操作 + 入力の合成",
   "cuaPermission.perm.screenRecording": "画面収録",
   "cuaPermission.perm.screenRecording.purpose": "画面をキャプチャ",
-  "cuaPermission.osFloorTitle": "Computer Use には macOS {minimum} 以降が必要です（現在は macOS {current} 程度）",
-  "cuaPermission.osFloorDescription": "使用する前に macOS をアップグレードしてください。古いバージョンでは権限の設定を完了できません。",
+  "cuaPermission.osFloorTitle":
+    "Computer Use には macOS {minimum} 以降が必要です（現在は macOS {current} 程度）",
+  "cuaPermission.osFloorDescription":
+    "使用する前に macOS をアップグレードしてください。古いバージョンでは権限の設定を完了できません。",
   "cuaPermission.ready": "権限の準備ができました",
-  "cuaPermission.ready.sessionValidationHint": "最初のセッションの開始時に、Quin はそのセッションに対して Computer Use ツールを検証します。",
+  "cuaPermission.ready.sessionValidationHint":
+    "最初のセッションの開始時に、Quin はそのセッションに対して Computer Use ツールを検証します。",
   "scheduledPreview.keepAwakeEnabled": "スリープ防止が有効",
   "scheduledPreview.keepAwakeDisabled": "スリープ防止が無効",
   "scheduledPreview.toast.running": "「{title}」を実行中…",
@@ -8584,34 +11462,43 @@ const jaJP: Record<string, string> = {
   "globalNotice.highspeed.share": "共有",
   "globalNotice.highspeed.view": "表示",
   "globalNotice.highspeed.imageCopied": "高速化の統計をコピーしました",
-  "globalNotice.highspeed.imageCopyFailed": "画像をコピーできませんでした。もう一度お試しください。",
+  "globalNotice.highspeed.imageCopyFailed":
+    "画像をコピーできませんでした。もう一度お試しください。",
   "globalNotice.highspeed.textCopied": "共有テキストをコピーしました",
-  "globalNotice.highspeed.textCopyFailed": "共有テキストをコピーできませんでした。もう一度お試しください。",
+  "globalNotice.highspeed.textCopyFailed":
+    "共有テキストをコピーできませんでした。もう一度お試しください。",
   "globalNotice.highspeed.copyImage": "画像をコピー",
   "globalNotice.highspeed.badge": "Quin & Coding Plan 限定特典",
   "globalNotice.highspeed.standardTaskSpeed": "標準の生成速度",
   "globalNotice.highspeed.relativeTaskDuration": "相対的な生成時間",
   "globalNotice.highspeed.speedSummary": "HighSpeed · {duration}",
   "globalNotice.highspeed.lessWaiting": "待ち時間を {percent}% 短縮",
-  "globalNotice.highspeed.copySummary": "Quin の Highspeed カードを使って {duration} 秒短縮しました。ぜひ試してみてください。Quin のダウンロード: https://quin.z.ai",
-  "globalNotice.highspeed.imageSummary": "{tokens} トークン · {duration}秒 短縮",
+  "globalNotice.highspeed.copySummary":
+    "Quin の Highspeed カードを使って {duration} 秒短縮しました。ぜひ試してみてください。Quin のダウンロード: https://www.quinwork.com",
+  "globalNotice.highspeed.imageSummary":
+    "{tokens} トークン · {duration}秒 短縮",
   "globalNotice.highspeed.close": "Highspeed の共有カードを閉じる",
   "fileActions.saved": "保存しました",
   "fileActions.downloadStarted": "ダウンロードを開始しました",
   "fileActions.saveAs": "名前を付けて保存…",
   "fileActions.saveAsUnavailable": "ここではファイルを保存できません",
-  "fileActions.saveAsFailed": "このファイルを保存できませんでした。ソースの接続を確認してもう一度お試しください。",
-  "fileActions.saveAsTooLarge": "50 MiB を超えるファイルはここでは保存できません。",
+  "fileActions.saveAsFailed":
+    "このファイルを保存できませんでした。ソースの接続を確認してもう一度お試しください。",
+  "fileActions.saveAsTooLarge":
+    "50 MiB を超えるファイルはここでは保存できません。",
   "fileActions.moreOpenWith": "その他のアプリ",
   "fileActions.scrollMoreApps": "スクロールしてその他のアプリを表示",
   "fileActions.openInApplication": "{application}で開く",
   "fileActions.defaultApp": "既定",
   "remote.chooseLater": "後で選択",
   "remote.conversation.unavailable": "作業を続けるには再接続してください。",
-  "remote.conversation.tasksContinue": "デバイス上で既に実行中のタスクは継続されます。",
+  "remote.conversation.tasksContinue":
+    "デバイス上で既に実行中のタスクは継続されます。",
   "remote.conversation.reconnect": "再接続",
-  "remote.conversation.placeholder": "デバイスの接続が切れました。この会話を続けるには再接続してください。",
-  "remote.conversation.sendUnavailable": "デバイスの接続が切れました。送信できません。",
+  "remote.conversation.placeholder":
+    "デバイスの接続が切れました。この会話を続けるには再接続してください。",
+  "remote.conversation.sendUnavailable":
+    "デバイスの接続が切れました。送信できません。",
   "remote.conversation.draft": "未送信の下書き",
   "remote.status.online": "接続済み",
   "remote.status.connecting": "接続中",
@@ -8630,12 +11517,15 @@ const jaJP: Record<string, string> = {
   "remote.action.update-desktop": "デスクトップアプリを更新",
   "remote.action.downgrade-server": "リモートを {version}に切り替え",
   "remote.downgradeConfirmTitle": "リモートを {version}に切り替えますか？",
-  "remote.downgradeConfirmDescription": "リモートの Quin サービスを {current}から、このデスクトップアプリと同じ {version}に切り替えます。新しいデスクトップアプリを使っているデバイスは、接続時に再度リモートを更新する必要があります。新しいバージョンで書き込まれた内容は、古いバージョンでは完全に表示されない場合があります。",
+  "remote.downgradeConfirmDescription":
+    "リモートの Quin サービスを {current}から、このデスクトップアプリと同じ {version}に切り替えます。新しいデスクトップアプリを使っているデバイスは、接続時に再度リモートを更新する必要があります。新しいバージョンで書き込まれた内容は、古いバージョンでは完全に表示されない場合があります。",
   "remote.downgradeConfirm": "切り替え",
-  "remote.downgradedHint": "古いデスクトップアプリによって、このリモートは {from}から現在のバージョンに切り替えられました。リモートは確認後にのみ更新されます。",
+  "remote.downgradedHint":
+    "古いデスクトップアプリによって、このリモートは {from}から現在のバージョンに切り替えられました。リモートは確認後にのみ更新されます。",
   "remote.action.install": "インストールして接続",
   "remote.action.confirm-identity": "新しいデバイスとして使用",
-  "remote.reusedConnection": "このデバイスは既に {connection} 経由で接続されています。既存の接続を使用しています。",
+  "remote.reusedConnection":
+    "このデバイスは既に {connection} 経由で接続されています。既存の接続を使用しています。",
   "remote.connectionCancelled": "キャンセルしました",
   "remote.cancelConnection": "接続をキャンセル",
   "remote.action.credentials": "パスワードを入力",
@@ -8646,105 +11536,184 @@ const jaJP: Record<string, string> = {
   "remote.action.retry": "再試行",
   "remote.action.none": "",
   "remote.error.authentication": "SSH 認証に失敗しました",
-  "remote.error.authenticationUnsupported": "サーバーが追加の認証を要求しています",
+  "remote.error.authenticationUnsupported":
+    "サーバーが追加の認証を要求しています",
   "remote.error.details": "詳細",
-  "remote.error.hostUnreachable.reason": "デバイスのアドレスとポートを確認し、デバイスが起動していて到達可能であることを確認してください。",
-  "remote.error.connectionTimeout.reason": "デバイスが時間内に応答しませんでした。接続を確認して再試行してください。",
-  "remote.error.hostNotFound.reason": "ホスト名を確認するか、IP アドレスを試してください。",
-  "remote.error.hostKeyChanged.reason": "デバイスの ID が保存済みの記録と異なります。known hosts を更新する前に、管理者に確認してください。",
-  "remote.error.downloadFailed.reason": "インストールパッケージをダウンロードできませんでした。接続を確認して再試行してください。",
-  "remote.error.uploadFailed.reason": "インストールパッケージをデバイスに送信できませんでした。接続を確認して再試行してください。",
-  "remote.error.preflightFailed.reason": "デバイスがインストール要件を満たしていません。詳細を確認してください。",
-  "remote.error.installFailed.reason": "インストールが完了しませんでした。詳細を確認して再試行してください。",
-  "remote.error.spaceInsufficient.reason": "デバイスのディスク容量を空けてから再試行してください。",
-  "remote.error.permissionDenied.reason": "現在のユーザーはインストールディレクトリに書き込めません。権限を確認してください。",
-  "remote.error.platformUnsupported.reason": "リモート接続は x64 および arm64 の Linux と macOS に対応しています。Windows の場合は WSL 経由で接続するか、Linux デバイスを使用してください。",
-  "remote.error.connectionCanceled.reason": "接続はキャンセルされました。いつでも再接続できます。",
-  "remote.error.credentialsRequired.reason": "この接続のパスワードまたは鍵のパスフレーズを入力してください。",
-  "remote.error.authentication.reason": "SSH のユーザー名、パスワード、または秘密鍵を確認して再試行してください。",
-  "remote.error.authenticationUnsupported.reason": "このサーバーはパスワードの後に追加の認証（ワンタイムコードなど）を要求しています。対応しているのはパスワード、秘密鍵、SSH agent によるサインインのみです。代わりに秘密鍵を使用してください。",
-  "remote.error.unknown.reason": "接続できません。再試行するか、詳細を確認してください。",
-  "remote.error.hostUnreachable.wsl": "WSL ディストリビューションにアクセスできません",
-  "remote.error.hostUnreachable.wsl.reason": "ディストリビューションがインストールされ、起動できることを確認してください。",
+  "remote.error.hostUnreachable.reason":
+    "デバイスのアドレスとポートを確認し、デバイスが起動していて到達可能であることを確認してください。",
+  "remote.error.connectionTimeout.reason":
+    "デバイスが時間内に応答しませんでした。接続を確認して再試行してください。",
+  "remote.error.hostNotFound.reason":
+    "ホスト名を確認するか、IP アドレスを試してください。",
+  "remote.error.hostKeyChanged.reason":
+    "デバイスの ID が保存済みの記録と異なります。known hosts を更新する前に、管理者に確認してください。",
+  "remote.error.downloadFailed.reason":
+    "インストールパッケージをダウンロードできませんでした。接続を確認して再試行してください。",
+  "remote.error.uploadFailed.reason":
+    "インストールパッケージをデバイスに送信できませんでした。接続を確認して再試行してください。",
+  "remote.error.preflightFailed.reason":
+    "デバイスがインストール要件を満たしていません。詳細を確認してください。",
+  "remote.error.installFailed.reason":
+    "インストールが完了しませんでした。詳細を確認して再試行してください。",
+  "remote.error.spaceInsufficient.reason":
+    "デバイスのディスク容量を空けてから再試行してください。",
+  "remote.error.permissionDenied.reason":
+    "現在のユーザーはインストールディレクトリに書き込めません。権限を確認してください。",
+  "remote.error.platformUnsupported.reason":
+    "リモート接続は x64 および arm64 の Linux と macOS に対応しています。Windows の場合は WSL 経由で接続するか、Linux デバイスを使用してください。",
+  "remote.error.connectionCanceled.reason":
+    "接続はキャンセルされました。いつでも再接続できます。",
+  "remote.error.credentialsRequired.reason":
+    "この接続のパスワードまたは鍵のパスフレーズを入力してください。",
+  "remote.error.authentication.reason":
+    "SSH のユーザー名、パスワード、または秘密鍵を確認して再試行してください。",
+  "remote.error.authenticationUnsupported.reason":
+    "このサーバーはパスワードの後に追加の認証（ワンタイムコードなど）を要求しています。対応しているのはパスワード、秘密鍵、SSH agent によるサインインのみです。代わりに秘密鍵を使用してください。",
+  "remote.error.unknown.reason":
+    "接続できません。再試行するか、詳細を確認してください。",
+  "remote.error.hostUnreachable.wsl":
+    "WSL ディストリビューションにアクセスできません",
+  "remote.error.hostUnreachable.wsl.reason":
+    "ディストリビューションがインストールされ、起動できることを確認してください。",
   "remote.error.hostUnreachable.docker": "コンテナーにアクセスできません",
-  "remote.error.hostUnreachable.docker.reason": "コンテナーが存在し、実行中であることを確認してください。",
+  "remote.error.hostUnreachable.docker.reason":
+    "コンテナーが存在し、実行中であることを確認してください。",
   "remote.error.connectionTimeout.wsl": "WSL 接続がタイムアウトしました",
-  "remote.error.connectionTimeout.wsl.reason": "ディストリビューションがインストールされ、起動できることを確認してください。",
-  "remote.error.connectionTimeout.docker": "コンテナーへの接続がタイムアウトしました",
-  "remote.error.connectionTimeout.docker.reason": "コンテナーが存在し、実行中であることを確認してください。",
+  "remote.error.connectionTimeout.wsl.reason":
+    "ディストリビューションがインストールされ、起動できることを確認してください。",
+  "remote.error.connectionTimeout.docker":
+    "コンテナーへの接続がタイムアウトしました",
+  "remote.error.connectionTimeout.docker.reason":
+    "コンテナーが存在し、実行中であることを確認してください。",
   "remote.error.hostNotFound.wsl": "ディストリビューションが見つかりません",
-  "remote.error.hostNotFound.wsl.reason": "ディストリビューションがインストールされ、起動できることを確認してください。",
+  "remote.error.hostNotFound.wsl.reason":
+    "ディストリビューションがインストールされ、起動できることを確認してください。",
   "remote.error.hostNotFound.docker": "コンテナーが見つかりません",
-  "remote.error.hostNotFound.docker.reason": "コンテナーが存在し、実行中であることを確認してください。",
-  "remote.error.preflightFailed.wsl": "ディストリビューションの環境チェックに失敗しました",
-  "remote.error.preflightFailed.wsl.reason": "ディストリビューションがインストールされ、起動できることを確認してください。",
-  "remote.error.preflightFailed.docker": "コンテナーの環境チェックに失敗しました",
-  "remote.error.preflightFailed.docker.reason": "コンテナーが存在し、実行中であることを確認してください。",
-  "remote.error.installFailed.wsl": "ディストリビューションへのインストールに失敗しました",
-  "remote.error.installFailed.wsl.reason": "ディストリビューションがインストールされ、起動できることを確認してください。",
-  "remote.error.installFailed.docker": "コンテナーへのインストールに失敗しました",
-  "remote.error.installFailed.docker.reason": "コンテナーが存在し、実行中であることを確認してください。",
-  "remote.error.spaceInsufficient.wsl": "ディストリビューションの空き容量が不足しています",
-  "remote.error.spaceInsufficient.wsl.reason": "ディストリビューションがインストールされ、起動できることを確認してください。",
-  "remote.error.spaceInsufficient.docker": "コンテナーの空き容量が不足しています",
-  "remote.error.spaceInsufficient.docker.reason": "コンテナーが存在し、実行中であることを確認してください。",
-  "remote.error.permissionDenied.wsl": "ディストリビューション内に書き込み権限がありません",
-  "remote.error.permissionDenied.wsl.reason": "ディストリビューションがインストールされ、起動できることを確認してください。",
-  "remote.error.permissionDenied.docker": "コンテナー内に書き込み権限がありません",
-  "remote.error.permissionDenied.docker.reason": "コンテナーが存在し、実行中であることを確認してください。",
-  "remote.error.sourceServerInstallRequired.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.sourceServerIdentityChangePending.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.sourceServerUpgradeRequired.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.sourceServerRunningTasks.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.sourceServerDowngradeUnconfirmed.reason": "再接続して、リモートデバイスの最新バージョンを読み込んでください。",
-  "remote.error.workspaceTaskIdentityConflict.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.workspaceConfigConflict.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.bindCanceled.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.bindSessionMissing.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.workspaceDirectoryUnavailable.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.workspaceDirectoryUnresponsive.reason": "リモートデバイスが Mac の場合は、Mac にフォルダへのアクセス確認が表示されていないか確認してください。フォルダがネットワークドライブや外付けドライブにある場合は、ドライブが利用可能であることを確認してください。その後、再試行してください。",
-  "remote.error.recoveryBudgetExhausted.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.sourceServerStopFailed.reason": "リモートサービスが正常に終了しませんでした。後でもう一度試すか、デバイスにサインインして確認してください。",
-  "remote.error.sourceServerControlUnresponsive.reason": "リモートサービスがリクエストに応答しませんでした。デバイスにサインインして確認してから、もう一度お試しください。",
-  "remote.error.workspaceMigrationPlanDiverged.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.workspaceSessionGenerationChanged.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.retryableHint.reason": "詳細を確認し、指示に従って再試行してください。",
-  "remote.error.connectionClosed.reason": "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.hostNotFound.docker.reason":
+    "コンテナーが存在し、実行中であることを確認してください。",
+  "remote.error.preflightFailed.wsl":
+    "ディストリビューションの環境チェックに失敗しました",
+  "remote.error.preflightFailed.wsl.reason":
+    "ディストリビューションがインストールされ、起動できることを確認してください。",
+  "remote.error.preflightFailed.docker":
+    "コンテナーの環境チェックに失敗しました",
+  "remote.error.preflightFailed.docker.reason":
+    "コンテナーが存在し、実行中であることを確認してください。",
+  "remote.error.installFailed.wsl":
+    "ディストリビューションへのインストールに失敗しました",
+  "remote.error.installFailed.wsl.reason":
+    "ディストリビューションがインストールされ、起動できることを確認してください。",
+  "remote.error.installFailed.docker":
+    "コンテナーへのインストールに失敗しました",
+  "remote.error.installFailed.docker.reason":
+    "コンテナーが存在し、実行中であることを確認してください。",
+  "remote.error.spaceInsufficient.wsl":
+    "ディストリビューションの空き容量が不足しています",
+  "remote.error.spaceInsufficient.wsl.reason":
+    "ディストリビューションがインストールされ、起動できることを確認してください。",
+  "remote.error.spaceInsufficient.docker":
+    "コンテナーの空き容量が不足しています",
+  "remote.error.spaceInsufficient.docker.reason":
+    "コンテナーが存在し、実行中であることを確認してください。",
+  "remote.error.permissionDenied.wsl":
+    "ディストリビューション内に書き込み権限がありません",
+  "remote.error.permissionDenied.wsl.reason":
+    "ディストリビューションがインストールされ、起動できることを確認してください。",
+  "remote.error.permissionDenied.docker":
+    "コンテナー内に書き込み権限がありません",
+  "remote.error.permissionDenied.docker.reason":
+    "コンテナーが存在し、実行中であることを確認してください。",
+  "remote.error.sourceServerInstallRequired.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.sourceServerIdentityChangePending.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.sourceServerUpgradeRequired.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.sourceServerRunningTasks.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.sourceServerDowngradeUnconfirmed.reason":
+    "再接続して、リモートデバイスの最新バージョンを読み込んでください。",
+  "remote.error.workspaceTaskIdentityConflict.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.workspaceConfigConflict.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.bindCanceled.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.bindSessionMissing.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.workspaceDirectoryUnavailable.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.workspaceDirectoryUnresponsive.reason":
+    "リモートデバイスが Mac の場合は、Mac にフォルダへのアクセス確認が表示されていないか確認してください。フォルダがネットワークドライブや外付けドライブにある場合は、ドライブが利用可能であることを確認してください。その後、再試行してください。",
+  "remote.error.recoveryBudgetExhausted.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.sourceServerStopFailed.reason":
+    "リモートサービスが正常に終了しませんでした。後でもう一度試すか、デバイスにサインインして確認してください。",
+  "remote.error.sourceServerControlUnresponsive.reason":
+    "リモートサービスがリクエストに応答しませんでした。デバイスにサインインして確認してから、もう一度お試しください。",
+  "remote.error.workspaceMigrationPlanDiverged.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.workspaceSessionGenerationChanged.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.retryableHint.reason":
+    "詳細を確認し、指示に従って再試行してください。",
+  "remote.error.connectionClosed.reason":
+    "詳細を確認し、指示に従って再試行してください。",
   "remote.continueInBackground": "バックグラウンドで続行",
   "remote.copyLog": "ログをコピー",
   "remote.phaseSub.downloading": "インストールパッケージをダウンロード中",
   "remote.renameSaved": "保存しました",
   "remote.renameFailed": "保存できませんでした。もう一度お試しください。",
-  "remote.boundaryHint": "このコンピューターがオフラインでも、リモートタスクは実行を続けます。",
+  "remote.boundaryHint":
+    "このコンピューターがオフラインでも、リモートタスクは実行を続けます。",
   "remote.dismissBoundaryHint": "ヒントを閉じる",
   "remote.recentDirectories": "最近",
   "remote.status.connected": "接続済み",
   "remote.infoUnavailable": "利用できません",
   "remote.installSize": "インストールパッケージのサイズ",
-  "remote.runningTasksUnavailable": "デバイスからタスク一覧が提供されませんでした。強制的に更新すると、実行中のタスクは中断されます。",
+  "remote.runningTasksUnavailable":
+    "デバイスからタスク一覧が提供されませんでした。強制的に更新すると、実行中のタスクは中断されます。",
+  "remote.runningTask.worktreeCreating": "worktree を作成中",
+  "remote.runningTask.worktreeRemoving": "worktree を削除中",
   "remote.transferTimeUnknown": "残り時間を計算中",
   "remote.transferTimeRemaining": "残り約 {seconds} 秒",
   "remote.phase.channel.ssh": "SSH ホストに接続中",
   "remote.phase.channel.wsl": "ディストリビューションを起動して接続中",
   "remote.phase.channel.docker": "コンテナーに接続中",
   "remote.directory.willOpen": "{path}を開きます",
-  "remote.error.sourceServerInstallRequired": "リモートデバイスにインストールされていません。続行するにはインストールを確認してください。",
-  "remote.error.sourceServerIdentityChangePending": "接続先の ID が変更されました。新しいデバイスとして使用するか確認してください。",
-  "remote.error.credentialsRequired": "使用できる SSH パスワードまたは秘密鍵の認証情報がありません。設定に戻って追加してください。",
-  "remote.error.sourceServerUpgradeRequired": "リモートデバイスはこのバージョンの Quin Desktop と互換性がないため、アップグレードが必要です。",
-  "remote.error.sourceServerRunningTasks": "リモートデバイスでまだタスクが実行中です。完了を待つか、強制更新を確認してください。",
-  "remote.error.sourceServerDowngradeUnconfirmed": "リモートデバイスは新しいバージョンに更新されています。今回の操作ではダウングレードしませんでした。",
-  "remote.error.workspaceTaskIdentityConflict": "このリモートディレクトリには、自動でマージできないタスク ID の競合があります。",
-  "remote.error.workspaceConfigConflict": "このリモートディレクトリには、自動でマージできない構成の競合があります。",
-  "remote.error.bindCanceled": "リモートワークスペースの接続はキャンセルされました。",
-  "remote.error.bindSessionMissing": "リモートワークスペースのセッションは利用できなくなりました。再接続してもう一度お試しください。",
-  "remote.error.workspaceDirectoryUnavailable": "リモートのプロジェクトディレクトリが存在しないか、フォルダではないか、アクセスできません。ディレクトリと権限を確認してもう一度お試しください。",
-  "remote.error.workspaceDirectoryUnresponsive": "プロジェクトフォルダの読み込み中、リモートデバイスが 30 秒間応答しませんでした",
-  "remote.error.recoveryBudgetExhausted": "{attempt}/{limit} 回試行した後、自動回復を停止しました。もう一度試すには手動で再接続してください。",
+  "remote.error.sourceServerInstallRequired":
+    "リモートデバイスにインストールされていません。続行するにはインストールを確認してください。",
+  "remote.error.sourceServerIdentityChangePending":
+    "接続先の ID が変更されました。新しいデバイスとして使用するか確認してください。",
+  "remote.error.credentialsRequired":
+    "使用できる SSH パスワードまたは秘密鍵の認証情報がありません。設定に戻って追加してください。",
+  "remote.error.sourceServerUpgradeRequired":
+    "リモートデバイスはこのバージョンの Quin Desktop と互換性がないため、アップグレードが必要です。",
+  "remote.error.sourceServerRunningTasks":
+    "リモートデバイスでまだタスクが実行中です。完了を待つか、強制更新を確認してください。",
+  "remote.error.sourceServerDowngradeUnconfirmed":
+    "リモートデバイスは新しいバージョンに更新されています。今回の操作ではダウングレードしませんでした。",
+  "remote.error.workspaceTaskIdentityConflict":
+    "このリモートディレクトリには、自動でマージできないタスク ID の競合があります。",
+  "remote.error.workspaceConfigConflict":
+    "このリモートディレクトリには、自動でマージできない構成の競合があります。",
+  "remote.error.bindCanceled":
+    "リモートワークスペースの接続はキャンセルされました。",
+  "remote.error.bindSessionMissing":
+    "リモートワークスペースのセッションは利用できなくなりました。再接続してもう一度お試しください。",
+  "remote.error.workspaceDirectoryUnavailable":
+    "リモートのプロジェクトディレクトリが存在しないか、フォルダではないか、アクセスできません。ディレクトリと権限を確認してもう一度お試しください。",
+  "remote.error.workspaceDirectoryUnresponsive":
+    "プロジェクトフォルダの読み込み中、リモートデバイスが 30 秒間応答しませんでした",
+  "remote.error.recoveryBudgetExhausted":
+    "{attempt}/{limit} 回試行した後、自動回復を停止しました。もう一度試すには手動で再接続してください。",
   "remote.error.sourceServerStopFailed": "リモートサービスが停止しませんでした",
-  "remote.error.sourceServerControlUnresponsive": "リモートサービスが応答していません",
-  "remote.error.workspaceMigrationPlanDiverged": "移行の一時停止中に新しいワークスペース ID が現れました。再試行する前に移行レポートを確認してください。",
-  "remote.error.workspaceSessionGenerationChanged": "移行の一時停止中にセッションデータベースが変更されました。再試行する前に記録された世代に戻してください。",
+  "remote.error.sourceServerControlUnresponsive":
+    "リモートサービスが応答していません",
+  "remote.error.workspaceMigrationPlanDiverged":
+    "移行の一時停止中に新しいワークスペース ID が現れました。再試行する前に移行レポートを確認してください。",
+  "remote.error.workspaceSessionGenerationChanged":
+    "移行の一時停止中にセッションデータベースが変更されました。再試行する前に記録された世代に戻してください。",
   "remote.error.hostUnreachable": "ホストに接続できません",
   "remote.error.connectionTimeout": "接続がタイムアウトしました",
   "remote.error.hostNotFound": "ホストが見つかりません",
@@ -8753,9 +11722,11 @@ const jaJP: Record<string, string> = {
   "remote.error.uploadFailed": "アップロードに失敗しました",
   "remote.error.preflightFailed": "リモート環境のチェックに失敗しました",
   "remote.error.installFailed": "リモートへのインストールに失敗しました",
-  "remote.error.spaceInsufficient": "リモートデバイスの空き容量が不足しています",
+  "remote.error.spaceInsufficient":
+    "リモートデバイスの空き容量が不足しています",
   "remote.error.permissionDenied": "リモートへの書き込み権限がありません",
-  "remote.error.platformUnsupported": "このデバイスのシステムには対応していません",
+  "remote.error.platformUnsupported":
+    "このデバイスのシステムには対応していません",
   "remote.error.connectionCanceled": "接続をキャンセルしました",
   "remote.error.unknown": "接続に失敗しました",
   "remote.error.retryableHint": "しばらくしてからもう一度お試しください。",
@@ -8767,12 +11738,14 @@ const jaJP: Record<string, string> = {
   "remote.selection.aliases": "SSH config の Host",
   "remote.selection.wsl": "WSL ディストリビューション",
   "remote.selection.docker": "実行中のコンテナー",
-  "remote.selection.empty": "一致するデバイスはありません。下で接続を作成してください。",
+  "remote.selection.empty":
+    "一致するデバイスはありません。下で接続を作成してください。",
   "remote.selection.new.ssh": "新しい SSH 接続",
   "remote.selection.new.wsl": "WSL を手動で入力",
   "remote.selection.new.docker": "Docker を手動で入力",
   "remote.selection.new.server": "開発サーバー",
-  "remote.selection.keyboard": "Tab / ↑↓ で選択 · Enter で接続 · 最近のディレクトリをクリックして開く",
+  "remote.selection.keyboard":
+    "Tab / ↑↓ で選択 · Enter で接続 · 最近のディレクトリをクリックして開く",
   "remote.selection.back": "一覧に戻る",
   "remote.background.ready": "接続が完了しました",
   "remote.background.continue": "続行",
@@ -8787,7 +11760,8 @@ const jaJP: Record<string, string> = {
   "remote.minimized.failed": "{device}への接続に失敗しました",
   "remote.minimized.waiting": "確認または情報の入力を待っています",
   "remote.deviceStepTitle": "リモート接続",
-  "remote.deviceStepDescription": "保存済みの接続を選択するか、新しい接続を追加してください。",
+  "remote.deviceStepDescription":
+    "保存済みの接続を選択するか、新しい接続を追加してください。",
   "remote.deviceChat": "このデバイスでチャット",
   "remote.deviceConnectChat": "接続してチャット",
   "remote.deviceReconnect": "接続",
@@ -8795,14 +11769,16 @@ const jaJP: Record<string, string> = {
   "remote.deviceIdentify": "接続",
   "remote.directServer": "直接接続サーバー",
   "remote.manage": "管理",
-  "remote.connectingSubtitleConnected": "{device}に接続しました · ディレクトリを選択できます",
+  "remote.connectingSubtitleConnected":
+    "{device}に接続しました · ディレクトリを選択できます",
   "remote.connectingSubtitleUpdating": "リモートサーバーを更新中",
   "remote.phaseSub.uploading": "アーカイブをアップロード中",
   "remote.phaseSub.extracting": "サーバーファイルを展開中",
   "remote.phaseSub.verifyingArchive": "アーカイブを検証中",
   "remote.phaseSub.verifyingFiles": "サーバーファイルを検証中",
   "remote.phaseSub.restarting": "リモートサーバーを再起動中",
-  "remote.connectingSubtitleFailed": "接続に失敗しました · 再試行するか、構成を調整してもう一度お試しください",
+  "remote.connectingSubtitleFailed":
+    "接続に失敗しました · 再試行するか、構成を調整してもう一度お試しください",
   "remote.phase.channel": "デバイスに接続",
   "remote.phase.identify": "デバイスを識別",
   "remote.phase.deploy": "Quin Server をインストール",
@@ -8819,51 +11795,65 @@ const jaJP: Record<string, string> = {
   "remote.link.deviceHint": "接続後にデバイスの詳細が表示されます",
   "remote.link.devicePending": "リモートデバイス",
   "remote.recognizedDevice": "デバイス {device}に接続しました",
-  "remote.recognizedDeviceBody": "この接続（{profile}）は準備ができています。タスクとワークスペースの履歴は変更されません。",
+  "remote.recognizedDeviceBody":
+    "この接続（{profile}）は準備ができています。タスクとワークスペースの履歴は変更されません。",
   "remote.connectedBanner": "{device}に接続済み · {profile} · {version}",
   "remote.connectedSummary": "接続の準備完了: {device}",
   "remote.remoteRecord": "リモートの記録",
-  "remote.quickOpenWithHistory": "クイックオープン — 最近使用した既知のリモートワークスペース",
+  "remote.quickOpenWithHistory":
+    "クイックオープン — 最近使用した既知のリモートワークスペース",
   "remote.syncAll": "すべて同期",
   "remote.syncSkills": "スキルをこのデバイスに同期",
   "remote.syncMcp": "MCP 構成を同期",
   "remote.syncPlugins": "プラグインを同期",
-  "remote.collapseContinues": "折りたたんでも接続はバックグラウンドで続行されます",
+  "remote.collapseContinues":
+    "折りたたんでも接続はバックグラウンドで続行されます",
   "remote.goToDirectory": "ディレクトリの選択へ",
   "remote.openWorkspaceHere": "ここでワークスペースを開く",
   "remote.useRemoteDownload": "デバイス上で直接ダウンロード",
   "remote.errorRetry": "再試行",
   "remote.renameDevice": "デバイス名",
-  "remote.renameDeviceHint": "初回接続時に覚えやすい名前を付けてください。設定 · リモートデバイスでいつでも変更できます",
+  "remote.renameDeviceHint":
+    "初回接続時に覚えやすい名前を付けてください。設定 · リモートデバイスでいつでも変更できます",
   "remote.quickOpen": "クイックオープン",
   "remote.connectionLogLines": "{count} 行",
   "remote.errorPanel.uploadFailedTitle": "アセットのアップロードに失敗しました",
-  "remote.errorPanel.uploadFailedHint": "接続先サーバーがインターネットにアクセスできる場合は、通常「リモートサーバーでダウンロード」のほうが高速です。",
+  "remote.errorPanel.uploadFailedHint":
+    "接続先サーバーがインターネットにアクセスできる場合は、通常「リモートサーバーでダウンロード」のほうが高速です。",
   "remote.phaseSub.channelEstablished.ssh": "SSH ホストに接続しました",
-  "remote.phaseSub.channelEstablished.wsl": "ディストリビューションに接続しました",
+  "remote.phaseSub.channelEstablished.wsl":
+    "ディストリビューションに接続しました",
   "remote.phaseSub.channelEstablished.docker": "コンテナーに接続しました",
   "remote.phaseSub.channelEstablished": "デバイスに接続しました",
   "remote.phaseSub.identifyExisting": "デバイス {device}に接続しました",
-  "remote.phaseSub.identifyNew": "新しいデバイス · Quin Server は未インストール",
-  "remote.phaseSub.deploySkipped": "リモートは既に v{version}です · デプロイをスキップしました",
+  "remote.phaseSub.identifyNew":
+    "新しいデバイス · Quin Server は未インストール",
+  "remote.phaseSub.deploySkipped":
+    "リモートは既に v{version}です · デプロイをスキップしました",
   "remote.phaseSub.deployWaitingConfirm": "インストールの確認を待っています…",
-  "remote.phaseSub.deployUploading": "{file}をアップロード中 · {sent} / {total}",
+  "remote.phaseSub.deployUploading":
+    "{file}をアップロード中 · {sent} / {total}",
   "remote.phaseSub.installed": "インストールしました。接続を開始しています",
   "remote.phaseSub.uploadFailed": "インストールに失敗しました: {reason}",
   "remote.phaseSub.handshakeDone": "systemd --user · ポート {port}",
-  "remote.phaseSub.readyOnline": "デバイスはオンラインです。ワークスペースの履歴の準備ができました",
-  "remote.sourceServerInstallCancelled": "インストールをキャンセルしました。準備ができたら再試行できます。",
+  "remote.phaseSub.readyOnline":
+    "デバイスはオンラインです。ワークスペースの履歴の準備ができました",
+  "remote.sourceServerInstallCancelled":
+    "インストールをキャンセルしました。準備ができたら再試行できます。",
   "remote.connectionType": "接続の種類",
-  "remote.kind.server.note": "Server（実行中の Quin サービスへの直接接続）は開発ビルドでのみ表示されます。",
+  "remote.kind.server.note":
+    "Server（実行中の Quin サービスへの直接接続）は開発ビルドでのみ表示されます。",
   "remote.addAndConnect": "追加して接続",
   "remote.sourceServerInstallTitle": "Quin Server のインストールが必要です",
-  "remote.sourceServerInstallDescription": "Quin は対応するリリースをアップロードして ~/.quin/server にインストールし、リモートサービスを起動します。既存の旧リモートファイルは保持されます。",
+  "remote.sourceServerInstallDescription":
+    "Quin は対応するリリースをアップロードして ~/.quin/server にインストールし、リモートサービスを起動します。既存の旧リモートファイルは保持されます。",
   "remote.sourceServerInstallConfirm": "インストールして続行",
   "remote.installTarget": "インストール先アカウント",
   "remote.installVersion": "インストールするバージョン",
   "remote.installLocation": "インストール先",
   "remote.sourceServerBoundaryTitle": "ローカルがオフラインでもタスクは継続",
-  "remote.sourceServerBoundaryDescription": "Quin を閉じたりコンピューターをスリープさせたりしても、リモートタスクは実行を続けます。",
+  "remote.sourceServerBoundaryDescription":
+    "Quin を閉じたりコンピューターをスリープさせたりしても、リモートタスクは実行を続けます。",
   "remote.sourceServerBoundaryEyebrow": "新しいリモート接続",
   "remote.sourceServerBoundaryLocalDevice": "このコンピューター",
   "remote.sourceServerBoundaryLocalStatus": "スリープ中 / 終了",
@@ -8882,10 +11872,12 @@ const jaJP: Record<string, string> = {
   "docker.inputMode.manual": "コンテナーを手動で入力",
   "remoteSync.description": "ローカルの構成をリモートデバイスに同期します。",
   "remoteSync.rules.title": "同期ルール",
-  "remoteSync.rules.description": "項目の追加または更新のみを行います。リモートにのみ存在する内容は保持されます。",
+  "remoteSync.rules.description":
+    "項目の追加または更新のみを行います。リモートにのみ存在する内容は保持されます。",
   "remoteSync.device.status.online": "接続済み",
   "remoteSync.empty.title": "接続済みのデバイスはありません",
-  "remoteSync.empty.description": "SSH、WSL、Docker のデバイスを接続すると、このデバイスの構成をその ~/.quin ディレクトリにプッシュできます。",
+  "remoteSync.empty.description":
+    "SSH、WSL、Docker のデバイスを接続すると、このデバイスの構成をその ~/.quin ディレクトリにプッシュできます。",
   "remoteSync.empty.connect": "リモートデバイスを接続",
   "remoteSync.device.neverSynced": "まだ同期されていません",
   "remoteSync.device.lastSynced.today": "今日 {time}に同期",
@@ -8914,7 +11906,8 @@ const jaJP: Record<string, string> = {
   "remoteSync.minimized.finished": "同期が終了しました。クリックして結果を表示",
   "remoteSync.minimized.restore": "クリックして同期画面を復元",
   "remoteSync.dialog.categories": "同期する内容",
-  "remoteSync.dialog.offline": "デバイスがオフラインのため、操作は無効になっています。デバイスがオンラインに戻ると、一覧は自動的に更新されます。",
+  "remoteSync.dialog.offline":
+    "デバイスがオフラインのため、操作は無効になっています。デバイスがオンラインに戻ると、一覧は自動的に更新されます。",
   "remoteSync.category.overview": "概要",
   "remoteSync.category.plugins": "プラグイン",
   "remoteSync.category.subagents": "サブエージェント",
@@ -8924,7 +11917,8 @@ const jaJP: Record<string, string> = {
   "remoteSync.category.hooks": "フック",
   "remoteSync.category.empty": "このデバイスには同期する項目がありません",
   "remoteSync.category.loadFailed": "読み込みに失敗しました: {error}",
-  "remoteSync.overview.description": "このデバイスと同期先の構成の違いを確認します。",
+  "remoteSync.overview.description":
+    "このデバイスと同期先の構成の違いを確認します。",
   "remoteSync.overview.column.category": "カテゴリ",
   "remoteSync.overview.column.local": "ローカル",
   "remoteSync.overview.column.remote": "リモート",
@@ -8943,16 +11937,24 @@ const jaJP: Record<string, string> = {
   "remoteSync.operation.difference": "差分",
   "remoteSync.operation.synced": "同期済み",
   "remoteSync.blocked.sizeLimit": "サイズ上限を超えているため同期できません",
-  "remoteSync.blocked.containsSymlink": "シンボリックリンクを含むため同期できません",
-  "remoteSync.blocked.targetSymlink": "リモートの項目はシンボリックリンクのため上書きできません",
-  "remoteSync.blocked.compatDirectory": "リモートの項目は ~/.agents 互換ディレクトリにあるため上書きできません",
-  "remoteSync.blocked.externalDirectory": "リモートにある同名のプラグインは ~/.quin/plugins の外（開発用のチェックアウトなど）にあるため更新できません",
-  "remoteSync.blocked.targetCompatConfig": "リモートデバイスは ~/.agents 互換構成を使用しています。プッシュするとその構成が無効になります",
+  "remoteSync.blocked.containsSymlink":
+    "シンボリックリンクを含むため同期できません",
+  "remoteSync.blocked.targetSymlink":
+    "リモートの項目はシンボリックリンクのため上書きできません",
+  "remoteSync.blocked.compatDirectory":
+    "リモートの項目は ~/.agents 互換ディレクトリにあるため上書きできません",
+  "remoteSync.blocked.externalDirectory":
+    "リモートにある同名のプラグインは ~/.quin/plugins の外（開発用のチェックアウトなど）にあるため更新できません",
+  "remoteSync.blocked.targetCompatConfig":
+    "リモートデバイスは ~/.agents 互換構成を使用しています。プッシュするとその構成が無効になります",
   "remoteSync.blocked.sourceRemoved": "ソースが削除されたため同期できません",
-  "remoteSync.blocked.remoteLatestMismatch": "リモートソースの最新バージョンが、このデバイスのバージョンと異なります",
-  "remoteSync.blocked.crossMarketplaceDependency": "別のマーケットプレイスのプラグインに依存しています。ミラーリングはマーケットプレイスをまたぐ依存関係をサポートしていません",
+  "remoteSync.blocked.remoteLatestMismatch":
+    "リモートソースの最新バージョンが、このデバイスのバージョンと異なります",
+  "remoteSync.blocked.crossMarketplaceDependency":
+    "別のマーケットプレイスのプラグインに依存しています。ミラーリングはマーケットプレイスをまたぐ依存関係をサポートしていません",
   "remoteSync.blocked.unsupportedSource": "この種類のソースは同期できません",
-  "remoteSync.item.conflict": "リモートの項目が変更されました。更新してから、もう一度お試しください。",
+  "remoteSync.item.conflict":
+    "リモートの項目が変更されました。更新してから、もう一度お試しください。",
   "remoteSync.item.failed": "同期に失敗しました: {error}",
   "remoteSync.item.unknownError": "不明なエラー",
   "remoteSync.item.stopped": "停止",
@@ -8960,53 +11962,82 @@ const jaJP: Record<string, string> = {
   "remoteSync.dependency.missingSkills": "リモートにないスキル: {names}",
   "remoteSync.dependency.nameSeparator": "、",
   "remoteSync.dependency.groupSeparator": "；",
-  "remoteSync.error.offline": "プッシュ中にデバイスが切断されました。プッシュは完了していません。",
-  "remoteSync.error.preflightTimeout": "リモートへの書き込み権限の確認がタイムアウトしました。何も書き込まれていません。",
+  "remoteSync.error.offline":
+    "プッシュ中にデバイスが切断されました。プッシュは完了していません。",
+  "remoteSync.error.preflightTimeout":
+    "リモートへの書き込み権限の確認がタイムアウトしました。何も書き込まれていません。",
   "remoteSync.error.pushFailed": "プッシュに失敗しました: {error}",
   "remoteSync.category.providers": "モデルプロバイダー",
-  "remoteSync.category.providers.warning": "このデバイスのモデル構成が正となり、保存後に自動的にリモートへ同期されます。API Keyとサインイン状態も一緒に同期されます。",
+  "remoteSync.category.providers.warning":
+    "このデバイスのモデル構成が正となり、保存後に自動的にリモートへ同期されます。API Keyとサインイン状態も一緒に同期されます。",
   "remoteSync.overview.autoSync": "自動同期",
   "remoteSync.overview.syncFailed": "同期に失敗しました",
-  "remoteSync.providers.empty": "このデバイスにはカスタムモデルプロバイダーがありません",
+  "remoteSync.providers.empty":
+    "このデバイスにはカスタムモデルプロバイダーがありません",
   "remoteSync.providers.apiKey": "API Key {key}",
-  "remoteSync.providers.status.noLane": "このデバイスでプロジェクトを開くと自動的に同期されます",
+  "remoteSync.providers.status.noLane":
+    "このデバイスでプロジェクトを開くと自動的に同期されます",
   "remoteSync.providers.status.running": "自動同期中…",
   "remoteSync.providers.status.never": "まだ自動同期されていません",
   "remoteSync.providers.status.success": "{time}に自動同期しました",
-  "remoteSync.providers.status.failed": "{time}に自動同期に失敗しました: {reason}",
-  "remoteSync.providers.status.loadFailed": "自動同期の状態を読み取れませんでした",
-  "remoteSync.providers.error.sourceReadFailed": "ローカルのモデル構成を読み取れませんでした",
-  "remoteSync.providers.error.targetCallFailed": "リモートの同期サービスに接続できませんでした",
-  "remoteSync.providers.error.targetWriteFailed": "リモートデバイスで構成を書き込めませんでした",
-  "remoteSync.providers.error.targetRefreshFailed": "リモートデバイスでモデル構成を再読み込みできませんでした",
-  "remoteSync.providers.error.targetCommitFailed": "リモートデバイスで同期結果を記録できませんでした",
-  "remoteSync.providers.error.targetApplyFailed": "リモートデバイスで構成を適用できませんでした",
-  "remoteSync.providers.error.capabilityUnavailable": "リモートのバージョンはモデル構成の同期をサポートしていません",
-  "remoteSync.providers.error.sessionUnavailable": "リモート接続は利用できなくなりました",
-  "remoteSync.providers.error.hostExecutionFailed": "このデバイスで同期を実行できませんでした",
+  "remoteSync.providers.status.failed":
+    "{time}に自動同期に失敗しました: {reason}",
+  "remoteSync.providers.status.loadFailed":
+    "自動同期の状態を読み取れませんでした",
+  "remoteSync.providers.error.sourceReadFailed":
+    "ローカルのモデル構成を読み取れませんでした",
+  "remoteSync.providers.error.targetCallFailed":
+    "リモートの同期サービスに接続できませんでした",
+  "remoteSync.providers.error.targetWriteFailed":
+    "リモートデバイスで構成を書き込めませんでした",
+  "remoteSync.providers.error.targetRefreshFailed":
+    "リモートデバイスでモデル構成を再読み込みできませんでした",
+  "remoteSync.providers.error.targetCommitFailed":
+    "リモートデバイスで同期結果を記録できませんでした",
+  "remoteSync.providers.error.targetApplyFailed":
+    "リモートデバイスで構成を適用できませんでした",
+  "remoteSync.providers.error.capabilityUnavailable":
+    "リモートのバージョンはモデル構成の同期をサポートしていません",
+  "remoteSync.providers.error.sessionUnavailable":
+    "リモート接続は利用できなくなりました",
+  "remoteSync.providers.error.hostExecutionFailed":
+    "このデバイスで同期を実行できませんでした",
   "remoteSync.providers.error.unknown": "不明なエラー",
   "archives.nav": "アーカイブ管理",
   "archives.checking": "確認中…",
   "archives.checkingProgress": "セッションを確認中: {completed}/{total}…",
-  "archives.checkingDescription": "この確認中は何も削除されません。いつでもキャンセルすると以降の確認を停止できます。",
+  "archives.checkingDescription":
+    "この確認中は何も削除されません。いつでもキャンセルすると以降の確認を停止できます。",
   "archives.willDelete": "削除対象",
   "archives.deleteCount": "{count} 件のセッションを完全に削除",
   "archives.willKeep": "保持",
   "archives.cannotDelete": "現在は削除できません",
   "archives.none": "なし",
-  "archives.deleteItem": "「{title}」: 会話、所有する子セッション {children} 件、入力履歴とインデックス、非公開の添付ファイルまたは実行記録 {files} 件",
-  "archives.keepAttachment": "添付ファイル {name}: {referrers} から参照されています。ファイルは保持されます",
+  "archives.deleteItem":
+    "「{title}」: 会話、所有する子セッション {children} 件、入力履歴とインデックス、非公開の添付ファイルまたは実行記録 {files} 件",
+  "archives.keepAttachment":
+    "添付ファイル {name}: {referrers} から参照されています。ファイルは保持されます",
   "archives.previousReference": "以前に確認済みの会話",
-  "archives.keepShares": "公開済みの共有リンクと共有コピーは変更されず、引き続きアクセスできます。",
-  "archives.keepExternal": "ワークスペースのファイル、Git/worktree、ディレクトリ単位のメモリとチェックポイント、エクスポート、バックアップ、アプリケーションログはこの削除の対象外です。",
-  "archives.incomplete": "削除が完了したことを確認できていません。再試行してください。削除された内容は復元できません。",
-  "archives.reason.running": "作業またはキューの入力が保留中です。先にタスクを停止し、キューを解消してください。",
-  "archives.reason.in-use": "別のプロセスがこのセッションを使用しています。そちらで閉じてから再試行してください。",
-  "archives.reason.not-found": "元のセッションデータが見つかりませんでした。何も削除されていません。",
-  "archives.reason.not-archived": "セッションはアーカイブされていません。何も削除されていません。",
-  "archives.reason.changed": "削除の範囲が変更されました。確認して再度確定してください。",
-  "archives.reason.unavailable": "安全に検査または削除できません: ホストが利用できない、バージョンが未対応、または読み取りに失敗しました。問題を解決して再試行してください。",
-  "archives.deletedResult": "「{title}」を完全に削除しました。参照されていた添付ファイル {count} 件は保持されました。",
+  "archives.keepShares":
+    "公開済みの共有リンクと共有コピーは変更されず、引き続きアクセスできます。",
+  "archives.keepExternal":
+    "ワークスペースのファイル、Git/worktree、ディレクトリ単位のメモリとチェックポイント、エクスポート、バックアップ、アプリケーションログはこの削除の対象外です。",
+  "archives.incomplete":
+    "削除が完了したことを確認できていません。再試行してください。削除された内容は復元できません。",
+  "archives.reason.running":
+    "作業またはキューの入力が保留中です。先にタスクを停止し、キューを解消してください。",
+  "archives.reason.in-use":
+    "別のプロセスがこのセッションを使用しています。そちらで閉じてから再試行してください。",
+  "archives.reason.not-found":
+    "元のセッションデータが見つかりませんでした。何も削除されていません。",
+  "archives.reason.not-archived":
+    "セッションはアーカイブされていません。何も削除されていません。",
+  "archives.reason.changed":
+    "削除の範囲が変更されました。確認して再度確定してください。",
+  "archives.reason.unavailable":
+    "安全に検査または削除できません: ホストが利用できない、バージョンが未対応、または読み取りに失敗しました。問題を解決して再試行してください。",
+  "archives.deletedResult":
+    "「{title}」を完全に削除しました。参照されていた添付ファイル {count} 件は保持されました。",
   "archives.localDevice": "このデバイス",
   "archives.title": "アーカイブ済みセッション",
   "archives.deleteAll": "すべて削除",
@@ -9031,14 +12062,17 @@ const jaJP: Record<string, string> = {
   "archives.unarchiveAll": "すべてのアーカイブを解除",
   "archives.showMore": "さらに表示",
   "archives.deleteTitle": "アーカイブ済みセッション {count} 件を削除しますか？",
-  "archives.deleteDescription": "今回確認した選択範囲のセッションのみ削除されます。アプリ内で復元することはできません。",
-  "archives.result": "成功: {succeeded} 件、失敗: {failed} 件、変更によりスキップ: {skipped} 件",
+  "archives.deleteDescription":
+    "今回確認した選択範囲のセッションのみ削除されます。アプリ内で復元することはできません。",
+  "archives.result":
+    "成功: {succeeded} 件、失敗: {failed} 件、変更によりスキップ: {skipped} 件",
   "archives.loadFailed": "アーカイブ済みセッションを読み込めませんでした",
   "archives.retry": "再試行",
   "archives.loading": "アーカイブ済みセッションを読み込み中…",
   "archives.noResults": "一致するアーカイブ済みセッションはありません",
   "extensions.logs.title": "Extension ログ",
-  "extensions.logs.launcherDescription": "Extension と Extension ホストのライブログを表示します。",
+  "extensions.logs.launcherDescription":
+    "Extension と Extension ホストのライブログを表示します。",
   "extensions.logs.sourceFilter": "ソースで絞り込み",
   "extensions.logs.levelFilter": "レベルで絞り込み",
   "extensions.logs.source.all": "すべてのソース",
@@ -9056,7 +12090,8 @@ const jaJP: Record<string, string> = {
   "extensions.logs.noMatch": "フィルターに一致するログはありません",
   "extensions.launcher.title": "Extension",
   "extensions.launcher.stopped": "Extension が停止しました",
-  "extensions.launcher.stoppedDescription": "クラッシュやハングが繰り返されたため、再起動を停止しました。",
+  "extensions.launcher.stoppedDescription":
+    "クラッシュやハングが繰り返されたため、再起動を停止しました。",
   "extensions.launcher.reload": "再読み込み",
   "extensions.nav.stopped": "停止",
   "extensions.nav.badge.count": "未読 {count} 件",
@@ -9070,121 +12105,169 @@ const jaJP: Record<string, string> = {
   "extensions.mention.failed": "候補を読み込めませんでした",
   "extensions.view.title": "Extension ビュー",
   "extensions.view.loading": "Extension ビューを読み込み中…",
-  "extensions.view.hostNotRunning": "Extension が実行されていません。復旧するとビューが再び開きます。",
+  "extensions.view.hostNotRunning":
+    "Extension が実行されていません。復旧するとビューが再び開きます。",
   "extensions.view.unavailable": "この Extension ビューは現在利用できません。",
-  "extensions.view.unsupported": "ここでは Extension ビューに対応していません。",
-  "extensions.view.failed": "Extension ビューの読み込みに失敗しました: {reason}",
+  "extensions.view.unsupported":
+    "ここでは Extension ビューに対応していません。",
+  "extensions.view.failed":
+    "Extension ビューの読み込みに失敗しました: {reason}",
   "extensions.grants.needsConsent": "権限が必要",
   "extensions.grants.grant": "許可",
   "extensions.grants.tier.sessions.read": "セッションの読み取り",
   "extensions.grants.tier.sessions.write": "セッションの読み取りと変更",
-  "extensions.grants.tier.sessions.fullAccess": "セッションの読み取りと変更（フルアクセス）",
+  "extensions.grants.tier.sessions.fullAccess":
+    "セッションの読み取りと変更（フルアクセス）",
   "extensions.grants.tier.notifications": "システム通知の送信",
-  "extensions.grants.dialog.titleRead": "「{plugin}」にセッションの読み取りを許可しますか？",
-  "extensions.grants.dialog.titleWrite": "「{plugin}」にセッションの読み取りと変更を許可しますか？",
-  "extensions.grants.dialog.titleNotifications": "「{plugin}」にシステム通知の送信を許可しますか？",
-  "extensions.grants.dialog.notificationsBody": "システム通知: プラグインはウィンドウがバックグラウンドにある間に、タイトルの前にプラグイン名を付けてシステム通知を表示できます。1 分あたり最大 1 件、1 日あたり最大 20 件です。プラグインの詳細ページでオフにできます。設定でシステム通知がオフの間は何も表示されません。",
-  "extensions.grants.dialog.body": "Extension のコードは他の Extension と同じプロセスで実行され、互いに分離されていません。有効化された Extension は、技術的にはここで許可された権限を使用できます。信頼できるプラグインのみを有効にしてください。\n\n読み取り: すべてのセッションのタイトル、ステータス、会話全体（ツール出力を含む）。書き込み: このコンピューター上の任意のセッションの作成、フォーク、メッセージ送信、中断、名前変更、オープン、アーカイブ、ピン留め。対象のセッションがフルアクセスモードで実行されている場合、プラグインからのメッセージによって Agent がツールを直接実行します。\n\nプラグインのプロジェクト内のセッション: プラグインはツール呼び出しの承認・拒否、Agent の質問への回答、権限モードの切り替えも代行できます。\n\nプラグインが開始した操作はソースが表示され、監査ログに記録されます。",
-  "extensions.grants.dialog.fullAccessBody": "フルアクセス: プラグインはそのプロジェクト内のセッションをフルアクセスに切り替えられるため、Agent は確認なしでファイルの読み書き、コマンドの実行、ネットワークの使用を行います。信頼できるプラグインにのみ許可してください。",
+  "extensions.grants.dialog.titleRead":
+    "「{plugin}」にセッションの読み取りを許可しますか？",
+  "extensions.grants.dialog.titleWrite":
+    "「{plugin}」にセッションの読み取りと変更を許可しますか？",
+  "extensions.grants.dialog.titleNotifications":
+    "「{plugin}」にシステム通知の送信を許可しますか？",
+  "extensions.grants.dialog.notificationsBody":
+    "システム通知: プラグインはウィンドウがバックグラウンドにある間に、タイトルの前にプラグイン名を付けてシステム通知を表示できます。1 分あたり最大 1 件、1 日あたり最大 20 件です。プラグインの詳細ページでオフにできます。設定でシステム通知がオフの間は何も表示されません。",
+  "extensions.grants.dialog.body":
+    "Extension のコードは他の Extension と同じプロセスで実行され、互いに分離されていません。有効化された Extension は、技術的にはここで許可された権限を使用できます。信頼できるプラグインのみを有効にしてください。\n\n読み取り: すべてのセッションのタイトル、ステータス、会話全体（ツール出力を含む）。書き込み: このコンピューター上の任意のセッションの作成、フォーク、メッセージ送信、中断、名前変更、オープン、アーカイブ、ピン留め。対象のセッションがフルアクセスモードで実行されている場合、プラグインからのメッセージによって Agent がツールを直接実行します。\n\nプラグインのプロジェクト内のセッション: プラグインはツール呼び出しの承認・拒否、Agent の質問への回答、権限モードの切り替えも代行できます。\n\nプラグインが開始した操作はソースが表示され、監査ログに記録されます。",
+  "extensions.grants.dialog.fullAccessBody":
+    "フルアクセス: プラグインはそのプロジェクト内のセッションをフルアクセスに切り替えられるため、Agent は確認なしでファイルの読み書き、コマンドの実行、ネットワークの使用を行います。信頼できるプラグインにのみ許可してください。",
   "extensions.grants.grantedToast": "「{plugin}」を許可しました",
   "extensions.grants.revokedToast": "「{plugin}」の権限を解除しました",
   "extensions.grants.failedToast": "Extension の権限を更新できませんでした",
   "extensions.grants.holder": "「{plugin}」（{tiers}）",
   "extensions.grants.enable.title": "「{plugin}」を有効にしますか？",
-  "extensions.grants.enable.body": "Extension はすでにセッション権限を保持しています: {holders}。\n\nExtension のコードは他の Extension と同じプロセスで実行され、互いに分離されていません。「{plugin}」を有効にすると、そのコードもこれらの権限を使用できます。信頼できるプラグインのみを有効にしてください。",
-  "extensions.grants.enable.bodyUnknown": "許可されたセッション権限を確認できませんでした。\n\nExtension のコードは他の Extension と同じプロセスで実行され、互いに分離されていません。「{plugin}」を有効にすると、そのコードは任意の Extension に許可された権限を使用できます。信頼できるプラグインのみを有効にしてください。",
+  "extensions.grants.enable.body":
+    "Extension はすでにセッション権限を保持しています: {holders}。\n\nExtension のコードは他の Extension と同じプロセスで実行され、互いに分離されていません。「{plugin}」を有効にすると、そのコードもこれらの権限を使用できます。信頼できるプラグインのみを有効にしてください。",
+  "extensions.grants.enable.bodyUnknown":
+    "許可されたセッション権限を確認できませんでした。\n\nExtension のコードは他の Extension と同じプロセスで実行され、互いに分離されていません。「{plugin}」を有効にすると、そのコードは任意の Extension に許可された権限を使用できます。信頼できるプラグインのみを有効にしてください。",
   "extensions.grants.enable.confirm": "有効化",
   "extensions.activation.needsConfirmation": "確認が必要",
-  "extensions.activation.description": "新しくインストールされた Extension コード（まだ実行されていません）",
+  "extensions.activation.description":
+    "新しくインストールされた Extension コード（まだ実行されていません）",
   "extensions.activation.review": "確認",
-  "extensions.activation.dialog.title": "「{plugin}」の Extension コードを有効化しますか？",
-  "extensions.activation.dialog.body": "Extension はすでにセッション権限を保持しています: {holders}。\n\n「{plugin}」はプラグインストアからインストールされたばかりです。Extension コードが含まれていますが、まだ実行されていません。Extension のコードは他の Extension と同じプロセスで実行され、互いに分離されていません。有効化すると、そのコードもこれらの権限を使用できます。信頼できるプラグインのみを有効化してください。\n\n無効のままにしても、プラグインのスキルと MCP は引き続き動作します。",
-  "extensions.activation.dialog.bodyUnknown": "許可されたセッション権限を確認できませんでした。\n\n「{plugin}」はプラグインストアからインストールされたばかりです。Extension コードが含まれていますが、まだ実行されていません。Extension のコードは他の Extension と同じプロセスで実行され、互いに分離されていません。有効化すると、そのコードは任意の Extension に許可された権限を使用できます。信頼できるプラグインのみを有効化してください。\n\n無効のままにしても、プラグインのスキルと MCP は引き続き動作します。",
+  "extensions.activation.dialog.title":
+    "「{plugin}」の Extension コードを有効化しますか？",
+  "extensions.activation.dialog.body":
+    "Extension はすでにセッション権限を保持しています: {holders}。\n\n「{plugin}」はプラグインストアからインストールされたばかりです。Extension コードが含まれていますが、まだ実行されていません。Extension のコードは他の Extension と同じプロセスで実行され、互いに分離されていません。有効化すると、そのコードもこれらの権限を使用できます。信頼できるプラグインのみを有効化してください。\n\n無効のままにしても、プラグインのスキルと MCP は引き続き動作します。",
+  "extensions.activation.dialog.bodyUnknown":
+    "許可されたセッション権限を確認できませんでした。\n\n「{plugin}」はプラグインストアからインストールされたばかりです。Extension コードが含まれていますが、まだ実行されていません。Extension のコードは他の Extension と同じプロセスで実行され、互いに分離されていません。有効化すると、そのコードは任意の Extension に許可された権限を使用できます。信頼できるプラグインのみを有効化してください。\n\n無効のままにしても、プラグインのスキルと MCP は引き続き動作します。",
   "extensions.activation.allow": "有効化",
   "extensions.activation.decline": "無効のままにする",
   "extensions.activation.allowedToast": "「{plugin}」を有効化しました",
-  "extensions.activation.declinedToast": "「{plugin}」の Extension コードは実行されません。有効化するには、設定でプラグインを無効にしてから再度有効にしてください。",
+  "extensions.activation.declinedToast":
+    "「{plugin}」の Extension コードは実行されません。有効化するには、設定でプラグインを無効にしてから再度有効にしてください。",
   "extensions.activation.failedToast": "Extension を更新できませんでした",
   "extensions.permissions.title": "権限",
   "extensions.permissions.status.granted": "許可済み",
   "extensions.permissions.status.inactive": "許可済み（プラグインは無効）",
   "extensions.permissions.revoke": "解除",
-  "extensions.permissions.note": "有効化された Extension は、技術的にはこれらの権限を使用できます。",
+  "extensions.permissions.note":
+    "有効化された Extension は、技術的にはこれらの権限を使用できます。",
   "extensions.permissions.recent": "最近の操作",
   "extensions.permissions.recentEmpty": "操作はまだありません",
   "extensions.permissions.recentLoading": "操作を読み込み中…",
   "extensions.permissions.action.grant": "許可: {tiers}",
   "extensions.permissions.action.revoke": "解除: {tiers}",
-  "extensions.permissions.action.notificationsOn": "システム通知をオンにしました",
-  "extensions.permissions.action.notificationsOff": "システム通知をオフにしました",
+  "extensions.permissions.action.notificationsOn":
+    "システム通知をオンにしました",
+  "extensions.permissions.action.notificationsOff":
+    "システム通知をオフにしました",
   "extensions.permissions.notifications": "システム通知",
-  "extensions.permissions.notificationsNote": "設定でシステム通知がオフの場合、ここがオンでも何も表示されません。",
+  "extensions.permissions.notificationsNote":
+    "設定でシステム通知がオフの場合、ここがオンでも何も表示されません。",
   "extensions.permissions.action.other": "{capability}",
   "extensions.permissions.action.createSession": "セッションを作成しました",
   "extensions.permissions.action.forkSession": "セッションをフォークしました",
   "extensions.permissions.action.sendToSession": "メッセージを送信しました",
   "extensions.permissions.action.interruptSession": "セッションを中断しました",
-  "extensions.permissions.action.renameSession": "セッションの名前を変更しました",
+  "extensions.permissions.action.renameSession":
+    "セッションの名前を変更しました",
   "extensions.permissions.action.openSession": "セッションを開きました",
-  "extensions.permissions.action.setSessionArchived": "セッションのアーカイブ状態を変更しました",
-  "extensions.permissions.action.setSessionPinned": "セッションのピン留めを変更しました",
-  "extensions.permissions.action.resolveInteraction": "承認または質問に回答しました",
+  "extensions.permissions.action.setSessionArchived":
+    "セッションのアーカイブ状態を変更しました",
+  "extensions.permissions.action.setSessionPinned":
+    "セッションのピン留めを変更しました",
+  "extensions.permissions.action.resolveInteraction":
+    "承認または質問に回答しました",
   "extensions.permissions.action.setPermissionMode": "権限モードを変更しました",
   "extensions.permissions.action.failed": "{action}（失敗）",
   // 上游 v3.18 迁移新增：插件安装审批卡（plugin.discovery.*）与设置深度搜索/字体平滑（settings.search.*、settings.fontSmoothing*）。
   // 值取自上游官方译文，仅做品牌归一；ja/ko/ru 缺译时回落到英文（IntlProvider 按 key 回退）。
-  "plugin.discovery.installAndEnable": "インストールしてこのワークスペースで有効にする",
+  "plugin.discovery.installAndEnable":
+    "インストールしてこのワークスペースで有効にする",
   "plugin.discovery.enableInWorkspace": "このワークスペースで有効にする",
-  "plugin.discovery.workspaceInstall": "プラグインをインストールして、このワークスペースで有効にします。他のワークスペースの設定は変わりません。設定や認証が必要な場合があります。",
+  "plugin.discovery.workspaceInstall":
+    "プラグインをインストールして、このワークスペースで有効にします。他のワークスペースの設定は変わりません。設定や認証が必要な場合があります。",
   "settings.search.results": "検索結果",
   "settings.search.section": "設定カテゴリ",
   "settings.fontSmoothing": "フォントの平滑化",
-  "settings.fontSmoothingDescription": "グレースケールで文字を滑らかにします。文字が細く見える場合があり、効果はディスプレイによって異なります。",
+  "settings.fontSmoothingDescription":
+    "グレースケールで文字を滑らかにします。文字が細く見える場合があり、効果はディスプレイによって異なります。",
   "plugin.discovery.confirmTitle": "公式プラグインの提案",
   "plugin.discovery.official": "Quin 公式マーケットプレイス",
   "plugin.discovery.install": "インストール",
   "plugin.discovery.enable": "有効にする",
   "plugin.discovery.skip": "スキップ",
-  "plugin.discovery.workspaceEnable": "このプラグインを現在のワークスペースで有効にします。",
-  "plugin.discovery.userInstall": "プラグインは現在のユーザーにインストールされます。使用前に設定や認可が必要な場合があります。",
-  "plugin.discovery.responseFailed": "選択を送信できませんでした。もう一度お試しください。",
+  "plugin.discovery.workspaceEnable":
+    "このプラグインを現在のワークスペースで有効にします。",
+  "plugin.discovery.userInstall":
+    "プラグインは現在のユーザーにインストールされます。使用前に設定や認可が必要な場合があります。",
+  "plugin.discovery.responseFailed":
+    "選択を送信できませんでした。もう一度お試しください。",
   ...requestSecurityMessagesJaJP,
   // 预装工具（Help → Preinstalled tools）：49 条，与上游同键名。
-  "preinstalledTools.purpose.python": "ドキュメントプラグインのスクリプト実行と、表計算・Word・PDF のライブラリを提供します",
+  "preinstalledTools.purpose.python":
+    "ドキュメントプラグインのスクリプト実行と、表計算・Word・PDF のライブラリを提供します",
   "preinstalledTools.purpose.qpdf": "PDF の分割・結合・暗号化・修復を行います",
   "preinstalledTools.purpose.pandoc": "Word 文書の内容を読み取ります",
-  "preinstalledTools.purpose.poppler": "PDF ページを画像に変換し、テキストを抽出します",
+  "preinstalledTools.purpose.poppler":
+    "PDF ページを画像に変換し、テキストを抽出します",
   "preinstalledTools.phase.queued": "他のツールの準備完了を待っています…",
   "preinstalledTools.update": "更新",
   "preinstalledTools.status.update-available": "更新あり",
   "preinstalledTools.currentInfo": "現在 {current} を使用しています。",
-  "preinstalledTools.updateInfo": "現在 {current} を使用しています。バージョン {version} は約 {download} MB をダウンロードし、{installed} GB をインストールします。",
+  "preinstalledTools.updateInfo":
+    "現在 {current} を使用しています。バージョン {version} は約 {download} MB をダウンロードし、{installed} GB をインストールします。",
   "preinstalledTools.delete": "削除",
   "preinstalledTools.deleteTitle": "{name} を削除しますか？",
-  "preinstalledTools.deleteDescription": "約 {size} GB のディスク容量が解放されます。",
-  "preinstalledTools.deleteNotice.python": "Agent が追加した Python パッケージも削除されます。",
-  "preinstalledTools.deleteAutoNotice": "自動プリインストールが有効な場合、Quin Work は次回起動時に再度ダウンロードします。",
+  "preinstalledTools.deleteDescription":
+    "約 {size} GB のディスク容量が解放されます。",
+  "preinstalledTools.deleteNotice.python":
+    "Agent が追加した Python パッケージも削除されます。",
+  "preinstalledTools.deleteAutoNotice":
+    "自動プリインストールが有効な場合、Quin Work は次回起動時に再度ダウンロードします。",
   "preinstalledTools.deleteCancel": "キャンセル",
-  "preinstalledTools.deletionBlocked": "{name} は Agent が使用中です。しばらくしてから再試行してください。",
+  "preinstalledTools.deletionBlocked":
+    "{name} は Agent が使用中です。しばらくしてから再試行してください。",
   "preinstalledTools.autoInstall": "自動プリインストール",
-  "preinstalledTools.entryOutOfSync": "設定は保存されましたが、まだ反映されていません。再試行してください。",
+  "preinstalledTools.entryOutOfSync":
+    "設定は保存されましたが、まだ反映されていません。再試行してください。",
   "preinstalledTools.agentEnabled": "Agent はプリインストール版を使用",
-  "preinstalledTools.agentEnabledDescription": "オフにすると、Agent はこのコンピューターにインストール済みの {name} を使用します。",
-  "preinstalledTools.autoInstallDescription": "Quin Work の起動時にバックグラウンドでツールを準備します。オフにすると今後の自動ダウンロードが停止します。インストール済みのツールは引き続き使用できます。",
-  "preinstalledTools.remoteNotice": "リモートワークスペースが開かれています。このダイアログはこのコンピューターを管理するもので、リモートデバイスにツールをインストールしません。",
+  "preinstalledTools.agentEnabledDescription":
+    "オフにすると、Agent はこのコンピューターにインストール済みの {name} を使用します。",
+  "preinstalledTools.autoInstallDescription":
+    "Quin Work の起動時にバックグラウンドでツールを準備します。オフにすると今後の自動ダウンロードが停止します。インストール済みのツールは引き続き使用できます。",
+  "preinstalledTools.remoteNotice":
+    "リモートワークスペースが開かれています。このダイアログはこのコンピューターを管理するもので、リモートデバイスにツールをインストールしません。",
   "preinstalledTools.download": "ダウンロード",
   "preinstalledTools.cancel": "ダウンロードをキャンセル",
   "preinstalledTools.retry": "再試行",
-  "preinstalledTools.commandFailed": "操作を完了できませんでした。再試行してください。",
+  "preinstalledTools.commandFailed":
+    "操作を完了できませんでした。再試行してください。",
   "preinstalledTools.title": "プリインストールツール",
-  "preinstalledTools.description": "これらのツールは文書作業のためにこのコンピューターにインストールされます。",
-  "preinstalledTools.purpose.libreoffice": "文書の PDF 変換、プレゼンテーション変換、表計算の数式再計算に使用します",
+  "preinstalledTools.description":
+    "これらのツールは文書作業のためにこのコンピューターにインストールされます。",
+  "preinstalledTools.purpose.libreoffice":
+    "文書の PDF 変換、プレゼンテーション変換、表計算の数式再計算に使用します",
   "preinstalledTools.loading": "読み込み中…",
-  "preinstalledTools.loadFailed": "プリインストールツールを起動できませんでした。Quin Work を再起動して再試行してください。問題が続く場合は「ヘルプ → ログをエクスポート」で報告してください。",
-  "preinstalledTools.unavailable": "このバージョンではまだこのツールを提供していません。",
+  "preinstalledTools.loadFailed":
+    "プリインストールツールを起動できませんでした。Quin Work を再起動して再試行してください。問題が続く場合は「ヘルプ → ログをエクスポート」で報告してください。",
+  "preinstalledTools.unavailable":
+    "このバージョンではまだこのツールを提供していません。",
   "preinstalledTools.readyInfo": "バージョン {version} ・ {size} GB 使用中",
   "preinstalledTools.downloadInfo": "{loaded} / {total} MB をダウンロード中",
-  "preinstalledTools.sizeInfo": "ダウンロード約 {download} MB、インストール後 {installed} GB",
+  "preinstalledTools.sizeInfo":
+    "ダウンロード約 {download} MB、インストール後 {installed} GB",
   "preinstalledTools.status.not-installed": "未インストール",
   "preinstalledTools.status.preparing": "準備中",
   "preinstalledTools.status.ready": "準備完了",
@@ -9192,13 +12275,169 @@ const jaJP: Record<string, string> = {
   "preinstalledTools.phase.verifying": "ファイルを検証中…",
   "preinstalledTools.phase.extracting": "展開中…",
   "preinstalledTools.phase.checking": "ツールが実行できるか確認中…",
-  "preinstalledTools.error.network": "ダウンロードサーバーに接続できません。ネットワークまたはプロキシ設定を確認してください。",
-  "preinstalledTools.error.interrupted": "ダウンロードが中断されました。再試行してください。",
-  "preinstalledTools.error.disk-space": "ディスク容量が不足しています。約 {size} GB の空き容量が必要です。",
-  "preinstalledTools.error.checksum": "ダウンロードしたファイルが破損しています。再試行してください。",
+  "preinstalledTools.error.network":
+    "ダウンロードサーバーに接続できません。ネットワークまたはプロキシ設定を確認してください。",
+  "preinstalledTools.error.interrupted":
+    "ダウンロードが中断されました。再試行してください。",
+  "preinstalledTools.error.disk-space":
+    "ディスク容量が不足しています。約 {size} GB の空き容量が必要です。",
+  "preinstalledTools.error.checksum":
+    "ダウンロードしたファイルが破損しています。再試行してください。",
   "preinstalledTools.error.extract": "展開に失敗しました。再試行してください。",
-  "preinstalledTools.error.runtime": "このツールはこのコンピューターで実行できません。「ヘルプ → ログをエクスポート」で問題を報告してください。",
-  "preinstalledTools.error.unsupported": "このシステムはまだサポートされていません。",
+  "preinstalledTools.error.runtime":
+    "このツールはこのコンピューターで実行できません。「ヘルプ → ログをエクスポート」で問題を報告してください。",
+  "preinstalledTools.error.unsupported":
+    "このシステムはまだサポートされていません。",
+  // 会议助手（P1）：入口、录制控制、字幕与降级提示。
+  "meeting.title": "会議アシスタント",
+  "meeting.template.general": "一般会議",
+  "meeting.template.general.description": "既定の形式。内容に応じてまとめます。",
+  "meeting.template.decision": "意思決定会議",
+  "meeting.template.decision.description": "論点・選択肢・最終決定に注目。",
+  "meeting.template.brainstorm": "ブレインストーミング",
+  "meeting.template.brainstorm.description": "結論を急がずアイデアを整理。",
+  "meeting.template.standup": "朝会・デイリー",
+  "meeting.template.standup.description": "昨日・今日・課題。",
+  "meeting.template.kickoff": "プロジェクトキックオフ",
+  "meeting.template.kickoff.description": "目標・範囲・役割・マイルストーン。",
+  "meeting.template.requirements-review": "要件レビュー",
+  "meeting.template.requirements-review.description": "背景・範囲・レビュー結論。",
+  "meeting.template.tech-review": "技術設計レビュー",
+  "meeting.template.tech-review.description": "提案・リスク・レビュー意見。",
+  "meeting.template.retrospective": "振り返り",
+  "meeting.template.retrospective.description": "良かった点・改善点・次の行動。",
+  "meeting.template.customer-visit": "顧客訪問・商談",
+  "meeting.template.customer-visit.description": "要望・懸念・フォロー。",
+  "meeting.template.business-review": "経営分析会",
+  "meeting.template.business-review.description": "主要指標・課題・決定。",
+  "meeting.template.training": "研修・講座メモ",
+  "meeting.template.training.description": "要点・例・演習。",
+  "meeting.template.podcast": "インタビュー・ポッドキャスト",
+  "meeting.template.podcast.description": "対話の流れ・意見・引用。",
+  "meeting.template.weekly.description": "議題・進捗・決定・タスク。",
+  "meeting.template.interview.description": "候補者の評価・質疑・所見。",
+  "meeting.template.one-on-one.description": "個人フィードバック・目標・フォロー。",
+  "meeting.template.free.description": "内容に応じて自由に構成。",
+  "meeting.filter.unarchived": "未アーカイブ",
+  "meeting.filter.archived": "アーカイブ済み",
+  "meeting.groups.title": "グループ",
+  "meeting.groups.ungrouped": "未分類",
+  "meeting.groups.create": "新しいグループ",
+  "meeting.groups.namePlaceholder": "グループ名",
+  "meeting.groups.confirm": "グループを作成",
+  "meeting.action.more": "その他の操作",
+  "meeting.action.moveToGroup": "グループへ移動",
+  "meeting.action.rename": "名前を変更",
+  "meeting.action.archive": "アーカイブ",
+  "meeting.action.unarchive": "アーカイブ解除",
+  "meeting.renamePlaceholder": "会議名",
+  "meeting.listening": "聞き取り中…",
+  "meeting.ask.title": "AI に質問",
+  "meeting.ask.placeholder": "この会議について質問…",
+  "meeting.ask.send": "質問",
+  "meeting.ask.empty": "この会議について AI に質問します。回答は文字起こしのみに基づきます。",
+  "meeting.ask.failed": "質問に失敗しました: {error}",
+  "meeting.summary.notFoundHint": "モデルエンドポイントが 404 を返しました：設定 › モデル設定 でプロバイダーの API URL とモデル名を確認してください（DeepSeek の OpenAI 互換 URL は https://api.deepseek.com/v1）。",
+  "meeting.description": "リアルタイム字幕と議事録 · 音声は保存されません",
+
+  "meeting.filter.label": "会議の状態",
+  "meeting.filter.all": "すべて",
+  "meeting.filter.active": "進行中",
+  "meeting.filter.ended": "終了",
+  "meeting.list.today": "今日",
+  "meeting.list.yesterday": "昨日",
+  "meeting.engine.checking": "音声エンジンを確認中…",
+  "meeting.engine.ready": "音声エンジン準備完了",
+  "meeting.engine.missing": "音声認識が未準備 — 字幕なし",
+  "meeting.todos.createTask": "タスクに追加",
+  "meeting.export": "エクスポート",
+  "meeting.export.markdown": "Markdown (.md)",
+  "meeting.export.docx": "Word (.doc)",
+  "meeting.export.pdf": "PDF",
+  "meeting.export.saved": "エクスポートしました",
+  "meeting.export.failed": "エクスポートに失敗しました: {error}",
+  "meeting.summary.title": "議事録",
+  "meeting.summary.todos": "タスク",
+  "meeting.summary.generate": "議事録を生成",
+  "meeting.summary.regenerate": "再生成",
+  "meeting.summary.empty": "まだ議事録がありません。生成後、タイムマーカーをクリックすると文字起こしへ戻れます。",
+  "meeting.summary.noModel": "利用可能なモデルが未設定です。設定 › モデルプロバイダー で設定してください。",
+  "meeting.summary.failed": "生成に失敗しました: {error}",
+  "meeting.summary.templateLabel": "議事録テンプレート",
+  "meeting.summary.recordingHint": "会議終了後に議事録を生成できます。",
+  "meeting.summary.model": "モデル: {model}",
+  "meeting.template.weekly": "定例・週次会議",
+  "meeting.template.interview": "面接記録",
+  "meeting.template.one-on-one": "1on1",
+  "meeting.template.free": "フリーメモ",
+  "meeting.todos.empty": "まだタスクがありません。議事録生成時に抽出されます。",
+  "meeting.todos.owner": "担当: {owner}",
+  "meeting.todos.due": "期限: {due}",
+  "meeting.todos.seek": "文字起こしへ",
+  "meeting.detect.prompt": "「{app}」がマイクを使用しています。この会議を記録しますか？",
+  "meeting.detect.start": "聞き取りを開始",  "meeting.start": "聞き取りを開始",
+  "meeting.search.placeholder": "会議を検索",
+  "meeting.list.empty": "会議はまだありません",
+  "meeting.list.segmentCount": "{count} 件の字幕",
+  "meeting.list.hasSummary": "議事録あり",
+  "meeting.status.recording": "録音中",
+  "meeting.status.paused": "一時停止中",
+  "meeting.status.ended": "終了",
+  "meeting.pause": "一時停止",
+  "meeting.resume": "再開",
+  "meeting.end": "停止して保存",
+  "meeting.delete": "会議を削除",
+  "meeting.deleteConfirmShort": "削除を確認",
+  "meeting.capture.localActive": "マイク：取得中",
+  "meeting.capture.localIdle": "マイク：音声なし",
+  "meeting.capture.remoteActive": "システム音声：取得中",
+  "meeting.capture.remoteIdle": "システム音声：音声なし",
+  "meeting.capture.engineMissing": "音声認識が未準備のため字幕は生成されません（設定 › 音声でローカル文字起こしを有効にするか、設定 › モデルで「音声認識（ASR）」をオンにしてください）",
+  "meeting.capture.systemAudioDegraded": "システム音声を取得できません（権限またはプラットフォーム制限）。マイクのみ記録します",
+  "meeting.detail.waitingSegments": "音声を待機中…",
+  "meeting.detail.noSegments": "この会議にはまだ字幕がありません。",
+  "meeting.empty.title": "会議はまだありません",
+  "meeting.empty.description": "「聞き取りを開始」を押すとマイクとシステム音声を取得します。音声はローカルで処理され、保存されません。",
+  "meeting.source.local": "ローカル",
+  "meeting.source.remote": "リモート",
+  "meeting.error.unsupported": "このバージョンでは会議アシスタントは利用できません。",
+  "meeting.error.micUnavailable": "マイクにアクセスできません。システム権限を確認してください。",
+  "meeting.error.startFailed": "録音を開始できませんでした。",
+  "launcher.capture.history": "スクリーンショット履歴",
+  "launcher.capture.historyEmpty": "スクリーンショット履歴はありません",
+  "launcher.capture.historyDelete": "記録を削除",
+  "launcher.capture.onboardingTitle": "独立スクリーンショットツール",
+  "launcher.capture.onboardingBody": "ドラッグで範囲を選択 · 注釈ツールを選択 · Esc で順に終了。保存とコピーの動作は 設定 › スクリーンショット で変更できます。",
+  "launcher.capture.historyLoadFailed": "スクリーンショット履歴の読み込みに失敗しました",
+  "launcher.capture.scrollRunning": "スクロール撮影中… {frames} フレームを取得",
+  "launcher.capture.scrollStop": "停止",
+  "launcher.capture.scrollResult": "長い画像を作成しました",
+  "launcher.capture.scrollDiscard": "破棄",
+  "settings.recording.format.mp4": "MP4（H.264 + AAC）",
+  "settings.recording.format.gif": "アニメーション GIF",
+  "settings.recording.format.apng": "アニメーション APNG",
+  "settings.recording.format.webp": "アニメーション WebP",
+  "launcher.suggest.projectTitle": "プロジェクトを切り替え",
+  "launcher.suggest.slashHint": "スラッシュコマンドはワークスペースの Agent が解析します。コマンド全体を入力して Enter を押してください（例: /compact）",
+  "launcher.capture.foregroundWindow": "前面のウィンドウ",
+  "launcher.capture.fullscreen": "全画面",
+  "pinManager.title": "ピン管理",
+  "pinManager.selectAll": "すべて選択",
+  "pinManager.selectNone": "選択解除",
+  "pinManager.copySelected": "選択をコピー",
+  "pinManager.saveSelected": "選択を保存",
+  "pinManager.closeSelected": "選択を閉じる",
+  "pinManager.closeOne": "閉じる",
+  "pinManager.empty": "開いているピンはありません",
+  "pinManager.savedCount": "{count} 件のピンを保存しました",
+  "pinManager.copiedCount": "{count} 件のピンをコピーしました",
+  "launcher.capture.color": "色",
+  "launcher.composer.projectSwitchHint": "プロジェクトを選択 · ▲▼ で切替",
+  "launcher.composer.attachHint": "添付を追加 {shortcut}",
+  "launcher.composer.dictationHint": "音声入力 {shortcut} を長押し",
+  "launcher.dragCaptureHint": "ドラッグしてスクリーンショット",
+  "chat.placeholder.voiceHotkeyHint": "、または {hotkey} で音声入力",
+  "chat.composer.voice.hintLabel": "音声入力",
 };
 
 export default jaJP;

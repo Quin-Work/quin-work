@@ -88,6 +88,41 @@ const CRASH_RECOVERY_MESSAGES: Record<
     restart: "앱 다시 시작",
     later: "나중에",
   },
+  "es-ES": {
+    message: "La ventana de la aplicación se ha bloqueado",
+    detail:
+      "Reinicia Quin para continuar. Se cerrarán todas las ventanas y podrías perder los cambios sin guardar.",
+    restart: "Reiniciar aplicación",
+    later: "Más tarde",
+  },
+  "pt-BR": {
+    message: "A janela do aplicativo travou",
+    detail:
+      "Reinicie o Quin para continuar. Todas as janelas serão fechadas e alterações não salvas podem ser perdidas.",
+    restart: "Reiniciar aplicativo",
+    later: "Mais tarde",
+  },
+  "id-ID": {
+    message: "Jendela aplikasi mengalami crash",
+    detail:
+      "Mulai ulang Quin untuk melanjutkan. Semua jendela akan ditutup dan perubahan yang belum disimpan mungkin hilang.",
+    restart: "Mulai ulang aplikasi",
+    later: "Nanti",
+  },
+  "hi-IN": {
+    message: "ऐप विंडो क्रैश हो गई",
+    detail:
+      "जारी रखने के लिए Quin को पुनः प्रारंभ करें। सभी विंडो बंद हो जाएँगी और सहेजे न गए परिवर्तन खो सकते हैं।",
+    restart: "ऐप पुनः प्रारंभ करें",
+    later: "बाद में",
+  },
+  "tr-TR": {
+    message: "Uygulama penceresi çöktü",
+    detail:
+      "Devam etmek için Quin'i yeniden başlatın. Tüm pencereler kapanır ve kaydedilmemiş değişiklikler kaybolabilir.",
+    restart: "Uygulamayı yeniden başlat",
+    later: "Daha sonra",
+  },
 };
 
 /**

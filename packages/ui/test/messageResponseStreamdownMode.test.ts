@@ -536,9 +536,10 @@ describe("resolveMessageStreamdownMode", () => {
     expect(resolveMessageStreamdownMode(true)).toBe("streaming");
   });
 
-  it("changes the Streamdown render key when code block rendering settings change", () => {
+  // 配色不再参与 render key：代码块主题改由 MessageCodeThemeContext 原地下发，
+  // 换肤时已挂载的 CodeBlock 重新高亮，不再重挂载整棵 markdown 子树。
+  it("changes the Streamdown render key when code block font size or wrapping changes", () => {
     const base = buildMessageStreamdownRenderKey({
-      codeBlockTheme: "github-light",
       fontSizePx: 12,
       workspacePath: "/workspace",
       wrapLongLines: false,
@@ -546,15 +547,6 @@ describe("resolveMessageStreamdownMode", () => {
 
     expect(
       buildMessageStreamdownRenderKey({
-        codeBlockTheme: "github-dark",
-        fontSizePx: 12,
-        workspacePath: "/workspace",
-        wrapLongLines: false,
-      }),
-    ).not.toBe(base);
-    expect(
-      buildMessageStreamdownRenderKey({
-        codeBlockTheme: "github-light",
         fontSizePx: 13,
         workspacePath: "/workspace",
         wrapLongLines: false,
@@ -562,7 +554,6 @@ describe("resolveMessageStreamdownMode", () => {
     ).not.toBe(base);
     expect(
       buildMessageStreamdownRenderKey({
-        codeBlockTheme: "github-light",
         fontSizePx: 12,
         workspacePath: "/workspace",
         wrapLongLines: true,
@@ -572,13 +563,11 @@ describe("resolveMessageStreamdownMode", () => {
 
   it("keeps the Streamdown render key stable across streaming mode changes", () => {
     const staticModeKey = buildMessageStreamdownRenderKey({
-      codeBlockTheme: "github-light",
       fontSizePx: 12,
       workspacePath: "/workspace",
       wrapLongLines: false,
     });
     const streamingModeKey = buildMessageStreamdownRenderKey({
-      codeBlockTheme: "github-light",
       fontSizePx: 12,
       workspacePath: "/workspace",
       wrapLongLines: false,
@@ -590,7 +579,6 @@ describe("resolveMessageStreamdownMode", () => {
   it("changes the Streamdown render key with artifact permission context", () => {
     const base = buildMessageStreamdownRenderKey({
       attachmentReaderEpoch: 1,
-      codeBlockTheme: "github-light",
       fontSizePx: 12,
       sessionId: "session-a",
       workspacePath: "/workspace",
@@ -600,7 +588,6 @@ describe("resolveMessageStreamdownMode", () => {
     expect(
       buildMessageStreamdownRenderKey({
         attachmentReaderEpoch: 1,
-        codeBlockTheme: "github-light",
         fontSizePx: 12,
         sessionId: "session-b",
         workspacePath: "/workspace",
@@ -610,7 +597,6 @@ describe("resolveMessageStreamdownMode", () => {
     expect(
       buildMessageStreamdownRenderKey({
         attachmentReaderEpoch: 2,
-        codeBlockTheme: "github-light",
         fontSizePx: 12,
         sessionId: "session-a",
         workspacePath: "/workspace",

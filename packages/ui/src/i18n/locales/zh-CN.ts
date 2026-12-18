@@ -1,6 +1,193 @@
 import { requestSecurityMessagesZhCN } from "../../request-security-edition/messages.js";
 /** 中文翻译 */
 const zhCN: Record<string, string> = {
+  // 设置页：启动器 / 截图 / OCR / 录屏。
+  "settings.launcher.title": "启动器",
+  "settings.launcher.enabled": "启用启动器全局热键",
+  "settings.launcher.enabledHint": "关闭后不再响应唤起快捷键；胶囊内的听写与截图入口仍可用。",
+  "settings.launcher.shortcut": "唤起快捷键",
+  "settings.launcher.shortcutHint": "留空表示不注册全局热键。默认 {default}。",
+  "settings.launcher.sound": "提示音",
+  "settings.launcher.soundHint": "任务完成、复制成功、截图快门、听写与录屏开始/结束时播放原创提示音。",
+  "settings.launcher.captureNote": "拖动截图",
+  "settings.launcher.captureNoteHint": "在启动器内点击截图按钮或拖拽即可框选截图并回填为附件。",
+  "settings.launcher.captureNoteValue": "已内置",
+  "settings.screenshot.title": "截图",
+  "settings.screenshot.enabled": "启用独立截图工具",
+  "settings.screenshot.enabledHint": "关闭后释放独立截图快捷键；启动器内拖拽截图不受影响。",
+  "settings.screenshot.shortcut": "截图快捷键",
+  "settings.screenshot.shortcutHint": "留空表示不注册独立截图热键；默认 F1。",
+  "settings.screenshot.delay": "延时截图（秒）",
+  "settings.screenshot.delayHint": "独立截图唤起时先倒计时再冻结屏幕，0 表示立即截图。",
+  "settings.screenshot.saveDir": "保存目录",
+  "settings.screenshot.saveDirHint": "留空时保存到系统图片目录。",
+  "settings.screenshot.saveDirPlaceholder": "系统图片目录",
+  "settings.screenshot.template": "文件名模板",
+  "settings.screenshot.templateHint": "支持 YYYY、MM、DD、HH、mm、ss 占位符。",
+  "settings.screenshot.format": "图片格式",
+  "settings.screenshot.formatHint": "WebP 暂未提供编码器，当前仅 PNG 与 JPEG 可保存。",
+  "settings.screenshot.formatWebpUnavailable": "WebP（暂未提供编码器）",
+  "settings.screenshot.format.png": "PNG",
+  "settings.screenshot.format.jpeg": "JPEG",
+  "settings.screenshot.quality": "图片质量",
+  "settings.screenshot.qualityValue": "质量 {value}",
+  "settings.screenshot.afterCopy": "复制后动作",
+  "settings.screenshot.afterCopyHint": "独立截图复制成功后的默认行为。",
+  "settings.screenshot.afterCopy.exit": "复制并退出",
+  "settings.screenshot.afterCopy.pin": "复制并贴图",
+  "settings.screenshot.afterCopy.save": "复制并保存",
+  "settings.screenshot.afterCopy.silent": "复制后静默退出",
+  "settings.screenshot.afterCopy.launcher": "复制并打开启动器",
+  "settings.screenshot.scrollInterval": "滚动截图间隔（毫秒）",
+  "settings.screenshot.scrollIntervalHint": "自动滚动与采集的间隔，范围 20–2000 毫秒。",
+  "settings.screenshot.scrollIncludeToolbar": "滚动截图包含工具栏",
+  "settings.screenshot.scrollIncludeToolbarHint": "默认不把截图工具栏拍入长图。",
+  "settings.screenshot.historyMaxItems": "历史保留条数",
+  "settings.screenshot.historyMaxDays": "历史保留天数",
+  "settings.screenshot.scrollNote": "滚动截图",
+  "settings.screenshot.scrollNoteHint": "滚动截图需要平台滚轮注入能力，当前版本会明确提示暂不支持。",
+  "settings.screenshot.scrollNoteValue": "暂未提供",
+  "settings.ocr.title": "OCR",
+  "settings.ocr.mode": "识别模式",
+  "settings.ocr.modeHint": "默认本地离线识别；切换远程后只把选区 PNG 发往你自行配置的视觉模型。",
+  "settings.ocr.mode.local": "本地离线",
+  "settings.ocr.mode.remote": "远程模型",
+  "settings.ocr.localNote": "本地离线模式",
+  "settings.ocr.localNoteHint": "Windows 使用系统 OCR，macOS 使用 Vision；未安装对应能力时会给出可读提示。",
+  "settings.ocr.localNoteValue": "不联网",
+  "settings.ocr.remoteBaseUrl": "远程接口地址",
+  "settings.ocr.remoteBaseUrlHint": "填写 OpenAI 兼容的视觉模型接口根地址（如豆包 / DeepSeek 的 /api/v3 或 /v1）。",
+  "settings.ocr.remoteModel": "远程模型名",
+  "settings.ocr.remoteModelHint": "选择支持图像输入的多模态模型；以各厂商官网为准。",
+  "settings.ocr.remoteModelPlaceholder": "例如 doubao-1-5-vision-pro 或 deepseek-vl",
+  "settings.ocr.apiKey": "接口密钥",
+  "settings.ocr.apiKeyHint": "密钥保存在系统加密凭据服务中，不写入 setting.json。",
+  "settings.ocr.apiKeySavedHint": "已保存密钥；重新输入可覆盖。",
+  "settings.ocr.apiKeyPlaceholder": "输入新的密钥",
+  "settings.ocr.saveApiKey": "保存密钥",
+  "settings.ocr.apiKeySaved": "已保存远程 OCR 密钥",
+  "settings.ocr.language": "识别语言提示",
+  "settings.ocr.languageHint": "可选，例如 zh-Hans / en-US；留空自动判断。",
+  "settings.ocr.copyResult": "识别后复制文本",
+  "settings.ocr.copyResultHint": "自动把识别结果写入剪贴板。",
+  "settings.recording.title": "录屏",
+  "settings.recording.enabled": "启用录屏",
+  "settings.recording.enabledHint": "关闭后释放录屏热键与入口。",
+  "settings.recording.shortcut": "录屏快捷键",
+  "settings.recording.shortcutHint": "留空表示不注册全局录屏热键。",
+  "settings.recording.regionMode": "默认录制区域",
+  "settings.recording.regionMode.region": "区域",
+  "settings.recording.regionMode.display": "当前显示器",
+  "settings.recording.regionMode.window": "窗口",
+  "settings.recording.systemAudio": "系统音频",
+  "settings.recording.systemAudioHint": "录制系统播放声音（Windows 原生 loopback；macOS 14.2+ 需屏幕录制权限）。",
+  "settings.recording.microphone": "麦克风",
+  "settings.recording.microphoneHint": "同时录入麦克风并与系统音频混合。",
+  "settings.recording.frameRate": "帧率",
+  "settings.recording.resolution": "分辨率",
+  "settings.recording.resolution.720p": "720p",
+  "settings.recording.resolution.1080p": "1080p",
+  "settings.recording.resolution.native": "原始分辨率",
+  "settings.recording.format": "导出格式",
+  "settings.recording.formatHint": "WebM 与 MP4 直接录制；GIF/APNG/WebP 录制后逐帧转码（最长 300 帧、最高 12 fps）。",
+  "settings.recording.format.webm": "WebM（VP9/VP8 + Opus）",
+  "settings.recording.formatUnavailable": "{format}（编码器暂未提供）",
+  "settings.recording.quality": "画质",
+  "settings.recording.qualityValue": "画质 {value}",
+  "settings.recording.countdown": "录制倒计时（秒）",
+  "settings.recording.countdownHint": "范围 0–60；0 表示立即开始录制。",
+  "settings.recording.saveDir": "保存目录",
+  "settings.recording.saveDirPlaceholder": "系统视频目录",
+  "settings.recording.template": "文件名模板",
+  "settings.recording.showCursor": "录制鼠标光标",
+  "settings.recording.formatNote": "导出编码",
+  "settings.recording.formatNoteHint": "全部格式已开放；MP4 依赖当前系统 Chromium 的 H.264 支持，不支持时会给出可读提示。",
+  "settings.recording.formatNoteValue": "WebM / MP4 / GIF / APNG / WebP",
+  // 桌面启动器 / 截图 / 录屏（独立窗口）。
+  "launcher.placeholder": "告诉 Quin Work 你要做什么…",
+  "launcher.dictating": "正在聆听…",
+  "launcher.send": "发送",
+  "launcher.attach": "添加附件",
+  "launcher.screenshot": "截图",
+  "launcher.dictationStart": "开始听写",
+  "launcher.dictationStop": "停止听写",
+  "launcher.selectProject": "选择项目",
+  "launcher.projectPickerTitle": "选择项目",
+  "launcher.noProject": "没有可用项目",
+  "launcher.noProjectHint": "请先在主窗口打开一个项目，再回到启动器提交任务。",
+  "launcher.removeAttachment": "移除附件",
+  "launcher.needContent": "请输入内容或添加附件",
+  "launcher.needPromptText": "请补充任务说明文字",
+  "launcher.needProject": "请先选择项目",
+  "launcher.pickFileFailed": "选择文件失败",
+  "launcher.toast.submitFailed": "提交失败，请重试",
+  "launcher.dictation.failed": "听写失败，请重试",
+  "launcher.dictation.micError": "无法访问麦克风，请检查系统权限",
+  "launcher.mini.title": "Quin 开始工作了",
+  "launcher.mini.viewTask": "查看任务 →",
+  "launcher.onboarding.badge": "首次使用",
+  "launcher.onboarding.title": "欢迎使用 Quin Work 启动器",
+  "launcher.onboarding.body": "选择项目、输入任务；按住热键说话，拖拽即可截图。",
+  "launcher.onboarding.tipSubmit": "输入任务后按 Enter 正式入列任务列表",
+  "launcher.onboarding.tipDictation": "按住热键 0.4 秒以上开始语音听写",
+  "launcher.onboarding.tipCapture": "点击截图按钮或在此窗口内拖拽框选截图",
+  "launcher.onboarding.shortcutHint": "随时按 {shortcut} 唤起",
+  "launcher.onboarding.start": "开始使用",
+  "launcher.capture.freezeFailed": "无法抓取屏幕画面",
+  "launcher.capture.countdownHint": "即将开始截图",
+  "launcher.capture.dragHint": "拖拽框选截图区域 · Esc 退出",
+  "launcher.capture.magnifierHint": "Shift 切换 RGB/HEX · Ctrl+C 复制色值",
+  "launcher.capture.colorCopied": "已复制色值 {color}",
+  "launcher.capture.tool.select": "选择/移动",
+  "launcher.capture.tool.rect": "矩形",
+  "launcher.capture.tool.ellipse": "椭圆",
+  "launcher.capture.tool.arrow": "箭头",
+  "launcher.capture.tool.line": "直线",
+  "launcher.capture.tool.pen": "画笔",
+  "launcher.capture.tool.highlight": "高亮",
+  "launcher.capture.tool.mosaic": "马赛克",
+  "launcher.capture.tool.text": "文字",
+  "launcher.capture.tool.number": "序号",
+  "launcher.capture.tool.eraser": "橡皮擦",
+  "launcher.capture.strokeWidth": "线宽 {width}",
+  "launcher.capture.undo": "撤销",
+  "launcher.capture.redo": "重做",
+  "launcher.capture.copy": "复制",
+  "launcher.capture.saveAs": "另存为",
+  "launcher.capture.download": "下载",
+  "launcher.capture.pin": "贴图",
+  "launcher.capture.ocr": "提取文字",
+  "launcher.capture.scroll": "滚动截图",
+  "launcher.capture.scrollUnsupported": "当前平台暂不支持滚动截图",
+  "launcher.capture.textPlaceholder": "输入文字，Enter 确认",
+  "launcher.capture.ocrResult": "识别结果",
+  "launcher.capture.ocrLoading": "正在识别文字…",
+  "launcher.capture.ocrRetry": "重试",
+  "launcher.capture.ocrEmpty": "（未识别到文字）",
+  "launcher.capture.ocrFailed": "文字识别失败",
+  "launcher.capture.ocrCopied": "已复制识别文字",
+  "launcher.capture.copyFailed": "复制失败",
+  "launcher.capture.copiedToLauncher": "已复制并添加为附件",
+  "launcher.capture.copied": "已复制到剪贴板",
+  "launcher.capture.pinFailed": "贴图失败",
+  "launcher.capture.saved": "已保存",
+  "launcher.capture.saveFailed": "保存失败",
+  "launcher.capture.pinned": "已贴到屏幕",
+  "launcher.ocr.modeLocal": "本地",
+  "launcher.ocr.modeRemote": "远程",
+  "recording.countdown": "倒计时",
+  "recording.pause": "暂停",
+  "recording.resume": "继续",
+  "recording.stop": "停止",
+  "recording.cancel": "取消",
+  "recording.exporting": "正在导出视频…",
+  "recording.saved": "录屏已保存",
+  "recording.savedTo": "已保存到 {path}",
+  "recording.idle": "准备录屏",
+  "recording.startFailed": "无法开始录屏：{error}",
+  "recording.micError": "无法访问麦克风",
+  "recording.emptyRecording": "未录制到任何画面",
+  "recording.saveFailed": "保存录屏失败",
   // project-sidebar（自上游同名模块移植；键名与上游一致，缺键会回退成 id）
   "project.switchDevice": "切换设备？",
   "project.switchDeviceDescription": "将清除已选文件夹，项目名称保留。",
@@ -70,21 +257,27 @@ const zhCN: Record<string, string> = {
     "它们会从侧栏和项目选择器中移除，其中的会话（{sessions} 个）仍保留在最近和搜索中，磁盘上的文件夹不受影响。",
   "projectManagement.confirm.descriptionOne":
     "它会从侧栏和项目选择器中移除，其中的会话（{sessions} 个）仍保留在最近和搜索中，磁盘上的文件夹不受影响。",
-  "projectManagement.confirm.remoteNote": "只从本机移除，{device} 上的项目及其他客户端不受影响。",
+  "projectManagement.confirm.remoteNote":
+    "只从本机移除，{device} 上的项目及其他客户端不受影响。",
   "projectManagement.confirm.remoteNoteOne":
     "只从本机移除，{device} 上的项目及其他客户端不受影响。",
-  "projectManagement.confirm.restoreLocal": "本机项目之后可在本页的「已移除的项目」中恢复。",
-  "projectManagement.confirm.restoreRemote": "远程项目之后可从对应设备重新添加。",
-  "projectManagement.confirm.data.option": "同时删除它们的 ZCode 数据",
-  "projectManagement.confirm.data.optionOne": "同时删除它的 ZCode 数据",
-  "projectManagement.confirm.data.note": "这 {count} 个本机项目的会话、会话文件、检查点和记忆。",
-  "projectManagement.confirm.data.noteOne": "这个本机项目的会话、会话文件、检查点和记忆。",
+  "projectManagement.confirm.restoreLocal":
+    "本机项目之后可在本页的「已移除的项目」中恢复。",
+  "projectManagement.confirm.restoreRemote":
+    "远程项目之后可从对应设备重新添加。",
+  "projectManagement.confirm.data.option": "同时删除它们的 Quin 数据",
+  "projectManagement.confirm.data.optionOne": "同时删除它的 Quin 数据",
+  "projectManagement.confirm.data.note":
+    "这 {count} 个本机项目的会话、会话文件、检查点和记忆。",
+  "projectManagement.confirm.data.noteOne":
+    "这个本机项目的会话、会话文件、检查点和记忆。",
   "projectManagement.confirm.data.calculating": "正在计算…",
   "projectManagement.confirm.data.sessions": "{count} 个会话及其文件",
   "projectManagement.confirm.data.sessionsOne": "1 个会话及其文件",
   "projectManagement.confirm.data.checkpoints": "文件检查点",
   "projectManagement.confirm.data.memory": "记忆",
-  "projectManagement.confirm.data.notDeleted": "不会删除：你的文件夹和应用日志。",
+  "projectManagement.confirm.data.notDeleted":
+    "不会删除：你的文件夹和应用日志。",
   "projectManagement.confirm.data.notDeletedRemote":
     "不会删除：你的文件夹、应用日志，以及 {devices} 上的数据。",
   "projectManagement.confirm.data.title": "移除 {count} 个项目并删除其数据？",
@@ -93,7 +286,8 @@ const zhCN: Record<string, string> = {
     "它们会离开侧栏和项目选择器。这 {count} 个本机项目的 {sessions}会连同文件一起删除。磁盘上的文件夹不受影响。",
   "projectManagement.confirm.data.descriptionOne":
     "它们会离开侧栏和项目选择器。这个本机项目的 {sessions}会连同文件一起删除。磁盘上的文件夹不受影响。",
-  "projectManagement.confirm.data.noRestore": "这 {count} 个本机项目之后无法恢复。",
+  "projectManagement.confirm.data.noRestore":
+    "这 {count} 个本机项目之后无法恢复。",
   "projectManagement.confirm.data.noRestoreOne": "这个本机项目之后无法恢复。",
   "projectManagement.confirm.data.type": "输入 {word} 以确认",
   "projectManagement.confirm.data.word": "删除",
@@ -103,22 +297,28 @@ const zhCN: Record<string, string> = {
   "projectManagement.data.progressAmount": "已删除 {done} / 共 {total}",
   "projectManagement.data.removedToast": "已移除 {count} 个项目 · 释放 {size}",
   "projectManagement.data.removedToastOne": "已移除 1 个项目 · 释放 {size}",
-  "projectManagement.data.deletedToast": "已删除 {count} 个项目的数据 · 释放 {size}",
-  "projectManagement.data.deletedToastOne": "已删除 1 个项目的数据 · 释放 {size}",
+  "projectManagement.data.deletedToast":
+    "已删除 {count} 个项目的数据 · 释放 {size}",
+  "projectManagement.data.deletedToastOne":
+    "已删除 1 个项目的数据 · 释放 {size}",
   "projectManagement.confirm.cancel": "取消",
   "projectManagement.removedToast": "已移除 {count} 个项目",
   "projectManagement.removedToastOne": "已移除 1 个项目",
   "projectManagement.restoredToast": "已恢复 {count} 个项目",
   "projectManagement.restoredToastOne": "已恢复 1 个项目",
   "projectManagement.undo": "撤销",
-  "projectManagement.failure.remove": "{count} 个项目未能移除：{name}（{reason}）",
+  "projectManagement.failure.remove":
+    "{count} 个项目未能移除：{name}（{reason}）",
   "projectManagement.failure.removeOne": "1 个项目未能移除：{name}（{reason}）",
-  "projectManagement.failure.undo": "{count} 个项目未能恢复：{name}（{reason}）",
+  "projectManagement.failure.undo":
+    "{count} 个项目未能恢复：{name}（{reason}）",
   "projectManagement.failure.undoOne": "1 个项目未能恢复：{name}（{reason}）",
   "projectManagement.failure.restore": "无法恢复 {name}（{reason}）",
   "projectManagement.failure.restoreOne": "无法恢复 {name}（{reason}）",
-  "projectManagement.failure.purge": "{count} 个项目的数据未能删除：{name}（{reason}）",
-  "projectManagement.failure.purgeOne": "1 个项目的数据未能删除：{name}（{reason}）",
+  "projectManagement.failure.purge":
+    "{count} 个项目的数据未能删除：{name}（{reason}）",
+  "projectManagement.failure.purgeOne":
+    "1 个项目的数据未能删除：{name}（{reason}）",
   "projectManagement.retry": "重试",
   "projectManagement.dismiss": "关闭",
   "projectManagement.removed.title": "已移除的项目",
@@ -163,6 +363,7 @@ const zhCN: Record<string, string> = {
   "project.unresolved": "请选择项目",
   "project.removeEntry": "从本机移除",
   "project.edit": "编辑项目",
+  "project.gitChanges": "变更",
   "project.deviceSettings": "远程设备设置",
   "project.expandAll": "展开全部项目",
   "project.collapseAll": "收起全部项目",
@@ -185,7 +386,8 @@ const zhCN: Record<string, string> = {
   "project.cancel": "取消",
   "project.save": "保存",
   "project.restore": "恢复项目",
-  "project.restoreDescription": "发现已删除的项目 {name} 使用相同文件夹，是否恢复？",
+  "project.restoreDescription":
+    "发现已删除的项目 {name} 使用相同文件夹，是否恢复？",
   "project.createTask": "新建任务",
   "project.worktrees": "Worktrees…",
   "project.actions": "项目操作",
@@ -226,9 +428,11 @@ const zhCN: Record<string, string> = {
   "taskList.title": "任务列表",
   "startPlan.recommendation.subagentDescription":
     "你的体验套餐中，{model} 仍有可用额度，是否将此子智能体的模型切换到体验套餐？",
-  "startPlan.recommendation.preferenceSaveFailed": "未能保存“不再提示”，本次仍按你的选择继续。",
+  "startPlan.recommendation.preferenceSaveFailed":
+    "未能保存“不再提示”，本次仍按你的选择继续。",
   "startPlan.recommendation.title": "体验套餐有可用额度",
-  "startPlan.recommendation.description": "你的体验套餐中，{model} 仍有可用额度，是否切换使用？",
+  "startPlan.recommendation.description":
+    "你的体验套餐中，{model} 仍有可用额度，是否切换使用？",
   "startPlan.recommendation.switch": "切换套餐",
   "startPlan.recommendation.decline": "不了",
   "startPlan.recommendation.dismiss": "不再提示",
@@ -247,6 +451,29 @@ const zhCN: Record<string, string> = {
   "collab.presence.reconnecting": "正在重连",
   "collab.presence.hint": "协作已连接；你的编辑会与其他成员实时同步。",
   "collab.presence.tooltip": "在线：{names}",
+  "chat.capsule.activity.cancelled": "已取消",
+  "chat.capsule.activity.completed": "已完成",
+  "chat.capsule.activity.failed": "失败",
+  "chat.capsule.activity.finished": "已完成",
+  "chat.capsule.activity.history": "活动历史",
+  "chat.capsule.activity.running": "进行中",
+  "chat.capsule.activity.stopped": "已停止",
+  "chat.capsule.activityLabel": "活动",
+  "chat.capsule.branch": "分支",
+  "chat.capsule.fileChanged": "已更改",
+  "chat.capsule.files": "{count} 个文件已更改",
+  "chat.capsule.files.one": "{count} 个文件已更改",
+  "chat.capsule.goal.failed": "失败",
+  "chat.capsule.goal.notSatisfied": "未达成",
+  "chat.capsule.goal.paused": "已暂停",
+  "chat.capsule.goal.verified": "已完成",
+  "chat.capsule.goal.verifying": "验证中",
+  "chat.capsule.last-turn": "上一轮",
+  "chat.capsule.staged": "已暂存",
+  "chat.capsule.todo.completed": "已完成",
+  "chat.capsule.todo.pending": "待处理",
+  "chat.capsule.todo.running": "进行中",
+  "chat.capsule.unstaged": "未暂存",
   "chat.officeSuggestions.setting": "主动任务推荐",
   "chat.officeSuggestions.settingDescription": "仅在办公模式下支持。",
   "chat.plugins.browseMarketplace": "浏览插件市场",
@@ -277,9 +504,11 @@ const zhCN: Record<string, string> = {
   "occupationOnboarding.stepRole": "工作方向",
   "occupationOnboarding.stepPreferences": "助手偏好",
   "occupationOnboarding.heroTitle": "囊藏万卷，求索知章",
-  "occupationOnboarding.heroDescription": "多智能体协作完成复杂目标，随时随地尽在掌控。",
+  "occupationOnboarding.heroDescription":
+    "多智能体协作完成复杂目标，随时随地尽在掌控。",
   "occupationOnboarding.title": "你的主要工作方向是？",
-  "occupationOnboarding.description": "选择最接近你日常工作的一项，让 Quin Work 更懂你的工作。",
+  "occupationOnboarding.description":
+    "选择最接近你日常工作的一项，让 Quin Work 更懂你的工作。",
   "occupationOnboarding.office": "白领 / 办公人群",
   "occupationOnboarding.developer": "软件开发/数据/AI",
   "occupationOnboarding.student": "学生/教师/科研",
@@ -287,11 +516,14 @@ const zhCN: Record<string, string> = {
   "occupationOnboarding.preferences": "选择你的工作助手偏好",
   "occupationOnboarding.preferencesDescription": "按需开启以下功能。",
   "occupationOnboarding.migration": "迁移会话数据",
-  "occupationOnboarding.migrationDescription": "从 Claude Code 迁移历史会话数据",
+  "occupationOnboarding.migrationDescription":
+    "从 Claude Code 迁移历史会话数据",
   "occupationOnboarding.memory": "开启工作区记忆",
-  "occupationOnboarding.memoryDescription": "让 Quin Work 记住你的偏好与工作上下文。",
+  "occupationOnboarding.memoryDescription":
+    "让 Quin Work 记住你的偏好与工作上下文。",
   "occupationOnboarding.suggestions": "开启主动任务推荐",
-  "occupationOnboarding.suggestionsDescription": "在新对话中显示任务建议，点击后填入输入框。",
+  "occupationOnboarding.suggestionsDescription":
+    "在新对话中显示任务建议，点击后填入输入框。",
   "startup.global.silent": "正在启动 Quin Work",
   "startup.global.upgrading": "正在升级本地数据",
   "startup.global.initializing": "正在初始化本地数据",
@@ -317,8 +549,10 @@ const zhCN: Record<string, string> = {
     "存储空间不足或已达到容量限制，无法完成数据更新。请检查数据目录及系统临时目录所在磁盘的可用空间，释放空间或调整存储额度后重试。",
   "startup.global.error.permission_denied":
     "无法写入数据库。请检查数据目录及临时目录的访问权限，处理后点击重试。",
-  "startup.global.error.io_error": "读写数据库失败。请检查磁盘或存储连接是否正常，处理后点击重试。",
-  "startup.global.error.out_of_memory": "数据更新时内存分配失败。请关闭其他应用，释放内存后重试。",
+  "startup.global.error.io_error":
+    "读写数据库失败。请检查磁盘或存储连接是否正常，处理后点击重试。",
+  "startup.global.error.out_of_memory":
+    "数据更新时内存分配失败。请关闭其他应用，释放内存后重试。",
   "startup.global.error.corrupt":
     "数据库无法通过完整性检查。请保留数据和诊断信息，联系支持人员处理；不要删除数据库。",
   "startup.global.error.checksum_mismatch":
@@ -343,9 +577,11 @@ const zhCN: Record<string, string> = {
   "startup.database.ready": "历史数据已就绪",
   "startup.database.failed": "历史数据准备失败",
   "startup.database.help": "准备完成后将自动进入工作区，请保持应用运行。",
-  "startup.database.failedHelp": "原数据库已保留。请查看诊断日志，排除问题后重试。",
+  "startup.database.failedHelp":
+    "原数据库已保留。请查看诊断日志，排除问题后重试。",
   "startup.database.elapsed": "已用 {minutes} 分 {seconds} 秒",
-  "startup.database.longRunning": "历史数据较多时可能需要较长时间，应用仍在等待数据库完成。",
+  "startup.database.longRunning":
+    "历史数据较多时可能需要较长时间，应用仍在等待数据库完成。",
   "rewards.title": "奖励中心",
   "rewards.menuTitle": "邀请好友",
   "rewards.menuBadge": "奖励",
@@ -367,8 +603,10 @@ const zhCN: Record<string, string> = {
   "bots.runtime.deliveryFailedDescription":
     "消息未能送达，请提供以下错误详情以便排查。下一次发送成功后，此提示会自动清除。",
   "chat.selections.comment": "注释",
-  "chat.selections.previewSideBlocked": "请先处理主任务或辅助对话中的待处理请求。",
-  "chat.selections.previewSideUnavailable": "请在支持辅助对话的可编辑主任务中使用。",
+  "chat.selections.previewSideBlocked":
+    "请先处理主任务或辅助对话中的待处理请求。",
+  "chat.selections.previewSideUnavailable":
+    "请在支持辅助对话的可编辑主任务中使用。",
   "chat.selections.file": "{name} · 引用",
   "chat.selections.mixedCount": "{count} 条引用",
   "chat.previewCards.openExternalFailed": "无法在浏览器中打开此文件",
@@ -386,19 +624,23 @@ const zhCN: Record<string, string> = {
   "chat.readAloud.start": "朗读",
   "chat.readAloud.stop": "停止朗读",
   "chat.readAloud.progress": "第 {index}/{count} 段",
-  "chat.readAloud.error.failed": "朗读失败。请确认某个模型服务商已在设置里勾选「语音合成」能力。",
+  "chat.readAloud.error.failed":
+    "朗读失败。请确认某个模型服务商已在设置里勾选「语音合成」能力。",
   "chat.readAloud.error.tooLong": "这段太长，请分段朗读。",
   "chat.readAloud.error.tooLarge": "合成的音频太大，请分段朗读。",
   "chat.readAloud.error.playback": "播放失败，可能没有可用的音频输出设备。",
   "chat.generateImage.action": "生成图像",
   "chat.quickTask.weeklyReport": "周报总结",
-  "chat.quickTask.weeklyReport.prompt": "帮我总结本周的工作进展，整理成一份本周工作周报。",
+  "chat.quickTask.weeklyReport.prompt":
+    "帮我总结本周的工作进展，整理成一份本周工作周报。",
   "chat.quickTask.bugfix": "报错修复",
-  "chat.quickTask.bugfix.prompt": "帮我排查项目当前存在的报错，定位原因并修复。",
+  "chat.quickTask.bugfix.prompt":
+    "帮我排查项目当前存在的报错，定位原因并修复。",
   "chat.quickTask.ppt": "PPT 制作",
   "chat.quickTask.ppt.prompt": "帮我制作一份 PPT 演示文稿。",
   "chat.quickTask.scheduled": "定时任务",
-  "chat.quickTask.scheduled.prompt": "帮我创建一个定时任务，按设定的时间自动执行。",
+  "chat.quickTask.scheduled.prompt":
+    "帮我创建一个定时任务，按设定的时间自动执行。",
   "chat.promptPolish.title": "智能优化提示词",
   "chat.promptPolish.loading": "正在优化中...",
   "chat.promptPolish.cancel": "取消",
@@ -409,39 +651,50 @@ const zhCN: Record<string, string> = {
   "chat.promptPolish.failed.generic": "提示词优化失败，已还原原文，可直接发送",
   "chat.promptPolish.failed.detail": "提示词优化失败：{detail}",
   "chat.generateImage.promptLabel": "画面描述",
-  "chat.generateImage.promptPlaceholder": "描述你想要的画面，例如「一只在画布上打盹的猫，水彩」",
+  "chat.generateImage.promptPlaceholder":
+    "描述你想要的画面，例如「一只在画布上打盹的猫，水彩」",
   "chat.generateImage.count": "张数",
   "chat.generateImage.submit": "生成",
   "chat.generateImage.success": "已生成 {count} 张图。{cost}",
   "chat.generateImage.cost": "成本 {amount}",
   "chat.generateImage.costUnknown": "成本未知（该服务商没配价格）",
-  "chat.generateImage.failed": "生成图像失败。请看日志，或先为服务商勾选「图像生成」能力。",
+  "chat.generateImage.failed":
+    "生成图像失败。请看日志，或先为服务商勾选「图像生成」能力。",
   "chat.generateImage.resultLabel": "生成结果",
   "chat.generateImage.downgraded":
     "已降级到备用 provider「{provider}」（前面的 provider 失败，共尝试 {tried} 个）。",
   "chat.generateImage.imageReadFailed": "图片读取失败",
   "chat.composer.voice.start": "语音输入（快捷键）",
-  "chat.composer.voice.recording": "正在录音 {elapsed}，点按结束并转写；Alt 点按取消",
+  "chat.composer.voice.recording":
+    "正在录音 {elapsed}，点按结束并转写；Alt 点按取消",
   "chat.composer.voice.transcribing": "正在转写…",
   "chat.composer.voice.hotkeyHint": "（或按 {hotkey}）",
+  "chat.composer.voice.goSettings": "去设置",
+  "chat.composer.voice.notConfigured": "语音识别未配置：请先到 设置 › 语音 开启本地转写，或在 设置 › 模型 的模型能力中勾选「语音识别（ASR）」后才能录制。",
   "chat.composer.voice.privacy.machine": "录音只发往本机端点 {host}，不出本机",
   "chat.composer.voice.privacy.lan": "录音只发往内网端点 {host}，不经过公网",
   "chat.composer.voice.privacy.public": "录音将上传至 {host}",
-  "chat.composer.voice.privacy.providers": "录音将上传至自动路由的转写服务商：{labels}",
-  "chat.composer.voice.error.unsupported": "当前环境不支持录音，无法使用语音输入。",
+  "chat.composer.voice.privacy.providers":
+    "录音将上传至自动路由的转写服务商：{labels}",
+  "chat.composer.voice.error.unsupported":
+    "当前环境不支持录音，无法使用语音输入。",
   "chat.composer.voice.error.permissionDenied":
     "拿不到麦克风权限。请在系统设置里允许 Quin Work 使用麦克风后重试。",
-  "chat.composer.voice.error.noDevice": "未找到可用的麦克风，请连接设备后重试。",
+  "chat.composer.voice.error.noDevice":
+    "未找到可用的麦克风，请连接设备后重试。",
   "chat.composer.voice.error.noAudio": "没有录到声音，请检查麦克风后重试。",
-  "chat.composer.voice.error.tooLarge": "录音太大（单段上限 {limit} KB），请分段录制。",
+  "chat.composer.voice.error.tooLarge":
+    "录音太大（单段上限 {limit} KB），请分段录制。",
   "chat.composer.voice.error.invalidAudio": "录音数据不完整，请重新录制。",
-  "chat.composer.voice.error.writeFailed": "无法把录音写入工作区（权限或磁盘问题）。",
+  "chat.composer.voice.error.writeFailed":
+    "无法把录音写入工作区（权限或磁盘问题）。",
   "chat.composer.voice.error.transcribeFailed":
     "转写失败。请确认某个模型服务商已在设置里勾选「语音转写」能力。",
   "chat.composer.voice.autoSend.countdown": "{seconds} 秒后自动发送",
   "chat.composer.voice.autoSend.undo": "撤销",
   "chat.composer.voice.autoSend.undoLabel": "撤销自动发送（还剩 {seconds} 秒）",
-  "chat.composer.voice.autoSend.undoWindow": "语音已转写：{seconds} 秒后自动发送，可以撤销。",
+  "chat.composer.voice.autoSend.undoWindow":
+    "语音已转写：{seconds} 秒后自动发送，可以撤销。",
   "chat.composer.voice.autoSendHeld": "没能自动发送，转写结果已留在输入框。",
   "chat.composer.contextShortcut": "添加上下文",
   "chat.composer.capabilityShortcut": "选择能力",
@@ -555,7 +808,8 @@ const zhCN: Record<string, string> = {
   "usageStatusBar.detail.subagentRunningCount": "{count} 个运行中",
   "usageStatusBar.detail.status": "状态",
   "usageStatusBar.detail.balance": "余额",
-  "usageStatusBar.detail.turnNote": "速度 = Σ有效输出 ÷ Σ有效段生成时长，段间工具等待不计。",
+  "usageStatusBar.detail.turnNote":
+    "速度 = Σ有效输出 ÷ Σ有效段生成时长，段间工具等待不计。",
   "usageStatusBar.detail.sessionNote": "本会话全部请求的累计用量。",
   "usageStatusBar.detail.contextNote": "接近阈值时建议压缩上下文。",
   "usageStatusBar.detail.toolsNote": "基于当前可见行统计。",
@@ -568,7 +822,8 @@ const zhCN: Record<string, string> = {
   "offPeak.chatCreated.open": "去到闲时任务",
   "offPeak.boundSession.label": "运行会话：{title}",
   "offPeak.nav.listUnavailable": "闲时任务列表加载失败，请刷新后重试",
-  "offPeak.boundSession.hint": "任务将在该会话中执行；执行期间停止会话会取消任务。",
+  "offPeak.boundSession.hint":
+    "任务将在该会话中执行；执行期间停止会话会取消任务。",
   "offPeak.chatCreated.boundHint": "将在本会话中运行",
   "cua.confirmation.title": "Quin Work 想操作你的电脑",
   "cua.confirmation.unknownAction": "（这次操作无法用一句话描述）",
@@ -581,9 +836,12 @@ const zhCN: Record<string, string> = {
   "settings.selfHostedEntitlement.connect.description":
     "用浏览器在自托管实例上完成一次登录，回来后自动写入地址与凭据；不需要手工复制令牌。",
   "settings.selfHostedEntitlement.connect.action": "连接",
-  "settings.selfHostedEntitlement.connect.waiting": "已打开浏览器，请在浏览器中完成授权。",
-  "settings.selfHostedEntitlement.connect.success": "已连接：这台实例的凭据已写入设置。",
-  "settings.selfHostedEntitlement.connect.needsBaseUrl": "先填自托管服务地址，再点连接。",
+  "settings.selfHostedEntitlement.connect.waiting":
+    "已打开浏览器，请在浏览器中完成授权。",
+  "settings.selfHostedEntitlement.connect.success":
+    "已连接：这台实例的凭据已写入设置。",
+  "settings.selfHostedEntitlement.connect.needsBaseUrl":
+    "先填自托管服务地址，再点连接。",
   "settings.selfHostedEntitlement.connect.failed": "连接失败：{reason}",
   "settings.selfHostedEntitlement.title": "自托管实例",
   "settings.selfHostedEntitlement.baseUrl.label": "自托管服务地址",
@@ -595,7 +853,8 @@ const zhCN: Record<string, string> = {
   "settings.selfHostedEntitlement.status.label": "当前状态",
   "settings.selfHostedEntitlement.unconfigured":
     "还没接自托管服务：填地址并保存后，「团队」分节才能读到实例上的团队。",
-  "settings.selfHostedEntitlement.configured": "已连接这台实例，凭据已写入设置。",
+  "settings.selfHostedEntitlement.configured":
+    "已连接这台实例，凭据已写入设置。",
   "settings.selfHostedEntitlement.save": "保存",
   "settings.computerUse.grants.title": "已允许的应用",
   "settings.computerUse.grants.hint":
@@ -609,7 +868,8 @@ const zhCN: Record<string, string> = {
   "settings.computerUse.sandboxBlocksProcess":
     "当前沙箱档位是 **strict**（含禁进程）：启动新应用会被直接拒绝。",
   "pwa.install.title": "把 Quin Work 装到桌面",
-  "pwa.install.description": "装成应用后可以从桌面直接打开，断网时也能看已经打开过的内容。",
+  "pwa.install.description":
+    "装成应用后可以从桌面直接打开，断网时也能看已经打开过的内容。",
   "pwa.install.action": "安装",
   "pwa.install.dismiss": "暂不",
   "pwa.install.iosHint": "在 Safari 里点「分享」→「添加到主屏幕」即可安装。",
@@ -617,13 +877,18 @@ const zhCN: Record<string, string> = {
   "pwa.update.description": "刷新后生效；当前会话的内容不会丢失。",
   "pwa.update.action": "刷新",
   "pwa.update.dismiss": "以后再说",
-  "settings.computerUse.disabledToast": "电脑控制已关闭，已有对话需重启 Quin Work 后生效。",
+  "settings.computerUse.disabledToast":
+    "电脑控制已关闭，已有对话需重启 Quin Work 后生效。",
   "settings.modelProvider.connectionUnavailableNotice": "当前套餐已不可用。",
   "settings.modelProvider.switchConnection": "切换至「{connection}」",
-  "settings.modelProvider.connectionSuggestionStale": "套餐状态已变化，请在模型设置中重新选择。",
-  "settings.modelProvider.connectionSwitchFailed": "切换套餐失败，原连接未更改。请重试。",
-  "settings.modelProvider.connectionUnavailable": "原连接方式已不可用，请重新选择。",
-  "settings.modelProvider.navigationUnavailable": "要查看的供应商不可用，请选择其他供应商。",
+  "settings.modelProvider.connectionSuggestionStale":
+    "套餐状态已变化，请在模型设置中重新选择。",
+  "settings.modelProvider.connectionSwitchFailed":
+    "切换套餐失败，原连接未更改。请重试。",
+  "settings.modelProvider.connectionUnavailable":
+    "原连接方式已不可用，请重新选择。",
+  "settings.modelProvider.navigationUnavailable":
+    "要查看的供应商不可用，请选择其他供应商。",
   "marketingTouch.idle": "准备就绪",
   "marketingTouch.verifying": "正在验证…",
   "marketingTouch.submitting": "正在处理…",
@@ -634,14 +899,16 @@ const zhCN: Record<string, string> = {
   "marketingTouch.succeeded": "操作成功",
   "workspace.context.lastActivity": "最近活动 {time}",
   "bots.privateDelivery.retry": "重新发送回复",
-  "bots.privateDelivery.retryHint": "将以文本重新发送完整回复，可能重复已收到的内容。",
+  "bots.privateDelivery.retryHint":
+    "将以文本重新发送完整回复，可能重复已收到的内容。",
   "bots.privateDelivery.retryFailed": "发送失败，请查看错误详情后重试。",
   "bots.boundGroups.title": "已绑定群聊",
   "bots.boundGroups.count": "{count} 个话题",
   "bots.boundGroups.countOne": "{count} 个话题",
   "bots.boundGroups.toggle": "启用群聊：{name}",
   "bots.boundGroups.loading": "正在读取群聊…",
-  "bots.boundGroups.empty": "暂无绑定群聊。在群中 @机器人发送 /enable 后，这里会显示。",
+  "bots.boundGroups.empty":
+    "暂无绑定群聊。在群中 @机器人发送 /enable 后，这里会显示。",
   "bots.boundGroups.botOff": "机器人已关闭。开启机器人后可修改群开关。",
   "bots.boundGroups.loadFailed": "读取群聊失败，请刷新重试。",
   "bots.boundGroups.saveFailed": "群开关未确认保存，请刷新后重试。",
@@ -694,11 +961,15 @@ const zhCN: Record<string, string> = {
   "manualClaimPlan.claim.failure.notFound": "套餐不存在。",
   "manualClaimPlan.claim.failure.unavailable": "活动已结束或套餐暂不可领取。",
   "manualClaimPlan.claim.failure.alreadyClaimed": "该套餐已经领取过。",
-  "manualClaimPlan.claim.failure.ineligible": "当前账号或客户端版本不满足领取条件。",
+  "manualClaimPlan.claim.failure.ineligible":
+    "当前账号或客户端版本不满足领取条件。",
   "manualClaimPlan.claim.failure.quotaExhausted": "今日领取名额已用完。",
-  "manualClaimPlan.claim.failure.quotaExhausted.nextTime": "今日领取名额已用完，欢迎下次再来。",
-  "manualClaimPlan.claim.failure.quotaExhausted.tomorrow": "今日领取名额已用完，请明天再来。",
-  "manualClaimPlan.claim.failure.invalidRequest": "领取参数错误，请刷新后重试。",
+  "manualClaimPlan.claim.failure.quotaExhausted.nextTime":
+    "今日领取名额已用完，欢迎下次再来。",
+  "manualClaimPlan.claim.failure.quotaExhausted.tomorrow":
+    "今日领取名额已用完，请明天再来。",
+  "manualClaimPlan.claim.failure.invalidRequest":
+    "领取参数错误，请刷新后重试。",
   "manualClaimPlan.claim.failure.loginRequired": "请先登录后再领取。",
   "manualClaimPlan.claim.failure.generic": "领取失败，请稍后重试。",
   "manualClaimPlan.claim.startUsingUnavailable":
@@ -722,7 +993,8 @@ const zhCN: Record<string, string> = {
     "我在 Quin Work 领取了 {subtitle}。邀请你也来下载安装即可领取。\nhttps://www.quinwork.com",
   "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X 分享文案",
   // 通用
-  "browser.design.contextUnavailable": "当前没有可接收的输入框，先打开一个可编辑的对话",
+  "browser.design.contextUnavailable":
+    "当前没有可接收的输入框，先打开一个可编辑的对话",
   "browser.design.panel": "调整面板",
   "browser.design.pluginCheckFailed": "无法读取 Design 插件状态，请重试。",
   "browser.design.pluginRequired.action": "前往安装",
@@ -747,13 +1019,15 @@ const zhCN: Record<string, string> = {
   "browser.responsive.preset.slide": "幻灯片",
   "browser.responsive.preset.custom": "自定义",
   "settings.browser.open.section": "打开方式",
-  "settings.browser.htmlClickOpensBrowser": "单击 HTML 文件时在内置浏览器中打开",
+  "settings.browser.htmlClickOpensBrowser":
+    "单击 HTML 文件时在内置浏览器中打开",
   "settings.browser.htmlClickOpensBrowserDescription":
     "开启后，在文件树中单击本地 .html 文件会在内置浏览器中打开；关闭时打开源码预览。右键菜单的「打开」始终打开源码预览。",
   "settings.browser.htmlClickOpensBrowserSaveError": "保存打开方式失败，请重试",
   "chat.runtimeExit.outOfMemory":
     "后台运行时异常退出：系统内存不足，可能是其他程序占用了大量内存。正在运行的任务和子代理已中断。",
-  "chat.runtimeExit.generic": "后台运行时异常退出。正在运行的任务和子代理已中断。",
+  "chat.runtimeExit.generic":
+    "后台运行时异常退出。正在运行的任务和子代理已中断。",
   "chat.runtimeExit.dismiss": "关闭",
   "chat.loading.working": "工作中",
   "common.loading": "加载中...",
@@ -775,13 +1049,15 @@ const zhCN: Record<string, string> = {
   "common.delete": "删除",
   "conversationShare.manage.nav": "分享管理",
   "conversationShare.manage.loginTitle": "登录后管理分享",
-  "conversationShare.manage.loginDescription": "请使用创建分享时的账号登录，查看和管理你的分享。",
+  "conversationShare.manage.loginDescription":
+    "请使用创建分享时的账号登录，查看和管理你的分享。",
   "conversationShare.manage.login": "登录",
   "conversationShare.manage.loading": "正在加载…",
   "conversationShare.manage.loadFailed": "分享列表加载失败。",
   "conversationShare.manage.retry": "重试",
   "conversationShare.manage.emptyTitle": "还没有生效中的分享",
-  "conversationShare.manage.emptyDescription": "在会话中分享后会显示在这里。已过期的分享不会显示。",
+  "conversationShare.manage.emptyDescription":
+    "在会话中分享后会显示在这里。已过期的分享不会显示。",
   "conversationShare.manage.statusActive": "生效中",
   "conversationShare.manage.statusRevoked": "已停止",
   "conversationShare.manage.visibilityPrivate": "仅自己",
@@ -807,9 +1083,11 @@ const zhCN: Record<string, string> = {
   "conversationShare.manage.loadMoreFailed": "加载失败，请重试。",
   "conversationShare.manage.cancel": "取消",
   "conversationShare.manage.revokeTitle": "停止这个分享？",
-  "conversationShare.manage.revokeDescription": "链接会立即失效，之后可以恢复。已打开页面中的下载链接会在短时间内自然失效，已导入的副本不受影响。",
+  "conversationShare.manage.revokeDescription":
+    "链接会立即失效，之后可以恢复。已打开页面中的下载链接会在短时间内自然失效，已导入的副本不受影响。",
   "conversationShare.manage.removeTitle": "删除这个分享？",
-  "conversationShare.manage.removeDescription": "删除后链接永久失效，分享内容会被清除，无法恢复。",
+  "conversationShare.manage.removeDescription":
+    "删除后链接永久失效，分享内容会被清除，无法恢复。",
   "conversationShare.manage.rowFailed": "操作失败，请重试。",
   "conversationShare.manage.rowRateLimited": "操作过于频繁，请稍后重试。",
   "conversationShare.manage.rowRemovedNotice": "有分享已失效，已从列表中移除。",
@@ -836,15 +1114,18 @@ const zhCN: Record<string, string> = {
   "conversationShare.copyLink": "复制链接",
   "conversationShare.copySucceeded": "分享链接已复制",
   "conversationShare.publishSucceeded": "分享链接已生成",
-  "conversationShare.publishSucceededWithSkips": "分享链接已生成，有 {count} 个文件被跳过",
+  "conversationShare.publishSucceededWithSkips":
+    "分享链接已生成，有 {count} 个文件被跳过",
   "conversationShare.copyFailed": "复制分享链接失败",
   "conversationShare.publishFailed": "生成分享链接失败，请重试",
   "conversationShare.error.authenticationRequired":
     "分享功能仅对已登录用户开放。登录状态已失效，请重新登录后再试。",
-  "conversationShare.error.featureDisabled": "当前工作区或连接类型暂不支持分享。",
+  "conversationShare.error.featureDisabled":
+    "当前工作区或连接类型暂不支持分享。",
   "conversationShare.error.artifactNotAllowed":
     "某个预览文件的类型暂不支持分享，请取消选择对应对话后重试。",
-  "conversationShare.error.limitExceeded": "所选对话或文件超过分享限制，请减少选择的对话数量。",
+  "conversationShare.error.limitExceeded":
+    "所选对话或文件超过分享限制，请减少选择的对话数量。",
   "conversationShare.error.rateLimited": "分享操作过于频繁，请稍后再试。",
   "conversationShare.error.invalidContractHttp":
     "分享服务接口异常（HTTP {status}），暂时无法完成发布。请重试；若仍失败，请提供错误详情。",
@@ -852,15 +1133,20 @@ const zhCN: Record<string, string> = {
     "分享服务接口异常或返回了无法识别的响应，暂时无法完成发布。请重试；若仍失败，请提供错误详情。",
   "conversationShare.issue.clientRequestIdLabel": "客户端请求 ID",
   "conversationShare.issue.codeLabel": "错误码",
-  "conversationShare.error.network": "分享请求连接中断或超时，请检查网络后重试。",
-  "conversationShare.error.safetyCheckTimeout": "分享安全检查超时，请稍后重试。",
-  "conversationShare.error.invalidSelection": "所选对话已发生变化，请重新打开分享面板并选择。",
+  "conversationShare.error.network":
+    "分享请求连接中断或超时，请检查网络后重试。",
+  "conversationShare.error.safetyCheckTimeout":
+    "分享安全检查超时，请稍后重试。",
+  "conversationShare.error.invalidSelection":
+    "所选对话已发生变化，请重新打开分享面板并选择。",
   "conversationShare.error.invalidConversation":
     "所选对话内容暂时无法发布，请查看具体问题并调整后重试。",
   "conversationShare.error.runningTurn":
     "所选对话仍在运行，请取消选择运行中的轮次，等待完成后再分享。",
-  "conversationShare.error.streamingRow": "所选对话仍在生成中，请等待本轮输出完成后再分享。",
-  "conversationShare.error.activeToolCall": "所选对话仍有工具调用未完成，请等待工具结束后再分享。",
+  "conversationShare.error.streamingRow":
+    "所选对话仍在生成中，请等待本轮输出完成后再分享。",
+  "conversationShare.error.activeToolCall":
+    "所选对话仍有工具调用未完成，请等待工具结束后再分享。",
   "conversationShare.error.activeSubagent":
     "所选对话包含仍在运行的子任务，请等待子任务结束后再分享。",
   "conversationShare.error.inputAttachment":
@@ -869,7 +1155,8 @@ const zhCN: Record<string, string> = {
     "所选对话包含暂不支持的内嵌工具图片，请取消对应轮次后重试。",
   "conversationShare.error.unsupportedTimeline":
     "所选对话包含暂不支持的分支或恢复记录，请取消对应轮次后重试。",
-  "conversationShare.error.unsafeUrl": "所选内容包含本地或内联文件地址，请移除后再分享。",
+  "conversationShare.error.unsafeUrl":
+    "所选内容包含本地或内联文件地址，请移除后再分享。",
   "conversationShare.error.missingProductTurn":
     "所选对话结构不完整，请重新打开分享面板并重新选择轮次。",
   "conversationShare.error.artifactTypeNotAllowed":
@@ -886,13 +1173,18 @@ const zhCN: Record<string, string> = {
     "某个文件超过单文件大小上限，请取消该轮或改用更小的文件后重试。",
   "conversationShare.error.artifactManifest":
     "预览文件清单不完整，请重新生成文件并刷新分享面板后重试。",
-  "conversationShare.error.payloadLimit": "所选对话或文件超过分享限制，请减少选择后重试。",
-  "conversationShare.error.disclosureRequired": "请先检查并确认分享内容，再生成链接。",
-  "conversationShare.error.uploadFailed": "文件未能完整上传，请确认文件仍然存在后重试。",
-  "conversationShare.error.connectionUnavailable": "桌面连接尚未就绪，请重新打开分享面板后重试。",
+  "conversationShare.error.payloadLimit":
+    "所选对话或文件超过分享限制，请减少选择后重试。",
+  "conversationShare.error.disclosureRequired":
+    "请先检查并确认分享内容，再生成链接。",
+  "conversationShare.error.uploadFailed":
+    "文件未能完整上传，请确认文件仍然存在后重试。",
+  "conversationShare.error.connectionUnavailable":
+    "桌面连接尚未就绪，请重新打开分享面板后重试。",
   "conversationShare.error.noShareableContent":
     "当前选择没有可分享内容，请重新选择需要分享的轮次。",
-  "conversationShare.error.summary": "分享失败：发现 {count} 个问题，详情见分享面板。",
+  "conversationShare.error.summary":
+    "分享失败：发现 {count} 个问题，详情见分享面板。",
   "conversationShare.issue.artifactTypeNotAllowed":
     "第 {turnOrdinal} 轮的 {artifactDisplayName}（{artifactType}）暂不支持分享，将被跳过。当前支持：{allowedFormats}。",
   "conversationShare.issue.artifactExtensionMissing":
@@ -909,10 +1201,14 @@ const zhCN: Record<string, string> = {
     "第 {turnOrdinal} 轮包含用户输入附件，当前版本不支持，请取消该轮。",
   "conversationShare.issue.inputAttachmentUnavailable":
     "第 {turnOrdinal} 轮的用户输入附件已不存在或无法读取。",
-  "conversationShare.issue.inlineToolImage": "第 {turnOrdinal} 轮包含无法公开承载的内嵌工具图片。",
-  "conversationShare.issue.runningTurn": "第 {turnOrdinal} 轮仍在运行，请等待完成或取消该轮。",
-  "conversationShare.issue.streamingRow": "第 {turnOrdinal} 轮仍在生成，请等待完成或取消该轮。",
-  "conversationShare.issue.activeToolCall": "第 {turnOrdinal} 轮仍有工具调用未完成，请取消该轮。",
+  "conversationShare.issue.inlineToolImage":
+    "第 {turnOrdinal} 轮包含无法公开承载的内嵌工具图片。",
+  "conversationShare.issue.runningTurn":
+    "第 {turnOrdinal} 轮仍在运行，请等待完成或取消该轮。",
+  "conversationShare.issue.streamingRow":
+    "第 {turnOrdinal} 轮仍在生成，请等待完成或取消该轮。",
+  "conversationShare.issue.activeToolCall":
+    "第 {turnOrdinal} 轮仍有工具调用未完成，请取消该轮。",
   "conversationShare.issue.activeSubagent":
     "第 {turnOrdinal} 轮仍有子任务运行，请等待完成或取消该轮。",
   "conversationShare.issue.unsupportedTimeline":
@@ -921,11 +1217,16 @@ const zhCN: Record<string, string> = {
     "当前选择没有可分享内容，请重新选择需要分享的轮次。",
   "conversationShare.issue.unsafeUrl":
     "第 {turnOrdinal} 轮包含本地或内联文件地址，当前版本不支持，请移除后重试。",
-  "conversationShare.issue.missingProductTurn": "所选内容缺少完整轮次身份，请重新选择对话。",
-  "conversationShare.issue.invalidSelection": "所选轮次已发生变化，请返回选择并重新勾选。",
-  "conversationShare.issue.invalidConversation": "所选对话结构不完整，请取消问题轮次后重试。",
-  "conversationShare.issue.staleConversation": "会话在准备分享期间发生变化，请返回选择后重试。",
-  "conversationShare.issue.rowsLimit": "对话行数为 {actual}，超过上限 {limit}，请减少选择的轮次。",
+  "conversationShare.issue.missingProductTurn":
+    "所选内容缺少完整轮次身份，请重新选择对话。",
+  "conversationShare.issue.invalidSelection":
+    "所选轮次已发生变化，请返回选择并重新勾选。",
+  "conversationShare.issue.invalidConversation":
+    "所选对话结构不完整，请取消问题轮次后重试。",
+  "conversationShare.issue.staleConversation":
+    "会话在准备分享期间发生变化，请返回选择后重试。",
+  "conversationShare.issue.rowsLimit":
+    "对话行数为 {actual}，超过上限 {limit}，请减少选择的轮次。",
   "conversationShare.issue.artifactCountLimit":
     "产物数量为 {actual}，超过上限 {limit}，请减少选择的轮次。",
   "conversationShare.issue.artifactSizeLimit":
@@ -947,7 +1248,8 @@ const zhCN: Record<string, string> = {
   "conversationShare.issue.deselectTurn": "取消选择此轮",
   "conversationShare.issue.retryPreflight": "重新检查",
   "conversationShare.issue.more": "还有 {count} 个问题未展开。",
-  "conversationShare.warning.summary": "分享已完成，有 {count} 个文件被跳过，未包含在链接中。",
+  "conversationShare.warning.summary":
+    "分享已完成，有 {count} 个文件被跳过，未包含在链接中。",
   "conversationShare.warning.artifactSkipped":
     "第 {turnOrdinal} 轮的 {artifactDisplayName} 无法读取，已跳过。如果确实需要分享该文件，请重新生成后再分享。",
   "conversationShare.warning.inputAttachmentSkipped":
@@ -961,14 +1263,18 @@ const zhCN: Record<string, string> = {
   "conversationShare.partial.panelLabel": "选择要分享的对话",
   "conversationShare.partial.empty": "当前没有已完成、可分享的对话",
   "conversationShare.partial.preflightChecking": "正在检查分享内容…",
-  "conversationShare.partial.preflightBlocked": "发现无法分享的内容，请先处理下方问题。",
+  "conversationShare.partial.preflightBlocked":
+    "发现无法分享的内容，请先处理下方问题。",
   "conversationShare.partial.preflightSkipped":
     "发现 {count} 个文件不会加入分享链接，继续后会跳过。",
-  "conversationShare.partial.preflightDeferred": "部分文件暂时无法检查，发布时会再次确认。",
+  "conversationShare.partial.preflightDeferred":
+    "部分文件暂时无法检查，发布时会再次确认。",
   "conversationShare.publish.failedTitle": "分享发布失败",
-  "conversationShare.publish.failedDescription": "请查看下方失败原因和错误详情。",
+  "conversationShare.publish.failedDescription":
+    "请查看下方失败原因和错误详情。",
   "conversationShare.publish.retry": "重试生成链接",
-  "conversationShare.publish.footerMeta": "分享 {selected} 个对话轮次，{access}",
+  "conversationShare.publish.footerMeta":
+    "分享 {selected} 个对话轮次，{access}",
   "conversationShare.publish.failedFooter": "选择已保留，可根据失败原因重试",
   "conversationShare.partial.selectAll": "全选",
   "conversationShare.partial.selectionCount": "{selected}/{total}",
@@ -991,26 +1297,33 @@ const zhCN: Record<string, string> = {
   "conversationShare.phase.uploadingPending": "等待整理完成",
   "conversationShare.phase.checkingPending": "等待上传完成",
   "conversationShare.phase.failed": "失败",
-  "conversationShare.publicWarning": "公开前请检查对话、工具输入输出和产物中的敏感信息。",
+  "conversationShare.publicWarning":
+    "公开前请检查对话、工具输入输出和产物中的敏感信息。",
   "conversationShare.disclosure.description": "系统不会自动检测敏感信息。",
-  "conversationShare.disclosure.checkbox": "我已检查分享内容，确认不包含敏感信息。",
+  "conversationShare.disclosure.checkbox":
+    "我已检查分享内容，确认不包含敏感信息。",
   "conversationShare.disclosure.scope.trigger": "查看检查范围",
   "conversationShare.disclosure.scope.title": "检查范围",
   "conversationShare.disclosure.scope.reviewLabel": "需要查看",
-  "conversationShare.disclosure.scope.conversation": "会话内容：用户消息、助手回复、任务标题",
+  "conversationShare.disclosure.scope.conversation":
+    "会话内容：用户消息、助手回复、任务标题",
   "conversationShare.disclosure.scope.sensitiveLabel": "重点排查",
-  "conversationShare.disclosure.scope.sensitive": "凭证、Token、密码、私钥、内部地址、个人信息",
-  "conversationShare.disclosure.scope.note": "系统不会自动扫描或脱敏，请逐项确认。",
+  "conversationShare.disclosure.scope.sensitive":
+    "凭证、Token、密码、私钥、内部地址、个人信息",
+  "conversationShare.disclosure.scope.note":
+    "系统不会自动扫描或脱敏，请逐项确认。",
   "conversationShare.import.source": "已从分享导入：{title}",
   "conversationShare.import.dividerLabel": "已从分享导入",
   "conversationShare.import.fallbackRemoteWorkspace":
     "已从分享导入：{title}。当前工作区是远程的，暂不支持导入，会话已创建在本地工作区 {workspacePath}。",
   "conversationShare.import.fallbackDefaultWorkspace":
     "已从分享导入：{title}。没有可用的目标工作区，会话已创建在默认工作区 {workspacePath}。",
-  "conversationShare.import.downloading": "正在下载分享文件：{completed}/{total}",
+  "conversationShare.import.downloading":
+    "正在下载分享文件：{completed}/{total}",
   "conversationShare.import.installing": "正在安装分享文件",
   "conversationShare.import.committing": "正在创建分享会话",
-  "conversationShare.import.loginRequired": "该分享暂不支持匿名导入，请登录 Quin Work 后重试",
+  "conversationShare.import.loginRequired":
+    "该分享暂不支持匿名导入，请登录 Quin Work 后重试",
   "conversationShare.import.notFound": "分享不存在或当前账号无权访问",
   "conversationShare.import.expired": "分享已过期，请让分享者重新生成",
   "conversationShare.import.integrityFailed": "分享文件校验失败，已停止导入",
@@ -1050,7 +1363,8 @@ const zhCN: Record<string, string> = {
   "settings.resourceGroup.item.other": "{count} 项",
   "pluginCreator.add": "添加",
   "pluginCreator.create": "创建插件",
-  "plugins.startupTimeout.notice": "插件加载超时，本次启动暂不加载插件。重启 Quin Work 后可恢复。",
+  "plugins.startupTimeout.notice":
+    "插件加载超时，本次启动暂不加载插件。重启 Quin Work 后可恢复。",
   "pluginCreator.addMarketplace": "添加插件市场",
   "pluginCreator.unavailable":
     "插件创建器暂不可用。请检查连接，并在插件市场启用或恢复“插件创建器”后重试。",
@@ -1141,7 +1455,8 @@ const zhCN: Record<string, string> = {
   "confirmDialog.taskDeleteDescription":
     "此操作会从本机永久删除这个任务，之后不能从 Quin Work 恢复，请谨慎操作",
   "confirmDialog.archivedTaskDeleteTitle": "删除这个归档任务？",
-  "confirmDialog.archivedTaskDeleteDescription": "任务将从任务列表和归档列表中移除。",
+  "confirmDialog.archivedTaskDeleteDescription":
+    "任务将从任务列表和归档列表中移除。",
   "taskList.deleteAllArchived": "删除所有归档任务",
   "taskList.archivedActions": "归档操作",
   "taskList.archivedTaskCount": "{count} 个归档任务",
@@ -1150,8 +1465,10 @@ const zhCN: Record<string, string> = {
   "taskList.deleteAllArchivedBusy": "正在处理…",
   "taskList.deleteAllArchivedUnavailable":
     "以下项目暂时无法处理：{projects}。连接恢复后可再次操作。",
-  "taskList.deleteAllArchivedResult": "已删除 {deleted} 个，跳过 {skipped} 个，失败 {failed} 个。",
-  "taskList.deleteAllArchivedError": "操作或列表刷新失败，请刷新后检查剩余任务。",
+  "taskList.deleteAllArchivedResult":
+    "已删除 {deleted} 个，跳过 {skipped} 个，失败 {failed} 个。",
+  "taskList.deleteAllArchivedError":
+    "操作或列表刷新失败，请刷新后检查剩余任务。",
   "confirmDialog.taskArchiveTitle": "归档“{taskTitle}”？",
   "confirmDialog.taskArchiveDescription":
     "它会离开当前任务列表，保留在设置里的已归档任务中；之后你可以在那里永久删除。",
@@ -1171,7 +1488,8 @@ const zhCN: Record<string, string> = {
   "bots.setup.setBot": "设置机器人",
   "bots.setup.next": "下一步",
   "bots.setup.finish": "完成",
-  "bots.setup.bindDescription": "生成绑定码后，在对应机器人私聊里发送绑定命令。",
+  "bots.setup.bindDescription":
+    "生成绑定码后，在对应机器人私聊里发送绑定命令。",
   "bots.setup.bindCodeCreating": "正在生成绑定码…",
   "bots.setup.bindExpiresIn": "绑定码将在 {time} 后失效",
   "bots.setup.bindRegenerating": "绑定码已失效，正在重新生成…",
@@ -1183,50 +1501,63 @@ const zhCN: Record<string, string> = {
   "bots.setup.allowedSelected": "只允许选中的 workspace",
   "bots.setup.allowedAllShort": "全部",
   "bots.setup.allowedSelectedShort": "指定",
-  "bots.setup.allowedAllDescription": "当前机器人允许使用配置中的所有 workspace。",
+  "bots.setup.allowedAllDescription":
+    "当前机器人允许使用配置中的所有 workspace。",
   "bots.setupDescription.chooseBot": "选择要接入的第三方聊天机器人。",
-  "bots.setupDescription.createBot": "填写机器人或 webhook 凭据，下一步会先测试连通性。",
+  "bots.setupDescription.createBot":
+    "填写机器人或 webhook 凭据，下一步会先测试连通性。",
   "bots.setupDescription.bindBot": "生成绑定码并在机器人私聊中完成账号绑定。",
-  "bots.setupDescription.setBot": "设置默认上下文、允许的 workspace 和第三方回复颗粒度。",
+  "bots.setupDescription.setBot":
+    "设置默认上下文、允许的 workspace 和第三方回复颗粒度。",
   "bots.setup.guide.createTitle": "准备指引",
   "bots.setup.guide.bindTitle": "绑定指引",
-  "bots.setup.guide.createNote": "先按右侧步骤在第三方平台准备好凭据，再回来点“测试并继续”。",
+  "bots.setup.guide.createNote":
+    "先按右侧步骤在第三方平台准备好凭据，再回来点“测试并继续”。",
   "bots.setup.callbackUrlTitle": "Callback URL",
   "bots.setup.callbackUrlDescription.webhook":
     "外部系统向这个地址发送入站消息回调。出站回复仍然走你在左侧填写的 Webhook URL。",
   "bots.setup.callbackUrlDescription.webhookBind":
     "Webhook 绑定时，也是在这个地址上发送 text = /bind <code> 的私聊回调请求。",
-  "bots.setup.guide.telegram.create.1": "在 Telegram 中打开 @BotFather，创建一个新机器人。",
-  "bots.setup.guide.telegram.create.2": "复制 BotFather 返回的 HTTP API Token，并粘贴到当前表单。",
+  "bots.setup.guide.telegram.create.1":
+    "在 Telegram 中打开 @BotFather，创建一个新机器人。",
+  "bots.setup.guide.telegram.create.2":
+    "复制 BotFather 返回的 HTTP API Token，并粘贴到当前表单。",
   "bots.setup.guide.telegram.create.3":
     "建议提前打开这个机器人的私聊窗口；后面绑定时要在私聊里发送绑定命令。",
-  "bots.setup.guide.telegram.bind.1": "回到 Telegram，打开刚创建的机器人私聊窗口。",
+  "bots.setup.guide.telegram.bind.1":
+    "回到 Telegram，打开刚创建的机器人私聊窗口。",
   "bots.setup.guide.telegram.bind.2":
     "如果还没开始过对话，先点 Start 或发任意一条消息，再发送 {command}。",
   "bots.setup.guide.telegram.bind.3": "收到绑定成功提示后回到这里继续下一步。",
-  "bots.setup.guide.weixin.create.1": "点击微信扫码登录，用微信扫描二维码并在手机端确认。",
+  "bots.setup.guide.weixin.create.1":
+    "点击微信扫码登录，用微信扫描二维码并在手机端确认。",
   "bots.setup.guide.weixin.create.2":
     "Quin Work 会直接保存 iLink 返回的 bot_token；扫码后请在微信里向 Bot 发送任意消息完成会话激活。",
   "bots.setup.guide.weixin.create.3":
     "Quin Work 内置 iLink 客户端，通过 `/ilink/bot/getupdates` 长轮询收消息，通过 `/ilink/bot/sendmessage` 回复。",
   "bots.setup.guide.weixin.bind.1": "在微信里打开要绑定的单聊。",
   "bots.setup.guide.weixin.bind.2": "发送 {command}。",
-  "bots.setup.guide.weixin.bind.3": "看到绑定成功后回到这里继续配置默认 workspace 和 CLI。",
-  "bots.setup.guide.feishu.create.1": "在飞书开放平台创建一个自建应用，并开启机器人能力。",
+  "bots.setup.guide.weixin.bind.3":
+    "看到绑定成功后回到这里继续配置默认 workspace 和 CLI。",
+  "bots.setup.guide.feishu.create.1":
+    "在飞书开放平台创建一个自建应用，并开启机器人能力。",
   "bots.setup.guide.feishu.create.2":
     "从应用凭据页复制 App ID、App Secret，并为 `im.message.receive_v1` 和卡片回调开启长连接事件。",
   "bots.setup.guide.feishu.create.3":
     "选择与你的租户一致的 Feishu / Lark 域名，再把凭据填回当前表单。",
-  "bots.setup.guide.feishu.bind.1": "把这个应用安装到你的飞书租户，并打开与该机器人的单聊窗口。",
+  "bots.setup.guide.feishu.bind.1":
+    "把这个应用安装到你的飞书租户，并打开与该机器人的单聊窗口。",
   "bots.setup.guide.feishu.bind.2": "在单聊中直接发送 {command}。",
-  "bots.setup.guide.feishu.bind.3": "看到绑定成功后回到这里继续配置默认 workspace 和 CLI。",
+  "bots.setup.guide.feishu.bind.3":
+    "看到绑定成功后回到这里继续配置默认 workspace 和 CLI。",
   "bots.setup.guide.webhook.create.1":
     "Webhook 模式不需要先在第三方平台创建原生机器人；你的系统只需要能向 Quin Work 回调接口发消息。",
   "bots.setup.guide.webhook.create.2":
     "先约定一个共享 secret；如果你还想接收异步回复，再填一个出站 Webhook URL。",
   "bots.setup.guide.webhook.create.3":
     "同一个外部用户要保持稳定的 userId，这样绑定和后续上下文才能对应到同一人。",
-  "bots.setup.guide.webhook.bind.1": "向 Quin Work 的 `/api/bots/webhook` 发送一条私聊消息回调。",
+  "bots.setup.guide.webhook.bind.1":
+    "向 Quin Work 的 `/api/bots/webhook` 发送一条私聊消息回调。",
   "bots.setup.guide.webhook.bind.2":
     '请求体至少带上当前 botId、稳定的 userId、`chatType: "private"`，并把 text 设成 {command}。',
   "bots.setup.guide.webhook.bind.3":
@@ -1235,10 +1566,12 @@ const zhCN: Record<string, string> = {
   "bots.setup.footer.create": "测试通过后才会进入绑定步骤。",
   "bots.setup.testSuccess": "连通性测试通过",
   "bots.setup.testFailed": "连通性测试失败",
-  "bots.setup.footer.bind": "绑定码默认允许所有 workspace，最终范围在下一步保存。",
+  "bots.setup.footer.bind":
+    "绑定码默认允许所有 workspace，最终范围在下一步保存。",
   "bots.setup.footer.set": "完成后机器人会启用并出现在已添加列表。",
   "bots.setup.discardTitle": "放弃这个机器人？",
-  "bots.setup.discardDescription": "当前创建流程还没有完成，已创建的临时机器人会被删除。",
+  "bots.setup.discardDescription":
+    "当前创建流程还没有完成，已创建的临时机器人会被删除。",
   "bots.setup.discardConfirm": "放弃创建",
   "bots.refresh": "刷新机器人",
   "bots.namePlaceholder": "机器人名称",
@@ -1299,7 +1632,8 @@ const zhCN: Record<string, string> = {
   "bots.newBot.providerDescription.feishu": "扫码创建应用，再消息绑定。",
   "bots.newBot.providerDescription.lark": "扫码创建应用，再消息绑定。",
   "bots.newBot.providerDescription.dingding": "钉钉机器人集成规划中。",
-  "bots.newBot.providerDescription.webhook": "从你的系统接收入站回调，并可配置出站回复。",
+  "bots.newBot.providerDescription.webhook":
+    "从你的系统接收入站回调，并可配置出站回复。",
   "bots.newBot.providerDescription.discord": "Discord 机器人集成规划中。",
   "bots.newBot.providerDescription.wecom": "企业微信机器人集成规划中。",
   "bots.empty": "还没有配置机器人。",
@@ -1321,13 +1655,16 @@ const zhCN: Record<string, string> = {
   "bots.providerSettings.wecom": "企业微信暂未开放配置。",
   "bots.telegramBotToken": "关联机器人",
   "bots.weixinRegistrationTitle": "微信扫码登录",
-  "bots.weixinRegistrationDescription": "扫码登录后，在微信里发送任意消息激活会话。",
+  "bots.weixinRegistrationDescription":
+    "扫码登录后，在微信里发送任意消息激活会话。",
   "bots.weixinRegistrationButton": "扫码",
   "bots.weixinRegistrationQrAlt": "微信登录二维码",
   "bots.weixinRegistrationScanHint": "用微信扫码并确认登录。",
   "bots.weixinRegistrationStarted": "微信扫码登录已开始",
-  "bots.weixinRegistrationSuccess": "微信机器人已关联，请在微信里发送任意消息激活",
-  "bots.weixinActivationHint": "请在微信里向 Bot 发送任意消息；首次消息会收到欢迎和帮助。",
+  "bots.weixinRegistrationSuccess":
+    "微信机器人已关联，请在微信里发送任意消息激活",
+  "bots.weixinActivationHint":
+    "请在微信里向 Bot 发送任意消息；首次消息会收到欢迎和帮助。",
   "bots.weixinRegistrationFailed": "启动微信扫码登录失败：{error}",
   "bots.weixinRegistration.pending": "等待扫码",
   "bots.weixinRegistration.scanned": "已扫码，等待手机确认",
@@ -1351,7 +1688,8 @@ const zhCN: Record<string, string> = {
   "bots.botTokenDescription.weixin": "扫码后自动保存凭据。",
   "bots.botTokenDescription.webhook": "用于连接这个 Webhook 机器人。",
   "bots.telegramBotFatherQrAlt": "Telegram BotFather 二维码",
-  "bots.telegramBotFatherScanHint": "扫码打开 BotFather，创建机器人并粘贴 token。",
+  "bots.telegramBotFatherScanHint":
+    "扫码打开 BotFather，创建机器人并粘贴 token。",
   "bots.openBotFather": "打开 BotFather",
   "bots.connected": "已连通",
   "bots.notConnected": "未连通",
@@ -1374,9 +1712,12 @@ const zhCN: Record<string, string> = {
   "bots.runtime.feishuConnectionInterrupted": "飞书连接已中断",
   "bots.runtime.larkConnectionInterrupted": "Lark 连接已中断",
   "bots.runtime.boundConnectionInterrupted": "连接中断",
-  "bots.runtime.boundConnectionInterruptedDescription": "机器人已绑定，但当前长连接中断。",
-  "bots.runtime.credentialsSavedConnectionFailedDescription": "应用凭据已保存，但长连接失败。",
-  "bots.runtime.connectionBlocksBinding": "机器人当前无法接收消息，因此暂时不能完成绑定。",
+  "bots.runtime.boundConnectionInterruptedDescription":
+    "机器人已绑定，但当前长连接中断。",
+  "bots.runtime.credentialsSavedConnectionFailedDescription":
+    "应用凭据已保存，但长连接失败。",
+  "bots.runtime.connectionBlocksBinding":
+    "机器人当前无法接收消息，因此暂时不能完成绑定。",
   "bots.runtime.feishuConnectionRecoverySuggestion":
     "长连接数可能已达上限或飞书服务繁忙。请稍后重试；若持续失败，可绑定新的机器人。",
   "bots.runtime.larkConnectionRecoverySuggestion":
@@ -1400,15 +1741,19 @@ const zhCN: Record<string, string> = {
   "bots.allowedWorkspaces.all": "全部",
   "bots.allowedWorkspaces.mode.all": "所有工作区",
   "bots.allowedWorkspaces.mode.selected": "指定工作区",
-  "bots.allowedWorkspaces.allDescription": "这个机器人可以使用所有已配置的工作区。",
-  "bots.allowedWorkspaces.selectedDescription": "这个机器人可以使用 {count} 个指定工作区。",
+  "bots.allowedWorkspaces.allDescription":
+    "这个机器人可以使用所有已配置的工作区。",
+  "bots.allowedWorkspaces.selectedDescription":
+    "这个机器人可以使用 {count} 个指定工作区。",
   "bots.botMeta": "{users} 个已绑定用户 · 工作区 {workspace}",
   "bots.botSummary": "{users} 个用户 · {workspaces} 个工作区 · {workspace}",
   "bots.userCount": "{count} 个用户",
-  "bots.editDescription": "查看运行状态，调整默认上下文、回复颗粒度和绑定用户。",
+  "bots.editDescription":
+    "查看运行状态，调整默认上下文、回复颗粒度和绑定用户。",
   "bots.edit.basicSettings": "基础设置",
   "bots.edit.binding": "绑定用户",
-  "bots.edit.emptyUsers": "还没有绑定用户。生成绑定码后，在机器人私聊里发送绑定命令。",
+  "bots.edit.emptyUsers":
+    "还没有绑定用户。生成绑定码后，在机器人私聊里发送绑定命令。",
   "bots.edit.userWorkspaces": "允许 {count} 个工作区",
   "bots.test": "测试",
   "bots.bind": "绑定",
@@ -1416,7 +1761,8 @@ const zhCN: Record<string, string> = {
   "bots.delete": "删除机器人",
   "bots.delete.description": "移除这个机器人。",
   "bots.deleteConfirmTitle": "删除机器人“{name}”？",
-  "bots.deleteConfirmDescription": "删除后会移除这个机器人的配置、凭据和绑定状态，无法撤销。",
+  "bots.deleteConfirmDescription":
+    "删除后会移除这个机器人的配置、凭据和绑定状态，无法撤销。",
   "bots.bindCode": "绑定码",
   "bots.bindHint": "在机器人私聊中发送 {command}。",
   "bots.bindCodeExpires": "绑定码将在 {time} 后失效",
@@ -1432,6 +1778,22 @@ const zhCN: Record<string, string> = {
   "bots.loadFailed": "加载机器人失败：{error}",
   "bots.saveSuccess": "机器人已保存",
   "bots.saveFailed": "保存机器人失败：{error}",
+  "bots.storageRecovery.title": "机器人数据需要恢复",
+  "bots.storageRecovery.description":
+    "{files} 已损坏。可先备份并重建，再继续添加机器人。",
+  "bots.storageRecovery.action": "备份并恢复",
+  "bots.storageRecovery.confirmTitle": "备份并恢复机器人数据？",
+  "bots.storageRecovery.configImpact":
+    "配置文件已损坏。恢复后需要重新添加已有机器人。",
+  "bots.storageRecovery.stateImpact":
+    "状态文件已损坏。机器人配置保留，但当前会话关联、群授权和消息游标会重置，需要重新建立会话或群授权。",
+  "bots.storageRecovery.backupDescription":
+    "损坏文件会先备份到原文件同一目录。备份失败时不会重建。密钥和任务历史保留。",
+  "bots.storageRecovery.confirm": "确认恢复",
+  "bots.storageRecovery.success":
+    "已备份并恢复，可以继续添加机器人。备份位于原文件同一目录。",
+  "bots.storageRecovery.failed":
+    "恢复未完成。请检查目录权限和可用磁盘空间后重试；若数据已变化，请重新确认恢复。",
   "bots.testFailed": "机器人测试失败：{error}",
   "bots.bindCodeCreated": "绑定码已生成",
   "bots.bindCodeFailed": "生成绑定码失败：{error}",
@@ -1448,7 +1810,8 @@ const zhCN: Record<string, string> = {
   "welcome.loginFailed": "登录失败",
   "login.title": "欢迎来到 Quin Work",
   "login.description": "开始使用 Quin Work",
-  "login.oauth.activeProviderHint": "当前已登录提供方：{provider}。新登录会替换当前登录身份。",
+  "login.oauth.activeProviderHint":
+    "当前已登录提供方：{provider}。新登录会替换当前登录身份。",
   "login.oauth.loadingProviders": "正在加载登录提供方...",
   "login.oauth.button": "继续使用 {provider}",
   "login.oauth.button.zai": "连接 Z.ai 继续使用",
@@ -1475,7 +1838,8 @@ const zhCN: Record<string, string> = {
   "login.apiKey.cancel": "取消",
   "login.apiKey.continue": "继续",
   "login.apiKey.emptyError": "请输入 API key。",
-  "login.apiKey.providerMissingError": "未找到 {provider} 的内置 provider 配置，请稍后重试。",
+  "login.apiKey.providerMissingError":
+    "未找到 {provider} 的内置 provider 配置，请稍后重试。",
   "login.apiKey.saveError": "保存 API key 失败：{error}",
   "login.apiKey.skipError": "跳过 API key 设置失败：{error}",
   "login.skip": "暂时跳过",
@@ -1491,7 +1855,8 @@ const zhCN: Record<string, string> = {
   "logout.confirm.title": "断开连接并重启 Quin Work？",
   "logout.confirm.descriptionWithRunningSessions":
     "检测到 {count} 个会话正在运行。断开连接会中断这些会话并重启 App。",
-  "logout.confirm.descriptionDefault": "断开连接后会重启 App，之后需要重新连接账号。",
+  "logout.confirm.descriptionDefault":
+    "断开连接后会重启 App，之后需要重新连接账号。",
   "logout.confirm.ok": "断开连接并重启",
   "logout.confirm.cancel": "取消",
   "sidebar.profile.accountId": "ID: {id}",
@@ -1541,7 +1906,8 @@ const zhCN: Record<string, string> = {
   "browser.permission.deviceBluetooth": "蓝牙设备",
   "browser.permission.unknownCapability": "未知能力",
   "browser.permission.screenShareTitle": "{origin} 想要共享你的屏幕",
-  "browser.permission.screenShareDescription": "选择要共享的屏幕或窗口；该选择仅对本次共享生效。",
+  "browser.permission.screenShareDescription":
+    "选择要共享的屏幕或窗口；该选择仅对本次共享生效。",
   "browser.permission.deviceTitle": "{origin} 想要连接设备",
   "browser.permission.denyThisTime": "不允许",
   "browser.permission.connect": "连接",
@@ -1579,7 +1945,8 @@ const zhCN: Record<string, string> = {
   "browser.desktopOnly": "浏览器面板仅桌面端可用",
   "browser.empty": "粘贴或输入 URL 以打开网页。",
   "browser.guestFailed.title": "内置浏览器启动失败",
-  "browser.guestFailed.description": "浏览器进程在显示页面前退出。检查系统环境后可以重试。",
+  "browser.guestFailed.description":
+    "浏览器进程在显示页面前退出。检查系统环境后可以重试。",
   "browser.guestFailed.detail": "渲染进程：{reason}（退出码 {exitCode}）",
   "browser.guestFailed.retry": "重试浏览器",
   "browser.invalidUrl": "仅支持 http、https、file、about、data 地址",
@@ -1589,7 +1956,8 @@ const zhCN: Record<string, string> = {
   "browser.loadError.certHint":
     "如确认此地址可信，可在「设置 → 浏览器 → 安全」里开启「忽略证书校验」，再重启 App 后即可访问。",
   "browser.loadError.retry": "重新加载",
-  "browser.resizeDuringOperationWarning": "浏览器尺寸发生变化，可能影响当前自动操作",
+  "browser.resizeDuringOperationWarning":
+    "浏览器尺寸发生变化，可能影响当前自动操作",
   "diff.title": "Diff",
   "diff.toggle": "切换 Diff 面板",
   "diff.close": "关闭 Diff 面板",
@@ -1613,6 +1981,24 @@ const zhCN: Record<string, string> = {
   "sidePane.maximize": "扩大面板",
   "sidePane.restoreSize": "恢复面板宽度",
   "sidePane.addTab": "新增标签",
+  "newTab.open": "打开",
+  "newTab.recent": "最近访问",
+  "newTab.searchPlaceholder": "搜索文件或输入网址",
+  "newTab.filesPlaceholder": "搜索文件",
+  "newTab.openWebsite": "打开网站",
+  "newTab.results": "搜索结果",
+  "newTab.loading": "正在搜索文件…",
+  "newTab.searchError": "无法搜索文件",
+  "newTab.retry": "重试",
+  "newTab.noResults": "没有结果",
+  "newTab.noRecent": "没有最近访问的网站",
+  "newTab.remove": "从最近访问中移除",
+  "newTab.showMore": "显示更多",
+  "newTab.showLess": "收起",
+  "newTab.unavailable": "当前环境不可用",
+  "sidePane.launcher.empty": "暂无可用插件",
+  "sidePane.launcher.viewAllPlugins": "查看全部插件",
+  "sidePane.newTab": "新标签页",
   "sidePane.openTab": "新标签页",
   "sidePane.launcher.review": "查看代码变更与差异。",
   "sidePane.launcher.terminal": "运行命令和查看输出。",
@@ -1628,6 +2014,7 @@ const zhCN: Record<string, string> = {
   "sidePane.workflowActor": "工作流子代理",
   "sidePane.workflowScript": "脚本步骤",
   "sidePane.workflowArtifact": "产物",
+  "sidePane.attachmentPreview": "附件",
   "subagentDirectory.title": "子智能体目录",
   "subagentDirectory.running": "正在运行",
   "subagentDirectory.runningEmpty": "没有正在运行的子智能体",
@@ -1667,11 +2054,11 @@ const zhCN: Record<string, string> = {
   "chat.selections.type.reasoning": "推理内容",
   "chat.selections.type.tool": "工具结果",
   "chat.selections.limit.single": "单条引用最多 8,000 个字符。",
-  "chat.selections.limit.count": "最多可添加 8 条对话引用。",
   "chat.selections.limit.total": "对话引用总计最多 16,000 个字符。",
   "sidePane.openTabDescription": "选择要在侧边面板中打开的标签。",
   "sidePane.openFile": "打开文件",
-  "sidePane.openFileDescription": "从当前 workspace 中选择文件并在侧边面板打开。",
+  "sidePane.openFileDescription":
+    "从当前 workspace 中选择文件并在侧边面板打开。",
   "sidePane.openFilePlaceholder": "搜索当前 workspace 文件...",
   "sidePane.openFileLoading": "正在加载文件...",
   "sidePane.openFileEmpty": "没有找到文件。",
@@ -1743,7 +2130,8 @@ const zhCN: Record<string, string> = {
   "modelTrajectory.refresh": "刷新",
   "modelTrajectory.close": "关闭",
   "modelTrajectory.loading": "正在加载调用轨迹…",
-  "modelTrajectory.empty": "暂无模型调用记录（仅 Quin Work Agent 会落盘 model-io）",
+  "modelTrajectory.empty":
+    "暂无模型调用记录（仅 Quin Work Agent 会落盘 model-io）",
   "modelTrajectory.error": "读取调用轨迹失败",
   "modelTrajectory.truncatedNotice": "记录过多，仅展示最近的调用",
   "modelTrajectory.summaryCalls": "{count} 次调用",
@@ -1797,7 +2185,8 @@ const zhCN: Record<string, string> = {
   "treemapping.empty.title": "本轮暂无文件活动",
   "treemapping.empty.description":
     "当前轮读取、搜索、编辑、新建或删除文件后，Treemapping 会显示在这里。",
-  "treemapping.empty.running": "{count} 个 tool call 正在运行，但还没有解析到文件路径。",
+  "treemapping.empty.running":
+    "{count} 个 tool call 正在运行，但还没有解析到文件路径。",
   "treemapping.change.written": "写入",
   "treemapping.change.modified": "修改",
   "treemapping.change.deleted": "删除",
@@ -1806,7 +2195,32 @@ const zhCN: Record<string, string> = {
   "diff.placeholder.badge": "UI 占位",
   "diff.placeholder.description":
     "当前先完成右侧 Diff 面板的前端壳层，真实 Git service 与命令执行后续再接入。",
-  "diff.placeholder.toast": "由于 Git service 还未完全接好，当前 Diff 面板先保留前端占位交互。",
+  "diff.placeholder.toast":
+    "由于 Git service 还未完全接好，当前 Diff 面板先保留前端占位交互。",
+  "workspace.context.commitPush": "提交并推送",
+  "git.help.open": "查看详情",
+  "git.branchComparison.truncated": "改动文件过多，只显示了 {shown} 个文件",
+  "git.branchComparison.truncatedHelp.title": "为什么只显示了部分文件",
+  "git.branchComparison.truncatedHelp.body":
+    "当前分支和上游之间改动的文件太多。为了保持面板响应，Git 统计结果超过 {limit} 后不再读取，其余文件不显示。",
+  "git.branchComparison.truncatedHelp.hint":
+    "如果上游分支不对，修改跟踪分支后刷新；也可以在终端运行 git diff --stat 查看全部改动。",
+  "git.branchComparison.help.shownLabel": "已显示",
+  "git.branchComparison.help.shownOfTotal": "{shown} / {total} 个文件",
+  "git.branchComparison.help.shownOnly": "{shown} 个文件",
+  "git.branchComparison.help.compareLabel": "对比",
+  "git.branchComparison.noCommonHistory.title": "无法和上游分支比较",
+  "git.branchComparison.noCommonHistory.description":
+    "当前分支与 {upstream} 没有共同的提交历史。",
+  "git.branchComparison.noCommonHistory.helpTitle": "为什么无法比较",
+  "git.branchComparison.noCommonHistory.reasonWrongUpstream":
+    "跟踪了错误的上游分支",
+  "git.branchComparison.noCommonHistory.reasonForcePush":
+    "上游被 force push 成另一段历史",
+  "git.branchComparison.noCommonHistory.reasonShallow":
+    "浅克隆（--depth）缺少共同提交",
+  "git.branchComparison.noCommonHistory.helpHint":
+    "修改跟踪分支后刷新即可。未暂存、已暂存的改动不受影响。",
   "git.readonly": "只读",
   "git.head.detached": "游离 HEAD",
   "git.summary.aheadBehind": "领先 {ahead} / 落后 {behind}",
@@ -1830,16 +2244,19 @@ const zhCN: Record<string, string> = {
   "git.kind.conflicted": "冲突",
   "git.diff.title": "Diff 预览",
   "git.diff.selectFile": "选择一个文件以查看 Diff",
-  "git.diff.selectFileDescription": "左侧切换来源、展开目录并选择文件，右侧会同步展示对应 Diff。",
+  "git.diff.selectFileDescription":
+    "左侧切换来源、展开目录并选择文件，右侧会同步展示对应 Diff。",
   "git.diff.binaryTitle": "无法预览二进制 Diff",
   "git.diff.truncatedTitle": "Diff 已裁剪",
   "git.diff.unavailableTitle": "暂时无法预览这个 Diff",
   "git.diff.unavailableDescription":
     "当前占位数据只保留了摘要，后续接入真实 service 后会展示完整结果。",
-  "diff.loading.description": "正在从当前 workspace 所在环境读取真实 Diff 数据。",
+  "diff.loading.description":
+    "正在从当前 workspace 所在环境读取真实 Diff 数据。",
   "diff.error.title": "读取 Diff 数据失败",
   "diff.error.description": "请稍后重试。当前错误：{message}",
-  "diff.preview.truncatedLines": "Diff 预览已截断：为保持界面流畅，省略了 {count} 行。",
+  "diff.preview.truncatedLines":
+    "Diff 预览已截断：为保持界面流畅，省略了 {count} 行。",
   "sidePane.tabOverview": "搜索标签页",
   "sidePane.searchTabs": "搜索标签页...",
   "sidePane.openTabs": "打开的标签页",
@@ -1871,18 +2288,22 @@ const zhCN: Record<string, string> = {
   "git.tree.emptyTitle": "当前没有可展示的目录",
   "git.tree.emptyDescription": "这个来源下暂时没有可用于目录导航的文件结构。",
   "git.tree.emptySearchTitle": "没有匹配的文件",
-  "git.tree.emptySearchDescription": "调整筛选关键词，或清空筛选后查看当前目录树里的全部文件。",
+  "git.tree.emptySearchDescription":
+    "调整筛选关键词，或清空筛选后查看当前目录树里的全部文件。",
   "git.tree.emptyDirectoryTitle": "当前目录下没有文件改动",
-  "git.tree.emptyDirectoryDescription": "可以切到其它目录，或再次点击当前目录返回完整列表。",
+  "git.tree.emptyDirectoryDescription":
+    "可以切到其它目录，或再次点击当前目录返回完整列表。",
   "git.selection.count": "已选 {count} 项",
   "git.selection.toggle": "切换 {file} 的勾选状态",
   "git.empty.title": "当前来源下没有可展示的改动",
-  "git.empty.description": "可以切换其它来源，或等当前 workspace 产生新的 Git 改动后再查看。",
+  "git.empty.description":
+    "可以切换其它来源，或等当前 workspace 产生新的 Git 改动后再查看。",
   "git.loading.description": "正在读取当前工作区的 Git 状态和文件改动。",
   "git.error.title": "无法加载 Git 改动",
   "git.error.description": "Git 返回错误：{message}",
   "git.empty.gitUnavailableTitle": "当前环境没有可用的 Git",
-  "git.empty.gitUnavailableDescription": "请先安装 Git，或确认当前运行环境里可以执行 git 命令。",
+  "git.empty.gitUnavailableDescription":
+    "请先安装 Git，或确认当前运行环境里可以执行 git 命令。",
   "git.empty.notRepositoryTitle": "当前 workspace 不在 Git 仓库中",
   "git.empty.notRepositoryDescription":
     "打开一个 Git 仓库目录后，这里会展示当前 workspace 作用域内的改动。",
@@ -1892,21 +2313,26 @@ const zhCN: Record<string, string> = {
   "git.commit.identityTitle": "提交身份",
   "git.commit.identityMissing":
     "尚未接入真实 user.name / user.email 读取，因此提交按钮会保持禁用。",
-  "git.commit.noStagedChanges": "当前没有 staged 改动，先从左侧选择文件并暂存。",
+  "git.commit.noStagedChanges":
+    "当前没有 staged 改动，先从左侧选择文件并暂存。",
   "git.commit.enterMessage": "请输入 commit message。",
   "git.commit.ready": "前端校验已通过，后续接入 service 后即可真正提交。",
-  "git.commit.placeholder": "输入 commit message（当前为 UI 占位，不会真正执行 git commit）",
+  "git.commit.placeholder":
+    "输入 commit message（当前为 UI 占位，不会真正执行 git commit）",
   "git.actionMenu.trigger": "提交或推送",
   "git.actionMenu.trigger.ariaLabel": "提交或推送",
   "git.actionMenu.push": "推送",
   "git.actionMenu.commitDialog.title": "提交更改",
-  "git.actionMenu.commitDialog.description": "将当前 workspace 内的未提交更改保存为一次提交。",
+  "git.actionMenu.commitDialog.description":
+    "将当前 workspace 内的未提交更改保存为一次提交。",
   "git.actionMenu.commitDialog.currentBranchLabel": "当前分支",
   "git.actionMenu.commitDialog.changesLabel": "更改",
   "git.actionMenu.commitDialog.changesValue": "{count} 个文件",
   "git.actionMenu.commitDialog.messageLabel": "提交消息",
-  "git.actionMenu.commitDialog.messagePlaceholder": "提交信息（留空将自动生成）",
-  "git.actionMenu.commitDialog.messageHelper": "生成会先填充提交消息，再由你确认提交。",
+  "git.actionMenu.commitDialog.messagePlaceholder":
+    "提交信息（留空将自动生成）",
+  "git.actionMenu.commitDialog.messageHelper":
+    "生成会先填充提交消息，再由你确认提交。",
   "git.actionMenu.commitDialog.generate": "生成提交消息",
   "git.actionMenu.commitDialog.regenerate": "重新生成",
   "git.actionMenu.commitDialog.includeUnstaged": "包含未暂存的更改",
@@ -1916,21 +2342,27 @@ const zhCN: Record<string, string> = {
   "git.actionMenu.commitDialog.identityMissing":
     "当前没有可用的 Git 提交身份，请先配置 user.name 和 user.email。",
   "git.actionMenu.commitDialog.error.noChanges": "当前没有可提交的更改。",
-  "git.actionMenu.commitDialog.error.messageRequired": "请先输入或生成提交消息。",
-  "git.actionMenu.commitDialog.error.generateFailed": "生成提交消息失败，请重试或手动填写。",
+  "git.actionMenu.commitDialog.error.messageRequired":
+    "请先输入或生成提交消息。",
+  "git.actionMenu.commitDialog.error.generateFailed":
+    "生成提交消息失败，请重试或手动填写。",
   "git.actionMenu.commitDialog.error.requestFailed": "提交失败：{error}",
-  "git.actionMenu.commitDialog.error.pushAfterCommitFailed": "已提交，但推送失败：{error}",
+  "git.actionMenu.commitDialog.error.pushAfterCommitFailed":
+    "已提交，但推送失败：{error}",
   "git.actionMenu.commitDialog.toast.success": "已提交当前更改",
-  "git.actionMenu.commitDialog.toast.commitAndPushSuccess": "已提交并推送当前更改",
+  "git.actionMenu.commitDialog.toast.commitAndPushSuccess":
+    "已提交并推送当前更改",
   "git.actionMenu.pushDialog.title": "推送更改",
-  "git.actionMenu.pushDialog.description.tracked": "将当前分支最新提交推送到远程分支。",
+  "git.actionMenu.pushDialog.description.tracked":
+    "将当前分支最新提交推送到远程分支。",
   "git.actionMenu.pushDialog.description.untracked":
     "首次推送会把当前分支发布到远程并设置 upstream。",
   "git.actionMenu.pushDialog.currentBranchLabel": "分支",
   "git.actionMenu.pushDialog.upstreamLabel": "远程分支",
   "git.actionMenu.pushDialog.aheadBehindLabel": "同步状态",
   "git.actionMenu.pushDialog.aheadBehindValue": "领先 {ahead} / 落后 {behind}",
-  "git.actionMenu.pushDialog.upstreamPending": "首次推送会自动为当前分支建立上游分支。",
+  "git.actionMenu.pushDialog.upstreamPending":
+    "首次推送会自动为当前分支建立上游分支。",
   "git.actionMenu.pushDialog.pushLabel": "后续步骤",
   "git.actionMenu.pushDialog.pushValue": "推送",
   "git.actionMenu.pushDialog.upToDate": "当前分支没有需要推送的提交。",
@@ -1953,23 +2385,30 @@ const zhCN: Record<string, string> = {
   "git.branchSwitcher.createDialog.description":
     "基于当前 HEAD 创建一个新的本地分支，并在创建成功后立即切换过去。",
   "git.branchSwitcher.createDialog.nameLabel": "分支名",
-  "git.branchSwitcher.createDialog.placeholder": "例如 feature/git-branch-switcher",
-  "git.branchSwitcher.createDialog.helper": "首版只支持基于当前 HEAD 创建并切换。",
+  "git.branchSwitcher.createDialog.placeholder":
+    "例如 feature/git-branch-switcher",
+  "git.branchSwitcher.createDialog.helper":
+    "首版只支持基于当前 HEAD 创建并切换。",
   "git.branchSwitcher.createDialog.confirm": "创建并切换",
   "git.branchSwitcher.blockedDialog.title": "提交更改以切换分支",
-  "git.branchSwitcher.blockedDialog.description.tracked": "你对以下文件的更改将被检出操作覆盖：",
-  "git.branchSwitcher.blockedDialog.description.untracked": "以下未跟踪文件会被检出操作覆盖：",
+  "git.branchSwitcher.blockedDialog.description.tracked":
+    "你对以下文件的更改将被检出操作覆盖：",
+  "git.branchSwitcher.blockedDialog.description.untracked":
+    "以下未跟踪文件会被检出操作覆盖：",
   "git.branchSwitcher.blockedDialog.filesLabel": "受影响文件",
-  "git.branchSwitcher.blockedDialog.helper": "请先提交当前更改，再继续切换分支。",
+  "git.branchSwitcher.blockedDialog.helper":
+    "请先提交当前更改，再继续切换分支。",
   "git.branchSwitcher.blockedDialog.submitAction": "提交并切换分支...",
   "git.branchSwitcher.commitDialog.title": "提交更改",
-  "git.branchSwitcher.commitDialog.description": "提交完成后会自动继续切换到 {branchName}。",
+  "git.branchSwitcher.commitDialog.description":
+    "提交完成后会自动继续切换到 {branchName}。",
   "git.branchSwitcher.commitDialog.currentBranchLabel": "当前分支",
   "git.branchSwitcher.commitDialog.targetBranchLabel": "目标分支",
   "git.branchSwitcher.commitDialog.changesLabel": "更改",
   "git.branchSwitcher.commitDialog.changesValue": "{count} 个文件",
   "git.branchSwitcher.commitDialog.messageLabel": "提交消息",
-  "git.branchSwitcher.commitDialog.messagePlaceholder": "留空以自动生成提交消息",
+  "git.branchSwitcher.commitDialog.messagePlaceholder":
+    "留空以自动生成提交消息",
   "git.branchSwitcher.commitDialog.messageHelper":
     "这次会默认提交当前 workspace 内的全部未提交更改。",
   "git.branchSwitcher.commitDialog.confirm": "提交并切换分支",
@@ -1980,13 +2419,15 @@ const zhCN: Record<string, string> = {
   "git.branchSwitcher.toast.createSuccess": "已创建并切换到分支 {branchName}",
   "git.branchSwitcher.error.invalidBranchName": "分支名无效，请重新输入。",
   "git.branchSwitcher.error.branchAlreadyExists": "分支已存在，请换一个名称。",
-  "git.branchSwitcher.error.targetBranchNotFound": "目标分支不存在，或还没有拉取到本地。",
+  "git.branchSwitcher.error.targetBranchNotFound":
+    "目标分支不存在，或还没有拉取到本地。",
   "git.branchSwitcher.error.trackedOverwrite":
     "切换失败，以下已跟踪文件会被目标分支覆盖：{paths}{extraPaths}。",
   "git.branchSwitcher.error.untrackedOverwrite":
     "切换失败，以下未跟踪文件会被目标分支覆盖：{paths}{extraPaths}。",
   "git.branchSwitcher.error.moreFiles": " 等另外 {count} 个文件",
-  "git.branchSwitcher.error.conflictsPresent": "当前仓库还有未解决的冲突，先处理完再切换分支。",
+  "git.branchSwitcher.error.conflictsPresent":
+    "当前仓库还有未解决的冲突，先处理完再切换分支。",
   "git.branchSwitcher.error.operationInProgress":
     "当前仓库还有进行中的 Git 操作，完成后再切换分支。",
   "git.branchSwitcher.error.branchInOtherWorktree":
@@ -1994,21 +2435,84 @@ const zhCN: Record<string, string> = {
   "git.branchSwitcher.error.unknown": "切换分支失败，请稍后重试。",
   "git.branchSwitcher.error.requestFailed": "分支操作失败：{error}",
   "git.managedWorktree.name": "{repo} · {bucket}",
+  "git.managedWorktree.manage.unsupportedDevice":
+    "这台设备的 Quin 版本不支持管理 worktree，请先更新远端服务。",
+  "git.managedWorktree.manage.summary.one": "{count} 个 · 约 {size}",
+  "git.managedWorktree.manage.summaryCount.one": "{count} 个",
+  "git.managedWorktree.manage.nav": "Worktrees",
+  "git.managedWorktree.manage.summary": "{count} 个 · 约 {size}",
+  "git.managedWorktree.manage.summaryCount": "{count} 个",
+  "git.managedWorktree.manage.allProjects": "全部项目",
+  "git.managedWorktree.manage.projectFilter": "按项目筛选",
+  "git.managedWorktree.manage.unassigned": "未关联项目",
+  "git.managedWorktree.manage.refresh": "刷新",
+  "git.managedWorktree.manage.loadFailed": "无法读取 worktree 列表",
+  "git.managedWorktree.manage.empty": "还没有 worktree",
+  "git.managedWorktree.manage.emptyFiltered": "这个项目没有 worktree",
+  "git.managedWorktree.manage.detached": "游离 @ {sha}",
+  "git.managedWorktree.manage.created": "创建于 {time}",
+  "git.managedWorktree.manage.modified": "最近修改 {time}",
+  "git.managedWorktree.manage.measuring": "计算中…",
+  "git.managedWorktree.manage.sizeEstimate":
+    "按文件大小估算；硬链接与写时复制的文件可能重复计算",
+  "git.managedWorktree.manage.status.dirty": "有改动",
+  "git.managedWorktree.manage.status.missing": "目录缺失",
+  "git.managedWorktree.manage.status.sourceMissing": "源仓库不存在",
+  "git.managedWorktree.manage.status.removalLeftover": "删除未完成",
+  "git.managedWorktree.manage.status.noTasks": "无任务",
+  "git.managedWorktree.manage.status.creating": "创建中",
+  "git.managedWorktree.manage.status.removing": "删除中",
+  "git.managedWorktree.manage.status.removeFailed": "删除失败",
+  "git.managedWorktree.manage.openTask": "打开任务",
+  "git.managedWorktree.manage.untitledTask": "未命名任务",
+  "git.managedWorktree.manage.archived": "已归档",
+  "git.managedWorktree.manage.more": "更多操作",
+  "git.managedWorktree.manage.delete": "删除",
+  "git.managedWorktree.manage.prune": "移除记录",
+  "git.managedWorktree.manage.pruneFailed": "无法移除记录",
+  "git.managedWorktree.manage.openInEditorFailed": "无法在 {editor} 中打开",
+  "git.managedWorktree.manage.confirm.title": "删除 worktree {name}？",
+  "git.managedWorktree.manage.confirm.directory": "将删除这个 worktree 目录。",
+  "git.managedWorktree.manage.confirm.ignored":
+    "被忽略的文件（依赖、构建产物）也会一并删除。",
+  "git.managedWorktree.manage.confirm.tasks":
+    "使用它的任务会保留，但会变为只读。",
+  "git.managedWorktree.manage.confirm.discardChanges":
+    "未提交的改动和未跟踪的文件将被永久删除，无法从 Quin 恢复。",
+  "git.managedWorktree.manage.confirm.sourceMissing":
+    "源仓库已不存在，无法检查未提交的改动，删除后不能恢复。",
+  "git.managedWorktree.manage.confirm.removalLeftover":
+    "上次删除没有完成，将删除剩下的目录。",
+  "git.managedWorktree.manage.confirm.background":
+    "删除在后台进行，你可以继续其他操作。",
+  "git.managedWorktree.manage.error.dirty": "worktree 有未提交的改动",
+  "git.managedWorktree.manage.error.running": "有任务正在运行",
+  "git.managedWorktree.manage.error.terminal": "请先关闭在该目录中运行的终端",
+  "git.managedWorktree.manage.error.creating": "这个 worktree 正在创建中",
+  "git.managedWorktree.manage.error.generic": "无法删除 worktree",
+  "git.managedWorktree.manage.error.tasks": "有任务正在使用这个 worktree",
+  "git.managedWorktree.manage.error.removing": "这个 worktree 正在删除",
+  "git.managedWorktree.manage.error.sessionClose":
+    "无法卸载使用这个 worktree 的任务，worktree 已保留",
   "git.managedWorktree.error.not-repository": "项目目录不是 Git 仓库",
   "git.managedWorktree.error.invalid-start-ref": "找不到所选的起点",
-  "git.managedWorktree.error.start-ref-missing-subdir": "所选起点中没有项目目录",
+  "git.managedWorktree.error.start-ref-missing-subdir":
+    "所选起点中没有项目目录",
   "git.managedWorktree.error.bucket-exhausted": "无法分配 worktree 目录",
   "git.managedWorktree.error.worktree-dirty": "worktree 有未提交的改动",
   "git.managedWorktree.error.worktree-in-use": "有任务正在使用这个 worktree",
-  "git.managedWorktree.error.not-managed": "这个目录不是 Quin Work 管理的 worktree",
+  "git.managedWorktree.error.not-managed":
+    "这个目录不是 Quin Work 管理的 worktree",
   "git.managedWorktree.error.local-only": "只有本地项目支持 worktree",
   "git.managedWorktree.error.git-failed": "Git 操作失败",
   "git.managedWorktree.error.task-immovable": "worktree 任务不能移动到其他项目",
   "git.managedWorktree.error.generic": "worktree 操作失败",
-  "git.managedWorktree.error.slash-unsupported": "worktree 任务的第一条消息不支持命令",
+  "git.managedWorktree.error.slash-unsupported":
+    "worktree 任务的第一条消息不支持命令",
   "git.managedWorktree.error.copy-failed": "无法拷贝 .worktreeinclude 中的文件",
   "git.managedWorktree.error.session-failed": "worktree 已创建，但任务启动失败",
-  "git.managedWorktree.error.unsupported-agent": "当前 Agent 版本不支持 worktree",
+  "git.managedWorktree.error.unsupported-agent":
+    "当前 Agent 版本不支持 worktree",
   "git.managedWorktree.error.carry-failed": "无法把未提交的改动带入新 worktree",
   "git.managedWorktree.error.session-close-failed":
     "无法卸载使用这个 worktree 的任务，worktree 已保留",
@@ -2016,7 +2520,8 @@ const zhCN: Record<string, string> = {
     "暂时无法确认任务是否已启动，未做任何删除，请稍后再试",
   "git.managedWorktree.error.removing": "这个 worktree 正在删除，请稍后再试",
   "git.managedWorktree.toggle.label": "worktree",
-  "git.managedWorktree.toggle.tooltip": "在新的 worktree 中运行：创建独立副本，与本地并行工作",
+  "git.managedWorktree.toggle.tooltip":
+    "在新的 worktree 中运行：创建独立副本，与本地并行工作",
   "git.managedWorktree.ref.title": "新 worktree 从哪个分支创建",
   "git.managedWorktree.ref.currentHead": "当前 HEAD（{ref}）",
   "git.managedWorktree.ref.detached": "detached · {sha}",
@@ -2029,6 +2534,7 @@ const zhCN: Record<string, string> = {
   "git.managedWorktree.creation.failed": "worktree 创建失败",
   "git.managedWorktree.creation.forkTitle": "在新 worktree 中分叉",
   "git.managedWorktree.creation.retry": "重试",
+  "git.managedWorktree.creation.initialize": "创建空提交并继续",
   "git.managedWorktree.creation.continueLocal": "不使用 worktree",
   "git.managedWorktree.creation.dismiss": "放弃",
   "git.managedWorktree.creation.showOutput": "查看输出",
@@ -2036,7 +2542,8 @@ const zhCN: Record<string, string> = {
   "git.managedWorktree.creation.sidebarRow": "正在创建 worktree…",
   "git.managedWorktree.created.title": "已创建 worktree",
   "git.managedWorktree.dialog.title": "Worktrees",
-  "git.managedWorktree.dialog.description": "{project} 中由 Quin Work 管理的 worktree",
+  "git.managedWorktree.dialog.description":
+    "{project} 中由 Quin Work 管理的 worktree",
   "git.managedWorktree.dialog.loadFailed": "无法读取 worktree 列表",
   "git.managedWorktree.dialog.empty": "还没有 worktree",
   "git.managedWorktree.dialog.detached": "detached · {sha}",
@@ -2052,8 +2559,10 @@ const zhCN: Record<string, string> = {
   "git.managedWorktree.dialog.openInEditorFailed": "无法在 {editor} 中打开",
   "git.managedWorktree.dialog.confirm.title": "删除 worktree {name}？",
   "git.managedWorktree.dialog.confirm.directory": "将删除这个 worktree 目录。",
-  "git.managedWorktree.dialog.confirm.ignored": "被忽略的文件（依赖、构建产物）也会一并删除。",
-  "git.managedWorktree.dialog.confirm.tasks": "使用它的任务会保留，但会变为只读。",
+  "git.managedWorktree.dialog.confirm.ignored":
+    "被忽略的文件（依赖、构建产物）也会一并删除。",
+  "git.managedWorktree.dialog.confirm.tasks":
+    "使用它的任务会保留，但会变为只读。",
   "git.managedWorktree.dialog.error.dirty": "worktree 有未提交的改动",
   "git.managedWorktree.dialog.error.running": "有任务正在运行",
   "git.managedWorktree.dialog.error.terminal": "请先关闭在该目录中运行的终端",
@@ -2122,8 +2631,10 @@ const zhCN: Record<string, string> = {
   "codeViewer.pptx.loadError": "演示文稿加载失败",
   "codeViewer.pptx.noSlides": "这个演示文稿没有幻灯片",
   "codeViewer.pptx.fileTooLarge": "演示文稿超过 64 MB 预览上限。",
-  "codeViewer.pptx.legacyFileTooLarge": "当前远程环境仅支持预览不超过 8 MB 的演示文稿。",
-  "codeViewer.pptx.incomplete": "演示文稿在读取过程中发生变化或被截断，无法预览。请重试。",
+  "codeViewer.pptx.legacyFileTooLarge":
+    "当前远程环境仅支持预览不超过 8 MB 的演示文稿。",
+  "codeViewer.pptx.incomplete":
+    "演示文稿在读取过程中发生变化或被截断，无法预览。请重试。",
   "codeViewer.pptx.previousPage": "上一张幻灯片",
   "codeViewer.pptx.nextPage": "下一张幻灯片",
   "codeViewer.pptx.pageInput": "幻灯片页码",
@@ -2142,7 +2653,12 @@ const zhCN: Record<string, string> = {
   "codeViewer.pptx.exportPdfSuccess": "PDF 已保存到 {path}",
   "codeViewer.pptx.exportPdfFailed": "PDF 导出失败",
   "codeViewer.empty": "文件为空",
-  "codeViewer.fileTooLarge": "文件超过 256 KB 预览上限，请使用其他编辑器打开以查看完整内容。",
+  "codeViewer.partialPreview": "只显示前 512 KB",
+  "codeViewer.partialPreviewHint":
+    "文件较大，只显示前 512 KB 的内容。可用「打开」查看完整内容。",
+  "codeViewer.partialPreviewBanner": "文件超过预览上限，请使用其他工具打开",
+  "codeViewer.fileTooLarge":
+    "文件超过 512 KB 预览上限，请使用其他编辑器打开以查看完整内容。",
   "codeViewer.viewCode": "查看代码",
   "codeViewer.viewDiff": "查看 Diff",
   "codeViewer.openSourcePreview": "查看源码",
@@ -2202,12 +2718,15 @@ const zhCN: Record<string, string> = {
   "chat.pptxElements.many": "{count} 个幻灯片元素",
   "chat.pptxElements.remove": "移除幻灯片元素",
   "chat.pptxElements.previewFileMissing": "引用的演示文稿已不存在。",
-  "chat.pptxElements.previewPageMissing": "引用的第 {pageNumber} 页已不存在，已打开演示文稿。",
+  "chat.pptxElements.previewPageMissing":
+    "引用的第 {pageNumber} 页已不存在，已打开演示文稿。",
   "chat.pptxElements.previewSourceChanged":
     "演示文稿已发生变化，已打开原第 {pageNumber} 页，但内容可能不同。",
-  "chat.pptxElements.previewScopeUnavailable": "当前工作区无法打开这个演示文稿引用。",
+  "chat.pptxElements.previewScopeUnavailable":
+    "当前工作区无法打开这个演示文稿引用。",
   "chat.webElements.many": "{count} 个网页元素",
   "chat.webElements.remove": "移除网页元素上下文",
+  "appHeader.editorName.explorer": "资源管理器",
   "appHeader.openInFinder": "在 Finder 中打开",
   "appHeader.openInFileExplorer": "在资源管理器中打开",
   "appHeader.openInFileManager": "在文件管理器中打开",
@@ -2231,11 +2750,13 @@ const zhCN: Record<string, string> = {
   "appHeader.openProviderConfigWithEditorPrefix": "用",
   "appHeader.openProviderConfigWithEditorMiddle": "打开",
   "appHeader.openProviderConfigWithEditorSuffix": "配置文件",
-  "appHeader.openProviderConfigInEditorFailed": "无法在 {editor} 中打开 Provider 配置文件",
+  "appHeader.openProviderConfigInEditorFailed":
+    "无法在 {editor} 中打开 Provider 配置文件",
   "workspaceHeader.help.menu": "帮助",
   "workspaceHeader.help.copyDeviceMid": "复制设备 MID",
   "workspaceHeader.help.deviceMidCopied": "设备 MID 已复制",
-  "workspaceHeader.help.deviceMidCopyFailed": "复制设备 MID 失败，请检查剪贴板权限后重试。",
+  "workspaceHeader.help.deviceMidCopyFailed":
+    "复制设备 MID 失败，请检查剪贴板权限后重试。",
   "workspaceHeader.help.issueReport": "问题上报",
   "workspaceHeader.help.reportVulnerability": "提交漏洞",
   "workspaceHeader.help.productRequest": "给产品提需求",
@@ -2286,7 +2807,8 @@ const zhCN: Record<string, string> = {
   "updateReady.tooltip": "v{version} 已就绪，点击重启更新",
   "updateAvailable.tooltip": "发现新版本 v{version}，点击查看",
   "updateReady.confirm.title": "确认更新到 v{version}？",
-  "updateReady.confirm.description": "应用将退出并重启以完成更新，进行中的任务会中断。",
+  "updateReady.confirm.description":
+    "应用将退出并重启以完成更新，进行中的任务会中断。",
   "updateReady.confirm.ok": "立即重启更新",
   "updateReady.confirm.cancel": "稍后",
   "updateDialog.availableTitle": "发现新版本 v{version}",
@@ -2301,6 +2823,12 @@ const zhCN: Record<string, string> = {
   "updateDialog.downloadingAction": "下载中",
   "updateDialog.downloadProgress": "下载进度",
   "updateDialog.restartToUpdate": "重启以更新",
+  "updateDialog.verifyingInstaller": "正在验证安装包…",
+  "updateDialog.installerVerificationUnavailable": "暂时无法验证安装包。",
+  "updateDialog.installerSignatureInvalid":
+    "安装包的数字签名无效，已阻止安装。",
+  "updateDialog.retryVerification": "重试验证",
+  "updateDialog.keepCurrentVersion": "保留当前版本",
   "updateDialog.skipVersion": "跳过此版本",
   "updateDialog.later": "稍后",
   "update.toast.upToDate": "已是最新版本 v{version}",
@@ -2327,7 +2855,8 @@ const zhCN: Record<string, string> = {
   "postUpdateReleaseNotes.title": "更新说明",
   "postUpdateReleaseNotes.acknowledge": "我知道了",
   "projectSelector.heroTitle": "快速打开，专注工作。",
-  "projectSelector.heroDescription": "选择一个工作区，继续上次的进度，保持界面干净清爽。",
+  "projectSelector.heroDescription":
+    "选择一个工作区，继续上次的进度，保持界面干净清爽。",
   "appError.title": "应用界面出了点问题",
   "appError.description":
     "刚才的页面错误已经被拦住了，所以不会直接白屏。你可以先重试；如果问题持续，再刷新应用恢复界面。",
@@ -2351,7 +2880,8 @@ const zhCN: Record<string, string> = {
   "workspace.openFolder": "打开文件夹",
   "workspace.openPluginsSettings": "插件市场",
   "workspace.backToWorkspace": "返回工作区",
-  "workspace.noActiveForNewTask": "当前还没有可用的工作区，请先打开一个工作区。",
+  "workspace.noActiveForNewTask":
+    "当前还没有可用的工作区，请先打开一个工作区。",
   "workspace.wslUncPrompt.title": "建议通过 WSL 远程连接打开",
   "workspace.wslUncPrompt.description":
     "你选择的是 WSL 路径：\n{path}\n\n建议通过 WSL 连接打开，也可以继续按路径打开。",
@@ -2458,7 +2988,8 @@ const zhCN: Record<string, string> = {
   "ssh.configAliasSearchPlaceholder": "搜索 SSH 配置别名",
   "ssh.configAliasEmpty": "当前机器未发现可用的 SSH 配置别名。",
   "ssh.configAliasLoadFailed": "SSH 配置别名读取失败，仍可手动输入连接信息。",
-  "ssh.configAliasDescription": "选择别名后会自动填充主机、端口、用户名和私钥路径。",
+  "ssh.configAliasDescription":
+    "选择别名后会自动填充主机、端口、用户名和私钥路径。",
   "ssh.connect": "连接",
   "ssh.cancel": "取消",
   "ssh.connecting": "正在连接...",
@@ -2476,12 +3007,15 @@ const zhCN: Record<string, string> = {
   "remote.step.connecting": "连接中",
   "remote.step.directory": "选择目录",
   "remote.kindStepTitle": "选择连接方式",
-  "remote.kindStepDescription": "选择进入当前工作区的连接方式，然后继续填写对应的连接配置。",
+  "remote.kindStepDescription":
+    "选择进入当前工作区的连接方式，然后继续填写对应的连接配置。",
   "remote.settingsStepTitle": "新建连接",
-  "remote.settingsStepDescription": "填写建立 {method} 连接所需的信息，我们会据此准备远程会话。",
+  "remote.settingsStepDescription":
+    "填写建立 {method} 连接所需的信息，我们会据此准备远程会话。",
   "remote.history.empty": "没有匹配的历史连接",
   "remote.connectingStepTitle": "正在建立连接",
-  "remote.connectingStepDescription": "正在建立 {method} 连接，你可以在这里查看实时的连接进度。",
+  "remote.connectingStepDescription":
+    "正在建立 {method} 连接，你可以在这里查看实时的连接进度。",
   "webRemoteControl.trigger": "移动端远程控制",
   "webRemoteControl.triggerStatus.idle": "远程控制未开启",
   "webRemoteControl.triggerStatus.starting": "远程控制启动中",
@@ -2490,7 +3024,8 @@ const zhCN: Record<string, string> = {
   "webRemoteControl.triggerStatus.connected": "手机已连接",
   "webRemoteControl.triggerStatus.error": "远程控制连接失败",
   "webRemoteControl.title": "移动端远程控制",
-  "webRemoteControl.description": "扫码或在手机上打开链接，即可远程控制当前工作区。",
+  "webRemoteControl.description":
+    "扫码或在手机上打开链接，即可远程控制当前工作区。",
   "webRemoteControl.qr.title": "手机扫码连接",
   "webRemoteControl.qr.description": "用手机相机扫码，在手机上打开这个工作区。",
   "webRemoteControl.qr.waiting": "等待手机连接",
@@ -2521,9 +3056,91 @@ const zhCN: Record<string, string> = {
   "settings.voice.dictation.toggleHint": "在应用内按一次开始听写，再按一次停止",
   "settings.voice.dictation.unset": "未设置",
   "settings.voice.dictation.recording": "请按下快捷键…",
+  "settings.voice.local.title": "本地转写",
+  "settings.voice.local.remoteProvider": "远程服务商",
+  "settings.voice.local.remotePreset.deepseek": "DeepSeek ASR",
+  "settings.voice.local.remotePreset.siliconflow": "硅基流动（SenseVoice）",
+  "settings.voice.local.remotePreset.groq": "Groq（Whisper Turbo）",
+  "settings.voice.local.remotePreset.openai": "OpenAI Transcribe",
+  "settings.voice.local.remotePreset.custom": "OpenAI 兼容 / 自建服务",
+  "settings.voice.local.remoteTest": "测试连接",
+  "settings.voice.local.remoteSave": "保存并应用",
+  "settings.voice.local.remoteSaved": "已保存",
+  "settings.voice.local.remoteModelCustom": "自定义…",
+  "settings.voice.local.remoteBaseUrlRequired": "请输入接口地址",
+  "settings.voice.local.remoteTestUnavailable": "当前平台不支持测试连接",
+  "settings.voice.local.remoteProtocol": "接口协议",
+  "settings.voice.local.remoteProtocolOpenai": "OpenAI 兼容",
+  "settings.voice.local.remoteProtocolDeepseek": "DeepSeek",
+  "settings.voice.local.remoteBaseUrl": "接口地址",
+  "settings.voice.local.remoteBaseUrlHint":
+    "填源站、…/v1 或完整端点均可；OpenAI 兼容请求 /audio/transcriptions，DeepSeek 请求 /v1/tools/asr。",
+  "settings.voice.local.remoteApiKey": "API Key",
+  "settings.voice.local.remoteApiKeyHint": "保存在本机加密凭据中，不会写进设置文件。",
+  "settings.voice.local.remoteApiKeySaved": "已保存（输入新值可替换）",
+  "settings.voice.local.remoteModel": "模型",
+  "settings.voice.local.remoteModelHint":
+    "例如 whisper-1、FunAudioLLM/SenseVoiceSmall；可留空由服务端决定。",
+  "settings.voice.local.remoteDirectDescription":
+    "远程 ASR 直接请求你在上面填写的服务商：录音会上传至该端点，超时约 {timeout} 秒，转写结果回填输入框。",
+  "settings.voice.local.recommendation":
+    "日常中/英/日/韩/粤会议请优先用 SenseVoice（标点全、速度最快）；遇到俄语、德语、法语等小语种时再切到 Whisper。",
+  "settings.voice.local.remoteProviderHint":
+    "只列出配置了 API 端点的服务商；远程转写按其 OpenAI 兼容的 /audio/transcriptions 端点请求。",
+  "settings.voice.local.tab.local": "本地识别",
+  "settings.voice.local.tab.remote": "远程 ASR",
+  "settings.voice.local.whisperBaseDescription": "多语言（99 种）· 轻量快速 · 适合低配设备",
+  "settings.voice.local.remoteDescription":
+    "远程 ASR 使用你在「模型设置」里配置的转写服务商：录音会上传至该服务商，转写结果回填输入框。",
+  "settings.voice.local.sensevoiceDescription":
+    "中/英/日/韩/粤首选 · 标点完整 · 识别极快",
+  "settings.voice.local.whisperDescription": "多语言（99 种）· 精度更高 · 体积更大",
+  "settings.voice.local.inUse": "使用中",
+  "settings.voice.local.use": "使用",
+  "settings.voice.local.description":
+    "音频只在本机处理，不会离开设备。首次使用需下载引擎与模型（约 200–300 MB）；本机识别失败时会回退到转写服务商并显示原因。",
+  "settings.voice.local.enabled": "启用本地转写",
+  "settings.voice.local.model": "识别模型",
+  "settings.voice.local.ready": "已就绪 · {size}",
+  "settings.voice.local.download": "下载并启用",
+  "settings.voice.local.remove": "删除（释放 {size}）",
+  "settings.voice.local.enginePath": "引擎目录（留空使用默认）",
   "settings.voice.title": "语音",
-  "skin.title": "皮肤设置",
-  "skin.description": "启用后可将壁纸铺在界面底层，并按区调节透明度、毛玻璃与动态特效。",
+
+  "settings.meeting.title": "会议助手",
+  "settings.meeting.detectEnabled": "检测到会议应用时提示",
+  "settings.meeting.detectEnabledHint": "检测只读取系统麦克风占用状态；在你点「开始记录」之前不会采集任何音频。",
+  "settings.meeting.cooldown": "提示冷却",
+  "settings.meeting.cooldownHint": "同一应用在冷却时间内不会重复提示。",
+  "settings.meeting.cooldownOption": "{minutes} 分钟",
+  "settings.meeting.systemAudio": "采集系统声音",
+  "settings.meeting.systemAudioHint": "同时记录远端参会人；没有系统音频权限时自动降级为仅麦克风。",
+  "settings.meeting.retention": "保留历史",
+  "settings.meeting.retentionHint": "到期后自动清理已结束的会议（字幕与纪要一并删除）。",
+  "settings.meeting.retentionForever": "永久保留",
+  "settings.meeting.retentionDays": "{days} 天",
+  "settings.meeting.extraAppsHint": "可选：逗号分隔的进程名，用于上面列表没有的会议软件。",
+  "settings.meeting.apps": "识别的会议应用",
+  "settings.meeting.appsHint": "勾选的应用在使用麦克风时会收到提示；只提示，不会自动录音。",
+  "settings.meeting.extraAppsAdvanced": "自定义应用（高级）",
+  "settings.meeting.engine": "语音转写通道",
+
+  "settings.meeting.engineHint": "会议实时字幕跟随配置：开启本地转写时要求本地引擎就绪；关闭时改用模型设置中勾选了「语音识别（ASR）」的 provider。未就绪时仍可录制，但不会生成字幕。",
+  "settings.meeting.engineRecheck": "重新检查引擎",
+
+  "settings.meeting.engineStatus.ready": "已就绪",
+  "settings.meeting.engineStatus.missing": "未就绪",
+  "settings.meeting.engineStatus.checking": "检查中",  "settings.meeting.appsAll": "全部应用",
+  "settings.meeting.appsSelected": "已选 {count} 个",
+  "settings.meeting.appsNone": "未选择",
+  "settings.meeting.appsSelectAll": "全选",
+  "settings.meeting.appsClear": "清空",  "settings.meeting.engineChecking": "正在检查引擎状态…",
+  "settings.meeting.engineReady": "已就绪：会议可实时生成字幕。",
+  "settings.meeting.engineMissing": "未就绪：可以录制，但不会生成字幕。请到「语音」开启本地转写，或在「模型」中为模型勾选「语音识别（ASR）」能力。",
+  "settings.meeting.privacy": "隐私：音频不落盘；本地识别只在本机处理，远程 ASR 会将音频上传至你配置的端点；会议记录保存在本机数据库。",
+  "settings.meeting.platformNote": "Windows 通过系统麦克风占用精确检测会议应用；macOS / Linux 首版按已知会议应用进程提示。",  "skin.title": "皮肤设置",
+  "skin.description":
+    "启用后可将壁纸铺在界面底层，并按区调节透明度、毛玻璃与动态特效。",
   "skin.enabled": "启用皮肤",
   "skin.wallpaper": "壁纸",
   "skin.browse": "浏览…",
@@ -2621,7 +3238,8 @@ const zhCN: Record<string, string> = {
   "webRemoteControl.generating": "正在准备二维码...",
   "webRemoteControl.qrAlt": "Web 远程控制二维码",
   "webRemoteControl.mobileQr.title": "手机扫码连接",
-  "webRemoteControl.mobileQr.description": "用手机相机扫码，在手机上打开这个工作区。",
+  "webRemoteControl.mobileQr.description":
+    "用手机相机扫码，在手机上打开这个工作区。",
   // 手机已连接时把手机端运行日志拉回桌面（DesktopCommandIds.PullMobileLogs）。
   "webRemoteControl.pullMobileLogs": "拉取手机日志",
   "webRemoteControl.authRequired.title": "需要先登录",
@@ -2631,15 +3249,18 @@ const zhCN: Record<string, string> = {
   "webRemoteControl.statusTag.phone": "手机",
   "webRemoteControl.statusTag.ready": "已就绪",
   "webRemoteControl.botChannel.title": "使用 Bot Channel",
-  "webRemoteControl.botChannel.description": "连接聊天 Bot，适合更长时间的移动端访问。",
+  "webRemoteControl.botChannel.description":
+    "连接聊天 Bot，适合更长时间的移动端访问。",
   "webRemoteControl.botChannel.weixin.title": "微信",
-  "webRemoteControl.botChannel.weixin.description": "从微信会话打开这个工作区。",
+  "webRemoteControl.botChannel.weixin.description":
+    "从微信会话打开这个工作区。",
   "webRemoteControl.botChannel.feishu.title": "飞书",
   "webRemoteControl.botChannel.feishu.description": "从飞书打开这个工作区。",
   "webRemoteControl.botChannel.lark.title": "Lark",
   "webRemoteControl.botChannel.lark.description": "从 Lark 打开这个工作区。",
   "webRemoteControl.botChannel.telegram.title": "Telegram",
-  "webRemoteControl.botChannel.telegram.description": "从 Telegram 打开这个工作区。",
+  "webRemoteControl.botChannel.telegram.description":
+    "从 Telegram 打开这个工作区。",
   "webRemoteControl.botChannel.configure": "去 Bot Channels 配置",
   "webRemoteControl.botChannel.manageBots": "机器人管理",
   "webRemoteControl.linkLabel": "远程控制链接",
@@ -2659,15 +3280,18 @@ const zhCN: Record<string, string> = {
     "桌面端共享的窗口已经关闭，请回到桌面端重新发起访问。",
   "webRemoteControl.failure.desktopDisconnected":
     "桌面端已经断开连接，当前 Web 远程控制无法继续使用。",
-  "webRemoteControl.failure.invalidMobileConnection": "当前手机连接已失效，请刷新页面后重新连接。",
+  "webRemoteControl.failure.invalidMobileConnection":
+    "当前手机连接已失效，请刷新页面后重新连接。",
   "webRemoteControl.failure.desktopBootstrapTimeout":
     "桌面端响应超时，请确认窗口仍在运行后刷新页面。",
   "webRemoteControl.failure.connectionRecoveryTimeout":
     "手机端连接恢复超时，当前 Web 远程控制暂时无法继续同步。",
-  "webRemoteControl.failure.relayUnavailable": "外部 relay 连接不可用，请确认桌面端在线后重试。",
+  "webRemoteControl.failure.relayUnavailable":
+    "外部 relay 连接不可用，请确认桌面端在线后重试。",
   "webRemoteControl.failure.unsupportedAction":
     "当前是 Web 远程控制模式，只支持访问桌面端当前窗口已经打开的工作区。",
-  "webRemoteControl.failure.unexpectedError": "无法启动移动端远程控制，请回到桌面端重试。",
+  "webRemoteControl.failure.unexpectedError":
+    "无法启动移动端远程控制，请回到桌面端重试。",
   "webRemoteControl.copyLink": "复制链接",
   "webRemoteControl.copyLink.copied": "已复制远程控制链接",
   "webRemoteControl.copyLinkFailed": "复制远程控制链接失败：{error}",
@@ -2693,7 +3317,8 @@ const zhCN: Record<string, string> = {
   "webRemoteControl.mobileHome.notice":
     "本次连接可以查看当前设备上已打开的项目、任务和会话；二维码失效后需要回到桌面端重新连接。",
   "webRemoteControl.mobileHome.sectionTitle": "当前设备上的工作区和任务",
-  "webRemoteControl.mobileHome.summary": "{workspaceCount} 个工作区 · {taskCount} 个任务",
+  "webRemoteControl.mobileHome.summary":
+    "{workspaceCount} 个工作区 · {taskCount} 个任务",
   "webRemoteControl.mobileHome.collapseAll": "收起全部工作区",
   "webRemoteControl.mobileHome.organize": "整理任务",
   "webRemoteControl.mobileHome.organizeByWorkspace": "按工作区",
@@ -2723,7 +3348,8 @@ const zhCN: Record<string, string> = {
   "remote.step.connect": "连接环境",
   "remote.step.selectDirectory": "选择目录",
   "remote.selectDirectoryTitle": "选择远程目录",
-  "remote.selectDirectoryDescription": "远程连接就绪后，选择要在当前窗口中打开的目录。",
+  "remote.selectDirectoryDescription":
+    "远程连接就绪后，选择要在当前窗口中打开的目录。",
   "remote.backToConnection": "返回连接配置",
   "remote.selectedMethod": "当前连接方式",
   "remote.methods": "连接方式",
@@ -2752,7 +3378,8 @@ const zhCN: Record<string, string> = {
     "远程连接已经建立，但还没有打开目录。如果现在返回上一步或关闭窗口，当前远程会话会被丢弃。",
   "remote.leaveConnectedSession": "离开会话",
   "remote.success": "连接成功，继续选择要打开的目录。",
-  "remote.optionsLoadFailed": "加载本机运行环境列表失败，你仍然可以手动输入连接目标。",
+  "remote.optionsLoadFailed":
+    "加载本机运行环境列表失败，你仍然可以手动输入连接目标。",
   "remote.log.prepare": "已校验向导参数，准备发起连接。",
   "remote.log.sshTarget": "目标 SSH 节点：{username}@{host}:{port}",
   "remote.log.dockerTarget": "目标 Docker 容器：{container}",
@@ -2767,7 +3394,8 @@ const zhCN: Record<string, string> = {
   "server.tokenPlaceholder": "输入连接 token",
   "server.workspacePath": "默认目录（可选）",
   "server.workspacePathPlaceholder": "例如 /srv/project",
-  "server.workspacePathDescription": "留空后，连接成功时再选择 server 上的目录。",
+  "server.workspacePathDescription":
+    "留空后，连接成功时再选择 server 上的目录。",
   "server.validation.urlRequired": "Server URL 不能为空",
   "server.validation.invalidUrl": "Server URL 格式不正确",
   "wsl.description": "连接默认 distro，或选择这台设备上已安装的指定 distro。",
@@ -2784,11 +3412,13 @@ const zhCN: Record<string, string> = {
     "Linux 用户名不能包含控制字符、冒号、斜杠或反斜杠，且长度不能超过 64 个字符。",
   "wsl.loading": "正在检测 WSL 发行版...",
   "wsl.detectedCount": "当前设备检测到 {count} 个 distro。",
-  "wsl.noDistros": "暂未检测到 WSL 发行版；如果本机已安装 WSL，仍可继续连接默认 distro。",
+  "wsl.noDistros":
+    "暂未检测到 WSL 发行版；如果本机已安装 WSL，仍可继续连接默认 distro。",
   "docker.description": "通过 docker exec 和 docker cp 连接本机容器。",
   "docker.container": "容器",
   "docker.containerPlaceholder": "输入容器名或 ID，例如 my-container",
-  "docker.manualContainerHint": "如果运行中的容器列表不完整，可以手动输入容器名或 ID 连接。",
+  "docker.manualContainerHint":
+    "如果运行中的容器列表不完整，可以手动输入容器名或 ID 连接。",
   "docker.selectContainer": "选择正在运行的容器",
   "docker.loading": "正在检测运行中的容器...",
   "docker.unavailable": "未检测到运行中容器",
@@ -2816,11 +3446,13 @@ const zhCN: Record<string, string> = {
   "terminal.contextMenu.paste": "粘贴",
   "chat.history.loadingOlderMessages": "正在加载更早消息...",
   "chat.history.loadOlderMessages": "加载更早消息",
-  "chat.pendingCommand.discarded": "CLI 重启前已提交的输入没有进入对话。请确认是否重新发送。",
+  "chat.pendingCommand.discarded":
+    "CLI 重启前已提交的输入没有进入对话。请确认是否重新发送。",
   "chat.pendingCommand.resend": "重新发送",
   "chat.pendingCommand.dismiss": "稍后",
   // 软门禁：工作区 Hook 待审核时底部常驻提示条
-  "chat.workspaceHookPending.message": "{count} 个工作区 Hook 待审核，本会话暂未启用",
+  "chat.workspaceHookPending.message":
+    "{count} 个工作区 Hook 待审核，本会话暂未启用",
   "chat.workspaceHookPending.review": "去审核",
   "chat.workspaceHookPending.dismiss": "忽略",
 
@@ -2961,22 +3593,28 @@ const zhCN: Record<string, string> = {
   "chat.changeSummary.rewindDialog.noUnsafeFiles": "没有发现不安全文件。",
   "chat.changeSummary.rewindDialog.noPreview": "暂时没有预检结果。",
   "chat.changeSummary.rewindDialog.confirm": "撤销文件",
-  "chat.changeSummary.rewindDialog.cannotApply": "存在不能安全撤销的文件，未写入任何文件。",
+  "chat.changeSummary.rewindDialog.cannotApply":
+    "存在不能安全撤销的文件，未写入任何文件。",
   "chat.changeSummary.rewindDialog.error": "文件撤销请求失败，请稍后再试。",
   "chat.changeSummary.rewindDialog.operationCount": "{count} 次修改",
   "chat.changeSummary.rewindDialog.reason.bashIgnored": "bash/shell 修改已忽略",
   "chat.changeSummary.rewindDialog.reason.checkpointMissing": "缺少 checkpoint",
-  "chat.changeSummary.rewindDialog.reason.checkpointUnreadable": "无法读取 checkpoint",
-  "chat.changeSummary.rewindDialog.reason.externalModified": "当前文件已被外部修改",
+  "chat.changeSummary.rewindDialog.reason.checkpointUnreadable":
+    "无法读取 checkpoint",
+  "chat.changeSummary.rewindDialog.reason.externalModified":
+    "当前文件已被外部修改",
   "chat.changeSummary.rewindDialog.reason.fileReadFailed": "无法读取当前文件",
-  "chat.changeSummary.rewindDialog.reason.unsupportedCheckpoint": "旧 checkpoint 无法安全还原",
+  "chat.changeSummary.rewindDialog.reason.unsupportedCheckpoint":
+    "旧 checkpoint 无法安全还原",
   "chat.edit.resetConversationAndFiles": "对话 + 文件重置",
   "chat.edit.resetConversationAndFiles.tooltip": "与文件一起重置",
-  "chat.edit.resetConversationAndFiles.available": "恢复本轮文件、重置对话并发送",
+  "chat.edit.resetConversationAndFiles.available":
+    "恢复本轮文件、重置对话并发送",
   "chat.edit.resetConversationAndFiles.noFiles": "本轮没有可安全恢复的文件改动",
   "chat.edit.resetConversationAndFiles.reverted": "本轮文件改动已经撤销",
   "chat.edit.resetConversationAndFiles.running": "请等待当前工作停止",
-  "chat.edit.resetConversationAndFiles.unavailable": "压缩中或有待处理交互时不能重置文件",
+  "chat.edit.resetConversationAndFiles.unavailable":
+    "压缩中或有待处理交互时不能重置文件",
   "chat.edit.workspaceConflict.title": "文件无法安全重置",
   "chat.edit.workspaceConflict.description":
     "对话尚未裁剪。请检查冲突或忽略的文件，然后仅重置对话并发送，或取消。",
@@ -3004,7 +3642,8 @@ const zhCN: Record<string, string> = {
   "taskNav.forward": "前进",
   "taskNav.noMoreBack": "没有更早的任务了",
   "taskNav.noMoreForward": "没有更新的任务了",
-  "taskList.switchBlockedByModelRestart": "模型供应商切换中，暂时不能切换任务。",
+  "taskList.switchBlockedByModelRestart":
+    "模型供应商切换中，暂时不能切换任务。",
   "sidebar.exportLogs": "下载日志",
   "sidebar.exportLogs.pending": "正在导出日志中",
   "sidebar.exportLogs.error": "导出日志失败：{error}",
@@ -3042,7 +3681,7 @@ const zhCN: Record<string, string> = {
   "settings.themeMode.zai-dark": "深色",
   "settings.themeMode.system": "系统",
   "settings.appearanceTitle": "外观",
-"settings.agentBehavior.title": "行为与工具",
+  "settings.agentBehavior.title": "行为与工具",
   "settings.shortcuts.title": "快捷键",
   "settings.shortcuts.searchPlaceholder": "搜索快捷键",
   "settings.shortcuts.keySearchAria": "按组合键搜索",
@@ -3063,13 +3702,15 @@ const zhCN: Record<string, string> = {
   "settings.shortcuts.scopeComposer": "输入框",
   "settings.shortcuts.scopeGlobal": "全局",
   "settings.shortcuts.recording": "按下新组合…",
-  "settings.shortcuts.recordingHint": "Esc 取消 · Backspace 恢复默认 · 冲突后直接重按新组合",
+  "settings.shortcuts.recordingHint":
+    "Esc 取消 · Backspace 恢复默认 · 冲突后直接重按新组合",
   "settings.shortcuts.conflictReserved": "该组合为系统保留键位",
   "settings.shortcuts.conflictOccupied": "已被「{command}」占用",
   "settings.shortcuts.clearConflict":
     "默认键已被「{command}」占用，恢复默认会造成同键冲突，请先调整该命令",
   "settings.shortcuts.stealConfirm": "仍要绑定（原命令将失效）",
-  "settings.shortcuts.invalidNoModifier": "至少需要一个修饰键（Ctrl / Cmd / Alt）",
+  "settings.shortcuts.invalidNoModifier":
+    "至少需要一个修饰键（Ctrl / Cmd / Alt）",
   "settings.shortcuts.invalidKey": "不支持的按键",
   "settings.shortcuts.rebindAria": "重新录制「{command}」快捷键",
   "settings.shortcuts.addAria": "为「{command}」添加绑定",
@@ -3090,6 +3731,8 @@ const zhCN: Record<string, string> = {
   "settings.shortcuts.command.nextConversation": "下一个任务",
   "settings.shortcuts.command.toggleInterfaceMode": "切换编程/办公模式",
   "settings.shortcuts.command.openOnboarding": "显示/隐藏新用户引导",
+  "settings.shortcuts.command.voiceDictationHold": "按住听写快捷键",
+  "settings.shortcuts.command.voiceDictationToggle": "开始或结束语音输入",
   "settings.shortcuts.command.navigateBack": "后退",
   "settings.shortcuts.command.navigateForward": "前进",
   "settings.shortcuts.command.openModelMenu": "打开模型菜单",
@@ -3105,15 +3748,18 @@ const zhCN: Record<string, string> = {
   "settings.appearance.interfaceTitle": "界面设置",
   "settings.appearance.interfaceDescription": "设置应用主题和界面文字大小。",
   "settings.appearance.codeTitle": "代码设置",
-  "settings.appearance.codeDescription": "设置代码内容的主题、字号和显示方式，不受界面字号影响。",
+  "settings.appearance.codeDescription":
+    "设置代码内容的主题、字号和显示方式，不受界面字号影响。",
   "settings.uiFontSize": "界面字号",
-  "settings.uiFontSizeDescription": "调整应用界面的文字大小，图标和布局尺寸不受影响。",
+  "settings.uiFontSizeDescription":
+    "调整应用界面的文字大小，图标和布局尺寸不受影响。",
   "settings.systemTitle": "常规",
   "settings.remoteDevicesTitle": "远程设备",
   "remoteSync.title": "数据同步",
   "settings.systemDescription": "这些设置会影响当前窗口的显示与交互。",
   "settings.desktopPet.title": "桌面宠物",
-  "settings.desktopPet.description": "让「小囊」常驻桌面，显示任务进度并提醒需要你确认的操作。",
+  "settings.desktopPet.description":
+    "让「小囊」常驻桌面，显示任务进度并提醒需要你确认的操作。",
   "settings.desktopPet.show": "显示桌面宠物",
   "settings.desktopPet.showDescription":
     "关闭后宠物窗口和任务气泡都会隐藏，随时可以在这里重新开启。",
@@ -3122,7 +3768,8 @@ const zhCN: Record<string, string> = {
   "settings.desktopPet.sizeDescription": "只调整悬浮宠物的大小，不影响灵动岛。",
   "settings.desktopPet.sizeValue": "{value}%",
   "settings.desktopPet.walkEnabled": "允许宠物四处走动",
-  "settings.desktopPet.walkEnabledDescription": "关闭后宠物会一直待在当前位置，不会再自动走动。",
+  "settings.desktopPet.walkEnabledDescription":
+    "关闭后宠物会一直待在当前位置，不会再自动走动。",
   "settings.locale": "界面语言",
   "settings.localeDescription": "选择应用 UI 的显示语言。",
   "settings.terminalProfile": "继承系统终端 Profile",
@@ -3131,7 +3778,8 @@ const zhCN: Record<string, string> = {
   "settings.terminalFontFamily": "终端字体",
   "settings.terminalFontFamilyDescription":
     "留空时自动探测系统终端配置；填写后作为 Quin Work 终端的字体覆盖。",
-  "settings.terminalFontFamilyPlaceholder": "留空自动继承，例如 MesloLGS NF, monospace",
+  "settings.terminalFontFamilyPlaceholder":
+    "留空自动继承，例如 MesloLGS NF, monospace",
   "settings.integratedTerminalShell": "集成终端Shell",
   "settings.integratedTerminalShellDescription":
     "仅新会话生效。Windows 下 Bash 工具用此 shell；自动优先 Git Bash，找不到回退 cmd.exe。",
@@ -3149,7 +3797,8 @@ const zhCN: Record<string, string> = {
   "settings.agentAlwaysBackgroundDescription":
     "子智能体总在后台启动，结果在之后的回合送回，运行期间可以继续交代其他工作。关闭后由模型选择：默认在前台运行，模型要求时才在后台运行。在新建会话或应用重启后恢复的会话中生效；当前会话保持现有设置。",
   "settings.replyLanguage": "回复语言",
-  "settings.replyLanguageDescription": "Agent 用这个语言回复。留空时跟随对话语言。",
+  "settings.replyLanguageDescription":
+    "Agent 用这个语言回复。留空时跟随对话语言。",
   "settings.replyLanguagePlaceholder": "例如：简体中文、English、日本語",
   "settings.replyLanguageSaveError": "保存回复语言失败",
   "settings.replyLanguageLocalOnly":
@@ -3196,7 +3845,8 @@ const zhCN: Record<string, string> = {
   "library.editor.codeBlock": "代码块",
   "library.editor.indent": "增加缩进",
   "library.editor.outdent": "减少缩进",
-  "library.editor.indentListOnly": "缩进仅适用于列表项（Markdown 段落缩进无法保存）",
+  "library.editor.indentListOnly":
+    "缩进仅适用于列表项（Markdown 段落缩进无法保存）",
   "library.editor.indentAlign": "缩进和对齐",
   "library.editor.alignLeft": "左对齐",
   "library.editor.alignCenter": "居中对齐",
@@ -3413,7 +4063,8 @@ const zhCN: Record<string, string> = {
   "library.preview.unpin": "取消固定",
   "library.breadcrumb": "当前目录",
   "library.deleteConfirm.title": "删除这条资料？",
-  "library.deleteConfirm.description": "「{name}」及其内容将被删除，此操作不可恢复。",
+  "library.deleteConfirm.description":
+    "「{name}」及其内容将被删除，此操作不可恢复。",
   "library.deleteConfirm.confirm": "删除",
   "library.deleteConfirm.cancel": "取消",
   "library.preview.stableText": "稳定文本",
@@ -3421,14 +4072,17 @@ const zhCN: Record<string, string> = {
   "library.preview.loadFailed": "读取失败，请重试。",
   "library.preview.loading": "加载中…",
   "library.preview.empty": "文件为空",
-  "library.preview.oversized": "文件超过内置预览上限{size}，请下载或使用外部应用打开。",
+  "library.preview.oversized":
+    "文件超过内置预览上限{size}，请下载或使用外部应用打开。",
   "library.preview.oversizedSize": "（{megabytes} MB）",
   "library.preview.unsupported": "该格式暂不支持内置预览。",
   "library.preview.binaryUnsupported": "该二进制文件暂不支持内置预览。",
   "library.preview.videoUnsupported": "当前环境无法播放该视频。",
-  "library.preview.csvParseFailed": "表格文本解析失败，请确认文件编码或分隔符是否有效。",
+  "library.preview.csvParseFailed":
+    "表格文本解析失败，请确认文件编码或分隔符是否有效。",
   "library.preview.notWired": "该格式的预览器将在后续版本接入。",
-  "library.preview.externalHint": "该格式在面板内不直接渲染，可交给文档预览器打开。",
+  "library.preview.externalHint":
+    "该格式在面板内不直接渲染，可交给文档预览器打开。",
   "library.preview.openExternal": "用预览器打开",
   "library.addToTask": "添加到任务",
   "library.addToTask.emptyHint": "没有可用的资料内容。",
@@ -3446,7 +4100,8 @@ const zhCN: Record<string, string> = {
   "library.searchInResultsHint": "命中内容已在右侧列出。",
   "library.preview.back": "返回",
   "library.backToLibrary": "返回资料库",
-  "audit.unsupported": "当前连接不提供审计记录。审计日志只在本机或自托管实例上提供。",
+  "audit.unsupported":
+    "当前连接不提供审计记录。审计日志只在本机或自托管实例上提供。",
   "audit.filter.class": "事件类别",
   "audit.filter.all": "全部类别",
   "audit.refresh": "刷新",
@@ -3470,7 +4125,8 @@ const zhCN: Record<string, string> = {
   "audit.outcome.failed": "失败",
   "audit.outcome.succeeded": "成功",
   "canvas.emptyTitle": "画布还是空的",
-  "canvas.emptyHint": "产物接进来后会自动出现在这里，可以自由缩放、拖动、多选与对齐。",
+  "canvas.emptyHint":
+    "产物接进来后会自动出现在这里，可以自由缩放、拖动、多选与对齐。",
   "canvas.zoomIn": "放大",
   "canvas.zoomOut": "缩小",
   "canvas.zoomReset": "100%",
@@ -3519,7 +4175,8 @@ const zhCN: Record<string, string> = {
   "canvas.fileCard.openPdf": "打开 PDF 预览",
   "canvas.alignMenu": "对齐与分布",
   "canvas.more": "更多操作",
-  "canvas.scale.reduced": "这张画布有 {count} 个节点，已自动关闭网格与辅助线以保证拖动流畅。",
+  "canvas.scale.reduced":
+    "这张画布有 {count} 个节点，已自动关闭网格与辅助线以保证拖动流畅。",
   "canvas.documents.pick": "切换画布",
   "canvas.documents.create": "新建画布",
   "canvas.documents.rename": "重命名",
@@ -3594,7 +4251,8 @@ const zhCN: Record<string, string> = {
   "canvas.export.unsupported": "当前宿主不支持保存文件，导出未完成",
   "canvas.export.failed": "导出失败：{message}",
   "canvas.batch.title": "选中的 {count} 项",
-  "canvas.batch.hint": "这里的操作会作用到全部选中项；改名与备注请单选一项时改。",
+  "canvas.batch.hint":
+    "这里的操作会作用到全部选中项；改名与备注请单选一项时改。",
   "canvas.hide": "从画布移除",
   "canvas.restoreHidden": "恢复已移除的 {count} 项",
   "canvas.inspector.title": "这一项",
@@ -3613,9 +4271,11 @@ const zhCN: Record<string, string> = {
   "canvas.video.play": "播放",
   "canvas.video.loading": "正在准备播放…",
   "canvas.video.unavailable.service": "这个宿主不支持视频预览（例如网页版）",
-  "canvas.video.unavailable.remote": "远端会话的视频不在这里流式播放（避免整段下载）",
+  "canvas.video.unavailable.remote":
+    "远端会话的视频不在这里流式播放（避免整段下载）",
   "canvas.video.unavailable.inline": "视频只以数据内联给出，画布不这样放",
-  "canvas.video.unavailable.prepare": "视频准备失败，可能是文件已被移走或落盘权限受限",
+  "canvas.video.unavailable.prepare":
+    "视频准备失败，可能是文件已被移走或落盘权限受限",
   "canvas.compare": "并排对比",
   "canvas.compareView": "对比视图",
   "canvas.compareCount": "已选 {count} 项",
@@ -3625,7 +4285,8 @@ const zhCN: Record<string, string> = {
   "canvas.compareDiff": "差异高亮",
   "canvas.compareDiffExit": "退出差异高亮",
   "canvas.compareDiffSummary": "差异像素 {ratio}（容差 {tolerance}/255）",
-  "canvas.compareDiffUnavailable": "这两张图无法逐像素比较：需要两张尺寸一致的图片。",
+  "canvas.compareDiffUnavailable":
+    "这两张图无法逐像素比较：需要两张尺寸一致的图片。",
   "canvas.compareDiffFailed": "读取图片像素失败，无法计算差异。",
   "canvas.selectionCount": "已选 {count} / {total}",
   "settings.persona.title": "称呼与身份",
@@ -3633,8 +4294,10 @@ const zhCN: Record<string, string> = {
   "settings.hostFacts.description":
     "这些都是这台机器上的事实（由 agent 写在磁盘上），设置页只读不改。远端工作区与网页端看不到它们。",
   "settings.hostFacts.copiesLabel": "沙箱工作副本",
-  "settings.hostFacts.copies": "{count} 份，共 {humanBytes}，其中 {staleCount} 份已过期",
-  "settings.hostFacts.copiesEmpty": "还没有沙箱工作副本（开启 OS 沙箱并运行会话后才会产生）",
+  "settings.hostFacts.copies":
+    "{count} 份，共 {humanBytes}，其中 {staleCount} 份已过期",
+  "settings.hostFacts.copiesEmpty":
+    "还没有沙箱工作副本（开启 OS 沙箱并运行会话后才会产生）",
   "settings.hostFacts.imageWorkflowLabel": "图像工作流模板",
   "settings.hostFacts.videoWorkflowLabel": "视频工作流模板（实验性）",
   "settings.hostFacts.workflowPresent": "已就位：{path}",
@@ -3677,7 +4340,8 @@ const zhCN: Record<string, string> = {
   "settings.voice.undoSecondsHint":
     "自动发送前留出的反悔时间，1–30 秒；仅在「自动发送 + 撤销窗口」这一档下生效。",
   "settings.voice.provider": "转写服务商",
-  "settings.voice.providerHint": "只列出在「模型服务商」里勾选了「语音转写」能力的服务商。",
+  "settings.voice.providerHint":
+    "只列出在「模型服务商」里勾选了「语音转写」能力的服务商。",
   "settings.voice.providerEmpty":
     "还没有任何服务商勾选「语音转写」能力。请先在「模型服务商」里为某个服务商勾上它，语音输入才能用。",
   "settings.voice.providerAuto": "自动（按能力路由）",
@@ -3685,7 +4349,8 @@ const zhCN: Record<string, string> = {
   "settings.voice.destination.machine": "录音只发往本机端点 {host}，不出本机。",
   "settings.voice.destination.lan": "录音只发往内网端点 {host}，不经过公网。",
   "settings.voice.destination.public": "录音将上传至 {host}。",
-  "settings.voice.destination.providers": "录音将上传至自动路由的转写服务商：{labels}。",
+  "settings.voice.destination.providers":
+    "录音将上传至自动路由的转写服务商：{labels}。",
   "settings.voice.destinationFact":
     "转写期间，录音只在工作区 .quin/voice/ 目录下短暂落盘，转写结束（无论成功或失败）立即删除；Quin Work 不另存、不中转你的录音。",
   "settings.voice.language": "识别语言",
@@ -3717,7 +4382,8 @@ const zhCN: Record<string, string> = {
   "settings.voice.globalHotkeyRecording": "录制中…",
   "settings.voice.globalHotkeyRecordingHint": "Esc 取消 · Backspace 清除键位",
   "settings.voice.globalHotkeyClearAria": "清除全局热键",
-  "settings.voice.globalHotkeyDisabledHint": "开关关闭时不会注册任何系统级快捷键。",
+  "settings.voice.globalHotkeyDisabledHint":
+    "开关关闭时不会注册任何系统级快捷键。",
   "settings.voice.globalHotkeyPendingSave": "保存后才生效。",
   "settings.voice.globalHotkey.status.off": "已关闭",
   "settings.voice.globalHotkey.status.needKey": "还没录键位，未注册。",
@@ -3725,19 +4391,22 @@ const zhCN: Record<string, string> = {
   "settings.voice.globalHotkey.status.unavailable":
     "这组键被系统或其它应用占用，没有注册成功，换一组试试。",
   "settings.voice.globalHotkey.status.invalidKey": "这组键不被接受，没有注册。",
-  "settings.voice.globalHotkey.status.invalid": "设置里的键位不合法（至少要一个修饰键），未注册。",
+  "settings.voice.globalHotkey.status.invalid":
+    "设置里的键位不合法（至少要一个修饰键），未注册。",
   "settings.voice.globalHotkey.status.unregistered": "尚未注册。",
   "settings.voice.globalHotkey.status.failed": "注册请求失败，请重试。",
   "settings.persona.description":
     "设置它怎么称呼自己、怎么称呼你，以及语气与行为策略。保存后同步进 agent 配置，下次会话生效。",
   "settings.persona.assistantName": "助手自称",
-  "settings.persona.assistantNameHint": "它自我介绍时用的名字。留空表示用默认名字「Quin Work」。",
+  "settings.persona.assistantNameHint":
+    "它自我介绍时用的名字。留空表示用默认名字「Quin Work」。",
   "settings.persona.assistantNamePlaceholder": "例如 Quin Work",
   "settings.persona.userName": "它对你的称呼",
   "settings.persona.userNameHint": "它跟你说话时怎么称呼你。留空表示不设定。",
   "settings.persona.userNamePlaceholder": "例如 老板",
   "settings.persona.tone": "语气",
-  "settings.persona.toneHint": "只改说话方式，不改事实判断——任何语气下都不许粉饰失败。",
+  "settings.persona.toneHint":
+    "只改说话方式，不改事实判断——任何语气下都不许粉饰失败。",
   "settings.persona.tone.unset": "不设定",
   "settings.persona.tone.neutral": "中性：平实直接",
   "settings.persona.tone.concise": "简洁：少寒暄、能短则短",
@@ -3748,12 +4417,17 @@ const zhCN: Record<string, string> = {
   "settings.persona.autonomyHint":
     "决定它什么时候先问你。这不是「态度」选项，而是写进提示词的执行规则。",
   "settings.persona.autonomy.unset": "不设定",
-  "settings.persona.autonomy.ask-first": "先问：有副作用的动作先给方案，等你确认",
-  "settings.persona.autonomy.balanced": "平衡：例行工作直接做，破坏性/不可逆动作先确认",
-  "settings.persona.autonomy.act-first": "先做：只在破坏性、不可逆或明显越界时停下来问",
+  "settings.persona.autonomy.ask-first":
+    "先问：有副作用的动作先给方案，等你确认",
+  "settings.persona.autonomy.balanced":
+    "平衡：例行工作直接做，破坏性/不可逆动作先确认",
+  "settings.persona.autonomy.act-first":
+    "先做：只在破坏性、不可逆或明显越界时停下来问",
   "settings.persona.hardBottomLines": "行为策略硬底线（永远不可覆盖）",
-  "settings.persona.bottom.destructive": "破坏性工具永远需要你确认（人设不能绕过审批）",
-  "settings.persona.bottom.planMode": "Plan 模式只读约束不会被解除（人设不能让 agent 直接改文件）",
+  "settings.persona.bottom.destructive":
+    "破坏性工具永远需要你确认（人设不能绕过审批）",
+  "settings.persona.bottom.planMode":
+    "Plan 模式只读约束不会被解除（人设不能让 agent 直接改文件）",
   "settings.persona.bottom.sandbox": "自动跑测试仍受沙箱与网络策略约束",
   "settings.persona.preview": "注入给模型的那一段（与运行时逐字一致）",
   "settings.persona.previewEmpty":
@@ -3806,7 +4480,8 @@ const zhCN: Record<string, string> = {
   "settings.memory.viewer.disabled": "启用工作区记忆后即可查看已保存的记忆。",
   "settings.memory.viewer.title": "已保存的工作区记忆",
   "settings.memory.viewer.description": "查看此设备上按工作区保存的记忆。",
-  "settings.memory.viewer.projectsDescription": "选择一个项目，查看该项目保存的全部记忆。",
+  "settings.memory.viewer.projectsDescription":
+    "选择一个项目，查看该项目保存的全部记忆。",
   "settings.memory.viewer.refresh": "刷新",
   "settings.memory.clear": "清空记忆",
   "settings.memory.mergeInto": "合并到…",
@@ -3822,7 +4497,8 @@ const zhCN: Record<string, string> = {
   "settings.memory.viewer.searchEmpty": "没有匹配的记忆文件。",
   "settings.memory.viewer.filesEmpty": "这个工作区还没有记忆条目。",
   "settings.memory.viewer.searchReading": "正在读取条目正文以搜索…",
-  "settings.memory.viewer.searchSkipped": "有 {count} 个条目未参与搜索（正文读取失败）。",
+  "settings.memory.viewer.searchSkipped":
+    "有 {count} 个条目未参与搜索（正文读取失败）。",
   "settings.memory.viewer.match.name": "命中：名称",
   "settings.memory.viewer.match.description": "命中：描述",
   "settings.memory.viewer.match.content": "命中：正文",
@@ -3840,7 +4516,8 @@ const zhCN: Record<string, string> = {
   "settings.memory.viewer.updated.weekdayZh": "周{weekday}",
   "settings.memory.viewer.updated.date": "{date} {time}",
   "settings.memory.viewer.updated.dateMonthDay": "{month} 月 {day} 日",
-  "settings.memory.viewer.updated.dateYearMonthDay": "{year} 年 {month} 月 {day} 日",
+  "settings.memory.viewer.updated.dateYearMonthDay":
+    "{year} 年 {month} 月 {day} 日",
   "settings.memory.viewer.tree": "记忆文件",
   "settings.memory.viewer.indexMissing": "MEMORY.md（未生成）",
   "settings.memory.viewer.collapse": "收起记忆条目",
@@ -3848,9 +4525,11 @@ const zhCN: Record<string, string> = {
   "settings.memory.viewer.fileLoading": "正在加载文件…",
   "settings.memory.viewer.fileDeleted": "该记忆文件已被删除，请刷新文件列表。",
   "settings.memory.viewer.fileTooLarge": "该记忆文件超过 5 MiB 预览上限。",
-  "settings.memory.viewer.fileChanged": "该记忆文件在读取期间已更新，请重新打开或刷新文件列表。",
+  "settings.memory.viewer.fileChanged":
+    "该记忆文件在读取期间已更新，请重新打开或刷新文件列表。",
   "settings.memory.viewer.noSelection": "选择一个记忆文件以查看内容。",
-  "settings.evolution.unavailable": "当前 Host 不提供进化服务（需要本地桌面 Host）。",
+  "settings.evolution.unavailable":
+    "当前 Host 不提供进化服务（需要本地桌面 Host）。",
   "settings.evolution.autoCycleInterval": "自动进化周期（小时）",
   "settings.evolution.autoCycleIntervalDescription":
     "到点自动跑一轮「信号采集 → 候选 → 生成提案」，默认每周（168）。填 0 关闭自动进化；生成的提案排队等你审批——回放验证在应用那一刻补做，资产绝不会被自动改。",
@@ -3895,9 +4574,11 @@ const zhCN: Record<string, string> = {
   "settings.memory.editor.back": "返回记忆列表",
   "settings.memory.editor.content": "记忆正文",
   "settings.memory.editor.pin": "固定",
-  "settings.memory.editor.pinDescription": "每轮对话都注入这条记忆，不参与检索打分。",
+  "settings.memory.editor.pinDescription":
+    "每轮对话都注入这条记忆，不参与检索打分。",
   "settings.memory.editor.ignore": "忽略",
-  "settings.memory.editor.ignoreDescription": "这条记忆不进入检索；文件仍保留，随时可以取消忽略。",
+  "settings.memory.editor.ignoreDescription":
+    "这条记忆不进入检索；文件仍保留，随时可以取消忽略。",
   "settings.memory.editor.invalidated": "失效标记",
   "settings.memory.editor.invalidatedDescription":
     "这条记忆已被新事实推翻：文件仍保留在磁盘上，但不再注入对话。",
@@ -3929,24 +4610,28 @@ const zhCN: Record<string, string> = {
   "settings.httpProxy": "HTTP 代理",
   "settings.httpProxyDescription":
     "模型、MCP、命令工具与应用渲染层的出口流量将经此代理，不读取系统环境变量。留空时这些流量直连，内置浏览器则跟随系统代理设置。修改后需重启应用生效。",
-  "settings.httpProxyPlaceholder": "留空则内置浏览器跟随系统代理，例如 http://127.0.0.1:7890",
+  "settings.httpProxyPlaceholder":
+    "留空则内置浏览器跟随系统代理，例如 http://127.0.0.1:7890",
   // 中文词条曾在批量文案调整中被误改为英文，导致中文设置页混入未翻译标签。
   // 文案原因：「代理例外」含义模糊，沿用 Windows 系统代理的标准表述「不使用代理的地址」。
   "settings.httpProxyNoProxy": "不使用代理的地址",
   "settings.httpProxyNoProxyDescription":
     "匹配这些主机的请求将直连，不经过 HTTP 代理。多个规则用英文逗号分隔。修改后需重启应用生效。",
-  "settings.httpProxyNoProxyPlaceholder": "例如 localhost,127.0.0.1,::1,.example.com,*.corp.com",
+  "settings.httpProxyNoProxyPlaceholder":
+    "例如 localhost,127.0.0.1,::1,.example.com,*.corp.com",
   "settings.httpProxyCaCertPath": "自定义证书",
   "settings.httpProxyCaCertPathDescription":
     "可选。填写 PEM 根证书路径后，会作为 NODE_EXTRA_CA_CERTS 注入模型、MCP 与命令工具，并用于渲染层证书校验。修改后需重启应用生效。",
-  "settings.httpProxyCaCertPathPlaceholder": "例如 /Users/name/certs/root-ca.pem",
+  "settings.httpProxyCaCertPathPlaceholder":
+    "例如 /Users/name/certs/root-ca.pem",
   "settings.offlineMode": "离线模式",
   "settings.offlineModeDescription":
     "开启后只允许访问本机（localhost、127.x、::1）与下方白名单里的主机，其余出网一律被拦并给出可读原因。用于完全本地运行。修改后需重启应用生效。",
   "settings.networkAllowlist": "出网白名单",
   "settings.networkAllowlistDescription":
     "仅在离线模式开启时生效。一项匹配该主机及其子域，多项用逗号或空格分隔。",
-  "settings.networkAllowlistPlaceholder": "例如 api.internal.example, registry.corp.test",
+  "settings.networkAllowlistPlaceholder":
+    "例如 api.internal.example, registry.corp.test",
   "settings.httpProxySavedHint": "网络代理设置已保存，重启应用后生效",
   "settings.desktopChromiumHardwareAcceleration": "Chrome 硬件加速",
   "settings.desktopChromiumHardwareAccelerationDescription":
@@ -3960,15 +4645,19 @@ const zhCN: Record<string, string> = {
   "settings.autoDownloadAndInstallUpdatesDescription":
     "开启后检测到更新会自动开始下载；下载完成后，如有任务正在运行，重启更新前仍会要求确认。",
   "settings.notification": "任务通知",
-  "settings.notificationDescription": "任务完成、失败或需要确认时发送桌面通知。",
+  "settings.notificationDescription":
+    "任务完成、失败或需要确认时发送桌面通知。",
   "settings.notificationSound": "通知声音",
-  "settings.notificationSoundDescription": "通知开启后，可单独关闭任务通知提示音。",
+  "settings.notificationSoundDescription":
+    "通知开启后，可单独关闭任务通知提示音。",
   "settings.webPush": "浏览器推送",
   "settings.webPushDescription":
     "开启后，即使页面不在前台，也能在系统通知里看到会话进展；点击通知会回到对应会话。",
-  "settings.webPushDenied": "浏览器已拒绝通知权限。请在浏览器的站点设置里允许通知后重试。",
+  "settings.webPushDenied":
+    "浏览器已拒绝通知权限。请在浏览器的站点设置里允许通知后重试。",
   "settings.webPushFailed": "开启推送失败，请稍后重试。",
-  "settings.webPushServerUnavailable": "无法连接服务端获取推送密钥。请确认已登录本机服务端后重试。",
+  "settings.webPushServerUnavailable":
+    "无法连接服务端获取推送密钥。请确认已登录本机服务端后重试。",
   "settings.webPushUnsupported": "当前浏览器或环境不支持推送通知。",
   "notification.taskWithTitle": "任务：{title}",
   "notification.taskWaiting": "任务等待你的确认",
@@ -3984,8 +4673,10 @@ const zhCN: Record<string, string> = {
   "settings.closeToTrayOnWindows": "关闭窗口时隐藏到托盘",
   "settings.closeToTrayOnWindowsDescription":
     "点击关闭按钮或关闭窗口快捷键时隐藏窗口，托盘中的退出仍会完全退出应用。Windows 默认开启；Linux 上取决于桌面环境是否提供系统托盘。",
-  "settings.closeToTrayUnavailable": "当前桌面环境未提供系统托盘，无法启用关闭驻留。",
-  "settings.closeToTrayGnomeHint": "GNOME 用户可安装 AppIndicator 类扩展后重启应用启用。",
+  "settings.closeToTrayUnavailable":
+    "当前桌面环境未提供系统托盘，无法启用关闭驻留。",
+  "settings.closeToTrayGnomeHint":
+    "GNOME 用户可安装 AppIndicator 类扩展后重启应用启用。",
   "settings.keepAwakeWhileRunning": "保持电脑运行",
   "settings.keepAwakeWhileRunningDescription":
     "打开后阻止系统因空闲进入休眠（仍可手动睡眠/合盖休眠）。桌面端全局生效。",
@@ -3996,11 +4687,14 @@ const zhCN: Record<string, string> = {
   "settings.messageStreamShowReasoningDescription":
     "在消息流中展示完整的模型思考内容；关闭时每轮仍展示第一次思考。",
   "settings.messageStreamShowTodos": "显示待办",
-  "settings.messageStreamShowTodosDescription": "在消息流中展示 Todo 工具卡片。",
+  "settings.messageStreamShowTodosDescription":
+    "在消息流中展示 Todo 工具卡片。",
   "settings.toolGroupingExplore": "分组探索工具",
-  "settings.toolGroupingExploreDescription": "将连续的读取和搜索工具聚合为 Explore 分组。",
+  "settings.toolGroupingExploreDescription":
+    "将连续的读取和搜索工具聚合为 Explore 分组。",
   "settings.toolGroupingTerminal": "分组终端命令",
-  "settings.toolGroupingTerminalDescription": "将连续的非只读 Shell 命令聚合为 Terminal 分组。",
+  "settings.toolGroupingTerminalDescription":
+    "将连续的非只读 Shell 命令聚合为 Terminal 分组。",
   "settings.toolGroupingChanges": "分组文件更改",
   "settings.toolGroupingChangesDescription":
     "将连续的 Write、Edit 和 ApplyPatch 调用聚合为 Changes 分组。",
@@ -4042,7 +4736,8 @@ const zhCN: Record<string, string> = {
   "settings.taskAutoArchiveDescription":
     "定时扫描最近打开过的工作区，将已完成、无未读、未置顶且超过保留期的任务自动归档。",
   "settings.taskAutoArchiveDays": "归档保留时长",
-  "settings.taskAutoArchiveDaysDescription": "任务最后更新时间早于该时长后，才会进入自动归档候选。",
+  "settings.taskAutoArchiveDaysDescription":
+    "任务最后更新时间早于该时长后，才会进入自动归档候选。",
   "settings.taskAutoArchiveDays.option.3": "3 天后归档",
   "settings.taskAutoArchiveDays.option.7": "7 天后归档",
   "settings.taskAutoArchiveDays.option.14": "14 天后归档",
@@ -4055,6 +4750,12 @@ const zhCN: Record<string, string> = {
   "settings.dataBaseDirSave": "保存",
   "settings.dataBaseDirCopying": "正在复制数据，请勿关闭应用…",
   "settings.dataBaseDirCopyFailed": "数据复制失败，路径未更改。",
+  "settings.dataBaseDirMigrationCorrupt":
+    "数据库完整性检查失败。路径未更改，原有文件已保留。",
+  "settings.dataBaseDirMigrationSymlink":
+    "源数据目录含有符号链接，路径未更改。请将要迁移的链接替换为实际文件或文件夹后重试。",
+  "settings.dataBaseDirMigrationUnverified":
+    "无法确认迁移数据完整，路径未更改。请保留原有文件，检查后重试或选择其他目录。",
   "settings.dataBaseDirForbiddenInstallDir":
     "不能选择 Quin Work 安装目录作为数据存储路径。请选择安装目录之外的文件夹。",
   "settings.dataBaseDirRestartRequired": "数据已保存，重启应用后生效。",
@@ -4087,7 +4788,8 @@ const zhCN: Record<string, string> = {
   "settings.migration.currentWorkspace": "当前工作区",
   "settings.migration.currentWorkspaceDescription":
     "这里只作为可选筛选条件使用；不选择当前 workspace 时，会扫描全部 Claude 记录。",
-  "settings.migration.workspaceEmpty": "当前页面没有可用工作区，可直接扫描全部记录",
+  "settings.migration.workspaceEmpty":
+    "当前页面没有可用工作区，可直接扫描全部记录",
   "settings.migration.sourceDirectory": "源目录",
   "settings.migration.noticeTitle": "迁移说明",
   "settings.migration.noticeDescription":
@@ -4135,22 +4837,28 @@ const zhCN: Record<string, string> = {
     "检测到 {count} 条会话记忆；那里只有每会话一条的摘要，还原不出对话，因此不导入。",
   "externalImport.sessions.scanning": "正在扫描会话记录…",
   "externalImport.sessions.scanFailed": "扫描会话记录失败，请重试。",
-  "externalImport.sessions.empty": "没有可导入的会话记录（空会话或只有系统提示）。",
+  "externalImport.sessions.empty":
+    "没有可导入的会话记录（空会话或只有系统提示）。",
   "externalImport.sessions.summary":
     "共 {total} 条可导入：{matched} 条挂回原项目，{unmatched} 条需指定目标项目。",
-  "externalImport.sessions.allMatched": "共 {total} 条可导入，都能挂回各自的原项目。",
+  "externalImport.sessions.allMatched":
+    "共 {total} 条可导入，都能挂回各自的原项目。",
   "externalImport.sessions.targetLabel": "未匹配的会话导入到",
-  "externalImport.sessions.noTarget": "当前没有可用的本地项目，未匹配的会话无法导入。",
+  "externalImport.sessions.noTarget":
+    "当前没有可用的本地项目，未匹配的会话无法导入。",
   "externalImport.report.sessions": "已导入 {count} 条会话记录。",
   "externalImport.report.sessionsSkipped":
     "跳过 {count} 条会话记录（未匹配到项目、来源侧已不存在或落库被拒；原因见日志）。",
-  "externalImport.report.sessionsFailed": "会话记录导入失败 {count} 条（原因见日志）。",
+  "externalImport.report.sessionsFailed":
+    "会话记录导入失败 {count} 条（原因见日志）。",
   "externalImport.report.errors": "部分项目导入失败，详见日志。",
   "externalImport.report.failed": "导入失败，请重试。",
   "settings.privacy.description":
     "这台机器往外发出的请求。只记目标主机名——路径、查询参数、请求头与内容都不记录。",
-  "settings.privacy.retention": "记录范围为最近 200 条，保存在内存里，不落盘、不进遥测。",
-  "settings.privacy.unavailable": "当前连接不提供出网记录（只有本机 Host 记录）。",
+  "settings.privacy.retention":
+    "记录范围为最近 200 条，保存在内存里，不落盘、不进遥测。",
+  "settings.privacy.unavailable":
+    "当前连接不提供出网记录（只有本机 Host 记录）。",
   "settings.privacy.failed": "读取出网记录失败。",
   "settings.privacy.empty": "还没有记录。",
   "settings.privacy.summary": "共 {total} 次请求，{blocked} 次被拦。",
@@ -4178,13 +4886,15 @@ const zhCN: Record<string, string> = {
   "settings.legacyImport.conflict.merge": "合并：补齐缺失项，保留现有数据",
   "settings.legacyImport.conflict.overwrite": "覆盖：用源数据替换现有数据",
   "settings.legacyImport.credentialsLabel": "同时导入凭据",
-  "settings.legacyImport.credentialsHint": "默认不导入。旧凭据可能已失效，导入后通常需要重新登录。",
+  "settings.legacyImport.credentialsHint":
+    "默认不导入。旧凭据可能已失效，导入后通常需要重新登录。",
   "settings.legacyImport.preview": "预演",
   "settings.legacyImport.start": "开始导入",
   "settings.legacyImport.errorTitle": "导入失败",
   "settings.legacyImport.reportTitle": "导入完成",
   "settings.legacyImport.reportTitleDryRun": "预演结果（未写入任何文件）",
-  "settings.legacyImport.reportCounts": "导入 {copied} 项，跳过 {skipped} 项，失败 {failed} 项",
+  "settings.legacyImport.reportCounts":
+    "导入 {copied} 项，跳过 {skipped} 项，失败 {failed} 项",
   "settings.legacyImport.rollback": "回滚到导入前",
   "settings.legacyImport.rollbackConfirmTitle": "用快照覆盖当前数据？",
   "settings.legacyImport.rollbackConfirmDescription":
@@ -4193,7 +4903,8 @@ const zhCN: Record<string, string> = {
   "settings.legacyImport.reportSnapshot": "回滚快照：{snapshot}",
   "settings.migration.scan": "扫描候选会话",
   "settings.migration.scanFailedTitle": "扫描失败",
-  "settings.migration.scanFailedDescription": "读取 Claude 原生历史失败：{error}",
+  "settings.migration.scanFailedDescription":
+    "读取 Claude 原生历史失败：{error}",
   "settings.migration.candidatesTitle": "候选会话",
   "settings.migration.candidatesDescription":
     "选择一个或多个会话后执行导入；每条记录会写入它自己的目标 workspace 任务列表。",
@@ -4208,7 +4919,8 @@ const zhCN: Record<string, string> = {
   "settings.migration.resultSummary":
     "成功导入 {imported} 条，跳过 {skipped} 条，失败 {failed} 条。",
   "settings.migration.emptyTitle": "还没有候选会话",
-  "settings.migration.emptyDescription": "调整筛选条件后点击“扫描候选会话”，结果会显示在这里。",
+  "settings.migration.emptyDescription":
+    "调整筛选条件后点击“扫描候选会话”，结果会显示在这里。",
   "settings.migration.workspacePathLabel": "工作区",
   "settings.migration.updatedAt": "最近活跃：{time}",
   "settings.migration.skippedTitle": "已跳过",
@@ -4229,7 +4941,8 @@ const zhCN: Record<string, string> = {
   "resourceManager.storage.diskUnknown": "无法读取磁盘容量",
   "resourceManager.storage.roots": "数据目录",
   "resourceManager.storage.legendMore": "其余 {count} 类",
-  "resourceManager.storage.estimate": "大小为估算值，硬链接与克隆文件可能重复计算。",
+  "resourceManager.storage.estimate":
+    "大小为估算值，硬链接与克隆文件可能重复计算。",
   "resourceManager.storage.errors": "{count} 个目录无法读取，结果可能偏小。",
   "resourceManager.storage.filesCount": "{count} 个文件",
   "resourceManager.storage.moreEntries": "其余 {count} 项",
@@ -4262,14 +4975,18 @@ const zhCN: Record<string, string> = {
     "工具结果留档、命令完整输出、图片缓存与临时文件；暂不提供清理。",
   "resourceManager.storage.categoryDescription.modelTrajectory":
     "模型请求与响应的完整记录，用于查看调用轨迹。",
-  "resourceManager.storage.categoryDescription.devTraces": "开发态协议抓包与已退役的诊断目录。",
+  "resourceManager.storage.categoryDescription.devTraces":
+    "开发态协议抓包与已退役的诊断目录。",
   "resourceManager.storage.categoryDescription.logs":
     "应用与 Agent 日志、崩溃报告；清理时保留当天。",
-  "resourceManager.storage.categoryDescription.backups": "升级或迁移前自动留下的数据库与配置副本。",
-  "resourceManager.storage.categoryDescription.exports": "导出的日志包与反馈附件。",
+  "resourceManager.storage.categoryDescription.backups":
+    "升级或迁移前自动留下的数据库与配置副本。",
+  "resourceManager.storage.categoryDescription.exports":
+    "导出的日志包与反馈附件。",
   "resourceManager.storage.categoryDescription.runtimes":
     "内置 Agent 运行时、Computer Use 组件与插件。",
-  "resourceManager.storage.categoryDescription.config": "设置、凭据、记忆与默认工作区文件。",
+  "resourceManager.storage.categoryDescription.config":
+    "设置、凭据、记忆与默认工作区文件。",
   "resourceManager.storage.categoryDescription.other":
     "未归类的文件，以及切换数据存储路径后遗留的旧副本。",
   "resourceManager.storage.confirmDescription.backups":
@@ -4288,6 +5005,30 @@ const zhCN: Record<string, string> = {
     "证书校验设置已保存，重启应用后生效",
   "settings.browser.data.section": "浏览器数据",
   "settings.browser.desktopOnly": "浏览器数据只能在 Quin Work 桌面端管理。",
+  "settings.browser.otherBrowser.defaultBrowser": "默认浏览器",
+  "settings.browser.otherBrowser.defaultBrowserDescription":
+    "选择使用内置浏览器，或者外部浏览器，比如 Google Chrome。",
+  "settings.browser.otherBrowser.option.iab": "内置浏览器",
+  "settings.browser.otherBrowser.option.chrome": "Google Chrome",
+  "settings.browser.otherBrowser.option.edge": "Microsoft Edge",
+  "settings.browser.otherBrowser.saveError": "无法保存默认浏览器设置。",
+  "settings.browser.otherBrowser.control.chrome": "控制我的 Google Chrome",
+  "settings.browser.otherBrowser.control.edge": "控制我的 Microsoft Edge",
+  "settings.browser.otherBrowser.connected": "已连接",
+  "settings.browser.otherBrowser.notInstalled":
+    "未检测到扩展。请在 {browser} 中安装「Quin 浏览器连接器」扩展。",
+  "settings.browser.otherBrowser.steps.chrome":
+    "安装方法：在浏览器中打开 {url}，打开页面右上角的「开发者模式」，再点左上角出现的「加载未打包的扩展程序」，然后选择下面的文件夹。",
+  "settings.browser.otherBrowser.steps.edge":
+    "安装方法：在浏览器中打开 {url}，打开左侧栏底部的「开发人员模式」，再点页面上方「开发人员选项」里的「加载解压缩的扩展」，然后选择下面的文件夹。",
+  "settings.browser.otherBrowser.extensionsPageCopied":
+    "已复制，粘贴到浏览器打开",
+  "settings.browser.otherBrowser.extensionsPageFailed":
+    "无法打开扩展页。请在浏览器地址栏输入 {url}。",
+  "settings.browser.otherBrowser.openFolder": "打开扩展文件夹",
+  "settings.browser.otherBrowser.openFailed": "无法打开扩展文件夹。",
+  "settings.browser.otherBrowser.unavailable":
+    "连接端口被占用。请关闭多余的 Quin 实例后重启 Quin。",
   "settings.browser.import.title": "导入 Chrome 登录状态",
   "settings.browser.import.description":
     "一次性把 Chrome 登录状态带到内置浏览器，AI 就能直接打开你已经登录的网站，操作更流畅。",
@@ -4296,20 +5037,24 @@ const zhCN: Record<string, string> = {
     "未找到可导入的 Chrome Profile。请先打开 Chrome 并确认已有浏览数据。",
   "settings.browser.import.ambiguous":
     "发现多个 Chrome Profile，但无法确定最近使用的 Profile。请先打开要导入的 Profile 后重试。",
-  "settings.browser.import.executableNotFound": "Chrome 未找到。请安装 Chrome 后重试。",
+  "settings.browser.import.executableNotFound":
+    "Chrome 未找到。请安装 Chrome 后重试。",
   "settings.browser.import.accessDenied":
     "已取消导入：你未允许访问 macOS 钥匙串中的 Chrome 安全存储，未导入任何 Chrome 数据。",
   "settings.browser.import.elevationRequired":
     "需要确认管理员授权后才能导入受 App-Bound 保护的 Chrome Cookie。",
-  "settings.browser.import.elevationCancelled": "已取消 Windows 管理员授权，Cookie 未导入。",
+  "settings.browser.import.elevationCancelled":
+    "已取消 Windows 管理员授权，Cookie 未导入。",
   "settings.browser.import.helperVerificationFailed":
     "Quin Work 的 Windows 安全导入组件校验失败，Cookie 未导入。请重新安装或更新 Quin Work。",
   "settings.browser.import.appBoundFailed":
     "Windows 未能解开 Chrome 的 App-Bound Cookie，Cookie 未导入。",
-  "settings.browser.import.adminConfirmTitle": "允许管理员权限导入 Chrome Cookie？",
+  "settings.browser.import.adminConfirmTitle":
+    "允许管理员权限导入 Chrome Cookie？",
   "settings.browser.import.adminConfirmDescription":
     "Chrome 在 Windows 上使用 App-Bound 加密保护 Cookie。Quin Work 将为本次导入请求管理员权限，临时启动系统服务，完成后立即删除。不会读取或导入 Chrome 密码。",
-  "settings.browser.import.adminConsent": "我确认只为本次 Cookie 导入授予管理员权限",
+  "settings.browser.import.adminConsent":
+    "我确认只为本次 Cookie 导入授予管理员权限",
   "settings.browser.import.adminConfirmAction": "继续并请求授权",
   "settings.browser.import.cookieProtected":
     "Chrome Cookie 受系统的应用绑定保护，当前无法安全导入。LocalStorage 中没有可导入的数据。",
@@ -4368,14 +5113,16 @@ const zhCN: Record<string, string> = {
   "settings.mcp.trust.revoke": "撤销信任",
   "settings.mcp.trust.deny": "拒绝",
   "settings.mcp.trust.pending": "当前声明待信任",
-  "settings.mcp.trust.pendingRemote": "当前声明待信任，请在桌面端设置页完成信任后连接。",
+  "settings.mcp.trust.pendingRemote":
+    "当前声明待信任，请在桌面端设置页完成信任后连接。",
   "settings.mcp.trust.trusted": "当前声明已信任",
   "settings.mcp.trust.failed": "声明已变化或信任服务不可用，请刷新后重试。",
   "settings.mcp.create.open": "新建 MCP 服务器",
   "settings.mcp.import.open": "从外部 Agent 导入 MCP 服务器",
   "settings.mcp.import.action": "导入",
   "settings.mcp.emptyTitle": "还没有 MCP 服务器",
-  "settings.mcp.emptyDescription": "添加一个 MCP 服务器，让 Agent 获得额外能力。",
+  "settings.mcp.emptyDescription":
+    "添加一个 MCP 服务器，让 Agent 获得额外能力。",
   "settings.mcp.searchPlaceholder": "搜索 MCP 服务器…",
   "settings.mcp.group.local": "已配置 MCP 服务器",
   "settings.mcp.group.plugin": "Plugin MCP 服务器",
@@ -4392,7 +5139,8 @@ const zhCN: Record<string, string> = {
   "settings.mcp.remoteSync.target": "目标：{target}",
   "settings.mcp.remoteSync.loading": "正在加载本地 MCP 服务器...",
   "settings.mcp.remoteSync.empty": "未找到本地用户级 MCP 服务器。",
-  "settings.mcp.remoteSync.filteredEmpty": "本地用户级 MCP 服务器均已存在于远端。",
+  "settings.mcp.remoteSync.filteredEmpty":
+    "本地用户级 MCP 服务器均已存在于远端。",
   "settings.mcp.remoteSync.showExisting": "显示远端已存在",
   "settings.mcp.remoteSync.selectAll": "全选",
   "settings.mcp.remoteSync.start": "同步已选项",
@@ -4403,7 +5151,8 @@ const zhCN: Record<string, string> = {
   "settings.mcp.remoteSync.failed": "失败",
   "settings.mcp.remoteSync.resultEmpty": "暂无 MCP 同步结果。",
   "settings.mcp.remoteSync.selectionCount": "已选 {selected}/{total}",
-  "settings.mcp.remoteSync.noSelection": "请至少选择一个远端缺失的 MCP 服务器。",
+  "settings.mcp.remoteSync.noSelection":
+    "请至少选择一个远端缺失的 MCP 服务器。",
   "settings.plugins.remoteContext": "当前远端工作区：{target}",
   // 远程同步入口由独立文案演进，曾混用小写；并排展示时统一为 Skill/MCP/Plugin。
   "settings.plugins.remoteSync.open": "同步 Plugin",
@@ -4431,21 +5180,26 @@ const zhCN: Record<string, string> = {
     "配置：{syncable} 项会尝试同步，{manual} 项需在远端手动配置",
   "settings.plugins.remoteSync.resultEmpty": "暂无 Plugin 同步结果。",
   "settings.plugins.remoteSync.selectionCount": "已选 {selected}/{total}",
-  "settings.plugins.remoteSync.noSelection": "请至少选择一个远端缺失的 Plugin。",
+  "settings.plugins.remoteSync.noSelection":
+    "请至少选择一个远端缺失的 Plugin。",
   "settings.mcp.remoteContext": "当前远端工作区：{target}",
   "settings.mcp.plugin.active": "插件内置",
-  "settings.mcp.plugin.activeDescription": "该 MCP 服务器由已启用插件提供，配置跟随插件管理。",
+  "settings.mcp.plugin.activeDescription":
+    "该 MCP 服务器由已启用插件提供，配置跟随插件管理。",
   "settings.mcp.plugin.connecting": "连接中",
-  "settings.mcp.plugin.connectingDescription": "该插件 MCP 服务器正在连接 runtime。",
+  "settings.mcp.plugin.connectingDescription":
+    "该插件 MCP 服务器正在连接 runtime。",
   "settings.mcp.plugin.connected": "已连接",
   "settings.mcp.plugin.connectedDescription": "该插件 MCP 服务器已连接并可用。",
   "settings.mcp.plugin.disconnected": "未连接",
-  "settings.mcp.plugin.disconnectedDescription": "该插件 MCP 服务器已加载，但当前未连接。",
+  "settings.mcp.plugin.disconnectedDescription":
+    "该插件 MCP 服务器已加载，但当前未连接。",
   "settings.mcp.host.active": "宿主内置",
   "settings.mcp.host.activeDescription":
     "该 MCP 服务器由 Quin Work 宿主为 {pluginName} 插件提供，运行时身份由宿主管理。",
   "settings.mcp.plugin.disabled": "插件未启用",
-  "settings.mcp.plugin.disabledDescription": "该 MCP 服务器内置在插件中，启用插件后会加载。",
+  "settings.mcp.plugin.disabledDescription":
+    "该 MCP 服务器内置在插件中，启用插件后会加载。",
   "settings.mcp.plugin.unavailable": "未加载",
   "settings.mcp.plugin.unavailableDescription":
     "插件声明了该 MCP 服务器，但当前未成功加载，请查看插件诊断。",
@@ -4463,30 +5217,40 @@ const zhCN: Record<string, string> = {
   "settings.mcp.status.disconnectedReason": "MCP 服务器当前未连接。",
   "settings.mcp.status.unknownReason": "暂时无法获取 MCP 服务器状态。",
   "settings.mcp.failure.config_invalid": "MCP 配置无效，请检查服务器配置。",
-  "settings.mcp.failure.runtime_unavailable": "MCP 运行环境不可用，请检查插件和本地依赖。",
+  "settings.mcp.failure.runtime_unavailable":
+    "MCP 运行环境不可用，请检查插件和本地依赖。",
   "settings.mcp.failure.process_start_failed": "MCP 进程启动失败。",
   "settings.mcp.failure.network_unreachable":
     "无法连接到 MCP 服务器，请检查网络、代理和服务器地址。",
-  "settings.mcp.failure.connection_timeout": "连接 MCP 服务器超时，请稍后重试。",
+  "settings.mcp.failure.connection_timeout":
+    "连接 MCP 服务器超时，请稍后重试。",
   "settings.mcp.failure.protocol_negotiation_failed":
     "MCP 协议协商失败，服务器版本可能不兼容。可尝试编辑该服务器，将协议版本切换为「兼容旧版」。",
-  "settings.mcp.failure.tool_list_failed": "已连接 MCP 服务器，但获取工具列表失败。",
+  "settings.mcp.failure.tool_list_failed":
+    "已连接 MCP 服务器，但获取工具列表失败。",
   "settings.mcp.failure.unexpected_disconnect": "MCP 连接已意外断开。",
-  "settings.mcp.failure.oauth_authorization_failed": "MCP 授权未完成或已超时，请重新授权。",
-  "settings.mcp.failure.official_origin_untrusted": "MCP 服务器地址未通过安全校验，连接已阻止。",
+  "settings.mcp.failure.oauth_authorization_failed":
+    "MCP 授权未完成或已超时，请重新授权。",
+  "settings.mcp.failure.official_origin_untrusted":
+    "MCP 服务器地址未通过安全校验，连接已阻止。",
   "settings.mcp.failure.not_authenticated": "当前未登录，请先登录 Quin Work。",
   "settings.mcp.failure.coding_plan_required":
     "当前账号没有 Coding Plan，请先购买或配置 Coding Plan。",
-  "settings.mcp.failure.server_not_found": "找不到该 MCP 服务器，请检查插件或服务器配置。",
+  "settings.mcp.failure.server_not_found":
+    "找不到该 MCP 服务器，请检查插件或服务器配置。",
   "settings.mcp.failure.server_unavailable": "MCP 服务暂时不可用，请稍后重试。",
   "settings.mcp.failure.rate_limited": "MCP 请求过于频繁，请稍后重试。",
-  "settings.mcp.failure.server_internal_error": "MCP 服务发生内部错误，请稍后重试。",
-  "settings.mcp.failure.protocol_error": "MCP 协议请求失败，客户端与服务器可能不兼容。",
-  "settings.mcp.failure.status_unavailable": "暂时无法获取 MCP 状态，请刷新或重启 Agent。",
+  "settings.mcp.failure.server_internal_error":
+    "MCP 服务发生内部错误，请稍后重试。",
+  "settings.mcp.failure.protocol_error":
+    "MCP 协议请求失败，客户端与服务器可能不兼容。",
+  "settings.mcp.failure.status_unavailable":
+    "暂时无法获取 MCP 状态，请刷新或重启 Agent。",
   "settings.mcp.failure.connection_failed": "MCP 服务器连接失败，请稍后重试。",
   "settings.mcp.failure.technicalDetails": "详情",
   "settings.mcp.deleteConfirmTitle": '删除 MCP 服务器"{name}"？',
-  "settings.mcp.deleteConfirmDescription": "删除后将无法恢复，该服务器配置将从文件中移除。",
+  "settings.mcp.deleteConfirmDescription":
+    "删除后将无法恢复，该服务器配置将从文件中移除。",
   "settings.mcp.deleteConfirmAction": "确认删除",
   "settings.mcp.form.backToList": "返回",
   "settings.mcp.form.createTitle": "新建 MCP 服务器",
@@ -4529,7 +5293,8 @@ const zhCN: Record<string, string> = {
   "settings.mcpServers.import.expandSource": "展开 MCP 服务器",
   "settings.mcpServers.import.collapseSource": "折叠 MCP 服务器",
   "settings.mcpServers.import.selectSource": "选择该来源下全部 MCP 服务器",
-  "settings.mcpServers.import.deselectSource": "取消选择该来源下全部 MCP 服务器",
+  "settings.mcpServers.import.deselectSource":
+    "取消选择该来源下全部 MCP 服务器",
   "settings.mcpServers.import.itemCount": "{count} 个 MCP 服务器",
   "settings.mcpServers.import.skipReason.sameNameExists": "服务器已存在",
   "settings.mcpServers.import.start": "导入已选 MCP 服务器",
@@ -4552,19 +5317,24 @@ const zhCN: Record<string, string> = {
   "settings.plugins.scope.workspaceOverride": "本工作区覆盖",
   "settings.plugins.scope.restoreUserDefault": "恢复 User 默认",
   "settings.plugins.scope.restored": "已将 {plugin} 恢复为 User 默认",
-  "settings.plugins.scope.workspaceHint": "这里的修改仅影响当前工作区，并会覆盖 User 默认。",
+  "settings.plugins.scope.workspaceHint":
+    "这里的修改仅影响当前工作区，并会覆盖 User 默认。",
   "settings.plugins.toggle.enable": "启用 {plugin}",
   "settings.plugins.toggle.disable": "停用 {plugin}",
   "settings.plugins.toggle.pending": "正在更新 {plugin}…",
   "settings.plugins.toggle.enabled": "已启用 {plugin}",
   "settings.plugins.toggle.disabled": "已停用 {plugin}",
-  "settings.plugins.toggle.workspaceEnabled": "已在当前工作区启用 {plugin}（覆盖 User 默认）",
-  "settings.plugins.toggle.workspaceDisabled": "已在当前工作区停用 {plugin}（覆盖 User 默认）",
+  "settings.plugins.toggle.workspaceEnabled":
+    "已在当前工作区启用 {plugin}（覆盖 User 默认）",
+  "settings.plugins.toggle.workspaceDisabled":
+    "已在当前工作区停用 {plugin}（覆盖 User 默认）",
   "settings.plugins.toggle.failed": "无法更新 {plugin}，请重试。",
-  "settings.modelProviderDescription": "管理自定义模型供应商，配置后可在聊天时选择使用。",
+  "settings.modelProviderDescription":
+    "管理自定义模型供应商，配置后可在聊天时选择使用。",
   "settings.modelProvider.add": "添加供应商",
   "settings.modelProvider.createCustomProvider": "创建自定义供应商",
-  "settings.modelProvider.templateCreateFailed": "创建供应商失败：个人供应商配置格式无效",
+  "settings.modelProvider.templateCreateFailed":
+    "创建供应商失败：个人供应商配置格式无效",
   "settings.modelProvider.templateCreateRetry": "重试",
   "settings.modelProvider.edit": "编辑",
   "settings.modelProvider.editModel": "编辑模型配置",
@@ -4578,13 +5348,16 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.modelSaveSuccess": "{provider} / {model} 保存成功",
   "settings.modelProvider.modelDeleting": "正在删除 {provider} / {model}",
   "settings.modelProvider.modelDeleteSuccess": "{provider} / {model} 已删除",
-  "settings.modelProvider.modelDeleteFailure": "{provider} / {model} 删除失败：{error}",
-  "settings.modelProvider.modelSaveFailure": "{provider} / {model} 保存失败：{error}",
+  "settings.modelProvider.modelDeleteFailure":
+    "{provider} / {model} 删除失败：{error}",
+  "settings.modelProvider.modelSaveFailure":
+    "{provider} / {model} 保存失败：{error}",
   "settings.modelProvider.cancel": "取消",
   "settings.modelProvider.name": "名称",
   "settings.modelProvider.namePlaceholder": "如：智谱 GLM",
   "settings.modelProvider.addProviderTitle": "添加模型供应商",
-  "settings.modelProvider.addProviderDescription": "配置一个完全自定义的 API 端点和初始模型。",
+  "settings.modelProvider.addProviderDescription":
+    "配置一个完全自定义的 API 端点和初始模型。",
   "settings.modelProvider.addFromCatalog": "供应商目录",
   "settings.modelProvider.addPureCustom": "自定义端点",
   "settings.modelProvider.catalogProviderSelect": "选择供应商",
@@ -4595,13 +5368,15 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.templateGroup.zhipu": "智谱",
   "settings.modelProvider.templateGroup.other": "其他",
   "settings.modelProvider.templatePickerBack": "返回供应商详情",
-  "settings.modelProvider.addProviderModelReminder": "添加供应商前，请至少添加一个模型。",
+  "settings.modelProvider.addProviderModelReminder":
+    "添加供应商前，请至少添加一个模型。",
   "settings.modelProvider.baseUrl": "Base URL",
   "settings.modelProvider.baseUrlPlaceholder": "https://api.example.com/v1",
   "settings.modelProvider.readOnlyField": "{field}（只读）",
   "settings.modelProvider.endpointPath": "接口路径：{format}",
   "settings.modelProvider.apiFormat": "API 格式",
-  "settings.modelProvider.apiFormat.chatCompletions": "Chat Completions (/v1/chat/completions)",
+  "settings.modelProvider.apiFormat.chatCompletions":
+    "Chat Completions (/v1/chat/completions)",
   "settings.modelProvider.apiFormat.responses": "Responses (/responses)",
   "settings.modelProvider.apiFormat.anthropicMessages":
     "Anthropic Messages (/anthropic/v1/messages)",
@@ -4610,12 +5385,18 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.apiFormat.short.anthropicMessages": "Anthropic",
   "settings.modelProvider.apiFormat.title.chatCompletions": "Chat Completions",
   "settings.modelProvider.apiFormat.title.responses": "Responses",
-  "settings.modelProvider.apiFormat.title.anthropicMessages": "Anthropic Messages",
+  "settings.modelProvider.apiFormat.title.googleInteractions":
+    "Google Interactions",
+  "settings.modelProvider.apiFormat.title.googleGenerateContent":
+    "Google generateContent",
+  "settings.modelProvider.apiFormat.title.anthropicMessages":
+    "Anthropic Messages",
   "settings.modelProvider.anthropicEndpoint": "Anthropic 接口地址",
   "settings.modelProvider.anthropicEndpointPlaceholder":
     "如：https://open.bigmodel.cn/api/anthropic",
   "settings.modelProvider.openaiEndpoint": "OpenAI 接口地址",
-  "settings.modelProvider.openaiEndpointPlaceholder": "如：https://api.openai.com/v1",
+  "settings.modelProvider.openaiEndpointPlaceholder":
+    "如：https://api.openai.com/v1",
   "settings.modelProvider.geminiEndpoint": "Gemini 接口地址",
   "settings.modelProvider.geminiEndpointPlaceholder":
     "如：https://generativelanguage.googleapis.com",
@@ -4623,18 +5404,21 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.apiKey": "API Key",
   "settings.modelProvider.apiKeyPlaceholder": "输入 API Key",
   "settings.modelProvider.usageQuery.title": "额度用量查询",
-  "settings.modelProvider.usageQuery.description": "在对话底部状态栏展示该供应商的剩余额度。",
+  "settings.modelProvider.usageQuery.description":
+    "在对话底部状态栏展示该供应商的剩余额度。",
   "settings.modelProvider.usageQuery.enabled": "启用额度查询",
   "settings.modelProvider.usageQuery.reuseApiKey": "自动复用当前 API Key",
   "settings.modelProvider.usageQuery.accountOauth": "使用当前账号登录态",
-  "settings.modelProvider.usageQuery.dedicatedHint": "额度查询需要单独填写凭据，凭据会加密保存。",
+  "settings.modelProvider.usageQuery.dedicatedHint":
+    "额度查询需要单独填写凭据，凭据会加密保存。",
   "settings.modelProvider.usageQuery.placeholder": "已配置，留空则不修改",
   "settings.modelProvider.usageQuery.configured": "已配置",
   "settings.modelProvider.usageQuery.unverified": "该厂商接口未经验证",
   "settings.modelProvider.usageQuery.save": "保存凭据",
   "settings.modelProvider.usageQuery.saving": "正在保存凭据…",
   "settings.modelProvider.usageQuery.saved": "额度查询凭据已保存",
-  "settings.modelProvider.usageQuery.saveFailed": "额度查询凭据保存失败：{error}",
+  "settings.modelProvider.usageQuery.saveFailed":
+    "额度查询凭据保存失败：{error}",
   "settings.modelProvider.usageQuery.needAllFields": "请填写全部凭据字段",
   "settings.modelProvider.usageQuery.test": "测试查询",
   "settings.modelProvider.usageQuery.testing": "正在查询额度…",
@@ -4664,10 +5448,12 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.accountProviderConfigMissing":
     "账号 Provider 配置暂不可用，请刷新后重试。",
   "settings.modelProvider.startPlan.login": "登录",
-  "settings.modelProvider.startPlan.status.loginRequired": "登录后查看和使用体验套餐",
+  "settings.modelProvider.startPlan.status.loginRequired":
+    "登录后查看和使用体验套餐",
   "settings.modelProvider.startPlan.status.expired": "体验套餐已过期",
   "settings.modelProvider.startPlan.status.noPlan": "暂无可用体验套餐",
-  "settings.modelProvider.startPlan.status.loginExpired": "登录已失效，请重新登录",
+  "settings.modelProvider.startPlan.status.loginExpired":
+    "登录已失效，请重新登录",
   "settings.modelProvider.startPlan.title": "{provider} - 编程套餐",
   "settings.modelProvider.startPlan.meta.today": "Today",
   "settings.modelProvider.startPlan.meta.tomorrow": "Tomorrow",
@@ -4675,16 +5461,21 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.startPlan.eligibleNewUser": "新用户体验",
   "settings.modelProvider.startPlan.preview.unit.tokens": "tokens",
   "settings.modelProvider.startPlan.preview.period.daily": "{unit}/日",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.daily": "每日额度 · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.generic": "额度 · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.single": "{model} {quota}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.each": "{models} 各{quota}",
+  "settings.modelProvider.startPlan.preview.entitlementSummary.daily":
+    "每日额度 · {details}",
+  "settings.modelProvider.startPlan.preview.entitlementSummary.generic":
+    "额度 · {details}",
+  "settings.modelProvider.startPlan.preview.entitlementGroup.single":
+    "{model} {quota}",
+  "settings.modelProvider.startPlan.preview.entitlementGroup.each":
+    "{models} 各{quota}",
   "settings.modelProvider.startPlan.balance.title": "今日余额",
   "settings.modelProvider.startPlan.balance.remaining": "剩余 {value} tokens",
   "settings.modelProvider.startPlan.balance.used": "已用 {value}",
   "settings.modelProvider.startPlan.highlight.trial.label": "体验周期",
   "settings.modelProvider.startPlan.highlight.trial.value": "5 个自然日",
-  "settings.modelProvider.startPlan.highlight.trial.description": "登录 Quin Work 3.x 后开始计时。",
+  "settings.modelProvider.startPlan.highlight.trial.description":
+    "登录 Quin Work 3.x 后开始计时。",
   "settings.modelProvider.startPlan.highlight.quota.label": "每日额度",
   "settings.modelProvider.startPlan.highlight.quota.value": "3M tokens/日",
   "settings.modelProvider.startPlan.highlight.quota.description":
@@ -4697,7 +5488,8 @@ const zhCN: Record<string, string> = {
     "支持 BYOK、BYOA；Base URL、API Format 和 API Key 由 Quin Work 自动维护，无需手动配置。",
   "settings.modelProvider.codingPlan.title": "{provider} - 编程套餐",
   "settings.modelProvider.codingPlan.webview.title": "升级套餐",
-  "settings.modelProvider.codingPlan.webview.authInjectFailed": "无法登录到套餐页，请重试。",
+  "settings.modelProvider.codingPlan.webview.authInjectFailed":
+    "无法登录到套餐页，请重试。",
   "settings.modelProvider.codingPlan.webview.retry": "重试",
   "settings.modelProvider.codingPlan.webview.loadFailed": "套餐页加载失败。",
   "settings.modelProvider.codingPlan.webview.openWebsite": "前往官网购买",
@@ -4707,14 +5499,17 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.status.notPurchased": "未开通，开通后启用",
   "settings.modelProvider.codingPlan.status.purchased": "已开通",
   "settings.modelProvider.codingPlan.status.unavailable": "未接入",
-  "settings.modelProvider.codingPlan.status.teamExpired": "团队套餐已过期，请联系团队管理员。",
-  "settings.modelProvider.codingPlan.status.teamUnavailable": "团队套餐未分配，请联系团队管理员。",
+  "settings.modelProvider.codingPlan.status.teamExpired":
+    "团队套餐已过期，请联系团队管理员。",
+  "settings.modelProvider.codingPlan.status.teamUnavailable":
+    "团队套餐未分配，请联系团队管理员。",
   "settings.modelProvider.codingPlan.status.unsupported": "暂未支持",
   "settings.modelProvider.codingPlan.bigmodel.unregisteredHint":
     "该 BigModel 账号尚未注册，请先完成注册。",
   "settings.modelProvider.codingPlan.bigmodel.registerAction": "去注册",
   // Coding Plan 卡片直接使用这些 id，中文漏配会把 key 原样渲染到界面。
-  "settings.modelProvider.codingPlan.description.disconnected": "请连接后查看 Coding Plan 权益。",
+  "settings.modelProvider.codingPlan.description.disconnected":
+    "请连接后查看 Coding Plan 权益。",
   "settings.modelProvider.codingPlan.description.checking":
     "正在使用当前供应商 API Key 查询 Coding Plan 权益。",
   "settings.modelProvider.codingPlan.description.notPurchased":
@@ -4729,8 +5524,10 @@ const zhCN: Record<string, string> = {
     "当前供应商暂不支持 Coding Plan 状态检查。",
   "settings.modelProvider.codingPlan.login": "登录 {provider}",
   "settings.modelProvider.codingPlan.connect": "连接 {provider}",
-  "settings.modelProvider.codingPlan.purchaseLoginRequiredShort": "登录后可购买",
-  "settings.modelProvider.codingPlan.purchaseConnectRequiredShort": "连接后可购买",
+  "settings.modelProvider.codingPlan.purchaseLoginRequiredShort":
+    "登录后可购买",
+  "settings.modelProvider.codingPlan.purchaseConnectRequiredShort":
+    "连接后可购买",
   "settings.modelProvider.codingPlan.disconnect": "解绑",
   "settings.modelProvider.codingPlan.subscribe": "订阅",
   "settings.modelProvider.codingPlan.upgrade": "升级",
@@ -4750,7 +5547,8 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.purchase.paymentTitle": "支付",
   "settings.modelProvider.codingPlan.purchase.personal": "个人",
   "settings.modelProvider.codingPlan.purchase.team": "团队",
-  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "个人套餐",
+  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle":
+    "个人套餐",
   "settings.modelProvider.codingPlan.purchase.teamsSectionTitle": "团队套餐",
   "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "体验套餐",
   "settings.modelProvider.codingPlan.purchaseBanner.startPlanDescription":
@@ -4758,7 +5556,8 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.purchaseBanner.personalTitle": "个人套餐",
   "settings.modelProvider.codingPlan.purchaseBanner.personalDescription":
     "适合个人开发者，独享 Coding Plan 额度。",
-  "settings.modelProvider.codingPlan.purchaseBanner.temporarilySoldOut": "暂时售罄",
+  "settings.modelProvider.codingPlan.purchaseBanner.temporarilySoldOut":
+    "暂时售罄",
   "settings.modelProvider.codingPlan.purchaseBanner.teamTitle": "团队套餐",
   "settings.modelProvider.codingPlan.purchaseBanner.teamDescription":
     "适合团队协作，支持席位和集中结算。",
@@ -4774,7 +5573,8 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.purchase.selected": "已选择",
   "settings.modelProvider.codingPlan.purchase.fromPrice": "{price} 起",
   "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "起",
-  "settings.modelProvider.codingPlan.purchase.previewLoading": "正在试算支付金额",
+  "settings.modelProvider.codingPlan.purchase.previewLoading":
+    "正在试算支付金额",
   "settings.modelProvider.codingPlan.purchase.previewLoadingDescription":
     "请稍候，确认支付和支付页面会使用同一份金额明细。",
   "settings.modelProvider.codingPlan.purchase.previewUnavailableDescription":
@@ -4785,7 +5585,8 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.purchase.teamCardDescription":
     "共享额度、席位管理和集中付费。",
   "settings.modelProvider.codingPlan.purchase.comingSoon": "即将推出",
-  "settings.modelProvider.codingPlan.purchase.chooseBillingCycle": "选择 {plan} 的计费周期",
+  "settings.modelProvider.codingPlan.purchase.chooseBillingCycle":
+    "选择 {plan} 的计费周期",
   "settings.modelProvider.codingPlan.purchase.billingCycleDescription":
     "支付前会刷新价格和优惠，最终金额以支付页确认为准。",
   "settings.modelProvider.codingPlan.purchase.continueToPayment": "继续支付",
@@ -4794,8 +5595,10 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.purchase.summaryDueToday": "本次应付",
   "settings.modelProvider.codingPlan.purchase.summaryStatus": "状态",
   "settings.modelProvider.codingPlan.purchase.servicePeriod": "服务周期",
-  "settings.modelProvider.codingPlan.purchase.durationValue": "{duration}{unit}",
-  "settings.modelProvider.codingPlan.purchase.autoRenewPeriod": "每{period}自动续费",
+  "settings.modelProvider.codingPlan.purchase.durationValue":
+    "{duration}{unit}",
+  "settings.modelProvider.codingPlan.purchase.autoRenewPeriod":
+    "每{period}自动续费",
   "settings.modelProvider.codingPlan.purchase.renewalPolicyTitle": "续费政策",
   "settings.modelProvider.codingPlan.purchase.renewalPolicyCharge":
     "订阅将按 {price}{unit} 自动续费，取消后停止续费。",
@@ -4803,11 +5606,15 @@ const zhCN: Record<string, string> = {
     "最终优惠、抵扣和实付金额会在下一步支付预览中确认。",
   "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel":
     "你可以在下次续费前到套餐管理中关闭自动续费。",
-  "settings.modelProvider.codingPlan.purchase.termsAccepted": "我已了解并同意续费政策和订阅条款。",
+  "settings.modelProvider.codingPlan.purchase.termsAccepted":
+    "我已了解并同意续费政策和订阅条款。",
   "settings.modelProvider.codingPlan.purchase.paymentPreparing": "正在准备支付",
-  "settings.modelProvider.codingPlan.purchase.securityChecking": "等待完成安全验证",
-  "settings.modelProvider.codingPlan.purchase.paymentPolling": "正在等待支付确认",
-  "settings.modelProvider.codingPlan.purchase.paymentStarted": "请在当前支付页完成支付",
+  "settings.modelProvider.codingPlan.purchase.securityChecking":
+    "等待完成安全验证",
+  "settings.modelProvider.codingPlan.purchase.paymentPolling":
+    "正在等待支付确认",
+  "settings.modelProvider.codingPlan.purchase.paymentStarted":
+    "请在当前支付页完成支付",
   "settings.modelProvider.codingPlan.purchase.paymentStartedDescription":
     "支付渠道完成前请保持面板打开。支付成功前可以返回确认支付页。",
   "settings.modelProvider.codingPlan.purchase.paymentInProgress": "支付处理中",
@@ -4820,7 +5627,8 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.purchase.statusActive": "已生效",
   "settings.modelProvider.codingPlan.purchase.refreshNow": "立即刷新",
   "settings.modelProvider.codingPlan.purchase.done": "完成",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle": "团队套餐需要分配成员",
+  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle":
+    "团队套餐需要分配成员",
   "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription":
     "请先在 BigModel 团队套餐管理页添加自己或其他成员，完成后即可在 Quin Work 使用团队额度。",
   "settings.modelProvider.codingPlan.purchase.manageTeamPlan": "管理团队套餐",
@@ -4840,9 +5648,11 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.startPlan.pendingUntil": "待生效 {date}",
   "settings.modelProvider.startPlan.refreshEntitlement": "刷新权益",
   "settings.modelProvider.startPlan.expiresAt": "过期时间 {date}",
-  "settings.modelProvider.codingPlan.openApiKeyProvider": "打开 BigModel - API Key",
+  "settings.modelProvider.codingPlan.openApiKeyProvider":
+    "打开 BigModel - API Key",
   "settings.modelProvider.codingPlan.plansTitle": "编程套餐",
-  "settings.modelProvider.codingPlan.billingDiscountInfo.open": "查看 150% 配额活动说明",
+  "settings.modelProvider.codingPlan.billingDiscountInfo.open":
+    "查看 150% 配额活动说明",
   "settings.modelProvider.codingPlan.audience.personal": "个人",
   "settings.modelProvider.codingPlan.audience.enterprise": "企业",
   "settings.modelProvider.codingPlan.period.monthly": "包月",
@@ -4863,18 +5673,21 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.productsLoading": "正在加载编程套餐",
   "settings.modelProvider.codingPlan.productsLoadingDescription":
     "正在从 {provider} 获取最新套餐信息。",
-  "settings.modelProvider.codingPlan.purchase.authStateError": "读取登录状态失败，请重试。",
+  "settings.modelProvider.codingPlan.purchase.authStateError":
+    "读取登录状态失败，请重试。",
   "settings.modelProvider.codingPlan.purchase.authStateRetry": "重试登录状态",
   "settings.modelProvider.codingPlan.productsError": "套餐加载失败",
   "settings.modelProvider.codingPlan.productsReconnectTitle": "连接后查看套餐",
   "settings.modelProvider.codingPlan.reconnectToViewPlans": "重新连接",
   "settings.modelProvider.codingPlan.productsLoginRequired":
     "重新连接 {provider} 账号后，即可刷新价格和可购买的编程套餐。",
-  "settings.modelProvider.codingPlan.purchaseLoginRequired": "请重新连接账号后再试。",
+  "settings.modelProvider.codingPlan.purchaseLoginRequired":
+    "请重新连接账号后再试。",
   "settings.modelProvider.codingPlan.productsEmpty": "暂无可购买的编程套餐",
   "settings.modelProvider.codingPlan.productsEmptyDescription":
     "{provider} 当前没有返回可购买的编程套餐。",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedTitle": "暂未接入动态套餐",
+  "settings.modelProvider.codingPlan.dynamicUnsupportedTitle":
+    "暂未接入动态套餐",
   "settings.modelProvider.codingPlan.dynamicUnsupportedDescription":
     "应用内订阅目前只接入 Z.ai / BigModel 编程套餐。",
   "settings.modelProvider.codingPlan.priceUnavailable": "价格暂不可用",
@@ -4887,53 +5700,71 @@ const zhCN: Record<string, string> = {
     "支付仍在处理中，请完成支付后重新检查编程套餐状态。",
   "settings.modelProvider.codingPlan.zaiOverseasPaymentRequired":
     "Z.ai 海外套餐需要通过 PayPal 或 Z.ai 官方支付页完成，不能使用支付宝签约流程。",
-  "settings.modelProvider.codingPlan.paypalSetupRequired": "请先完成 PayPal 授权后再继续支付。",
-  "settings.modelProvider.codingPlan.paypalApproveUrlMissing": "PayPal 授权链接为空，请稍后重试。",
-  "settings.modelProvider.codingPlan.paypalUnsupported": "当前账号或地区暂不支持 PayPal 支付。",
+  "settings.modelProvider.codingPlan.paypalSetupRequired":
+    "请先完成 PayPal 授权后再继续支付。",
+  "settings.modelProvider.codingPlan.paypalApproveUrlMissing":
+    "PayPal 授权链接为空，请稍后重试。",
+  "settings.modelProvider.codingPlan.paypalUnsupported":
+    "当前账号或地区暂不支持 PayPal 支付。",
   "settings.modelProvider.codingPlan.paypalCancelled":
     "PayPal 授权已取消，可重新选择 PayPal 再试。",
   "settings.modelProvider.codingPlan.paypalSubscribeFailed":
     "PayPal 订阅创建失败。请确认 PayPal 授权已完成后重试；如果仍失败，可稍后再试或换用银行卡支付。",
   "settings.modelProvider.codingPlan.securityVerificationRequired":
     "继续购买前需要先完成安全验证。",
-  "settings.modelProvider.codingPlan.securityVerificationCancelled": "已取消安全验证。",
-  "settings.modelProvider.codingPlan.securityVerificationFailed": "安全验证失败，请稍后重试。",
+  "settings.modelProvider.codingPlan.securityVerificationCancelled":
+    "已取消安全验证。",
+  "settings.modelProvider.codingPlan.securityVerificationFailed":
+    "安全验证失败，请稍后重试。",
   "settings.modelProvider.codingPlan.start.loginEnable": "连接后启用",
   "settings.modelProvider.codingPlan.start.loginTrial": "连接 Z.ai",
   "settings.modelProvider.codingPlan.start.enabled": "已启用",
   "settings.modelProvider.codingPlan.start.freeBadge": "Free",
   "settings.modelProvider.codingPlan.start.freeEquityTitle": "体验计划",
-  "settings.modelProvider.codingPlan.start.freeEquityDetails": "连接后即可使用基础编程能力。",
-  "settings.modelProvider.codingPlan.paymentDialog.title": "{product} 连续包月计划",
+  "settings.modelProvider.codingPlan.start.freeEquityDetails":
+    "连接后即可使用基础编程能力。",
+  "settings.modelProvider.codingPlan.paymentDialog.title":
+    "{product} 连续包月计划",
   "settings.modelProvider.codingPlan.paymentDialog.close": "关闭支付弹窗",
-  "settings.modelProvider.codingPlan.paymentDialog.originalAmount": "新套餐原价",
-  "settings.modelProvider.codingPlan.paymentDialog.discountActivity": "优惠活动",
-  "settings.modelProvider.codingPlan.paymentDialog.currentPlanCredit": "现有套餐剩余价值",
+  "settings.modelProvider.codingPlan.paymentDialog.originalAmount":
+    "新套餐原价",
+  "settings.modelProvider.codingPlan.paymentDialog.discountActivity":
+    "优惠活动",
+  "settings.modelProvider.codingPlan.paymentDialog.currentPlanCredit":
+    "现有套餐剩余价值",
   "settings.modelProvider.codingPlan.paymentDialog.payAmount": "实付金额",
   "settings.modelProvider.codingPlan.paymentDialog.deductions": "抵扣费用",
-  "settings.modelProvider.codingPlan.paymentDialog.alipayScan": "请使用支付宝扫码支付",
+  "settings.modelProvider.codingPlan.paymentDialog.alipayScan":
+    "请使用支付宝扫码支付",
   "settings.modelProvider.codingPlan.paymentDialog.polling": "正在等待支付确认",
   "settings.modelProvider.codingPlan.paymentDialog.qrAlt": "支付二维码",
   "settings.modelProvider.codingPlan.paymentDialog.qrLoading": "正在生成二维码",
-  "settings.modelProvider.codingPlan.paymentDialog.qrError": "二维码生成失败，请重试。",
+  "settings.modelProvider.codingPlan.paymentDialog.qrError":
+    "二维码生成失败，请重试。",
   "settings.modelProvider.codingPlan.paymentDialog.qrExpired": "二维码已过期",
   "settings.modelProvider.codingPlan.paymentDialog.refreshQr": "刷新二维码",
-  "settings.modelProvider.codingPlan.paymentDialog.tipAutoRenew": "按「{price}/月」自动续费。",
+  "settings.modelProvider.codingPlan.paymentDialog.tipAutoRenew":
+    "按「{price}/月」自动续费。",
   "settings.modelProvider.codingPlan.paymentDialog.tipDeduction":
     "优先扣赠金，其次余额，最后支付宝扣费。",
-  "settings.modelProvider.codingPlan.paymentDialog.tipPeriodic": "每月自动扣款，取消后停止续费。",
+  "settings.modelProvider.codingPlan.paymentDialog.tipPeriodic":
+    "每月自动扣款，取消后停止续费。",
   "settings.modelProvider.codingPlan.paymentDialog.tipCancel":
     "您可在续费日前至少 3 天，前往「个人套餐概览页」关闭自动续费。",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelPrefix": "续费日前至少 3 天，可前往「",
-  "settings.modelProvider.codingPlan.paymentDialog.planOverviewLink": "个人套餐",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelSuffix": "」关闭自动续费。",
+  "settings.modelProvider.codingPlan.paymentDialog.tipCancelPrefix":
+    "续费日前至少 3 天，可前往「",
+  "settings.modelProvider.codingPlan.paymentDialog.planOverviewLink":
+    "个人套餐",
+  "settings.modelProvider.codingPlan.paymentDialog.tipCancelSuffix":
+    "」关闭自动续费。",
   "settings.modelProvider.codingPlan.paymentDialog.ruleTitle": "账号使用规范",
   "settings.modelProvider.codingPlan.paymentDialog.ruleDescription":
     "仅限订阅人在官方许可的产品范围内使用。严禁将账号出借、转让或以任何形式提供给第三方使用，亦不得用于非正当或违反法律法规及平台规则的行为。如发现平台将限制或封禁账号，且不予退款。",
   "settings.modelProvider.codingPlan.paymentDialog.agreement":
     "支付即视您同意《服务协议》《订阅及自动续费协议》，虚拟商品一经支付不支持退款",
   "settings.modelProvider.codingPlan.enterprise.purchaseMethod": "服务方式",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipTitle": "服务方式说明",
+  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipTitle":
+    "服务方式说明",
   "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipDescription":
     "1. 按月采购仅支持 1、3、6、12 个月，12 个月享九折。\n2. 连续订阅：在自动续费时，按照赠金>余额>支付宝的顺序进行自动扣款",
   "settings.modelProvider.codingPlan.enterprise.tier.lite": "基础版",
@@ -4944,7 +5775,8 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.enterprise.packageSeats": "套餐席位",
   "settings.modelProvider.codingPlan.enterprise.autoRenewAuthorization":
     "您授权我们为您开通自动续费功能",
-  "settings.modelProvider.codingPlan.enterprise.seatMonthlyPrice": "{price}/席/月",
+  "settings.modelProvider.codingPlan.enterprise.seatMonthlyPrice":
+    "{price}/席/月",
   "settings.modelProvider.codingPlan.enterprise.refresh": "刷新",
   "settings.modelProvider.codingPlan.enterprise.singleSeatPrice": "单席位价格",
   "settings.modelProvider.codingPlan.enterprise.singleSeatFrom": "按单席位计价",
@@ -4956,7 +5788,8 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.enterprise.durationUnit.month": "月",
   "settings.modelProvider.codingPlan.enterprise.durationUnit.quarter": "季",
   "settings.modelProvider.codingPlan.enterprise.durationUnit.year": "年",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.month": "个月",
+  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.month":
+    "个月",
   "settings.modelProvider.codingPlan.enterprise.durationInputUnit.year": "年",
   "settings.modelProvider.codingPlan.enterprise.durationDiscountOption": "九折",
   "settings.modelProvider.codingPlan.enterprise.calculating": "试算中",
@@ -4964,29 +5797,41 @@ const zhCN: Record<string, string> = {
     "正在从 BigModel 读取团队套餐价格。",
   "settings.modelProvider.codingPlan.enterprise.productsEmptyDescription":
     "当前暂无可购买的团队套餐。",
-  "settings.modelProvider.codingPlan.enterprise.productsError": "团队套餐读取失败",
-  "settings.modelProvider.codingPlan.enterprise.choosePurchaseMethod": "服务方式",
+  "settings.modelProvider.codingPlan.enterprise.productsError":
+    "团队套餐读取失败",
+  "settings.modelProvider.codingPlan.enterprise.choosePurchaseMethod":
+    "服务方式",
   "settings.modelProvider.codingPlan.enterprise.purchaseMethodDescription":
     "您授权我们为您开通自动续费功能。先选择服务方式、席位数和一次性采购时长，再确认支付金额。",
-  "settings.modelProvider.codingPlan.enterprise.continuousDescription": "按所选周期自动续费。",
-  "settings.modelProvider.codingPlan.enterprise.oneTimeDescription": "一次性采购指定时长。",
+  "settings.modelProvider.codingPlan.enterprise.continuousDescription":
+    "按所选周期自动续费。",
+  "settings.modelProvider.codingPlan.enterprise.oneTimeDescription":
+    "一次性采购指定时长。",
   "settings.modelProvider.codingPlan.enterprise.unit.monthly": "/席/月",
   "settings.modelProvider.codingPlan.enterprise.unit.quarterly": "/席/季",
   "settings.modelProvider.codingPlan.enterprise.unit.yearly": "/席/年",
-  "settings.modelProvider.codingPlan.enterprise.benefitSeats": "按席位开通团队权限",
-  "settings.modelProvider.codingPlan.enterprise.benefitBilling": "集中结算和支付",
-  "settings.modelProvider.codingPlan.enterprise.benefitQuota": "团队 Coding 额度",
+  "settings.modelProvider.codingPlan.enterprise.benefitSeats":
+    "按席位开通团队权限",
+  "settings.modelProvider.codingPlan.enterprise.benefitBilling":
+    "集中结算和支付",
+  "settings.modelProvider.codingPlan.enterprise.benefitQuota":
+    "团队 Coding 额度",
   "settings.modelProvider.codingPlan.enterprise.balanceTitle": "余额抵扣",
   "settings.modelProvider.codingPlan.enterprise.useGiftBalance": "使用赠金",
   "settings.modelProvider.codingPlan.enterprise.useCashBalance": "使用余额",
-  "settings.modelProvider.codingPlan.enterprise.currentGiftBalance": "当前账户赠金 {amount}",
-  "settings.modelProvider.codingPlan.enterprise.currentCashBalance": "当前账户余额 {amount}",
+  "settings.modelProvider.codingPlan.enterprise.currentGiftBalance":
+    "当前账户赠金 {amount}",
+  "settings.modelProvider.codingPlan.enterprise.currentCashBalance":
+    "当前账户余额 {amount}",
   "settings.modelProvider.codingPlan.enterprise.recharge": "去充值",
   "settings.modelProvider.codingPlan.enterprise.giftBalance": "赠金余额",
   "settings.modelProvider.codingPlan.enterprise.cashBalance": "现金余额",
-  "settings.modelProvider.codingPlan.enterprise.balanceAvailable": "可用 {amount}",
-  "settings.modelProvider.codingPlan.enterprise.giftBalanceDeduction": "赠金抵扣",
-  "settings.modelProvider.codingPlan.enterprise.cashBalanceDeduction": "现金余额抵扣",
+  "settings.modelProvider.codingPlan.enterprise.balanceAvailable":
+    "可用 {amount}",
+  "settings.modelProvider.codingPlan.enterprise.giftBalanceDeduction":
+    "赠金抵扣",
+  "settings.modelProvider.codingPlan.enterprise.cashBalanceDeduction":
+    "现金余额抵扣",
   "settings.modelProvider.codingPlan.enterprise.calculateDescription":
     "订单试算完成后会更新支付金额。",
   "settings.modelProvider.codingPlan.enterprise.paymentNotesTitle": "支付说明",
@@ -4995,64 +5840,88 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.enterprise.amountDetails": "金额明细",
   "settings.modelProvider.codingPlan.enterprise.seatQuantity": "席位数量",
   "settings.modelProvider.codingPlan.enterprise.seatCountValue": "{count} 个",
-  "settings.modelProvider.codingPlan.enterprise.orderOriginalAmount": "订单原价",
-  "settings.modelProvider.codingPlan.enterprise.orderDiscount": "{discount}优惠",
+  "settings.modelProvider.codingPlan.enterprise.orderOriginalAmount":
+    "订单原价",
+  "settings.modelProvider.codingPlan.enterprise.orderDiscount":
+    "{discount}优惠",
   "settings.modelProvider.codingPlan.enterprise.teamAgreementPrefix": "同意 ",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementLink": "团队套餐购买协议",
+  "settings.modelProvider.codingPlan.enterprise.teamAgreementLink":
+    "团队套餐购买协议",
   "settings.modelProvider.codingPlan.enterprise.cancel": "取消",
   "settings.modelProvider.codingPlan.enterprise.confirmPay": "确认并支付",
-  "settings.modelProvider.codingPlan.enterprise.confirmTitle": "购买 {product} 企业套餐",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.title": "{product} 企业套餐支付",
+  "settings.modelProvider.codingPlan.enterprise.confirmTitle":
+    "购买 {product} 企业套餐",
+  "settings.modelProvider.codingPlan.enterprise.paymentDialog.title":
+    "{product} 企业套餐支付",
   "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipTotal":
     "二维码金额为按席位数和采购时长试算后的总价。",
   "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipDeduction":
     "余额和赠金抵扣以确认支付页的试算结果为准。",
   "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipComplete":
     "支付成功后将自动刷新企业套餐价格和当前 Coding Plan 权益。",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle": "您有一笔尚未支付的订单",
+  "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle":
+    "您有一笔尚未支付的订单",
   "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription":
     "是否继续？你可以取消这笔订单后重新选择套餐，或直接继续支付原订单。",
   "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel": "取消订单",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue": "继续支付",
+  "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue":
+    "继续支付",
   "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing":
     "未找到待支付订单对应的套餐，请刷新套餐后重试。",
-  "settings.modelProvider.codingPlan.overseasPayment.title": "{product} overseas payment",
+  "settings.modelProvider.codingPlan.overseasPayment.title":
+    "{product} overseas payment",
   "settings.modelProvider.codingPlan.overseasPayment.description":
     "Amount due: {price}. Choose PayPal or continue on the official Z.ai payment page.",
   "settings.modelProvider.codingPlan.overseasPayment.paypal": "PayPal",
   "settings.modelProvider.codingPlan.overseasPayment.paypalDescription":
     "Open PayPal authorization, then return here to continue.",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalAuthorize": "Continue to PayPal",
+  "settings.modelProvider.codingPlan.overseasPayment.paypalAuthorize":
+    "Continue to PayPal",
   "settings.modelProvider.codingPlan.overseasPayment.paypalContinue":
     "I authorized PayPal, continue payment",
-  "settings.modelProvider.codingPlan.overseasPayment.selectPaymentMethod": "Payment method",
-  "settings.modelProvider.codingPlan.overseasPayment.cardPayment": "Credit card / debit card",
+  "settings.modelProvider.codingPlan.overseasPayment.selectPaymentMethod":
+    "Payment method",
+  "settings.modelProvider.codingPlan.overseasPayment.cardPayment":
+    "Credit card / debit card",
   "settings.modelProvider.codingPlan.overseasPayment.savedCards": "Saved cards",
-  "settings.modelProvider.codingPlan.overseasPayment.refreshCards": "Refresh cards",
+  "settings.modelProvider.codingPlan.overseasPayment.refreshCards":
+    "Refresh cards",
   "settings.modelProvider.codingPlan.overseasPayment.deleteCard": "Delete card",
-  "settings.modelProvider.codingPlan.overseasPayment.cardsLoading": "Loading saved cards...",
-  "settings.modelProvider.codingPlan.overseasPayment.noSavedCards": "No saved cards yet.",
+  "settings.modelProvider.codingPlan.overseasPayment.cardsLoading":
+    "Loading saved cards...",
+  "settings.modelProvider.codingPlan.overseasPayment.noSavedCards":
+    "No saved cards yet.",
   "settings.modelProvider.codingPlan.overseasPayment.addCard": "Add card",
   "settings.modelProvider.codingPlan.overseasPayment.changeCard": "Change card",
-  "settings.modelProvider.codingPlan.overseasPayment.cardExpires": "Expires {month}/{year}",
-  "settings.modelProvider.codingPlan.overseasPayment.cardInformation": "Card information",
-  "settings.modelProvider.codingPlan.overseasPayment.nameOnCard": "Name on card",
-  "settings.modelProvider.codingPlan.overseasPayment.billingAddress": "Billing address",
+  "settings.modelProvider.codingPlan.overseasPayment.cardExpires":
+    "Expires {month}/{year}",
+  "settings.modelProvider.codingPlan.overseasPayment.cardInformation":
+    "Card information",
+  "settings.modelProvider.codingPlan.overseasPayment.nameOnCard":
+    "Name on card",
+  "settings.modelProvider.codingPlan.overseasPayment.billingAddress":
+    "Billing address",
   "settings.modelProvider.codingPlan.overseasPayment.country": "Country",
   "settings.modelProvider.codingPlan.overseasPayment.countryRequired":
     "Select a billing country or region.",
-  "settings.modelProvider.codingPlan.overseasPayment.addressLine1": "Address line 1",
+  "settings.modelProvider.codingPlan.overseasPayment.addressLine1":
+    "Address line 1",
   "settings.modelProvider.codingPlan.overseasPayment.city": "City",
   "settings.modelProvider.codingPlan.overseasPayment.postalCode": "Postal code",
-  "settings.modelProvider.codingPlan.overseasPayment.payWithCard": "Pay with card",
+  "settings.modelProvider.codingPlan.overseasPayment.payWithCard":
+    "Pay with card",
   "settings.modelProvider.codingPlan.overseasPayment.saveCard": "Save card",
   "settings.modelProvider.codingPlan.overseasPayment.confirm": "Confirm",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.originalAmount": "Original price",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.discountActivity": "Discount",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.originalAmount":
+    "Original price",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.discountActivity":
+    "Discount",
   "settings.modelProvider.codingPlan.overseasPayment.amount.currentPlanCredit":
     "Current plan credit",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.payAmount": "Amount due",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.deductions": "Deductions",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.payAmount":
+    "Amount due",
+  "settings.modelProvider.codingPlan.overseasPayment.amount.deductions":
+    "Deductions",
   "settings.modelProvider.codingPlan.overseasPayment.addCardBeforeConfirm":
     "Add a card before confirming.",
   "settings.modelProvider.codingPlan.overseasPayment.stripeNotReady":
@@ -5066,14 +5935,19 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.overseasPayment.stripePublishableKeyMissing":
     "Stripe card entry is not configured in this build.",
   "settings.modelProvider.codingPlan.overseasPayment.close": "Maybe later",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalPolicyTitle": "Renewal Policy",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyTitle": "Account Usage Policy",
+  "settings.modelProvider.codingPlan.overseasPayment.renewalPolicyTitle":
+    "Renewal Policy",
+  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyTitle":
+    "Account Usage Policy",
   "settings.modelProvider.codingPlan.overseasPayment.period.month": "month",
   "settings.modelProvider.codingPlan.overseasPayment.period.quarter": "quarter",
   "settings.modelProvider.codingPlan.overseasPayment.period.year": "year",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.month": "Monthly",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.quarter": "Quarterly",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.year": "Yearly",
+  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.month":
+    "Monthly",
+  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.quarter":
+    "Quarterly",
+  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.year":
+    "Yearly",
   "settings.modelProvider.codingPlan.overseasPayment.renewalCharge":
     "{price} will be charged automatically per {period}.",
   "settings.modelProvider.codingPlan.overseasPayment.renewalChargeFallback":
@@ -5096,25 +5970,31 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.overseasPayment.accountPolicyAfterSupportedProducts":
     ". Any sharing, resale, transfer, or third-party access is strictly prohibited. Any improper, unauthorized, or policy-violating use may result in immediate account restriction or suspension with no refunds. Please comply with our ",
   "settings.modelProvider.codingPlan.overseasPayment.termsLink": "Terms",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyBetween": " and ",
+  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyBetween":
+    " and ",
   "settings.modelProvider.codingPlan.overseasPayment.policyLink": "Policy",
   "settings.modelProvider.codingPlan.overseasPayment.accountPolicySuffix": ".",
   "settings.modelProvider.codingPlan.overseasPayment.authorizationPrefix":
     "You agree that Z.ai will charge your card the above amount now and on a recurring basis according to your subscription plan until you cancel in accordance with our ",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationTermsLink": "terms",
+  "settings.modelProvider.codingPlan.overseasPayment.authorizationTermsLink":
+    "terms",
   "settings.modelProvider.codingPlan.overseasPayment.authorizationSuffix": ".",
   "settings.modelProvider.codingPlan.paymentDialog.agreementPrefix": "同意",
-  "settings.modelProvider.codingPlan.paymentDialog.serviceAgreementLink": "《服务协议》",
+  "settings.modelProvider.codingPlan.paymentDialog.serviceAgreementLink":
+    "《服务协议》",
   "settings.modelProvider.codingPlan.paymentDialog.agreementBetween": "、",
   "settings.modelProvider.codingPlan.paymentDialog.subscriptionAgreementLink":
     "《订阅及自动续费协议》",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementSuffix": "，虚拟商品一经支付不支持退款",
+  "settings.modelProvider.codingPlan.paymentDialog.agreementSuffix":
+    "，虚拟商品一经支付不支持退款",
   "settings.modelProvider.codingPlan.product.soldOut": "已售罄",
   "settings.modelProvider.codingPlan.product.forbidden": "当前账号不可购买",
   "settings.modelProvider.codingPlan.product.unavailable": "不可购买",
   "settings.modelProvider.codingPlan.product.subscribeNow": "立即订阅",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipPrefix": "当前套餐不可购买，",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipLink": "查看详情",
+  "settings.modelProvider.codingPlan.product.unavailableTooltipPrefix":
+    "当前套餐不可购买，",
+  "settings.modelProvider.codingPlan.product.unavailableTooltipLink":
+    "查看详情",
   "settings.modelProvider.codingPlan.product.included": "已有权益",
   "settings.modelProvider.codingPlan.product.firstPromo": "首购优惠",
   "settings.modelProvider.codingPlan.product.delay": "{time} 生效",
@@ -5127,37 +6007,62 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.zai.plan.max.summary":
     "包含 Pro 全部权益，外加 20 倍 Lite 用量",
   "settings.modelProvider.codingPlan.bigmodel.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.summary": "基础用量额度",
+  "settings.modelProvider.codingPlan.bigmodel.plan.lite.summary":
+    "基础用量额度",
   "settings.modelProvider.codingPlan.bigmodel.plan.pro.name": "Pro",
   "settings.modelProvider.codingPlan.bigmodel.plan.pro.summary":
     "Lite 用量额度的 5 倍 + Lite 全量权益",
   "settings.modelProvider.codingPlan.bigmodel.plan.max.name": "Max",
   "settings.modelProvider.codingPlan.bigmodel.plan.max.summary":
     "Lite 用量额度的 20 倍 + Pro 全量权益",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail0": "基础用量额度",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail1": "小型 Repo 轻量迭代",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail2": "最新模型逐步开放",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail3": "20+ 编程工具",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail0": "5x Lite 用量额度",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail1": "中型 Repo 日常开发",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail2": "优先体验最新模型",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail3": "精选 MCP 工具",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail0": "20x Lite 用量额度",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail1": "中大型 Repo 深度开发",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail2": "首发最新模型",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail3": "高峰资源优先",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail0": "基础用量额度",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail1": "小型 Repo 轻量迭代",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail2": "最新模型逐步开放",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail3": "20+ 编程工具",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail0": "5x Lite 用量",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail1": "中型 Repo 日常开发",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail2": "优先体验模型",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail3": "精选 MCP 工具",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail0": "20x Lite 用量",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail1": "中大型 Repo 深度开发",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail2": "首发体验模型",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail3": "高峰期优先保障",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail0":
+    "基础用量额度",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail1":
+    "小型 Repo 轻量迭代",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail2":
+    "最新模型逐步开放",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail3":
+    "20+ 编程工具",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail0":
+    "5x Lite 用量额度",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail1":
+    "中型 Repo 日常开发",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail2":
+    "优先体验最新模型",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail3":
+    "精选 MCP 工具",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail0":
+    "20x Lite 用量额度",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail1":
+    "中大型 Repo 深度开发",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail2":
+    "首发最新模型",
+  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail3":
+    "高峰资源优先",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail0":
+    "基础用量额度",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail1":
+    "小型 Repo 轻量迭代",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail2":
+    "最新模型逐步开放",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail3":
+    "20+ 编程工具",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail0":
+    "5x Lite 用量",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail1":
+    "中型 Repo 日常开发",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail2":
+    "优先体验模型",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail3":
+    "精选 MCP 工具",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail0":
+    "20x Lite 用量",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail1":
+    "中大型 Repo 深度开发",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail2":
+    "首发体验模型",
+  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail3":
+    "高峰期优先保障",
   "settings.modelProvider.enabledStatus": "已启用",
   "settings.modelProvider.enableModel": "启用",
   "settings.modelProvider.disabledStatus": "未启用",
@@ -5195,7 +6100,8 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.modelDefaultsLoaded": "已匹配到智能配置",
   "settings.modelProvider.modelConfigIncomplete": "模型配置不完整",
   "settings.modelProvider.models": "模型列表",
-  "settings.modelProvider.modelsEmpty": "当前没有配置模型，添加模型后可在聊天中使用。",
+  "settings.modelProvider.modelsEmpty":
+    "当前没有配置模型，添加模型后可在聊天中使用。",
   "settings.modelProvider.addModel": "添加模型",
   "settings.modelProvider.modelId": "模型 ID",
   "settings.modelProvider.modelDisplayName": "显示名称",
@@ -5208,8 +6114,9 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.capability.image": "图像生成",
   "settings.modelProvider.capability.video": "视频生成",
   "settings.modelProvider.capability.embedding": "向量（embedding）",
-  "settings.modelProvider.capability.stt": "语音识别（STT）",
+  "settings.modelProvider.capability.stt": "语音识别（ASR）",
   "settings.modelProvider.capability.tts": "语音合成（TTS）",
+  "settings.modelProvider.capability.ocr": "OCR",
   "settings.modelProvider.capabilityHint":
     "未勾选的能力不会被路由到这个 provider；文本是默认能力，不可取消。",
   "settings.modelProvider.supportsToolCall": "工具调用",
@@ -5218,13 +6125,16 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.supportsMidConversationSystem": "对话中系统消息",
   "settings.modelProvider.requiresMfjsToolSchema": "MFJS 工具 Schema",
   "settings.modelProvider.otherSettings": "其他设置",
-  "settings.modelProvider.reasoningLevelOptionSpecJson": "推理档位 Option Spec JSON",
+  "settings.modelProvider.reasoningLevelOptionSpecJson":
+    "推理档位 Option Spec JSON",
   "settings.modelProvider.reasoningLevelsOrdered": "推理等级（从低到高）",
   "settings.modelProvider.reasoningLevelAdd": "添加推理等级",
   "settings.modelProvider.reasoningLevelMapping": "推理参数映射",
   "settings.modelProvider.reasoningLevelDelete": "删除推理等级",
-  "settings.modelProvider.modelMetadata.invalid.reasoningLevelValues": "推理档位不能为空或重复",
-  "settings.modelProvider.modelMetadata.invalid.reasoningLevelMap": "推理参数映射无效",
+  "settings.modelProvider.modelMetadata.invalid.reasoningLevelValues":
+    "推理档位不能为空或重复",
+  "settings.modelProvider.modelMetadata.invalid.reasoningLevelMap":
+    "推理参数映射无效",
   "settings.modelProvider.pricing": "价格（成本核算）",
   "settings.modelProvider.help.pricing":
     "按能力填写单价：文本按每百万 token、图像按张、视频按秒、语音按分钟或每千字符。留空表示未配置——成本会记为「未知」而不是 0；显式填 0 表示免费。",
@@ -5238,16 +6148,21 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.pricing.group.embedding": "向量（embedding）",
   "settings.modelProvider.pricing.group.tts": "语音合成（TTS）",
   "settings.modelProvider.pricing.group.stt": "语音识别（STT）",
-  "settings.modelProvider.pricing.field.text.inputPerMillionTokens": "输入（每百万 token）",
-  "settings.modelProvider.pricing.field.text.outputPerMillionTokens": "输出（每百万 token）",
+  "settings.modelProvider.pricing.field.text.inputPerMillionTokens":
+    "输入（每百万 token）",
+  "settings.modelProvider.pricing.field.text.outputPerMillionTokens":
+    "输出（每百万 token）",
   "settings.modelProvider.pricing.field.text.cachedInputPerMillionTokens":
     "缓存命中输入（每百万 token，可选）",
   "settings.modelProvider.pricing.field.image.perImage": "每张",
   "settings.modelProvider.pricing.field.video.perSecond": "每秒",
-  "settings.modelProvider.pricing.field.embedding.inputPerMillionTokens": "输入（每百万 token）",
-  "settings.modelProvider.pricing.field.tts.perMinute": "每分钟（与下一项至少填一个）",
+  "settings.modelProvider.pricing.field.embedding.inputPerMillionTokens":
+    "输入（每百万 token）",
+  "settings.modelProvider.pricing.field.tts.perMinute":
+    "每分钟（与下一项至少填一个）",
   "settings.modelProvider.pricing.field.tts.perThousandChars": "每千字符",
-  "settings.modelProvider.pricing.field.stt.perMinute": "每分钟（与下一项至少填一个）",
+  "settings.modelProvider.pricing.field.stt.perMinute":
+    "每分钟（与下一项至少填一个）",
   "settings.modelProvider.pricing.field.stt.perThousandChars": "每千字符",
   "settings.modelProvider.modelMetadata.invalid.pricing":
     "价格必须是非负数字；填了文本价就必须同时给出输入价与输出价",
@@ -5267,14 +6182,18 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.modality.pdf": "PDF",
   "settings.modelProvider.modelMetadata.invalid.id": "模型 ID 不能为空",
   "settings.modelProvider.modelMetadata.invalid.kinds": "至少选择一种 API 格式",
-  "settings.modelProvider.modelMetadata.invalid.contextWindow": "上下文窗口必须是正整数",
-  "settings.modelProvider.modelMetadata.invalid.maxOutputTokens": "最大输出 Token 必须是正整数",
-  "settings.modelProvider.modelMetadata.invalid.inputModalities": "输入类型必须包含文本",
+  "settings.modelProvider.modelMetadata.invalid.contextWindow":
+    "上下文窗口必须是正整数",
+  "settings.modelProvider.modelMetadata.invalid.maxOutputTokens":
+    "最大输出 Token 必须是正整数",
+  "settings.modelProvider.modelMetadata.invalid.inputModalities":
+    "输入类型必须包含文本",
   "settings.modelProvider.newProviderName": "新供应商",
   "settings.modelProvider.modelsPlaceholder": "每行一个模型名称",
   "settings.modelProvider.modelsCount": "{count} 个模型",
   "settings.modelProvider.claudeMapping": "Claude 模型映射",
-  "settings.modelProvider.claudeMappingDescription": "为 Claude 的各模型槽位选择对应的模型",
+  "settings.modelProvider.claudeMappingDescription":
+    "为 Claude 的各模型槽位选择对应的模型",
   "settings.modelProvider.slot.haiku": "Haiku（轻量任务）",
   "settings.modelProvider.slot.sonnet": "Sonnet（常规任务）",
   "settings.modelProvider.slot.opus": "Opus（复杂任务）",
@@ -5296,17 +6215,23 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.deleteConfirmAction": "确认删除",
   "settings.modelProvider.testModel": "测试模型",
   "settings.modelProvider.testModel.enableProviderFirst": "请先启用供应商",
-  "settings.modelProvider.testModel.providerUnavailable": "该供应商当前不可用，无法测试连接",
-  "settings.modelProvider.testModel.modelUnavailable": "该模型当前不可用，无法测试连接",
-  "settings.modelProvider.testModel.connectingWithIdentity": "正在测试 {provider} / {model}",
-  "settings.modelProvider.testModel.successWithIdentity": "{provider} / {model} 连接成功",
+  "settings.modelProvider.testModel.providerUnavailable":
+    "该供应商当前不可用，无法测试连接",
+  "settings.modelProvider.testModel.modelUnavailable":
+    "该模型当前不可用，无法测试连接",
+  "settings.modelProvider.testModel.connectingWithIdentity":
+    "正在测试 {provider} / {model}",
+  "settings.modelProvider.testModel.successWithIdentity":
+    "{provider} / {model} 连接成功",
   "settings.modelProvider.testModel.failed": "连接失败",
-  "settings.modelProvider.testModel.failedWithIdentity": "{provider} / {model} 连接失败：{reason}",
+  "settings.modelProvider.testModel.failedWithIdentity":
+    "{provider} / {model} 连接失败：{reason}",
   "settings.modelProvider.testModel.localWorkspaceUnavailable":
     "本地工作区不可用，无法测试模型连通性。",
   "settings.usage.sectionTitle": "使用统计",
   "settings.usage.sectionDescription": "来自本地应用会话历史。",
-  "settings.usage.sectionDescriptionRemote": "来自当前供应商统计接口，统计真实 Token 与工具调用。",
+  "settings.usage.sectionDescriptionRemote":
+    "来自当前供应商统计接口，统计真实 Token 与工具调用。",
   "settings.usage.remoteTokenHint": "来自当前供应商模型用量接口",
   "settings.usage.calls": "调用次数",
   "settings.usage.toolCallsTotal": "工具调用合计",
@@ -5319,17 +6244,20 @@ const zhCN: Record<string, string> = {
   "settings.usage.billingBanner.title": "{provider} 编程套餐",
   "settings.usage.billingBanner.description":
     "连接 {provider} 账号后查询编程套餐权益，购买或配置后回到 Quin Work 即可继续编码。",
-  "settings.usage.billingBanner.compactDescription": "连接 {provider} 账号后即可同步用量。",
+  "settings.usage.billingBanner.compactDescription":
+    "连接 {provider} 账号后即可同步用量。",
   "settings.usage.billingBanner.buy": "购买编程套餐",
   "settings.usage.billingBanner.apiKeys": "API 密钥",
   "settings.usage.billingBanner.usageDetails": "用量详情",
   "settings.usage.entitlementTitle": "编程套餐权益",
   "settings.usage.entitlementDescription":
     "使用已连接的编程套餐账号同步真实套餐等级、5 小时 Prompt 池、每周额度与工具月额度。",
-  "settings.usage.entitlementError": "无法读取编程套餐权益。请稍后重试，或检查供应商配置。",
+  "settings.usage.entitlementError":
+    "无法读取编程套餐权益。请稍后重试，或检查供应商配置。",
   "usage.error.entitlement.credential":
     "未找到编程套餐权益。请重新连接编程套餐账号，或确认该账号已开通套餐。",
-  "usage.error.entitlement.generic": "无法读取编程套餐权益。请稍后重试，或检查供应商配置。",
+  "usage.error.entitlement.generic":
+    "无法读取编程套餐权益。请稍后重试，或检查供应商配置。",
   "settings.usage.entitlementRemaining": "工具调用用量",
   "settings.usage.entitlementRealtime": "来自当前供应商额度接口",
   "settings.usage.entitlementHidden": "服务端标记该额度不展示",
@@ -5369,7 +6297,8 @@ const zhCN: Record<string, string> = {
   "codingPlan.quotaReset.confirmAria": "确认重置 5 小时额度",
   "codingPlan.quotaReset.confirmAriaWeek": "确认重置周额度",
   "codingPlan.quotaReset.dialog.back": "返回",
-  "codingPlan.quotaReset.dialog.confirmHint": "会用掉 1 次重置机会（{date}到期），重置后无法撤销。",
+  "codingPlan.quotaReset.dialog.confirmHint":
+    "会用掉 1 次重置机会（{date}到期），重置后无法撤销。",
   "codingPlan.quotaReset.success": "重置成功",
   "codingPlan.quotaReset.failed": "重置失败，请重试",
   "codingPlan.quotaReset.processing": "正在重置 5 小时额度…",
@@ -5439,7 +6368,8 @@ const zhCN: Record<string, string> = {
   "sidebar.usage.plan.toolCalls": "工具调用",
   "sidebar.usage.plan.mcp": "Quin Work MCP",
   "sidebar.usage.plan.quinMcp": "Quin Work MCP",
-  "sidebar.usage.plan.quinMcpDescription": "Quin Work 预置插件 MCP 每日合计额度",
+  "sidebar.usage.plan.quinMcpDescription":
+    "Quin Work 预置插件 MCP 每日合计额度",
   "chat.planUsage.title": "套餐用量",
   "chat.planUsage.titleWithPlan": "{plan} 套餐用量",
   "chat.planUsage.providerFallback": "当前供应商",
@@ -5457,20 +6387,24 @@ const zhCN: Record<string, string> = {
   "chat.planUsage.noQuotaLimits": "接口暂未返回可展示的额度项。",
   "usage.error.chatPlan.credential":
     "无法读取套餐额度。请重新连接编程套餐账号，或确认该账号已开通套餐。",
-  "usage.error.chatPlan.generic": "无法读取套餐额度。请稍后重试，或检查供应商配置。",
+  "usage.error.chatPlan.generic":
+    "无法读取套餐额度。请稍后重试，或检查供应商配置。",
   "settings.usage.range.all": "全部时间",
   "settings.usage.range.7d": "近 7 日",
   "settings.usage.range.30d": "近 30 日",
   "settings.usage.appUsageRangeTitle": "时间范围",
   "settings.usage.refresh": "刷新",
   "settings.usage.loadingTitle": "正在统计中",
-  "settings.usage.appUsageLoadingDescription": "正在读取本地应用会话历史，可能需要一点时间。",
+  "settings.usage.appUsageLoadingDescription":
+    "正在读取本地应用会话历史，可能需要一点时间。",
   "settings.usage.lastRefreshTime": "最近刷新时间：{time}",
-  "settings.usage.error": "无法读取用量统计。请稍后重试，或检查网络和供应商配置。",
+  "settings.usage.error":
+    "无法读取用量统计。请稍后重试，或检查网络和供应商配置。",
   "settings.usage.checkApiKey": "检查账号",
   "usage.error.stats.credential":
     "无法读取用量统计。请重新连接编程套餐账号，或确认该账号已开通编程套餐。",
-  "usage.error.stats.generic": "无法读取用量统计。请稍后重试，或检查网络和供应商配置。",
+  "usage.error.stats.generic":
+    "无法读取用量统计。请稍后重试，或检查网络和供应商配置。",
   "settings.usage.emptyTitle": "还没有可展示的数据",
   "settings.usage.emptyDescription": "当前区间暂无可展示的用量数据。",
   "settings.usage.estimationHint": "根据本地会话历史估算",
@@ -5498,12 +6432,16 @@ const zhCN: Record<string, string> = {
   "settings.usage.heatmapTitle": "Token 活动",
   "settings.usage.heatmapCell": "{date}\n{tokens} tokens · {turns} 轮消息",
   "settings.usage.heatmapToolCell": "{date}\n{tokens} tokens · {tools} 次工具",
-  "settings.usage.heatmapWeeklyCell": "{date} 当周\n{tokens} tokens · {turns} 轮消息",
-  "settings.usage.heatmapWeeklyToolCell": "{date} 当周\n{tokens} tokens · {tools} 次工具",
-  "settings.usage.heatmapCumulativeCell": "截至 {date} 当周累计\n{tokens} tokens · {turns} 轮消息",
+  "settings.usage.heatmapWeeklyCell":
+    "{date} 当周\n{tokens} tokens · {turns} 轮消息",
+  "settings.usage.heatmapWeeklyToolCell":
+    "{date} 当周\n{tokens} tokens · {tools} 次工具",
+  "settings.usage.heatmapCumulativeCell":
+    "截至 {date} 当周累计\n{tokens} tokens · {turns} 轮消息",
   "settings.usage.heatmapCumulativeToolCell":
     "截至 {date} 当周累计\n{tokens} tokens · {tools} 次工具",
-  "settings.usage.heatmapDescription": "最活跃日期是 {day}，约 {tokens} Tokens。",
+  "settings.usage.heatmapDescription":
+    "最活跃日期是 {day}，约 {tokens} Tokens。",
   "settings.usage.heatmap.intensity": "峰值强度",
   "settings.usage.heatmap.less": "较少",
   "settings.usage.heatmap.more": "较多",
@@ -5511,7 +6449,8 @@ const zhCN: Record<string, string> = {
   "settings.usage.heatmap.range.weekly": "每周",
   "settings.usage.heatmap.range.cumulative": "累计",
   "settings.usage.dailyChartTitle": "每日 Token 趋势图",
-  "settings.usage.dailyChartDescription": "按天展示 Token 用量变化，共 {days} 天。",
+  "settings.usage.dailyChartDescription":
+    "按天展示 Token 用量变化，共 {days} 天。",
   "settings.usage.dailyChart.peak": "峰值日期",
   "settings.usage.dailyChart.max": "最高值",
   "settings.usage.modelChartTitle": "模型用量",
@@ -5541,7 +6480,8 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.testModel.error.unknown": "测试失败",
   "settings.modelProvider.testModel.error.noEndpoint": "未配置 endpoint",
   "settings.skills.title": "技能",
-  "settings.skills.description": "管理项目级与用户级技能。启用后可在聊天里通过 $skill-name 使用。",
+  "settings.skills.description":
+    "管理项目级与用户级技能。启用后可在聊天里通过 $skill-name 使用。",
   "settings.skills.searchPlaceholder": "搜索技能...",
   "settings.skills.refresh": "刷新",
   "settings.skills.refreshing": "刷新中...",
@@ -5566,7 +6506,8 @@ const zhCN: Record<string, string> = {
   "settings.skills.copyFailed": "复制技能失败。",
   "settings.skills.removeFailed": "移除技能失败。",
   "settings.skills.delete.title": "删除技能",
-  "settings.skills.delete.description": "确定删除「{name}」？将从磁盘移除该技能目录，且无法撤销。",
+  "settings.skills.delete.description":
+    "确定删除「{name}」？将从磁盘移除该技能目录，且无法撤销。",
   "settings.skills.agent.glm": "Quin Work Agent",
   "settings.skills.agent.unknown": "未知来源",
   "settings.skills.create.open": "新建技能",
@@ -5578,7 +6519,8 @@ const zhCN: Record<string, string> = {
   "settings.skills.import.description":
     "扫描 Claude Code、Codex CLI、OpenCode 中可复用的技能；只导入缺失项，不覆盖现有技能。",
   "settings.skills.import.scanning": "正在扫描可导入技能...",
-  "settings.skills.import.empty": "暂无可导入技能。可检查外部 Agent 的 skills 目录后重新扫描。",
+  "settings.skills.import.empty":
+    "暂无可导入技能。可检查外部 Agent 的 skills 目录后重新扫描。",
   "settings.skills.import.summary": "发现 {count} 个可导入技能",
   "settings.skills.import.scopeLabel": "范围",
   "settings.skills.import.scope.global": "全局",
@@ -5593,7 +6535,8 @@ const zhCN: Record<string, string> = {
   "settings.skills.import.deselectSource": "取消选择该来源下全部技能",
   "settings.skills.import.skillCount": "{count} 个技能",
   "settings.skills.import.itemCount": "{count} 个技能",
-  "settings.skills.import.skillDetailsEmpty": "暂无技能明细。应用服务刷新后可重新扫描。",
+  "settings.skills.import.skillDetailsEmpty":
+    "暂无技能明细。应用服务刷新后可重新扫描。",
   "settings.skills.import.importable": "可导入",
   "settings.skills.import.skipReason.targetExists": "目录已存在",
   "settings.skills.import.skipReason.sameNameExists": "同名已存在",
@@ -5615,7 +6558,8 @@ const zhCN: Record<string, string> = {
   "settings.skills.import.failed": "失败",
   "settings.skills.import.resultList": "技能导入结果",
   "settings.skills.import.resultEmpty": "暂无技能导入结果。",
-  "settings.skills.import.completeDescription": "技能列表已刷新。同名技能会保留现有版本。",
+  "settings.skills.import.completeDescription":
+    "技能列表已刷新。同名技能会保留现有版本。",
   "settings.skills.import.finish": "完成",
   // skill 入口曾保留小写，与 MCP/Plugin 并排时不一致；统一技术名词首字母大写。
   "settings.skills.remoteSync.open": "同步 Skill",
@@ -5663,20 +6607,27 @@ const zhCN: Record<string, string> = {
   "settings.skills.scope.personal": "个人",
   "settings.skills.scope.plugin": "插件",
   "settings.skills.scope.workspaceFallback": "项目",
-  "settings.skills.diagnostics.summary": "技能加载诊断：{errorCount} 个错误，{warningCount} 个警告",
+  "settings.skills.diagnostics.summary":
+    "技能加载诊断：{errorCount} 个错误，{warningCount} 个警告",
   "settings.skills.diagnostics.expand": "展开诊断",
   "settings.skills.diagnostics.collapse": "收起诊断",
   "settings.skills.diagnostics.code.skill_root_not_found": "技能根目录不存在",
   "settings.skills.diagnostics.code.skill_scan_failed": "扫描技能目录失败",
   "settings.skills.diagnostics.code.skill_read_failed": "读取 SKILL.md 失败",
-  "settings.skills.diagnostics.code.skill_missing_frontmatter": "缺少 YAML frontmatter",
-  "settings.skills.diagnostics.code.skill_invalid_frontmatter": "frontmatter 格式不合法",
-  "settings.skills.diagnostics.code.skill_missing_name": "frontmatter 缺少 name 字段",
+  "settings.skills.diagnostics.code.skill_missing_frontmatter":
+    "缺少 YAML frontmatter",
+  "settings.skills.diagnostics.code.skill_invalid_frontmatter":
+    "frontmatter 格式不合法",
+  "settings.skills.diagnostics.code.skill_missing_name":
+    "frontmatter 缺少 name 字段",
   "settings.skills.diagnostics.code.skill_invalid_name":
     "name 字段不符合命名规范 (小写字母/数字/连字符)",
-  "settings.skills.diagnostics.code.skill_missing_description": "frontmatter 缺少 description 字段",
-  "settings.skills.diagnostics.code.skill_description_too_long": "description 超过 1024 字符",
-  "settings.skills.diagnostics.code.skill_unknown_frontmatter": "存在未识别的 frontmatter 字段",
+  "settings.skills.diagnostics.code.skill_missing_description":
+    "frontmatter 缺少 description 字段",
+  "settings.skills.diagnostics.code.skill_description_too_long":
+    "description 超过 1024 字符",
+  "settings.skills.diagnostics.code.skill_unknown_frontmatter":
+    "存在未识别的 frontmatter 字段",
   "settings.skills.diagnostics.code.skill_duplicate_name": "同名技能已被忽略",
   "settings.skills.diagnostics.code.skill_too_large": "SKILL.md 体积过大已截断",
   "settings.skills.diagnostics.code.skill_not_found": "技能未找到",
@@ -5687,19 +6638,22 @@ const zhCN: Record<string, string> = {
   "settings.subagents.searchPlaceholder": "搜索子智能体...",
   "settings.subagents.empty": "没有找到子智能体",
   "settings.subagents.addNew": "新建子智能体",
-  "settings.subagents.addDescription": "填写子智能体名称、工具和系统提示词，保存后返回列表。",
+  "settings.subagents.addDescription":
+    "填写子智能体名称、工具和系统提示词，保存后返回列表。",
   "settings.subagents.edit": "编辑子智能体",
   "settings.subagents.editDescription": "修改子智能体配置，保存后返回列表。",
   "settings.subagents.backToList": "返回",
   "settings.subagents.openUserAgentsFolder": "打开用户子智能体目录",
   "settings.subagents.noDescription": "暂无描述",
-  "settings.subagents.userScopeDesktopOnly": "当前阶段用户级子智能体仅支持桌面端。",
+  "settings.subagents.userScopeDesktopOnly":
+    "当前阶段用户级子智能体仅支持桌面端。",
   "settings.subagents.group.user": "已安装",
   "settings.subagents.group.plugin": "插件子智能体",
   "settings.subagents.group.plugin.hint":
     "插件 profile 来自已启用插件，可覆盖模型与推理档位，其余字段只读。",
   "settings.subagents.group.builtIn": "内置子智能体",
-  "settings.subagents.group.builtIn.hint": "内置 profile 是运行时默认能力，当前不可在这里编辑。",
+  "settings.subagents.group.builtIn.hint":
+    "内置 profile 是运行时默认能力，当前不可在这里编辑。",
   "settings.subagents.scope.builtIn": "内置",
   "settings.subagents.scope.plugin": "插件",
   "settings.subagents.scope.workspace": "工作区",
@@ -5712,13 +6666,15 @@ const zhCN: Record<string, string> = {
   "settings.subagents.table.model": "模型",
   "settings.subagents.table.tools": "工具",
   "settings.subagents.table.enabled": "启用",
-  "settings.subagents.footerSummary": "共 {total} 个子智能体 · {enabled} 个已启用",
+  "settings.subagents.footerSummary":
+    "共 {total} 个子智能体 · {enabled} 个已启用",
   "settings.subagents.toolsCount": "{count} 个工具",
   "settings.subagents.tools.inherit": "继承工具",
   "settings.subagents.tools.all": "全部工具",
   "settings.subagents.toggleAria": "切换 {name}",
   "settings.subagents.delete.title": "删除子智能体",
-  "settings.subagents.delete.description": "确定要删除子智能体「{name}」吗？此操作无法撤销。",
+  "settings.subagents.delete.description":
+    "确定要删除子智能体「{name}」吗？此操作无法撤销。",
   "settings.subagents.form.description":
     "保存后会写入运行时实际读取的用户级 Markdown profile 目录。",
   "settings.subagents.form.name.label": "名称",
@@ -5732,24 +6688,34 @@ const zhCN: Record<string, string> = {
   "settings.subagents.form.color.label": "颜色标记",
   "settings.subagents.form.tools.label": "可用工具",
   "settings.subagents.form.tools.inheritAll": "继承全部",
-  "settings.subagents.form.tools.card.title": "控制该子智能体可以调用的工具范围。",
+  "settings.subagents.form.tools.card.title":
+    "控制该子智能体可以调用的工具范围。",
   "settings.subagents.form.tools.mode.all": "默认所有权限",
   "settings.subagents.form.tools.mode.custom": "自定义可用工具",
   "settings.subagents.form.disallowedTools.label": "禁用工具",
   "settings.subagents.form.skills.label": "技能",
   "settings.subagents.form.background.label": "允许后台运行",
-  "settings.subagents.form.background.description": "模型请求时允许该子智能体作为后台任务运行。",
+  "settings.subagents.form.background.description":
+    "模型请求时允许该子智能体作为后台任务运行。",
   "settings.subagents.form.injectAgentsMd.label": "注入 AGENTS.md",
   "settings.subagents.form.systemPrompt.label": "系统提示词",
-  "settings.subagents.form.systemPrompt.placeholder": "描述这个子智能体的角色、边界和规则...",
-  "settings.subagents.form.validation.nameLength": "长度必须在 {min} 到 {max} 个字符之间",
-  "settings.subagents.form.validation.nameCharacters": "仅允许使用字母、数字和连字符",
+  "settings.subagents.form.systemPrompt.placeholder":
+    "描述这个子智能体的角色、边界和规则...",
+  "settings.subagents.form.validation.nameLength":
+    "长度必须在 {min} 到 {max} 个字符之间",
+  "settings.subagents.form.validation.nameCharacters":
+    "仅允许使用字母、数字和连字符",
   "settings.subagents.form.validation.descriptionRequired": "描述不能为空",
   "settings.subagents.form.validation.promptRequired": "系统提示词不能为空",
   "settings.subagents.form.validation.modelUnavailable": "保存前请选择可用模型",
-  "settings.subagents.form.validation.thoughtLevelUnavailable": "请选择当前模型支持的推理档位",
+  "settings.subagents.form.validation.thoughtLevelUnavailable":
+    "请选择当前模型支持的推理档位",
   "settings.subagents.reasoningUnavailable": "推理档位暂不可用",
   "settings.subagents.model.inherit": "继承默认",
+  "settings.subagents.model.defaultBuiltIn": "默认",
+  "settings.subagents.model.defaultBuiltIn.tooltip":
+    "会话使用 GLM-5.4 / GLM-5.3 时改用同一供应商的 GLM-5.3-Flash，其余跟随主模型",
+  "settings.subagents.model.followMain": "跟随主模型",
   "settings.subagents.model.defaultMain": "继承默认",
   "settings.subagents.model.select": "选择模型",
   "settings.subagents.model.main": "主模型",
@@ -5769,7 +6735,8 @@ const zhCN: Record<string, string> = {
   "settings.subagents.color.red": "红色",
   "settings.subagents.color.yellow": "黄色",
   "settings.pluginManaged.badge": "Plugin",
-  "settings.pluginManaged.modifyInPlugin": "由插件注册，修改请到对应插件中进行。",
+  "settings.pluginManaged.modifyInPlugin":
+    "由插件注册，修改请到对应插件中进行。",
   "personalization.replyStyle": "回复风格",
   "personalization.replyStyle.description": "选择 Quin Work 回复的默认语气",
   "personalization.style.default": "默认",
@@ -5789,9 +6756,11 @@ const zhCN: Record<string, string> = {
   "personalization.style.coaching": "启发引导",
   "personalization.style.coaching.hint": "用提问引导思考、授人以渔",
   "personalization.greeting": "加载欢迎语",
-  "personalization.greeting.placeholder": "当对话加载较慢时，用一句问候陪你等待",
+  "personalization.greeting.placeholder":
+    "当对话加载较慢时，用一句问候陪你等待",
   "personalization.customInstructions": "自定义指令",
-  "personalization.customInstructions.description": "给 Quin Work 定几条规则，后续对所有任务都生效",
+  "personalization.customInstructions.description":
+    "给 Quin Work 定几条规则，后续对所有任务都生效",
   "personalization.customInstructions.placeholderLabel": "自定义指令",
   "personalization.customInstructions.placeholder": "例如：回答先给结论再展开…",
   "personalization.identity": "称呼与身份",
@@ -5823,22 +6792,27 @@ const zhCN: Record<string, string> = {
     "浏览并安装插件，以添加 MCP、技能及更多能力。",
   "settings.plugin.plugins.browse": "浏览插件",
   "settings.plugin.mcp.emptyInstalledTitle": "尚未安装 MCP 服务器",
-  "settings.plugin.mcp.emptyInstalledDescription": "手动新建服务器，或导入已有配置。",
+  "settings.plugin.mcp.emptyInstalledDescription":
+    "手动新建服务器，或导入已有配置。",
   "settings.plugin.mcp.newServer": "新建 MCP 服务器",
   "settings.plugin.mcp.searchEmpty": "没有匹配的 MCP 服务器",
   "settings.plugin.skills.emptyInstalledTitle": "尚未安装技能",
   "settings.plugin.skills.installed": "已安装",
-  "settings.plugin.skills.emptyInstalledDescription": "新建技能，或从外部 Agent 导入已有技能。",
+  "settings.plugin.skills.emptyInstalledDescription":
+    "新建技能，或从外部 Agent 导入已有技能。",
   "settings.plugin.skills.newSkill": "新建技能",
   "settings.plugin.skills.searchEmpty": "没有匹配的技能",
   "settings.plugin.commands.installed": "已安装",
   "settings.plugin.commands.emptyInstalledTitle": "尚未安装命令",
-  "settings.plugin.commands.emptyInstalledDescription": "新建命令，或从外部 Agent 导入已有命令。",
+  "settings.plugin.commands.emptyInstalledDescription":
+    "新建命令，或从外部 Agent 导入已有命令。",
   "settings.plugin.commands.searchEmpty": "没有匹配的命令",
   "settings.plugin.hooks.emptyInstalledTitle": "尚未安装钩子",
-  "settings.plugin.hooks.emptyInstalledDescription": "新建钩子，以在任务生命周期事件中运行命令。",
+  "settings.plugin.hooks.emptyInstalledDescription":
+    "新建钩子，以在任务生命周期事件中运行命令。",
   "settings.plugin.noWorkspace": "请先打开工作区以管理能力。",
-  "settings.plugin.scopeUnavailableFallback": "目标工作区已关闭或断开，已回退到用户插件配置。",
+  "settings.plugin.scopeUnavailableFallback":
+    "目标工作区已关闭或断开，已回退到用户插件配置。",
   "settings.plugin.edit": "编辑",
   "settings.plugin.done": "完成",
   "settings.plugin.add": "添加",
@@ -5846,7 +6820,8 @@ const zhCN: Record<string, string> = {
   "settings.plugin.source.plugin": "插件",
   "settings.plugins.description":
     "启用或停用已安装的插件。插件可打包技能、命令、Hooks 和 MCP 服务器。",
-  "settings.plugins.store.subtitle": "用插件为 Quin Work 扩展技能、命令与 MCP 能力",
+  "settings.plugins.store.subtitle":
+    "用插件为 Quin Work 扩展技能、命令与 MCP 能力",
   "settings.plugins.store.searchPlaceholder": "搜索插件",
   "settings.plugins.store.searchResults": "搜索结果（{count}）",
   "settings.plugins.store.searchEmpty": "没有匹配的插件",
@@ -5869,9 +6844,11 @@ const zhCN: Record<string, string> = {
   "settings.plugins.store.showLess": "收起",
   "settings.plugins.store.install": "安装",
   "settings.plugins.store.paidPlanBadge": "编程套餐",
-  "settings.plugins.store.requiresPaidPlan": "这个插件搭配编程套餐可以更好地工作",
+  "settings.plugins.store.requiresPaidPlan":
+    "这个插件搭配编程套餐可以更好地工作",
   "settings.plugins.store.tryNow": "立即试用",
-  "settings.plugins.store.sourceMissing": "市场来源已缺失。插件仍可使用，但暂时无法更新。",
+  "settings.plugins.store.sourceMissing":
+    "市场来源已缺失。插件仍可使用，但暂时无法更新。",
   "settings.plugins.store.menu.label": "更多操作",
   "settings.plugins.store.menu.enable": "启用",
   "settings.plugins.store.menu.disable": "禁用",
@@ -5897,7 +6874,8 @@ const zhCN: Record<string, string> = {
   "settings.plugins.store.info.website": "网站",
   "settings.plugins.store.info.privacyPolicy": "隐私政策",
   "settings.plugins.store.info.termsOfService": "服务条款",
-  "settings.plugins.store.personalEmpty": "个人来源还没有插件。用右上角「创建」添加市场源。",
+  "settings.plugins.store.personalEmpty":
+    "个人来源还没有插件。用右上角「创建」添加市场源。",
   "settings.plugins.filter.label": "启用状态",
   "settings.plugins.footerSummary": "共 {total} 个插件 · {enabled} 个已启用",
   "settings.plugins.searchPlaceholder": "搜索插件...",
@@ -5907,7 +6885,8 @@ const zhCN: Record<string, string> = {
   "settings.plugins.noWorkspace": "打开一个工作区以管理插件。",
   "settings.plugins.source.builtin": "内置",
   "settings.plugins.source.fromMarketplace": "从 {marketplace} 安装",
-  "settings.plugins.capability": "{skills} 技能 · {commands} 命令 · {hooks} Hooks · {mcp} MCP",
+  "settings.plugins.capability":
+    "{skills} 技能 · {commands} 命令 · {hooks} Hooks · {mcp} MCP",
   "settings.plugins.tab.installed": "已安装",
   "settings.plugins.tab.marketplace": "发现",
   "settings.plugins.installed.title": "已安装",
@@ -5932,7 +6911,8 @@ const zhCN: Record<string, string> = {
   "settings.plugins.marketplace.claudeCodePlugins": "Claude Code 插件",
   "settings.plugins.marketplace.catalogLoading": "正在加载插件…",
   "settings.plugins.marketplace.sourceInfo.label": "发现页来源说明",
-  "settings.plugins.marketplace.sourceInfo.title": "发现页内容来自 GitHub 插件市场",
+  "settings.plugins.marketplace.sourceInfo.title":
+    "发现页内容来自 GitHub 插件市场",
   "settings.plugins.marketplace.sourceInfo.description":
     "请确保当前工作区网络可以访问 GitHub。GitHub 不可达时，插件目录、详情和安装可能加载失败。",
   "settings.plugins.marketplace.searchResults": "匹配 {count} 个插件",
@@ -5956,19 +6936,25 @@ const zhCN: Record<string, string> = {
     "这个插件来自项目配置，信任前不会加载。信任后，新会话会运行它的 Hook、MCP、技能、命令和 Agent。",
   "settings.plugins.workspaceTrust.pendingReason": "项目插件，尚未信任",
   "settings.plugins.workspaceTrust.pendingRemote": "待桌面端信任",
-  "settings.plugins.workspaceTrust.remoteReadOnly": "项目插件信任只能在桌面端决定",
+  "settings.plugins.workspaceTrust.remoteReadOnly":
+    "项目插件信任只能在桌面端决定",
   "settings.plugins.workspaceTrust.trust": "信任",
   "settings.plugins.workspaceTrust.revoke": "撤销信任",
   "settings.plugins.workspaceTrust.trusted": "已信任 {plugin}，新会话生效",
-  "settings.plugins.workspaceTrust.revoked": "已撤销 {plugin} 的信任，新会话起不再加载",
-  "settings.plugins.workspaceTrust.changed": "{plugin} 的声明已变化，请确认后重新信任",
+  "settings.plugins.workspaceTrust.revoked":
+    "已撤销 {plugin} 的信任，新会话起不再加载",
+  "settings.plugins.workspaceTrust.changed":
+    "{plugin} 的声明已变化，请确认后重新信任",
   "settings.plugins.workspaceTrust.changedCount": "{count} 个",
   "settings.plugins.workspaceTrust.failed": "无法信任 {plugin}",
   "settings.plugins.workspaceTrust.partialFailed": "{failed} 个无法信任",
   "settings.plugins.workspaceTrust.trustAll": "全部信任",
-  "settings.plugins.workspaceTrust.trustAllDone": "已信任 {count} 个插件，新会话生效",
-  "settings.plugins.workspaceTrust.inventory": "{count} 个项目配置的插件正在等待信任",
-  "settings.plugins.workspaceTrust.revokeConfirmTitle": "撤销对 {plugin} 的信任？",
+  "settings.plugins.workspaceTrust.trustAllDone":
+    "已信任 {count} 个插件，新会话生效",
+  "settings.plugins.workspaceTrust.inventory":
+    "{count} 个项目配置的插件正在等待信任",
+  "settings.plugins.workspaceTrust.revokeConfirmTitle":
+    "撤销对 {plugin} 的信任？",
   "settings.plugins.workspaceTrust.revokeConfirmDescription":
     "撤销后这个插件在新会话里不再加载，它的 Hook、MCP、技能、命令和 Agent 都会停止运行。之后可以重新信任。",
   "settings.plugins.list.versionChanged": "版本变化",
@@ -6021,17 +7007,21 @@ const zhCN: Record<string, string> = {
   "settings.plugins.detail.installPath": "安装路径",
   "settings.plugins.detail.installedAt": "安装时间",
   "settings.plugins.detail.none": "无",
-  "settings.plugins.detail.hooksUnavailable": "当前插件协议暂未暴露 Hook 明细。",
-  "settings.plugins.detail.installForFullDetails": "安装插件后，可在运行时暴露后查看完整组件清单。",
+  "settings.plugins.detail.hooksUnavailable":
+    "当前插件协议暂未暴露 Hook 明细。",
+  "settings.plugins.detail.installForFullDetails":
+    "安装插件后，可在运行时暴露后查看完整组件清单。",
   "settings.plugins.marketplace.allMarketplaces": "全部市场",
   "settings.plugins.marketplace.sectionTitle": "浏览插件",
   "settings.plugins.marketplace.back": "返回",
   "settings.plugins.marketplace.get": "获取",
   "settings.plugins.marketplace.installing": "安装中…",
   "settings.plugins.marketplace.componentsLoading": "正在加载组件…",
-  "settings.plugins.marketplace.componentsError": "组件清单加载失败，仅展示可得信息。",
+  "settings.plugins.marketplace.componentsError":
+    "组件清单加载失败，仅展示可得信息。",
   "settings.plugins.marketplace.componentsRetry": "重试",
-  "settings.plugins.marketplace.componentsEmpty": "该插件未声明组件，或组件无法读取。",
+  "settings.plugins.marketplace.componentsEmpty":
+    "该插件未声明组件，或组件无法读取。",
   "settings.plugins.config.title": "配置",
   "settings.plugins.config.required": "必填",
   "settings.plugins.config.save": "保存配置",
@@ -6041,11 +7031,13 @@ const zhCN: Record<string, string> = {
   "settings.plugins.config.undoClearSecret": "保留已保存密钥",
   "settings.plugins.config.restoreOption": "恢复继承值",
   "settings.plugins.config.undoRestoreOption": "保留工作区覆盖",
-  "settings.plugins.config.sensitiveUnavailable": "该值需要安全存储接入后才能配置。",
+  "settings.plugins.config.sensitiveUnavailable":
+    "该值需要安全存储接入后才能配置。",
   "settings.plugins.import.open": "从外部 Agent 导入插件",
   "settings.plugins.import.title": "导入外部 Agent 插件",
   "settings.plugins.import.scanning": "正在扫描可导入插件...",
-  "settings.plugins.import.empty": "暂无可导入插件。可检查外部 Agent 的 plugins 目录后重新扫描。",
+  "settings.plugins.import.empty":
+    "暂无可导入插件。可检查外部 Agent 的 plugins 目录后重新扫描。",
   "settings.plugins.import.summary": "发现 {count} 个可导入插件",
   "settings.plugins.import.scopeLabel": "范围",
   "settings.plugins.import.scope.global": "全局",
@@ -6092,7 +7084,8 @@ const zhCN: Record<string, string> = {
   "settings.commands.editDescription": "修改命令内容，保存后返回列表。",
   "settings.commands.backToList": "返回",
   "settings.commands.delete.title": "删除命令",
-  "settings.commands.delete.description": "确定要删除命令「{name}」吗？此操作无法撤销。",
+  "settings.commands.delete.description":
+    "确定要删除命令「{name}」吗？此操作无法撤销。",
   "settings.commands.empty": "暂无用户命令",
   "settings.commands.searchPlaceholder": "搜索命令...",
   "settings.commands.group.local": "用户命令",
@@ -6102,19 +7095,24 @@ const zhCN: Record<string, string> = {
   "settings.commands.form.name.label": "名称",
   "settings.commands.form.name.placeholder": "my-command",
   "settings.commands.form.description.label": "描述（可选）",
-  "settings.commands.form.description.placeholder": "在命令选择器中显示的简短描述",
+  "settings.commands.form.description.placeholder":
+    "在命令选择器中显示的简短描述",
   "settings.commands.form.argumentHint.label": "参数提示（可选）",
   "settings.commands.form.argumentHint.placeholder": "例如 <file-path>",
   "settings.commands.form.prompt.label": "提示词",
-  "settings.commands.form.prompt.placeholder": "填写调用该命令时发送的提示词...",
-  "settings.commands.form.validation.nameLength": "长度必须在 {min} 到 {max} 个字符之间",
-  "settings.commands.form.validation.nameCharacters": "仅允许使用字母、数字、连字符和下划线",
+  "settings.commands.form.prompt.placeholder":
+    "填写调用该命令时发送的提示词...",
+  "settings.commands.form.validation.nameLength":
+    "长度必须在 {min} 到 {max} 个字符之间",
+  "settings.commands.form.validation.nameCharacters":
+    "仅允许使用字母、数字、连字符和下划线",
   "settings.commands.form.validation.promptRequired": "提示词不能为空",
   "settings.commands.import.open": "从外部 Agent 导入命令",
   "settings.commands.import.action": "导入",
   "settings.commands.import.title": "导入外部 Agent 命令",
   "settings.commands.import.scanning": "正在扫描可导入命令...",
-  "settings.commands.import.empty": "暂无可导入命令。可检查外部 Agent 的 commands 目录后重新扫描。",
+  "settings.commands.import.empty":
+    "暂无可导入命令。可检查外部 Agent 的 commands 目录后重新扫描。",
   "settings.commands.import.summary": "发现 {count} 个可导入命令",
   "settings.commands.import.scopeLabel": "范围",
   "settings.commands.import.scope.global": "全局",
@@ -6151,19 +7149,28 @@ const zhCN: Record<string, string> = {
   "settings.commands.import.finish": "完成",
 
   "settings.hooks.review.trust": "信任",
-  "settings.hooks.review.notice": "钩子可在沙盒外运行，因此，请审查最近安装或修改的所有钩子",
-  "settings.hooks.review.worktreeNotice": "信任将同时作用于源仓库 {path} 及其 worktree",
+  "settings.hooks.review.notice":
+    "钩子可在沙盒外运行，因此，请审查最近安装或修改的所有钩子",
+  "settings.hooks.review.worktreeNotice":
+    "信任将同时作用于源仓库 {path} 及其 worktree",
   "settings.hooks.review.unavailable": "当前连接不支持信任此 Hook。",
   "settings.hooks.review.reason.review_superseded": "审核已更新，请重新确认",
-  "settings.hooks.review.reason.snapshot_mismatch": "Hook 配置已变化，需要重新审核",
-  "settings.hooks.review.reason.bundle_changed": "Hook 配置已变化，需要重新审核",
+  "settings.hooks.review.reason.snapshot_mismatch":
+    "Hook 配置已变化，需要重新审核",
+  "settings.hooks.review.reason.bundle_changed":
+    "Hook 配置已变化，需要重新审核",
   "settings.hooks.review.scriptUnavailable": "入口脚本不存在或无法读取",
-  "settings.hooks.review.reason.config_unreadable": "Hook 配置无法读取，请检查文件内容",
-  "settings.hooks.review.reason.config_write_failed": "Hook 配置写入失败，请检查文件权限",
-  "settings.hooks.review.reason.config_rebuild_failed": "Hook 配置重建失败，请重试",
-  "settings.hooks.review.reason.trust_store_corrupt": "信任存储损坏，请重新审核",
+  "settings.hooks.review.reason.config_unreadable":
+    "Hook 配置无法读取，请检查文件内容",
+  "settings.hooks.review.reason.config_write_failed":
+    "Hook 配置写入失败，请检查文件权限",
+  "settings.hooks.review.reason.config_rebuild_failed":
+    "Hook 配置重建失败，请重试",
+  "settings.hooks.review.reason.trust_store_corrupt":
+    "信任存储损坏，请重新审核",
   "settings.hooks.review.reason.blocked_by_policy": "策略禁止此操作",
-  "settings.hooks.review.reason.policy_requires_pretrust": "策略要求预先信任此 Hook",
+  "settings.hooks.review.reason.policy_requires_pretrust":
+    "策略要求预先信任此 Hook",
   "settings.hooks.review.reason.interaction_timeout": "审核已超时",
   "settings.hooks.review.reason.host_unavailable": "当前连接不支持审核此 Hook",
   "settings.hooks.review.reason.rejected": "操作被拒绝",
@@ -6180,12 +7187,16 @@ const zhCN: Record<string, string> = {
   "settings.workspaceFileSearch.loadFailed": "读取忽略规则失败，请查看日志",
   "settings.workspaceFileSearch.resync": "从 .gitignore 同步",
   "settings.workspaceFileSearch.restoreDefaults": "恢复默认规则",
-  "settings.workspaceFileSearch.transformFailed": "应用分区操作失败，请查看日志",
+  "settings.workspaceFileSearch.transformFailed":
+    "应用分区操作失败，请查看日志",
   "settings.workspaceFileSearch.reveal": "打开文件位置",
-  "settings.workspaceFileSearch.revealHint": "保存后即可在工作区根目录找到 .quinignore",
+  "settings.workspaceFileSearch.revealHint":
+    "保存后即可在工作区根目录找到 .quinignore",
   "settings.workspaceFileSearch.unsaved": "有未保存的修改",
-  "settings.workspaceFileSearch.noWorkspace": "当前没有打开的工作区，无法配置搜索忽略规则。",
-  "settings.hooks.description": "管理任务生命周期钩子，在特定事件发生时自动执行命令。",
+  "settings.workspaceFileSearch.noWorkspace":
+    "当前没有打开的工作区，无法配置搜索忽略规则。",
+  "settings.hooks.description":
+    "管理任务生命周期钩子，在特定事件发生时自动执行命令。",
   "settings.hooks.enabled": "已启用",
   "settings.hooks.disabled": "未启用",
   "settings.hooks.scopeUnknown": "作用域未知",
@@ -6194,11 +7205,13 @@ const zhCN: Record<string, string> = {
   "settings.hooks.plugin.revoke": "撤销授权",
   "settings.hooks.plugin.authorized": "已授权该插件的钩子运行",
   "settings.hooks.plugin.revoked": "已撤销该插件的钩子授权（连官方插件也会停）",
-  "settings.hooks.plugin.trustFailed": "授权写入失败，请检查用户配置文件的写入权限",
+  "settings.hooks.plugin.trustFailed":
+    "授权写入失败，请检查用户配置文件的写入权限",
   "settings.hooks.plugin.trustedRemote": "已授权",
   "settings.hooks.plugin.trustRequiredRemote": "待桌面端授权",
   "settings.hooks.plugin.remoteReadOnly": "插件 Hook 信任只能在桌面端决定",
-  "settings.hooks.plugin.trustFailedRemote": "插件 Hook 信任只能在桌面端决定，请到桌面端操作",
+  "settings.hooks.plugin.trustFailedRemote":
+    "插件 Hook 信任只能在桌面端决定，请到桌面端操作",
   "settings.hooks.add": "新建钩子",
   "settings.hooks.edit": "编辑钩子",
   "settings.hooks.delete": "删除钩子",
@@ -6266,9 +7279,11 @@ const zhCN: Record<string, string> = {
   "settingsSync.agent.codeBuddy": "CodeBuddy",
   "settingsSync.agent.agents": "通用 .agents",
   "settingsSync.category.providers": "模型供应商",
-  "settingsSync.category.providers.description": "对应设置中的模型供应商，导入连接与认证。",
+  "settingsSync.category.providers.description":
+    "对应设置中的模型供应商，导入连接与认证。",
   "settingsSync.category.skills": "技能",
-  "settingsSync.category.skills.description": "复制外部 Agent 的本地 SKILL.md 工作流",
+  "settingsSync.category.skills.description":
+    "复制外部 Agent 的本地 SKILL.md 工作流",
   "settingsSync.category.default.description": "可导入配置",
   "settingsSync.unit.categoryCount": "{count} 类",
   "settingsSync.unit.itemCount": "{count} 项",
@@ -6294,7 +7309,8 @@ const zhCN: Record<string, string> = {
   "settingsSync.complete.finished": "导入流程已经结束。",
   "settingsSync.discovery.title": "发现可导入的现有设置",
   "settingsSync.discovery.description": "不再自动扫描可导入的三方 Agent 设置。",
-  "settingsSync.discovery.helper": "仅导入缺失项，不会覆盖当前 Quin Work 中已存在的配置。",
+  "settingsSync.discovery.helper":
+    "仅导入缺失项，不会覆盖当前 Quin Work 中已存在的配置。",
   "settingsSync.discovery.agentCount": "已发现 {count} 个 Agent",
   "settingsSync.discovery.categoryCount": "发现分类：{count}",
   "settingsSync.discovery.error": "检测失败：{error}",
@@ -6306,16 +7322,21 @@ const zhCN: Record<string, string> = {
   "onboarding.welcome.title": "欢迎使用 Quin Work",
   "onboarding.welcome.start": "开始使用 Quin Work",
   "onboarding.welcome.migrate": "数据迁移向导",
-  "onboarding.welcome.helper": "可立即导入旧工具设置，或先跳过，稍后在设置中继续迁移。",
+  "onboarding.welcome.helper":
+    "可立即导入旧工具设置，或先跳过，稍后在设置中继续迁移。",
   "onboarding.entry.brandSubtitle": "企业级智能体工作台",
   "onboarding.entry.eyebrow": "首次使用",
   "onboarding.entry.title": "选择工作方式",
-  "onboarding.entry.description": "个人使用完全在本机运行；企业使用连接企业服务，由管理员统一配置。",
+  "onboarding.entry.description":
+    "个人使用完全在本机运行；企业使用连接企业服务，由管理员统一配置。",
   "onboarding.entry.personal": "个人使用",
-  "onboarding.entry.personalDescription": "无需企业账号，工作区、会话和模型配置保存在本机。",
+  "onboarding.entry.personalDescription":
+    "无需企业账号，工作区、会话和模型配置保存在本机。",
   "onboarding.entry.enterprise": "企业使用",
-  "onboarding.entry.enterpriseDescription": "连接企业服务，使用公司账号、知识库、技能和团队协作。",
-  "onboarding.entry.enterpriseFormDescription": "填写企业提供的服务地址和账号信息，连接到公司的 Quin Work 服务。",
+  "onboarding.entry.enterpriseDescription":
+    "连接企业服务，使用公司账号、知识库、技能和团队协作。",
+  "onboarding.entry.enterpriseFormDescription":
+    "填写企业提供的服务地址和账号信息，连接到公司的 Quin Work 服务。",
   "onboarding.entry.back": "返回",
   "onboarding.entry.enterpriseTitle": "连接企业",
   "onboarding.entry.baseUrl": "企业地址",
@@ -6329,12 +7350,15 @@ const zhCN: Record<string, string> = {
   "onboarding.entry.login": "登录企业工作台",
   "onboarding.entry.loggingIn": "正在连接企业…",
   "onboarding.entry.required": "请填写企业地址、账号和密码。",
-  "onboarding.entry.invalidUrl": "企业地址无效，请填写 http:// 或 https:// 地址。",
+  "onboarding.entry.invalidUrl":
+    "企业地址无效，请填写 http:// 或 https:// 地址。",
   "onboarding.entry.invalidCredentials": "账号或密码不正确。",
   "onboarding.entry.rateLimited": "尝试次数过多，请稍后再试。",
   "onboarding.entry.unreachable": "无法连接企业服务，请检查地址和网络。",
-  "onboarding.entry.privacyHint": "个人使用时，文件与会话保存在本机；只有你主动使用云端能力时才会发起网络请求。",
-  "onboarding.entry.credentialHint": "登录信息只用于当前企业实例，密码不会保存在本机。",
+  "onboarding.entry.privacyHint":
+    "个人使用时，文件与会话保存在本机；只有你主动使用云端能力时才会发起网络请求。",
+  "onboarding.entry.credentialHint":
+    "登录信息只用于当前企业实例，密码不会保存在本机。",
   "onboarding.step.session": "会话",
   "onboarding.step.skillsImport": "Skills",
   "onboarding.step.mcpImport": "MCP 服务器",
@@ -6344,27 +7368,37 @@ const zhCN: Record<string, string> = {
   "onboarding.step.agentsFile": "AGENTS.md",
   "onboarding.step.agentSettings": "代理设置",
   "onboarding.step.migration": "迁移",
-  "onboarding.stepDescription.session": "查看检测结果，选择要迁移的会话与工作区。",
-  "onboarding.stepDescription.skillsImport": "在最终迁移前，从外部 Agent 选择要导入的 Skills。",
-  "onboarding.stepDescription.mcpImport": "从外部 Agent 配置中选择要合并的 MCP 服务器。",
-  "onboarding.stepDescription.pluginsImport": "在最终迁移前，从外部 Agent 选择要导入的插件。",
+  "onboarding.stepDescription.session":
+    "查看检测结果，选择要迁移的会话与工作区。",
+  "onboarding.stepDescription.skillsImport":
+    "在最终迁移前，从外部 Agent 选择要导入的 Skills。",
+  "onboarding.stepDescription.mcpImport":
+    "从外部 Agent 配置中选择要合并的 MCP 服务器。",
+  "onboarding.stepDescription.pluginsImport":
+    "在最终迁移前，从外部 Agent 选择要导入的插件。",
   "onboarding.stepDescription.legacyImport":
     "在最终迁移前，把旧版本数据目录里的会话、任务索引、技能、工作流与记忆一次性复制过来。",
-  "onboarding.stepDescription.commandsImport": "在最终迁移前，从外部 Agent 选择要导入的命令。",
-  "onboarding.stepDescription.agentSettings": "选择要导入的各 Agent 模型供应商。",
+  "onboarding.stepDescription.commandsImport":
+    "在最终迁移前，从外部 Agent 选择要导入的命令。",
+  "onboarding.stepDescription.agentSettings":
+    "选择要导入的各 Agent 模型供应商。",
   "onboarding.stepDescription.migration": "开始迁移并等待 Quin Work 完成导入。",
-  "onboarding.sessions.empty": "暂无可迁移工作区。请先扫描本地历史，再勾选要迁移的工作区。",
+  "onboarding.sessions.empty":
+    "暂无可迁移工作区。请先扫描本地历史，再勾选要迁移的工作区。",
   "onboarding.sessions.count": "{count} 个会话",
   "onboarding.sessions.unlimited": "不限制",
   "onboarding.sessions.chooseWorkspace": "选择工作区",
   "onboarding.agentSettings.empty": "暂无可导入项。可重新扫描，或直接继续。",
-  "onboarding.agentSettings.providersToggleAllAria": "全选或清空所有 Agent 的模型供应商",
-  "onboarding.agentSettings.categoryToggleAllAria": "全选或清空各 Agent 的「{category}」",
+  "onboarding.agentSettings.providersToggleAllAria":
+    "全选或清空所有 Agent 的模型供应商",
+  "onboarding.agentSettings.categoryToggleAllAria":
+    "全选或清空各 Agent 的「{category}」",
   "onboarding.agentsFile.copyTitle": "复制 CLAUDE.md 到 AGENTS.md",
   "onboarding.agentsFile.sourceLabel": "来源",
   "onboarding.agentsFile.targetLabel": "目标",
   "onboarding.agentsFile.loading": "正在检测...",
-  "onboarding.agentsFile.missingSource": "未找到 ~/.claude/CLAUDE.md，无法迁移 Claude 用户记忆。",
+  "onboarding.agentsFile.missingSource":
+    "未找到 ~/.claude/CLAUDE.md，无法迁移 Claude 用户记忆。",
   "onboarding.agentsFile.error": "检测 AGENTS.md 迁移状态失败：{error}",
   "onboarding.agentsFile.confirmTitle": "覆盖默认 AGENTS.md？",
   "onboarding.agentsFile.confirmDescription":
@@ -6412,21 +7446,27 @@ const zhCN: Record<string, string> = {
   "chat.draft.suggestedPrompt.recentCommits.prompt":
     "检查当前工作区近 7 天的 Git commit，概括主要改动并指出潜在风险。",
   "chat.draft.suggestedPrompt.createPdf": "制作一份 PDF",
-  "chat.draft.suggestedPrompt.createPdf.prompt": "根据当前工作区内容制作一份 PDF 文档。",
+  "chat.draft.suggestedPrompt.createPdf.prompt":
+    "根据当前工作区内容制作一份 PDF 文档。",
   "chat.draft.suggestedPrompt.plugin.documentSkills": "文档技能",
   "chat.draft.suggestedPrompt.plugin.github": "Github",
-  "chat.draft.suggestedPrompt.pluginUnavailable": "{pluginLabel} 插件未开启或安装",
+  "chat.draft.suggestedPrompt.pluginUnavailable":
+    "{pluginLabel} 插件未开启或安装",
   "chat.draft.suggestedPrompt.pluginFlow.installing": "正在安装插件…",
   "chat.draft.suggestedPrompt.pluginFlow.enabling": "正在启用插件…",
   "chat.draft.suggestedPrompt.pluginFlow.checking": "正在检查插件状态…",
-  "chat.draft.suggestedPrompt.pluginFlow.installConfirmation": "安装{pluginLabel}插件",
-  "chat.draft.suggestedPrompt.pluginFlow.enableConfirmation": "开启{pluginLabel}插件",
+  "chat.draft.suggestedPrompt.pluginFlow.installConfirmation":
+    "安装{pluginLabel}插件",
+  "chat.draft.suggestedPrompt.pluginFlow.enableConfirmation":
+    "开启{pluginLabel}插件",
   "chat.draft.suggestedPrompt.pluginFlow.confirm": "确认",
   "chat.draft.suggestedPrompt.pluginFlow.installSucceeded": "安装成功",
   "chat.draft.suggestedPrompt.pluginFlow.installFailed": "插件安装失败",
-  "chat.draft.suggestedPrompt.pluginFlow.installFailureToast": "{pluginLabel} 安装失败：{error}",
+  "chat.draft.suggestedPrompt.pluginFlow.installFailureToast":
+    "{pluginLabel} 安装失败：{error}",
   "chat.draft.suggestedPrompt.pluginFlow.installTimedOut": "安装超时",
-  "chat.draft.suggestedPrompt.pluginFlow.installReturnedEmpty": "未返回已安装插件",
+  "chat.draft.suggestedPrompt.pluginFlow.installReturnedEmpty":
+    "未返回已安装插件",
   "chat.draft.suggestedPrompt.pluginFlow.enableSucceeded": "开启成功",
   "chat.draft.suggestedPrompt.pluginFlow.enableFailed": "插件开启失败",
   "chat.empty.workspaceMenu": "选择项目",
@@ -6444,8 +7484,10 @@ const zhCN: Record<string, string> = {
   "chat.empty.createWorkspace.error.separator": "工作区名称不能包含 / 或 \\。",
   "chat.empty.createWorkspace.error.createFailed": "创建工作区失败。",
   "chat.emptyResult.title": "没有可展示内容",
-  "chat.emptyResult.description": "这个任务没有生成聊天内容，可能是在模型返回正文前被停止了。",
-  "chat.placeholder.newTask": "向 Quin Work 提问，使用 @ 添加上下文，使用 / 选择命令或能力",
+  "chat.emptyResult.description":
+    "这个任务没有生成聊天内容，可能是在模型返回正文前被停止了。",
+  "chat.placeholder.newTask":
+    "向 Quin Work 提问，使用 @ 添加上下文，使用 / 选择命令或能力",
   "chat.placeholder.newTaskMobile": "向 Quin Work 提问…",
   "chat.placeholder.followUpAsk": "提出后续修改要求",
   "chat.placeholder.followUpQueue": "继续输入以排队后续修改",
@@ -6504,7 +7546,8 @@ const zhCN: Record<string, string> = {
   "chat.message.toolSlice.loadMore": "加载更多工具调用",
   "chat.message.toolSlice.loading": "正在加载...",
   "chat.message.toolSlice.retry": "加载失败，重试",
-  "chat.message.toolSnapshot.notice": "{toolCount} 个工具调用仅预览 {previewBytes} / {fullBytes}",
+  "chat.message.toolSnapshot.notice":
+    "{toolCount} 个工具调用仅预览 {previewBytes} / {fullBytes}",
   "chat.message.toolSnapshot.loadAll": "加载全部工具数据",
   "chat.message.toolSnapshot.loading": "正在加载...",
   "chat.message.toolSnapshot.retry": "加载失败，重试",
@@ -6551,7 +7594,8 @@ const zhCN: Record<string, string> = {
   "chat.queue.resume": "继续",
   "chat.queue.resume.description": "继续按顺序自动发送队列中的内容",
   "chat.queue.sendConfirm.title": "发送消息？",
-  "chat.queue.sendConfirm.description": "你即将发送一条消息。要清除之前已排队的 {count} 条消息吗？",
+  "chat.queue.sendConfirm.description":
+    "你即将发送一条消息。要清除之前已排队的 {count} 条消息吗？",
   "chat.queue.sendConfirm.clear": "清空队列",
   "chat.queue.sendConfirm.keep": "发送消息",
   "chat.message.turnSteer.guided": "已引导对话",
@@ -6582,7 +7626,8 @@ const zhCN: Record<string, string> = {
   "chat.contextUsage.compressDescription": "发送 {command} 压缩当前上下文",
   "tokenDebug.open": "打开 Token 调试",
   "tokenDebug.column.tps": "TPS (tokens/s)",
-  "tokenDebug.tpsDescription": "Output tokens ÷ 首个输出 token 到请求结束的秒数",
+  "tokenDebug.tpsDescription":
+    "Output tokens ÷ 首个输出 token 到请求结束的秒数",
   "developerTools.loadError": "调试数据读取失败，正在重试；旧记录可能已过期。",
   "tokenDebug.title": "Token 调试",
   "tokenDebug.summary.requests": "主轮请求",
@@ -6617,7 +7662,8 @@ const zhCN: Record<string, string> = {
   "developerTools.network.status.retry": "已安排重试",
   "developerTools.network.status.stalled": "流式响应停滞",
   "chat.contextCompaction.started": "正在压缩上下文",
-  "chat.contextCompaction.retrying": "正在重试压缩上下文（{attempt}/{maxAttempts}）",
+  "chat.contextCompaction.retrying":
+    "正在重试压缩上下文（{attempt}/{maxAttempts}）",
   "chat.contextCompaction.skipped": "上下文已是最新，无需压缩",
   "chat.contextCompaction.completed": "上下文已压缩",
   "chat.modelChange.switched": "模型已切换 {from} → {to}",
@@ -6660,7 +7706,8 @@ const zhCN: Record<string, string> = {
   "chat.summaryGroup.change.completed.one": "已修改 {count} 文件",
   "chat.summaryGroup.change.completed.other": "已修改 {count} 文件",
   "chat.summaryGroup.unresolved.completed.one": "已修改 {count} 次（路径未知）",
-  "chat.summaryGroup.unresolved.completed.other": "已修改 {count} 次（路径未知）",
+  "chat.summaryGroup.unresolved.completed.other":
+    "已修改 {count} 次（路径未知）",
   "chat.summaryPanel.title": "状态",
   "chat.summaryPanel.duration.hours": "小时",
   "chat.summaryPanel.duration.minutes": "分",
@@ -6717,7 +7764,8 @@ const zhCN: Record<string, string> = {
   "chat.statusPanel.runningStop": "停止",
   "chat.toolbar.model.label": "选择模型",
   "chat.toolbar.draftConfigWriteFailed": "配置修改失败，请重试",
-  "chat.toolbar.model.description": "选择当前任务使用的模型。快捷键只打开模型菜单。",
+  "chat.toolbar.model.description":
+    "选择当前任务使用的模型。快捷键只打开模型菜单。",
   "chat.agentSwitch.switchTo": "{provider}",
   "chat.agentSwitch.success": "已切换到 {provider}",
   "chat.agentSwitch.failed": "切换 Agent 失败",
@@ -6730,15 +7778,19 @@ const zhCN: Record<string, string> = {
   "chat.toolbar.model.empty": "未找到匹配模型",
   "chat.toolbar.modelSwitch.stage.settingModel": "正在切换模型...",
   "chat.toolbar.modelSwitch.stage.fallbackConfigOption": "正在回退配置接口...",
-  "chat.toolbar.modelSwitch.stage.applyingCustomProvider": "正在应用自定义模型供应商...",
+  "chat.toolbar.modelSwitch.stage.applyingCustomProvider":
+    "正在应用自定义模型供应商...",
   "chat.toolbar.modelSwitch.stage.restartingRuntime": "正在重启模型运行时...",
   "chat.toolbar.modelSwitch.stage.syncingSession": "正在同步会话模型...",
-  "chat.toolbar.modelSwitch.stage.persistingWorkspace": "正在写入工作区默认模型...",
-  "chat.toolbar.modelSwitch.lockedByRunningTask": "当前有任务运行中，完成后可切换模型供应商。",
+  "chat.toolbar.modelSwitch.stage.persistingWorkspace":
+    "正在写入工作区默认模型...",
+  "chat.toolbar.modelSwitch.lockedByRunningTask":
+    "当前有任务运行中，完成后可切换模型供应商。",
   "chat.toolbar.modelSwitch.lockedByRunningTask.short": "任务运行中",
   "chat.goal.runningBlocked": "请结束任务后设定目标。",
   "chat.goal.planModeBlocked": "Goal 无法在 Plan 模式下使用，请切换模式。",
-  "chat.plan.attachmentsBlocked": "首版 /plan 仅支持纯文本，请移除附件或上下文后重试。",
+  "chat.plan.attachmentsBlocked":
+    "首版 /plan 仅支持纯文本，请移除附件或上下文后重试。",
   "chat.compact.runningBlocked": "运行中不能压缩上下文，请等待当前任务结束。",
   "chat.compact.queued": "已加入队列，将按顺序压缩上下文。",
   "chat.compact.duplicateBlocked": "已有压缩任务正在运行或排队。",
@@ -6756,13 +7808,16 @@ const zhCN: Record<string, string> = {
   "chat.toolbar.computerUse.label": "电脑操作",
   "chat.toolbar.computerUse.tooltip.idle": "电脑操作空闲——首次使用时自动启动",
   "chat.toolbar.computerUse.tooltip.starting": "正在启用电脑操作插件…",
-  "chat.toolbar.computerUse.tooltip.ready": "电脑操作已就绪 · 直接描述你想让 Quin Work 做的事",
-  "chat.toolbar.computerUse.tooltip.permissionRequired": "缺少 macOS 权限，点击完成授权",
+  "chat.toolbar.computerUse.tooltip.ready":
+    "电脑操作已就绪 · 直接描述你想让 Quin Work 做的事",
+  "chat.toolbar.computerUse.tooltip.permissionRequired":
+    "缺少 macOS 权限，点击完成授权",
   "chat.toolbar.computerUse.tooltip.error":
     "电脑操作启用失败 · 重启 Quin Work 应用后重试，或让 Quin Work 排查日志",
   "chat.toolbar.computerUse.tooltip.sessionBusy":
     "会话进行中，暂不能切换电脑操作；任务结束后可再试",
-  "chat.toolbar.mode.description": "切换当前任务的权限/执行模式，例如默认、计划或接受编辑。",
+  "chat.toolbar.mode.description":
+    "切换当前任务的权限/执行模式，例如默认、计划或接受编辑。",
   "chat.toolbar.thoughtLevel.label": "推理强度",
   "chat.toolbar.thoughtLevel.tooltip": "思考级别",
   "chat.toolbar.thoughtLevel.placeholder": "选择思考档位",
@@ -6984,13 +8039,19 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.timeline.roster.more": "还有 {count} 个",
   "chat.toolCall.workflow.timeline.roster.moreTitle":
     "还有 {count} 个子代理 · 在运行侧栏里列出全部",
-  "chat.toolCall.workflow.timeline.roster.door.list": "还有 {count} 个子代理 · 在这里列出",
-  "chat.toolCall.workflow.timeline.roster.door.fold": "还有 {count} 个子代理 · 收起",
+  "chat.toolCall.workflow.timeline.roster.door.list":
+    "还有 {count} 个子代理 · 在这里列出",
+  "chat.toolCall.workflow.timeline.roster.door.fold":
+    "还有 {count} 个子代理 · 收起",
   // 门后名单末尾的那一行：被淘汰的子代理没有行，差额在这里说明。
-  "chat.toolCall.workflow.timeline.roster.unlisted.one": "另有 1 个子代理未列出",
-  "chat.toolCall.workflow.timeline.roster.unlisted.many": "另有 {count} 个子代理未列出",
-  "chat.toolCall.workflow.timeline.ledge.earlier": "{count} 个更早的阶段已滚出视野",
-  "chat.toolCall.workflow.timeline.ledge.later": "{count} 个更晚的阶段已滚出视野",
+  "chat.toolCall.workflow.timeline.roster.unlisted.one":
+    "另有 1 个子代理未列出",
+  "chat.toolCall.workflow.timeline.roster.unlisted.many":
+    "另有 {count} 个子代理未列出",
+  "chat.toolCall.workflow.timeline.ledge.earlier":
+    "{count} 个更早的阶段已滚出视野",
+  "chat.toolCall.workflow.timeline.ledge.later":
+    "{count} 个更晚的阶段已滚出视野",
   "chat.toolCall.workflow.timeline.scrollbar": "时间线滚动位置",
   // ── 工具卡表头 / 页脚──
   // 种类词按实例状态说话；steps 读作「已排程的里结算了几个」——动态工作流没有静态总数。
@@ -7026,8 +8087,10 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.card.hole": "{count} 处留白",
   "chat.toolCall.workflow.card.holes": "{count} 处留白",
   "chat.toolCall.workflow.hole.waiting": "等待补全",
-  "chat.toolCall.workflow.hole.head.title": "留白「{name}」· 由主代理补全 · {time}",
-  "chat.toolCall.workflow.hole.head.title.untimed": "留白「{name}」· 由主代理补全",
+  "chat.toolCall.workflow.hole.head.title":
+    "留白「{name}」· 由主代理补全 · {time}",
+  "chat.toolCall.workflow.hole.head.title.untimed":
+    "留白「{name}」· 由主代理补全",
   "chat.toolCall.workflow.hole.open": "打开补全「{name}」",
   // FillWorkflowHole 行的种类词（与 CreateWorkflow / AmendWorkflow 同一张词表）。
   "chat.toolCall.workflow.hole.writing": "正在补全留白",
@@ -7038,7 +8101,8 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.hole.filled": "留白已补全",
   "chat.toolCall.workflow.hole.phasesAdded": "{count} 个阶段",
   // 通知行展开体。
-  "chat.toolCall.workflow.hole.stands.between": "留白位于「{before}」之后、「{after}」之前；",
+  "chat.toolCall.workflow.hole.stands.between":
+    "留白位于「{before}」之后、「{after}」之前；",
   "chat.toolCall.workflow.hole.stands.after": "留白位于「{before}」之后；",
   "chat.toolCall.workflow.hole.stands.before": "留白位于「{after}」之前；",
   "chat.toolCall.workflow.hole.draftPath": "草稿",
@@ -7052,7 +8116,8 @@ const zhCN: Record<string, string> = {
   // 确认窗。
   "chat.permission.workflow.hole.title": "补全此留白？",
   "chat.permission.workflow.holes.label": "留白",
-  "chat.permission.workflow.holes.note": "运行到留白处会暂停，等主代理补全后继续。",
+  "chat.permission.workflow.holes.note":
+    "运行到留白处会暂停，等主代理补全后继续。",
   // 侧栏运行行。
   "taskList.workflowRun.holeWaiting": "{name} · 等待补全",
   "chat.toolCall.workflow.digest.showAgents": "显示子代理",
@@ -7089,8 +8154,10 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.save.scope.label": "作用域",
   "chat.toolCall.workflow.save.scope.project": "项目",
   "chat.toolCall.workflow.save.scope.global": "全局 · 对所有项目可见",
-  "chat.toolCall.workflow.save.scope.hidesGlobal": "同名的全局工作流将被这一份遮蔽",
-  "chat.toolCall.workflow.save.scope.hiddenByProject": "本项目里已有同名工作流，在这里会遮蔽它",
+  "chat.toolCall.workflow.save.scope.hidesGlobal":
+    "同名的全局工作流将被这一份遮蔽",
+  "chat.toolCall.workflow.save.scope.hiddenByProject":
+    "本项目里已有同名工作流，在这里会遮蔽它",
   "chat.toolCall.workflow.scope.global": "全局",
   "chat.toolCall.workflow.list.listing": "正在列出已保存的工作流",
   "chat.toolCall.workflow.list.listed": "已保存的工作流",
@@ -7107,7 +8174,8 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.models.empty": "这台机器上没有配置模型",
   "chat.toolCall.workflow.models.provider": "模型供应商",
   "chat.toolCall.workflow.models.current": "当前",
-  "chat.toolCall.workflow.models.levels": "思考强度：{levels}（默认 {default}）",
+  "chat.toolCall.workflow.models.levels":
+    "思考强度：{levels}（默认 {default}）",
   "chat.toolCall.workflow.models.levelsNoDefault": "思考强度：{levels}",
   "chat.toolCall.workflow.models.noLevels": "没有思考强度档位",
   "chat.toolCall.workflow.models.truncated": "未显示全部模型",
@@ -7117,7 +8185,8 @@ const zhCN: Record<string, string> = {
   "automations.pageTab.ariaLabel": "定时任务页面",
   "automations.pageTab.automation": "定时任务",
   "automations.pageTab.workflow": "工作流",
-  "workflows.hub.description": "保存在已打开项目里的工作流，填好参数就能再跑一次。",
+  "workflows.hub.description":
+    "保存在已打开项目里的工作流，填好参数就能再跑一次。",
   "workflows.hub.sectionTitle": "已保存的工作流",
   "workflows.hub.refresh": "刷新",
   "workflows.hub.openSettings": "工作流设置",
@@ -7125,9 +8194,11 @@ const zhCN: Record<string, string> = {
   "workflows.hub.group.current": "当前",
   "workflows.hub.global.title": "全局",
   "workflows.hub.global.hint": "对所有项目可见",
-  "workflows.hub.global.empty": "还没有全局工作流。适合放不依赖某个项目的流程，例如深度调研。",
+  "workflows.hub.global.empty":
+    "还没有全局工作流。适合放不依赖某个项目的流程，例如深度调研。",
   "workflows.hub.global.unsupported": "当前 agent 不支持全局工作流。",
-  "workflows.hub.global.noLocalRuntime": "无法连接本地 agent，全局工作流暂不可用。",
+  "workflows.hub.global.noLocalRuntime":
+    "无法连接本地 agent，全局工作流暂不可用。",
   "workflows.hub.empty.title": "已打开的项目里还没有保存的工作流",
   "workflows.hub.empty.hint":
     "在对话里让 Quin Work 设计工作流，跑通之后再让它保存到项目里。未打开的项目不会出现在这里。",
@@ -7151,7 +8222,8 @@ const zhCN: Record<string, string> = {
   "workflows.hub.lastRun.stopped": "已停止",
   "workflows.hub.copied": "已复制路径",
   "workflows.hub.delete.title": "删除工作流「{name}」？",
-  "workflows.hub.delete.description": "会从项目里删除 {path}。已有的运行记录会保留。",
+  "workflows.hub.delete.description":
+    "会从项目里删除 {path}。已有的运行记录会保留。",
   "workflows.hub.delete.confirm": "删除",
   "workflows.hub.deleted": "已删除工作流「{name}」",
   "workflows.hub.deleteFailed": "删除失败：{reason}",
@@ -7190,7 +8262,8 @@ const zhCN: Record<string, string> = {
   "workflows.hub.detail.basics": "基本信息",
   "workflows.hub.detail.description": "说明",
   "workflows.hub.detail.whenToUse": "使用时机",
-  "workflows.hub.detail.whenToUse.help": "给 Quin Work 的路由提示：什么场景该选这个工作流。",
+  "workflows.hub.detail.whenToUse.help":
+    "给 Quin Work 的路由提示：什么场景该选这个工作流。",
   "workflows.hub.detail.args": "参数",
   "workflows.hub.detail.args.name": "名称",
   "workflows.hub.detail.args.type": "类型",
@@ -7202,14 +8275,16 @@ const zhCN: Record<string, string> = {
   "workflows.hub.detail.args.error.empty_name": "参数需要名字",
   "workflows.hub.detail.args.error.duplicate_name": "参数名重复",
   "workflows.hub.detail.args.error.invalid_default": "默认值与类型不符",
-  "workflows.hub.detail.meta.note": "只改写文件顶部的元数据，脚本正文保持原样。",
+  "workflows.hub.detail.meta.note":
+    "只改写文件顶部的元数据，脚本正文保持原样。",
   "workflows.hub.detail.meta.discard": "放弃更改",
   "workflows.hub.detail.meta.save": "保存元数据",
   "workflows.hub.detail.meta.saved": "已保存元数据",
   "workflows.hub.detail.meta.saveFailed": "保存失败：{reason}",
   "workflows.hub.detail.meta.descriptionRequired": "说明不能为空",
   "workflows.hub.detail.script": "脚本",
-  "workflows.hub.detail.script.note": "脚本只读。要改脚本，在对话里让 Quin Work 修订后另存一版。",
+  "workflows.hub.detail.script.note":
+    "脚本只读。要改脚本，在对话里让 Quin Work 修订后另存一版。",
   "workflows.hub.detail.script.copy": "复制脚本",
   "workflows.hub.detail.loadError": "无法读取这个工作流：{reason}",
   "workflows.hub.detail.notFound": "这个工作流已不在项目里。",
@@ -7380,26 +8455,37 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.run.cancelling": "正在停止…",
   "chat.toolCall.workflow.run.cancelDisabled": "只有正在运行的工作流可以停止。",
   // 停止钮提示的第二行：在做决定的那一刻就说清楚——停下的运行可以恢复。
-  "chat.toolCall.workflow.run.stopHint": "停止后可以随时恢复，已完成的步骤会保留。",
+  "chat.toolCall.workflow.run.stopHint":
+    "停止后可以随时恢复，已完成的步骤会保留。",
   // Stop / Resume 被拒时状态头下的一句话。
   "chat.toolCall.workflow.run.rejection.cancel.not_found":
     "这个运行并不在当前 agent 里执行，没有任何东西被停止。",
   "chat.toolCall.workflow.run.rejection.cancel.not_running":
     "这个运行已经结束，没有任何东西被停止。",
-  "chat.toolCall.workflow.run.rejection.cancel.cancel_not_supported": "这个运行无法从这里停止。",
-  "chat.toolCall.workflow.run.rejection.cancel.unsupported": "当前 agent 不支持停止工作流运行。",
-  "chat.toolCall.workflow.run.rejection.cancel.generic": "未能停止运行（{code}）。",
+  "chat.toolCall.workflow.run.rejection.cancel.cancel_not_supported":
+    "这个运行无法从这里停止。",
+  "chat.toolCall.workflow.run.rejection.cancel.unsupported":
+    "当前 agent 不支持停止工作流运行。",
+  "chat.toolCall.workflow.run.rejection.cancel.generic":
+    "未能停止运行（{code}）。",
   "chat.toolCall.workflow.run.rejection.resume.compile_failed":
     "保存的脚本在当前版本的工作流 facade 下已无法编译。请让 agent 调整这个工作流，而不是恢复运行。",
-  "chat.toolCall.workflow.run.rejection.resume.not_found": "本会话的日志里没有这个运行。",
-  "chat.toolCall.workflow.run.rejection.resume.not_resumable": "只有已停止的运行可以恢复。",
+  "chat.toolCall.workflow.run.rejection.resume.not_found":
+    "本会话的日志里没有这个运行。",
+  "chat.toolCall.workflow.run.rejection.resume.not_resumable":
+    "只有已停止的运行可以恢复。",
   "chat.toolCall.workflow.run.rejection.resume.superseded":
     "这个运行已被调整后的运行替代，请打开后继。",
-  "chat.toolCall.workflow.run.rejection.resume.already_running": "这个运行已经在执行中。",
-  "chat.toolCall.workflow.run.rejection.resume.script_missing": "这个运行没有保存可重跑的脚本。",
-  "chat.toolCall.workflow.run.rejection.resume.script_mismatch": "保存的脚本与记录的哈希不再一致。",
-  "chat.toolCall.workflow.run.rejection.resume.unsupported": "当前 agent 不支持恢复工作流运行。",
-  "chat.toolCall.workflow.run.rejection.resume.generic": "未能恢复运行（{code}）。",
+  "chat.toolCall.workflow.run.rejection.resume.already_running":
+    "这个运行已经在执行中。",
+  "chat.toolCall.workflow.run.rejection.resume.script_missing":
+    "这个运行没有保存可重跑的脚本。",
+  "chat.toolCall.workflow.run.rejection.resume.script_mismatch":
+    "保存的脚本与记录的哈希不再一致。",
+  "chat.toolCall.workflow.run.rejection.resume.unsupported":
+    "当前 agent 不支持恢复工作流运行。",
+  "chat.toolCall.workflow.run.rejection.resume.generic":
+    "未能恢复运行（{code}）。",
   "chat.toolCall.workflow.run.resume": "恢复运行",
   "chat.toolCall.workflow.run.resumeHint":
     "从停下的地方继续：已完成的步骤直接复用，被打断的步骤重新执行。",
@@ -7416,15 +8502,19 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.saveRun.announce.global": "已保存为全局工作流",
   "chat.toolCall.workflow.saveRun.title": "保存工作流",
   "chat.toolCall.workflow.saveRun.lead": "让 Quin Work 帮我提炼保存",
-  "chat.toolCall.workflow.saveRun.lead.hint": "Quin Work 会帮你提炼出可复用的工作流，再交你确认。",
+  "chat.toolCall.workflow.saveRun.lead.hint":
+    "Quin Work 会帮你提炼出可复用的工作流，再交你确认。",
   "chat.toolCall.workflow.saveRun.lead.sending": "已交给 Quin Work…",
-  "chat.toolCall.workflow.saveRun.lead.unsupported": "当前 agent 不支持直接保存。",
+  "chat.toolCall.workflow.saveRun.lead.unsupported":
+    "当前 agent 不支持直接保存。",
   "chat.toolCall.workflow.saveRun.or": "或按原样直接保存",
   "chat.toolCall.workflow.saveRun.name": "名称",
   "chat.toolCall.workflow.saveRun.name.placeholder": "pr-layered-review",
-  "chat.toolCall.workflow.saveRun.name.helper": "字母、数字、- _ .，最多 64 个字符",
+  "chat.toolCall.workflow.saveRun.name.helper":
+    "字母、数字、- _ .，最多 64 个字符",
   "chat.toolCall.workflow.saveRun.name.invalid": "名字只能用字母、数字和 - _ .",
-  "chat.toolCall.workflow.saveRun.scope.remoteOnly": "远程项目只能保存到项目里。",
+  "chat.toolCall.workflow.saveRun.scope.remoteOnly":
+    "远程项目只能保存到项目里。",
   "chat.toolCall.workflow.saveRun.description": "说明",
   "chat.toolCall.workflow.saveRun.description.helper":
     "「何时使用」和参数可以之后在工作流中枢里补。",
@@ -7436,12 +8526,16 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.saveRun.submit": "直接保存",
   "chat.toolCall.workflow.saveRun.submit.overwrite": "覆盖并直接保存",
   "chat.toolCall.workflow.saveRun.submit.saving": "保存中…",
-  "chat.toolCall.workflow.saveRun.error.invalid_name": "名字只能用字母、数字和 - _ .。",
-  "chat.toolCall.workflow.saveRun.error.run_not_found": "找不到这次运行的记录，无法直接保存。",
+  "chat.toolCall.workflow.saveRun.error.invalid_name":
+    "名字只能用字母、数字和 - _ .。",
+  "chat.toolCall.workflow.saveRun.error.run_not_found":
+    "找不到这次运行的记录，无法直接保存。",
   "chat.toolCall.workflow.saveRun.error.script_missing":
     "这次运行没有留下脚本原文，请改用上面那条路。",
-  "chat.toolCall.workflow.saveRun.error.target_exists": "已有同名工作流，确认覆盖后再保存。",
-  "chat.toolCall.workflow.saveRun.error.compile_failed": "脚本没有通过类型检查，没有写入任何文件。",
+  "chat.toolCall.workflow.saveRun.error.target_exists":
+    "已有同名工作流，确认覆盖后再保存。",
+  "chat.toolCall.workflow.saveRun.error.compile_failed":
+    "脚本没有通过类型检查，没有写入任何文件。",
   "chat.toolCall.workflow.saveRun.error.write_error": "写入失败，没有保存。",
   "chat.toolCall.workflow.saveRun.error.generic": "保存失败。",
   "chat.toolCall.workflow.run.configure": "配置",
@@ -7470,9 +8564,12 @@ const zhCN: Record<string, string> = {
     "立即应用到当前运行，不会新起一次运行。",
   "chat.toolCall.workflow.run.settings.apply": "应用",
   "chat.toolCall.workflow.run.settings.applying": "应用中…",
-  "chat.toolCall.workflow.run.settings.rejection.not_found": "这个运行不在本对话的记录里。",
-  "chat.toolCall.workflow.run.settings.rejection.not_configurable": "这个运行已不能再调整设置。",
-  "chat.toolCall.workflow.run.settings.rejection.unchanged": "这就是这个运行当前的设置。",
+  "chat.toolCall.workflow.run.settings.rejection.not_found":
+    "这个运行不在本对话的记录里。",
+  "chat.toolCall.workflow.run.settings.rejection.not_configurable":
+    "这个运行已不能再调整设置。",
+  "chat.toolCall.workflow.run.settings.rejection.unchanged":
+    "这就是这个运行当前的设置。",
   "chat.toolCall.workflow.run.settings.rejection.script_missing":
     "这个运行没有保存可重跑的脚本，无法在这里调整设置。",
   "chat.toolCall.workflow.run.settings.rejection.model_unavailable":
@@ -7481,10 +8578,12 @@ const zhCN: Record<string, string> = {
     "保存的脚本已无法在当前版本的工作流接口上编译。请让代理调整这个工作流。",
   "chat.toolCall.workflow.run.settings.rejection.missing_boundaries":
     "这个运行的记录太旧，无法把已完成的工作带过去。",
-  "chat.toolCall.workflow.run.settings.rejection.start_failed": "新运行没能启动（{message}）。",
+  "chat.toolCall.workflow.run.settings.rejection.start_failed":
+    "新运行没能启动（{message}）。",
   "chat.toolCall.workflow.run.settings.rejection.unsupported":
     "当前 agent 不支持从这里调整工作流设置。",
-  "chat.toolCall.workflow.run.settings.rejection.generic": "设置没能调整（{code}）。",
+  "chat.toolCall.workflow.run.settings.rejection.generic":
+    "设置没能调整（{code}）。",
   // 设置轮在转写里的那一行。
   "chat.toolCall.workflow.settingsChange.kind": "已调整设置",
   "chat.toolCall.workflow.settingsChange.model": "子代理改用 {model}",
@@ -7518,7 +8617,8 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.run.artifacts.version": "第 {version} 版",
   // 药丸尾槽里的紧凑版号（14px 的格子；长写在 tooltip 里）。
   "chat.toolCall.workflow.run.artifacts.versionTail": "v{version}",
-  "chat.toolCall.workflow.run.artifacts.versionOf": "第 {version} 版 / 共 {total} 版",
+  "chat.toolCall.workflow.run.artifacts.versionOf":
+    "第 {version} 版 / 共 {total} 版",
   "chat.toolCall.workflow.run.artifacts.previousVersion": "上一版",
   "chat.toolCall.workflow.run.artifacts.nextVersion": "下一版",
   "chat.toolCall.workflow.run.artifacts.open": "打开产物",
@@ -7534,7 +8634,8 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.run.artifacts.canvasPinEvicted":
     "画布上的产物已达上限，最早钉住的「{title}」已从画布移除。",
   "chat.toolCall.workflow.run.artifacts.openAsFile": "作为文件打开",
-  "chat.toolCall.workflow.run.artifacts.openAsFileFailed": "无法作为文件打开此产物",
+  "chat.toolCall.workflow.run.artifacts.openAsFileFailed":
+    "无法作为文件打开此产物",
   "chat.toolCall.workflow.run.artifacts.openInBrowser": "在浏览器中打开",
   // 打开的是**工作区里的原文件**，不是这一版被钉住的字节（协议不给 renderer store 路径）。
   // 卡上必须写明这件事，否则用户会以为自己在看历史版本。
@@ -7550,9 +8651,11 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.run.artifacts.unsupported":
     "这个文件类型没有内置预览，它仍然留在工作区里。",
   // 看板 spec 解析不出来（老 CLI 写的形状 / 手工改坏的 journal 行）时的降级卡。
-  "chat.toolCall.workflow.run.artifacts.presetInvalid": "这个看板的定义无法渲染。",
+  "chat.toolCall.workflow.run.artifacts.presetInvalid":
+    "这个看板的定义无法渲染。",
   // 产物元数据整个读不到（老 CLI 没有 workflowRunArtifacts 查询）时，预置卡退回这句。
-  "chat.toolCall.workflow.run.artifacts.unavailable": "当前会话读不到产物详情。",
+  "chat.toolCall.workflow.run.artifacts.unavailable":
+    "当前会话读不到产物详情。",
   // 三句喂给预置渲染器的译文（PresetLabels）。渲染器自己不查 i18n。
   "chat.toolCall.workflow.run.artifacts.preset.otherColumn": "其他",
   "chat.toolCall.workflow.run.artifacts.preset.empty": "暂无数据",
@@ -7560,7 +8663,8 @@ const zhCN: Record<string, string> = {
   // 待答问题区（升级问答）：actor 停驻在自己那次 ask 里等
   // 主代理回话。只读——应答者是主代理，不是用户，所以文案不能读起来像在请用户作答。
   "chat.toolCall.workflow.run.questions.title": "待答问题",
-  "chat.toolCall.workflow.run.graph.unavailable": "当前会话的可见历史里没有这张工作流图。",
+  "chat.toolCall.workflow.run.graph.unavailable":
+    "当前会话的可见历史里没有这张工作流图。",
   // 被 8-run 上限淘汰后的措辞必须诚实：丢的是实时状态，run 本身与它的记录都还在。
   "chat.toolCall.workflow.run.untracked.title": "已不在实时跟踪范围内",
   "chat.toolCall.workflow.run.untracked.body":
@@ -7582,7 +8686,8 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.script.startedAgo": "{ago} 前开始",
   "chat.toolCall.workflow.script.now": "现在",
   "chat.toolCall.workflow.script.result.more": "… 还有 {count} 条",
-  "chat.toolCall.workflow.script.unavailable": "这个会话读不到脚本步骤，请更新 CLI。",
+  "chat.toolCall.workflow.script.unavailable":
+    "这个会话读不到脚本步骤，请更新 CLI。",
   "chat.toolCall.workflow.script.loadFailed": "脚本步骤读取失败：{error}",
   "chat.toolCall.workflow.script.listTruncated": "只显示前 {count} 步。",
   "chat.toolCall.workflow.script.kind.step": "步骤",
@@ -7614,11 +8719,13 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeRepairing": "修复中（第 {attempt} 次）",
   "chat.toolCall.workflow.run.event.nodeNudged": "已催促",
   "chat.toolCall.workflow.run.event.nodeSettled": "结算 · {outcome}",
-  "chat.toolCall.workflow.run.event.nodeSettledCached": "结算 · {outcome}（命中缓存）",
+  "chat.toolCall.workflow.run.event.nodeSettledCached":
+    "结算 · {outcome}（命中缓存）",
   "chat.toolCall.workflow.run.event.usageUpdated": "用量更新",
   "chat.toolCall.workflow.run.event.log": "日志",
   // amend-resume：第一笔工作区写入关闭了前驱缓存，此后的步骤全部实跑。
-  "chat.toolCall.workflow.run.event.importCacheClosed": "工作区写入，前驱缓存已关闭",
+  "chat.toolCall.workflow.run.event.importCacheClosed":
+    "工作区写入，前驱缓存已关闭",
   // report 与 log 都是 fire-and-forget，但 report 有 site 身份、进 journal，所以自成一类。
   "chat.toolCall.workflow.run.event.report": "报告",
   "chat.toolCall.workflow.run.event.phaseEntered": "进入阶段",
@@ -7633,9 +8740,11 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "等待 provider（{reason}）· {seconds}s 后重试",
   "chat.toolCall.workflow.run.event.nodeExecuting": "请求已发出",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "并发 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "并发 {previous} → {next}",
   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
-  "chat.toolCall.workflow.run.event.runCapsChanged": "并发上限 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "并发上限 {previous} → {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "限流",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "过载",
   "chat.toolCall.workflow.run.throttle.reason.offpeak": "闲时排队",
@@ -7652,7 +8761,8 @@ const zhCN: Record<string, string> = {
   // 模型名 + 思考强度：确认窗与 tooltip 说整句，卡与侧板只取模型名。
   "chat.toolCall.workflow.subagentModel.withLevel": "{model} · 思考 {level}",
   // 三个面共用的 tooltip：一句解释 + 换行 + 规范串（规范串由代码接在后面，不进词条）。
-  "chat.toolCall.workflow.subagentModel.tooltip": "子代理运行在 {model}。主代理仍使用会话模型。",
+  "chat.toolCall.workflow.subagentModel.tooltip":
+    "子代理运行在 {model}。主代理仍使用会话模型。",
   "chat.toolCall.todo.updating": "正在更新待办",
   "chat.toolCall.todo.updated": "已更新待办",
   "chat.toolCall.search.find": "查找",
@@ -7690,7 +8800,8 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.agent.backgroundLaunched": "已启动",
   "chat.toolCall.agent.backgroundActivity": "活动",
   "chat.toolCall.agent.backgroundActivityStreaming": "后台运行中，正在同步输出",
-  "chat.toolCall.agent.backgroundActivityRunningWaiting": "后台运行中，等待输出",
+  "chat.toolCall.agent.backgroundActivityRunningWaiting":
+    "后台运行中，等待输出",
   "chat.toolCall.agent.backgroundActivityReceived": "已收到子智能体回传",
   "chat.toolCall.agent.backgroundActivityWaiting": "等待子智能体回传",
   "chat.toolCall.agent.outputFile": "输出文件",
@@ -7699,25 +8810,36 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.agent.output.syncing": "同步中",
   "chat.toolCall.agent.output.error": "同步失败：{error}",
   "chat.toolCall.agent.output.recentRows": "最近 {visible} 行 / 共 {total} 行",
-  "chat.toolCall.agent.output.hiddenRows": "更早 {count} 行已省略，可在分屏查看全量",
+  "chat.toolCall.agent.output.hiddenRows":
+    "更早 {count} 行已省略，可在分屏查看全量",
   "chat.toolCall.agent.output.empty": "暂无输出",
   "chat.toolCall.copyError": "复制",
   "chat.toolCall.copyError.copied": "已复制",
   "chat.attachments.add": "添加附件",
-  "chat.attachments.add.description": "添加文件附件到当前消息，图片也支持直接粘贴。",
+  "chat.attachments.add.description":
+    "添加文件附件到当前消息，图片也支持直接粘贴。",
   "chat.attachments.remove": "移除附件",
   "chat.attachments.maxFiles": "最多只能添加 {count} 个附件",
   "chat.attachments.maxFileSize": "附件不能超过 {sizeMb} MB",
   "chat.attachments.readFailed": "读取附件失败：{message}",
-  "chat.attachments.missingInlineImageContent": "图片附件 {filename} 缺少文件内容，请重新添加。",
-  "chat.attachments.missingInlinePdfContent": "PDF 附件 {filename} 缺少文件内容，请重新添加。",
+  "chat.attachments.missingInlineImageContent":
+    "图片附件 {filename} 缺少文件内容，请重新添加。",
+  "chat.attachments.unreadable.missingContent":
+    "附件 {filename} 缺少可读取的内容，请重新添加。",
+  "chat.attachments.unreadable.malformedData":
+    "附件 {filename} 的数据格式不正确，请重新添加。",
+  "chat.attachments.unreadable.readFailed":
+    "无法读取附件 {filename}，请重新添加。",
+  "chat.attachments.missingInlinePdfContent":
+    "PDF 附件 {filename} 缺少文件内容，请重新添加。",
   "chat.attachments.oversizedInlineImage":
     "图片附件 {filename} 过大（{size}），请压缩到 {maxSize} 以内后重试。",
   "chat.attachments.oversizedInlineVideo":
     "视频附件 {filename} 过大（{size}），请压缩到 {maxSize} 以内后重试。",
   "chat.attachments.oversizedInlinePdf":
     "PDF 附件 {filename} 过大（{size}），请压缩到 {maxSize} 以内后重试。",
-  "chat.attachments.restoreDropped": "部分草稿附件在重启后无法恢复，请重新添加：{filenames}",
+  "chat.attachments.restoreDropped":
+    "部分草稿附件在重启后无法恢复，请重新添加：{filenames}",
   "chat.attachments.clipboardText": "粘贴文本",
   "chat.attachments.clipboardText.description": "{lineCount} 行",
   "chat.attachments.preview.open": "打开图片预览",
@@ -7725,6 +8847,8 @@ const zhCN: Record<string, string> = {
   "chat.attachments.preview.openText": "打开文本附件",
   "chat.attachments.topicHistory": "话题历史 · {count} 条消息",
   "chat.attachments.preview.openPdf": "打开 PDF 预览",
+  "chat.attachments.preview.openFile": "打开文件预览",
+  "chat.attachments.preview.attachmentUnavailable": "这个附件已无法预览。",
   "chat.attachments.preview.title": "图片预览",
   "chat.attachments.preview.pdfLoading": "正在加载 PDF 预览…",
   "chat.attachments.preview.pdfUnavailable": "这个 PDF 已无法预览。",
@@ -7781,8 +8905,10 @@ const zhCN: Record<string, string> = {
   "chat.composer.insertSlashShortcut": "使用 / 选择能力",
   "chat.composer.insertSkillShortcut": "使用 $ 选择技能",
   "chat.send.description": "发送当前输入内容和附件。",
-  "chat.queue.enqueue.description": "把当前草稿加入发送队列，等这一轮回复结束后自动继续。",
-  "chat.stop.description": "仅停止当前这一轮生成，队列中的后续消息会保留，需手动继续。",
+  "chat.queue.enqueue.description":
+    "把当前草稿加入发送队列，等这一轮回复结束后自动继续。",
+  "chat.stop.description":
+    "仅停止当前这一轮生成，队列中的后续消息会保留，需手动继续。",
   "chat.mention.title": "提及",
   "chat.mention.back": "返回上一层",
   "chat.mention.selectItem": "选择要插入到输入框里的引用",
@@ -7846,21 +8972,28 @@ const zhCN: Record<string, string> = {
   "chat.error.setModels": "配置",
 
   // Start Plan 单桶额度提醒
-  "chat.quota.startPlan.bucketDailyLow": "{model} 今日额度剩余 {percent}（{remaining} tokens）。",
+  "chat.quota.startPlan.bucketDailyLow":
+    "{model} 今日额度剩余 {percent}（{remaining} tokens）。",
   "chat.quota.startPlan.bucketActivityLow":
     "{model} 活动额度剩余 {percent}（{remaining} tokens）。",
-  "chat.quota.startPlan.modelVeryLow": "{model} 套餐额度剩余 {percent}（{remaining} tokens）。",
-  "chat.quota.startPlan.modelExhausted": "{model} 可用额度已用完，可切换其他模型或升级套餐。",
-  "chat.quota.startPlan.dailyExhausted": "体验套餐可用额度已用完，请升级套餐或等待额度恢复。",
-  "chat.quota.startPlan.concurrentLimit": "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
+  "chat.quota.startPlan.modelVeryLow":
+    "{model} 套餐额度剩余 {percent}（{remaining} tokens）。",
+  "chat.quota.startPlan.modelExhausted":
+    "{model} 可用额度已用完，可切换其他模型或升级套餐。",
+  "chat.quota.startPlan.dailyExhausted":
+    "体验套餐可用额度已用完，请升级套餐或等待额度恢复。",
+  "chat.quota.startPlan.concurrentLimit":
+    "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
   "chat.quota.startPlan.concurrentLimit.retryExhausted":
     "当前系统繁忙，当前自动重试已达到最大次数，请稍后再试或升级账户。",
   "chat.quota.startPlan.concurrentLimit.switchModel":
     "当前模型请求已达到并发上限，请切换模型继续当前任务",
-  "chat.quota.mcp.quotaExhausted": "Quin Work MCP「{server}」今日额度已用完，明天自动恢复。",
+  "chat.quota.mcp.quotaExhausted":
+    "Quin Work MCP「{server}」今日额度已用完，明天自动恢复。",
   "chat.quota.mcp.codingPlanRequired":
     "当前无 Quin Work MCP「{server}」额度，请登录或开通 Coding Plan 使用。",
-  "chat.quota.providerLimited": "当前账户额度或套餐已达到使用限制。请升级或调整套餐后继续。",
+  "chat.quota.providerLimited":
+    "当前账户额度或套餐已达到使用限制。请升级或调整套餐后继续。",
   "chat.quota.action.upgrade": "升级",
   "chat.quota.action.renew": "续期",
   "chat.quota.action.switchModel": "切换模型",
@@ -7875,15 +9008,18 @@ const zhCN: Record<string, string> = {
   "chat.permission.allowForSession": "允许本会话",
   "chat.permission.responseFailed": "审批未完成，请重试。",
   "chat.permission.fullAccess": "完全访问",
-  "chat.permission.fullAccess.description": "授予 Agent 完全访问权限，不再确认。",
+  "chat.permission.fullAccess.description":
+    "授予 Agent 完全访问权限，不再确认。",
   "chat.permission.switchAction": "允许，并切换为",
   "chat.permission.allowAndSwitch": "允许，并切换为{mode}",
   "chat.permission.switchProjectHint": "同一项目的新会话也会使用所选模式。",
-  "chat.permission.allowCommand.description": "项目范围内，后续相同命令不再询问",
+  "chat.permission.allowCommand.description":
+    "项目范围内，后续相同命令不再询问",
   "chat.permission.allowCommand": "始终允许此命令",
   "chat.permission.allowForProject": "始终允许本项目",
   "chat.permission.cua.allowForProject": "始终允许本项目中的电脑控制",
-  "chat.permission.cua.allowForProject.description": "本项目后续官方电脑控制操作不再询问",
+  "chat.permission.cua.allowForProject.description":
+    "本项目后续官方电脑控制操作不再询问",
   "chat.permission.deny": "拒绝",
   "chat.permission.denyAlways": "始终拒绝",
   "chat.permission.files": "涉及文件",
@@ -7897,7 +9033,8 @@ const zhCN: Record<string, string> = {
   "chat.permission.workflow.refine.placeholder": "描述这个工作流应该怎么改…",
   // 会话免确认：只活在本次会话，重启后再问。
   "chat.permission.workflow.allowForSession": "本会话内始终允许",
-  "chat.permission.workflow.allowForSession.description": "本会话内运行工作流不再询问",
+  "chat.permission.workflow.allowForSession.description":
+    "本会话内运行工作流不再询问",
   // ── 修订──
   // 修订的确认窗只对别的会话的 run 出现：问句换词，多一行 lineage（前驱还在跑时再多一句）。
   // 不导入预览、不放脚本 diff。
@@ -7919,9 +9056,11 @@ const zhCN: Record<string, string> = {
   // 就是控件，所以句子被拆成控件前后的两截；改过的那一行句尾多一截「· 原为 X ↺」。
   "chat.permission.workflow.settings.model.lead": "子代理运行在",
   "chat.permission.workflow.settings.model.noCatalog": "子代理沿用会话模型",
-  "chat.permission.workflow.settings.model.noCatalogReason": "当前 agent 没有模型目录",
+  "chat.permission.workflow.settings.model.noCatalogReason":
+    "当前 agent 没有模型目录",
   "chat.permission.workflow.settings.model.leadDefault": "子代理默认运行在",
-  "chat.permission.workflow.settings.model.noCatalogDefault": "子代理默认沿用会话模型",
+  "chat.permission.workflow.settings.model.noCatalogDefault":
+    "子代理默认沿用会话模型",
   "chat.permission.workflow.settings.limit.lead": "最多",
   "chat.permission.workflow.settings.limit.trail": "个子代理同时运行",
   "chat.permission.workflow.settings.limit.none": "不设上限",
@@ -7956,7 +9095,8 @@ const zhCN: Record<string, string> = {
   "chat.interactionOrigin.subagent": "子智能体",
   "chat.interactionOrigin.subagent.title": "来自子智能体：{agentType}",
   "chat.interactionOrigin.subagent.named": "子智能体 · {description}",
-  "chat.interactionOrigin.subagent.titleNamed": "来自子智能体：{agentType} · {description}",
+  "chat.interactionOrigin.subagent.titleNamed":
+    "来自子智能体：{agentType} · {description}",
   "chat.cuaPermission.openAccessibility": "打开辅助功能设置",
   "chat.cuaPermission.openScreenRecording": "打开屏幕录制设置",
   "chat.cuaPermission.opening": "正在打开...",
@@ -7981,7 +9121,8 @@ const zhCN: Record<string, string> = {
   "chat.elicitation.expandDialog": "展开问题弹窗",
   "chat.elicitation.collapseDialog": "折叠问题弹窗",
   "chat.elicitation.planApproval.approve": "批准",
-  "chat.elicitation.planApproval.approveDescription": "退出计划模式并开始实施。",
+  "chat.elicitation.planApproval.approveDescription":
+    "退出计划模式并开始实施。",
   "chat.askQuestion.asking": "正在询问",
   "chat.askQuestion.asked": "已询问",
   "chat.askQuestion.questionsCount": "{count} 个问题",
@@ -7994,7 +9135,8 @@ const zhCN: Record<string, string> = {
   "chat.permission.denyOnce.description": "这次先拒绝",
   "chat.permission.denyAlways.description.command": "后续相同命令也会直接拒绝",
   "chat.permission.denyAlways.description.file": "后续相同文件操作也会直接拒绝",
-  "chat.permission.denyAlways.description.generic": "后续相同权限请求也会直接拒绝",
+  "chat.permission.denyAlways.description.generic":
+    "后续相同权限请求也会直接拒绝",
   "chat.permission.fileChange.add": "创建",
   "chat.permission.fileChange.update": "编辑",
   "chat.permission.fileChange.addMany": "创建 {count} 个文件",
@@ -8012,16 +9154,21 @@ const zhCN: Record<string, string> = {
   "mode.label.glm.guarded": "自主模式",
   "mode.description.glm.guarded": "在有风险时询问",
   "mode.yoloConfirmation.title": "要启用完全访问吗？",
-  "mode.yoloConfirmation.description": "启用后，任务可以直接执行以下操作，无需逐次请求你确认。",
+  "mode.yoloConfirmation.description":
+    "启用后，任务可以直接执行以下操作，无需逐次请求你确认。",
   "mode.yoloConfirmation.files": "文件和文件夹",
-  "mode.yoloConfirmation.files.description": "读取、创建、修改和删除可访问的文件。",
+  "mode.yoloConfirmation.files.description":
+    "读取、创建、修改和删除可访问的文件。",
   "mode.yoloConfirmation.commands": "终端命令",
-  "mode.yoloConfirmation.commands.description": "运行命令、安装软件或修改系统配置。",
+  "mode.yoloConfirmation.commands.description":
+    "运行命令、安装软件或修改系统配置。",
   "mode.yoloConfirmation.network": "网络和应用",
-  "mode.yoloConfirmation.network.description": "访问网络、发送数据，以及调用已连接的应用。",
+  "mode.yoloConfirmation.network.description":
+    "访问网络、发送数据，以及调用已连接的应用。",
   "mode.yoloConfirmation.risk":
     "这些操作可能造成数据丢失或泄露。请仅在信任任务内容时启用。你可以随时切回其他权限模式。",
-  "mode.yoloConfirmation.acknowledgement": "我已了解风险，并对自己的数据安全负责。",
+  "mode.yoloConfirmation.acknowledgement":
+    "我已了解风险，并对自己的数据安全负责。",
   "mode.yoloConfirmation.confirm": "确认启用",
   "mode.label.glm.yolo": "完全访问",
   "mode.description.glm.default": "使用默认确认策略。",
@@ -8074,13 +9221,18 @@ const zhCN: Record<string, string> = {
   "quin.error.providerBusiness.1006": "登录状态已失效，请重新登录后再试。",
   "quin.error.providerBusiness.1005":
     "今日免费计划额度已用完。请升级账户、切换模型，或等待额度恢复。",
-  "quin.error.providerBusiness.3006": "当前模型不在可用范围内，请切换到允许的模型后重试。",
+  "quin.error.providerBusiness.3006":
+    "当前模型不在可用范围内，请切换到允许的模型后重试。",
   "quin.error.providerBusiness.3002": "请求过于频繁，请稍后重试。",
   "quin.error.providerBusiness.3001": "请求参数错误，请检查输入后重试。",
-  "quin.error.providerBusiness.3008": "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
-  "quin.error.providerBusiness.3009": "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
-  "quin.error.providerBusiness.3010": "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
-  "quin.error.providerBusiness.3102": "已超过单次最长运行时间，请创建新的闲时任务继续。",
+  "quin.error.providerBusiness.3008":
+    "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
+  "quin.error.providerBusiness.3009":
+    "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
+  "quin.error.providerBusiness.3010":
+    "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
+  "quin.error.providerBusiness.3102":
+    "已超过单次最长运行时间，请创建新的闲时任务继续。",
   "quin.error.providerBusiness.2007": "上游服务暂时不可用，请稍后重试。",
   "quin.error.providerBusiness.429": "请求过于频繁，请稍后重试。",
 
@@ -8099,7 +9251,8 @@ const zhCN: Record<string, string> = {
   "resourceManager.cpu": "CPU",
   "resourceManager.memory": "内存",
   "resourceManager.network": "网络",
-  "resourceManager.network.description": "窗口打开期间记录本机应用请求，最多保留最近 1,000 条。",
+  "resourceManager.network.description":
+    "窗口打开期间记录本机应用请求，最多保留最近 1,000 条。",
   "resourceManager.network.filter": "筛选 URL、进程、PID 或方法",
   "resourceManager.network.clear": "清空",
   "resourceManager.network.unavailable": "网络请求记录暂不可用",
@@ -8163,9 +9316,12 @@ const zhCN: Record<string, string> = {
   "feedback.statusHint.pendingReview": "我们已收到，会尽快处理。",
   "feedback.statusHint.needInfo": "还需要你补充一点信息，请看下方官方回复。",
   "feedback.statusHint.accepted": "你的反馈已被采纳，我们会安排修复或改进。",
-  "feedback.statusHint.closedByReply": "产品经理已回复并关闭此反馈，如仍有问题可以重新提交。",
-  "feedback.statusHint.archived": "产品经理已回复并关闭此反馈，如仍有问题可以重新提交。",
-  "feedback.statusHint.rejected": "这条反馈暂未纳入处理，如有疑问可看下方说明。",
+  "feedback.statusHint.closedByReply":
+    "产品经理已回复并关闭此反馈，如仍有问题可以重新提交。",
+  "feedback.statusHint.archived":
+    "产品经理已回复并关闭此反馈，如仍有问题可以重新提交。",
+  "feedback.statusHint.rejected":
+    "这条反馈暂未纳入处理，如有疑问可看下方说明。",
   "feedback.statusHint.inDevelopment": "正在处理中，有进展会通过下方回复同步。",
   "feedback.statusHint.resolved": "问题已经处理完成，正在等待版本上线。",
   "feedback.statusHint.released": "相关修复或改进已上线，感谢你的反馈。",
@@ -8179,7 +9335,8 @@ const zhCN: Record<string, string> = {
   "feedback.tickets.newFeedback": "新建反馈",
   "feedback.tickets.backToList": "返回列表",
   "feedback.tickets.empty.title": "还没有反馈记录",
-  "feedback.tickets.empty.description": "遇到问题时随手提一条，我们会同步处理进度。",
+  "feedback.tickets.empty.description":
+    "遇到问题时随手提一条，我们会同步处理进度。",
   "feedback.tickets.empty.action": "提交反馈",
   "feedback.tickets.placeholder.title": "选择一条反馈查看详情",
   "feedback.tickets.placeholder.description":
@@ -8223,7 +9380,8 @@ const zhCN: Record<string, string> = {
   "feedback.timeline.event.fullLogUploaded": "完整日志已上传，反馈进入已提交",
   "feedback.timeline.event.statusChanged": "状态更新为「{status}」",
   "feedback.timeline.event.agentSubmitted": "{name} 通过 Agent 提交反馈",
-  "feedback.timeline.event.progressUpdatedWithStatus": "进度更新（状态→{status}）：{message}",
+  "feedback.timeline.event.progressUpdatedWithStatus":
+    "进度更新（状态→{status}）：{message}",
   "feedback.timeline.event.progressUpdatedWithMessage": "进度更新：{message}",
   "feedback.timeline.event.markedStatus": "标记为「{status}」：{message}",
   "feedback.actor.user": "用户",
@@ -8235,18 +9393,22 @@ const zhCN: Record<string, string> = {
   "feedback.duration.hours": "{count} 小时",
   "feedback.duration.days": "{count} 天",
   "feedback.supplement.title": "补充信息",
-  "feedback.supplement.description": "可以直接在这里补充复现步骤、截图说明、日志片段或更多线索。",
+  "feedback.supplement.description":
+    "可以直接在这里补充复现步骤、截图说明、日志片段或更多线索。",
   "feedback.supplement.continueTitle": "继续补充",
   "feedback.supplement.continueDescription":
     "在查看流程时也可以直接补充复现步骤、截图说明、日志片段或新的线索。",
   "feedback.supplement.attachmentLimit": "最多添加 {count} 个附件",
-  "feedback.supplement.attachmentTooLarge": "{name} 超过 100 MB，暂时不能上传。",
+  "feedback.supplement.attachmentTooLarge":
+    "{name} 超过 100 MB，暂时不能上传。",
   "feedback.supplement.attachment": "附件",
   "feedback.supplement.uploadedAttachments": "附件：{names}",
   "feedback.supplement.addAttachment": "添加附件",
-  "feedback.supplement.placeholder": "还有要补充的，可以在这里留言、粘贴截图，或添加本地文件…",
+  "feedback.supplement.placeholder":
+    "还有要补充的，可以在这里留言、粘贴截图，或添加本地文件…",
   "feedback.supplement.removeAttachment": "移除 {name}",
-  "feedback.supplement.attachmentHint": "支持粘贴截图或添加本地文件，单个附件不超过 100 MB。",
+  "feedback.supplement.attachmentHint":
+    "支持粘贴截图或添加本地文件，单个附件不超过 100 MB。",
   "feedback.supplement.sending": "发送中",
   "feedback.supplement.send": "发送补充",
   "feedback.type.bug.label": "遇到 Bug",
@@ -8301,7 +9463,8 @@ const zhCN: Record<string, string> = {
   "feedback.submit.feature.helper.4": "带来的价值",
   "feedback.submit.feature.supplementalDescription":
     "建议也需要选择模块，方便我们评估优先级和影响范围。",
-  "feedback.submit.feature.screenshotHint": "可以贴参考截图、草图或当前不顺手的界面。",
+  "feedback.submit.feature.screenshotHint":
+    "可以贴参考截图、草图或当前不顺手的界面。",
   "feedback.submit.feature.missingTitle": "请写一个建议标题",
   "feedback.submit.feature.missingDescription": "请写一下建议内容",
   "feedback.submit.performance.sectionTitle": "哪里运行很慢",
@@ -8316,7 +9479,8 @@ const zhCN: Record<string, string> = {
   "feedback.submit.performance.helper.4": "任务规模 / 数据量",
   "feedback.submit.performance.supplementalDescription":
     "性能问题默认附带日志，模块和模型能帮助我们定位耗时链路。",
-  "feedback.submit.performance.screenshotHint": "可以贴加载中、卡住或资源占用相关截图。",
+  "feedback.submit.performance.screenshotHint":
+    "可以贴加载中、卡住或资源占用相关截图。",
   "feedback.submit.performance.missingTitle": "请写一个性能问题标题",
   "feedback.submit.performance.missingDescription": "请描述一下哪里运行很慢",
   "feedback.submit.template.bug.problem": "问题描述：",
@@ -8337,7 +9501,8 @@ const zhCN: Record<string, string> = {
   "feedback.submit.template.occurredAtPrefix": "发生时间：",
   "feedback.submit.template.proposedAt": "提出时间：{timestamp}",
   "feedback.submit.template.proposedAtPrefix": "提出时间：",
-  "feedback.submit.template.section.errorHeading": "我在使用过程中遇到了报错，请帮忙排查。",
+  "feedback.submit.template.section.errorHeading":
+    "我在使用过程中遇到了报错，请帮忙排查。",
   "feedback.submit.template.section.errorSummary": "报错摘要",
   "feedback.submit.template.section.errorSummaryLine": "报错摘要：{message}",
   "feedback.submit.template.section.errorDetail": "报错详情",
@@ -8347,7 +9512,8 @@ const zhCN: Record<string, string> = {
   "feedback.submit.template.section.remoteLogEmpty": "未捕获到连接日志",
   "feedback.submit.template.section.taskFeedbackTitle": "反馈任务问题：{title}",
   "feedback.submit.template.section.remoteConnectFailed": "远程连接失败",
-  "feedback.submit.template.section.taskHeading": "我在这个任务里遇到了问题，请帮忙排查。",
+  "feedback.submit.template.section.taskHeading":
+    "我在这个任务里遇到了问题，请帮忙排查。",
   "feedback.submit.template.section.taskInfo": "任务信息",
   "feedback.submit.template.section.taskTitle": "任务标题: {title}",
   "feedback.submit.template.section.taskId": "任务 ID: {id}",
@@ -8358,7 +9524,8 @@ const zhCN: Record<string, string> = {
   "feedback.submit.template.section.whatDoing": "我当时正在做什么",
   "feedback.submit.template.section.expectedResult": "期望结果",
   "feedback.submit.template.section.supplement": "请补充：",
-  "feedback.submit.template.section.remoteHeading": "远程连接过程中出现报错，请帮忙排查。",
+  "feedback.submit.template.section.remoteHeading":
+    "远程连接过程中出现报错，请帮忙排查。",
   "feedback.submit.template.section.remoteLog": "连接日志（最近 30 条）",
   "feedback.submit.template.section.remoteEnvironment": "我当时正在连接的环境",
   "feedback.submit.template.section.featureSource": "来源",
@@ -8370,7 +9537,8 @@ const zhCN: Record<string, string> = {
     "请描述你遇到的问题、发生场景、期望结果，或希望改进的地方。",
   "feedback.submit.simple.screenshotTitle": "截图",
   "feedback.submit.simple.screenshotHint": "粘贴、拖拽图片到这里，或选择文件。",
-  "feedback.submit.simple.screenshotPrivacyHint": "请注意检查图片中的隐私信息。",
+  "feedback.submit.simple.screenshotPrivacyHint":
+    "请注意检查图片中的隐私信息。",
   "feedback.submit.simple.contactTitle": "联系方式",
   "feedback.submit.simple.logsTitle": "日志",
   "feedback.submit.simple.logsLabel": "上传诊断日志",
@@ -8381,8 +9549,10 @@ const zhCN: Record<string, string> = {
   "feedback.submit.addScreenshot": "添加截图",
   "feedback.submit.removeScreenshot": "移除",
   "feedback.submit.contact.label": "联系邮箱",
-  "feedback.submit.contact.hint": "选填，方便我们后续联系你；也可以填其他社交账号。",
-  "feedback.submit.contact.placeholder": "example@domain.com / 微信号 / 其他社交账号",
+  "feedback.submit.contact.hint":
+    "选填，方便我们后续联系你；也可以填其他社交账号。",
+  "feedback.submit.contact.placeholder":
+    "example@domain.com / 微信号 / 其他社交账号",
   "feedback.submit.supplemental.title": "补充信息",
   "feedback.submit.module.label": "功能模块",
   "feedback.submit.severity.label": "影响程度",
@@ -8409,7 +9579,8 @@ const zhCN: Record<string, string> = {
   "feedback.submission.connectingLabel": "正在连接反馈服务",
   "feedback.submission.connectingDetail": "创建成功后会继续上传截图和日志",
   "feedback.submission.cancelingCreateLabel": "正在取消提交",
-  "feedback.submission.cancelingCreateDetail": "已收到取消请求，正在停止创建反馈。",
+  "feedback.submission.cancelingCreateDetail":
+    "已收到取消请求，正在停止创建反馈。",
   "feedback.submission.canceledLabel": "反馈提交已取消",
   "feedback.submission.canceledDetail": "反馈提交已取消",
   "feedback.submission.uploadingScreenshotLabel": "正在上传截图",
@@ -8417,7 +9588,8 @@ const zhCN: Record<string, string> = {
   "feedback.submission.submittedDetail": "我们会尽快处理。",
   "feedback.submission.submittedToast": "反馈已提交，我们会尽快处理。",
   "feedback.submission.failedLabel": "反馈提交失败",
-  "feedback.submission.networkErrorDetail": "无法连接反馈服务，请检查网络、VPN 或代理设置后重试。",
+  "feedback.submission.networkErrorDetail":
+    "无法连接反馈服务，请检查网络、VPN 或代理设置后重试。",
   "feedback.submission.postCreateNetworkErrorDetail":
     "反馈已创建，但后续材料上传失败。请打开已创建的反馈补充材料，不要重复提交。",
   "feedback.submission.pausingLogLabel": "正在暂停日志上传",
@@ -8427,7 +9599,8 @@ const zhCN: Record<string, string> = {
   "feedback.submission.uploadingLogLabel": "正在上传完整日志",
   "feedback.submission.logUploadSuccessLabel": "日志上传成功",
   "feedback.submission.logUploadPausedLabel": "已暂停日志上传",
-  "feedback.submission.logUploadPausedDetail": "日志是定位问题的必需材料，请继续上传。",
+  "feedback.submission.logUploadPausedDetail":
+    "日志是定位问题的必需材料，请继续上传。",
   "feedback.submission.preparingUploadDetail": "准备上传",
   // 表单通用
   "forms.labels.name": "名称",
@@ -8464,7 +9637,8 @@ const zhCN: Record<string, string> = {
   "automations.refreshing": "刷新中…",
   "automations.create": "新建",
   "automations.createViaChat": "去会话中创建",
-  "automations.createViaChat.prompt": "每个工作日 9 点，汇总当前项目的代码变更和待跟进事项。",
+  "automations.createViaChat.prompt":
+    "每个工作日 9 点，汇总当前项目的代码变更和待跟进事项。",
   "automations.createManually": "创建定时任务",
   "automations.list.title": "定时任务",
   "automations.createdLabel": "已创建任务",
@@ -8475,10 +9649,12 @@ const zhCN: Record<string, string> = {
   "offPeak.sidebar.groupTitle": "闲时任务",
   "offPeak.newTask.bannerText":
     "订阅用户新功能体验：创建“闲时任务”，我们将免费在算力富余时段为你完成指派任务。",
-  "offPeak.newTask.bannerTipText": "本功能不消耗订阅用户套餐额度、本功能仅面向订阅用户开放",
+  "offPeak.newTask.bannerTipText":
+    "本功能不消耗订阅用户套餐额度、本功能仅面向订阅用户开放",
   "offPeak.newTask.carousel.goToSlide": "查看第 {index} 个闲时任务模板",
   "offPeak.newTask.template.customize.title": "自定义",
-  "offPeak.newTask.template.customize.description": "跳过模板，直接告诉它你想做什么。",
+  "offPeak.newTask.template.customize.description":
+    "跳过模板，直接告诉它你想做什么。",
   "offPeak.tabs.scheduled": "定时任务",
   "offPeak.tabs.idle": "闲时任务",
   "automations.statusFilter.all": "全部",
@@ -8492,7 +9668,8 @@ const zhCN: Record<string, string> = {
   "offPeak.templates.sectionTitle": "闲时任务模板",
   "offPeak.list.empty": "还没有闲时任务。创建一个，让它在算力空闲时免费执行。",
   "offPeak.badge.pausedPosition": "#{position} 已暂停",
-  "offPeak.action.pauseHint": "暂停时长超过队列等待时限的任务，将会被重新放回队列。",
+  "offPeak.action.pauseHint":
+    "暂停时长超过队列等待时限的任务，将会被重新放回队列。",
   "offPeak.action.continueHint": "票已失效时，「继续」会把任务重新排到队尾。",
   "offPeak.badge.queuePosition": "排队第 {position} 位",
   "offPeak.status.queued": "等待闲时算力",
@@ -8508,7 +9685,8 @@ const zhCN: Record<string, string> = {
   "offPeak.cancel.title": "取消闲时任务？",
   "offPeak.cancel.description": "「{title}」将停止执行，已修改的文件会保留。",
   "offPeak.delete.title": "删除此闲时任务？",
-  "offPeak.delete.description": "此操作无法撤销。如果任务当前正在排队或运行中，将立即停止。",
+  "offPeak.delete.description":
+    "此操作无法撤销。如果任务当前正在排队或运行中，将立即停止。",
   "offPeak.delete.confirm": "删除闲时任务",
   "offPeak.error.quota": "闲时任务额度已用完，请稍后再试。",
   "offPeak.error.unavailable": "闲时任务服务暂时不可用，请稍后重试。",
@@ -8518,10 +9696,12 @@ const zhCN: Record<string, string> = {
   "offPeak.create.defaultTitle": "未命名",
   "offPeak.edit.title": "编辑闲时任务",
   "offPeak.edit.subtitle": "调整任务指令及其在闲时的运行方式。",
-  "offPeak.modelSelection.repairRequired": "模型配置需要更新，请重新选择后保存。",
+  "offPeak.modelSelection.repairRequired":
+    "模型配置需要更新，请重新选择后保存。",
   "modelSelection.invalidated.fallback":
     "原来的模型选择已失效，已切换到当前默认模型，请确认后继续。",
-  "modelSelection.invalidated.reselect": "原来的模型选择已失效，请重新选择模型。",
+  "modelSelection.invalidated.reselect":
+    "原来的模型选择已失效，请重新选择模型。",
   "offPeak.create.submit": "创建闲时任务",
   "offPeak.edit.save": "保存",
   "offPeak.edit.peakHoursWarning": "此任务会在高峰时段运行，可能导致执行出错。",
@@ -8531,7 +9711,8 @@ const zhCN: Record<string, string> = {
   "offPeak.form.instructionsLabel": "任务指令",
   "offPeak.form.instructionsPlaceholder":
     "描述希望 Quin Work 在后台完成的工作、预期结果和约束，例如整理本周代码改动并生成站会摘要…",
-  "offPeak.form.permissionWarning": "闲时执行时无人值守，需要确认的操作会暂停任务直到你响应。",
+  "offPeak.form.permissionWarning":
+    "闲时执行时无人值守，需要确认的操作会暂停任务直到你响应。",
   "offPeak.form.modelLabel": "模型",
   "offPeak.thought.max": "最高",
   "offPeak.thought.high": "高",
@@ -8540,7 +9721,8 @@ const zhCN: Record<string, string> = {
   "offPeak.thought.off": "关闭",
   "offPeak.thought.nothink": "不思考",
   "offPeak.form.keepAwakeLabel": "保持电脑运行",
-  "offPeak.form.keepAwakeHint": "阻止系统因空闲进入休眠（桌面端全局开关，设置 → 常规 中可改）。",
+  "offPeak.form.keepAwakeHint":
+    "阻止系统因空闲进入休眠（桌面端全局开关，设置 → 常规 中可改）。",
   "offPeak.tab.settings": "设置",
   "offPeak.tab.history": "历史",
   "offPeak.history.empty": "还没有历史记录。",
@@ -8552,8 +9734,10 @@ const zhCN: Record<string, string> = {
   "offPeak.discard.description": "你对当前闲时任务的更改将会丢失。",
   "offPeak.discard.confirm": "丢弃",
   "offPeak.create.codingPlanOnly": "仅限 coding plan 用户使用",
-  "offPeak.create.availabilityUnavailable": "暂时无法确认创建资格，请刷新后重试。",
-  "offPeak.create.limitReachedAt": "闲时任务额度已用完，可在 {time}后再次创建。",
+  "offPeak.create.availabilityUnavailable":
+    "暂时无法确认创建资格，请刷新后重试。",
+  "offPeak.create.limitReachedAt":
+    "闲时任务额度已用完，可在 {time}后再次创建。",
   "offPeak.create.remaining.hoursMinutes": "{hours} 小时 {minutes} 分钟",
   "offPeak.create.remaining.hours": "{hours} 小时",
   "offPeak.create.remaining.minutes": "{minutes} 分钟",
@@ -8627,9 +9811,12 @@ const zhCN: Record<string, string> = {
   "automations.schedule.customDaily": "每 {interval} 天 {time}",
   "automations.schedule.custom": "每 {interval} {unit}，{time}",
   "automations.schedule.customWeekly": "每 {interval} 周的周{days}，{time}",
-  "automations.schedule.customMonthlyDates": "每 {interval} 个月的 {days} 日，{time}",
-  "automations.schedule.customMonthlyWeekday": "每 {interval} 个月的第一个周{day}，{time}",
-  "automations.schedule.customYearly": "每 {interval} 年的 {month} 月 {day} 日，{time}",
+  "automations.schedule.customMonthlyDates":
+    "每 {interval} 个月的 {days} 日，{time}",
+  "automations.schedule.customMonthlyWeekday":
+    "每 {interval} 个月的第一个周{day}，{time}",
+  "automations.schedule.customYearly":
+    "每 {interval} 年的 {month} 月 {day} 日，{time}",
   "automations.schedule.once": "一次性",
   // 该值会填入“下次运行”模板；使用明确时间短语，避免拼成不通顺的“下次运行 即将”。
   "automations.time.soon": "1 分钟内",
@@ -8686,7 +9873,8 @@ const zhCN: Record<string, string> = {
   "automations.form.model.label": "模型",
   "automations.form.model.previewRetry": "模型信息加载失败，重试",
   "automations.form.workspaceUnavailableLabel": "无可用项目",
-  "automations.form.workspaceUnavailable": "请先打开一个可用项目，再创建定时任务。",
+  "automations.form.workspaceUnavailable":
+    "请先打开一个可用项目，再创建定时任务。",
   "automations.form.recurring.label": "无限重复",
   "automations.form.recurring.hint": "关闭后，运行固定次数即停止。",
   "automations.form.maxRuns.label": "最大运行次数",
@@ -8770,7 +9958,8 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.cua.details.changes": "界面变化",
   "chat.toolCall.cua.details.elementTarget": "界面元素 #{index}",
   "chat.toolCall.cua.details.coordinateTarget": "坐标 {x}, {y}",
-  "chat.toolCall.cua.details.changeCounts": "新增 {added} 项，移除 {removed} 项",
+  "chat.toolCall.cua.details.changeCounts":
+    "新增 {added} 项，移除 {removed} 项",
   "chat.toolCall.cua.details.completed": "操作已完成",
   "chat.toolCall.cua.details.failed": "操作失败",
   "chat.toolCall.cua.details.typed": "已输入 {count} 个字符",
@@ -8803,9 +9992,11 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.cua.details.permissionOwner": "权限持有者",
   "chat.toolCall.cua.details.elementStale": "元素已失效",
   "chat.toolCall.cua.details.failureReason": "失败原因",
-  "chat.toolCall.cua.details.elementStaleReason": "界面已发生变化，原来的元素不再可用。",
+  "chat.toolCall.cua.details.elementStaleReason":
+    "界面已发生变化，原来的元素不再可用。",
   "chat.toolCall.cua.details.suggestedAction": "建议操作",
-  "chat.toolCall.cua.details.elementStaleAction": "重新读取应用界面，然后从新状态中选择目标元素。",
+  "chat.toolCall.cua.details.elementStaleAction":
+    "重新读取应用界面，然后从新状态中选择目标元素。",
   "chat.toolCall.cua.details.duration": "等待时长",
   "chat.toolCall.cua.details.waited": "已等待 {duration} 秒",
   "chat.toolCall.cua.details.screenshotCaptured": "已截取屏幕",
@@ -8839,7 +10030,8 @@ const zhCN: Record<string, string> = {
   "cuaPermission.modal.unavailable":
     "暂时无法确认 Helper 权限状态（Helper 可能还在启动）。请重新检查后再打开系统设置。",
   "cuaPermission.live.title": "电脑操作需要 macOS 权限",
-  "cuaPermission.live.description": "正在运行的电脑操作任务需要 macOS 权限，是否前往授权？",
+  "cuaPermission.live.description":
+    "正在运行的电脑操作任务需要 macOS 权限，是否前往授权？",
   "cuaPermission.live.confirm": "前往授权",
   "cuaPermission.live.cancel": "暂不授权",
   "cuaPermission.modal.restartButton": "重启 Helper",
@@ -8853,7 +10045,8 @@ const zhCN: Record<string, string> = {
   "cuaPermission.status.unknown": "未知",
   "cuaPermission.status.stale": "授权状态需要重新确认",
   "cuaPermission.status.verifying": "已授权，正在验证",
-  "cuaPermission.probeVerifyingHint": "系统授权已存在，正在验证实际控制与截图能力。",
+  "cuaPermission.probeVerifyingHint":
+    "系统授权已存在，正在验证实际控制与截图能力。",
   "cuaPermission.tools.preparing":
     "系统权限与本机控制能力已就绪，正在等待当前会话加载电脑控制工具。",
   "cuaPermission.grantAlreadySatisfied": "此权限已授予",
@@ -8862,24 +10055,29 @@ const zhCN: Record<string, string> = {
   "cuaPermission.tools.untrustedRuntime":
     "检测到电脑控制工具，但它们并非来自已校验的 Quin Work 官方插件。请检查插件安装后重新验证。",
   "cuaPermission.perm.accessibility": "辅助功能 (Accessibility)",
-  "cuaPermission.perm.accessibility.purpose": "读取/驱动 UI 元素 + 合成键鼠输入",
+  "cuaPermission.perm.accessibility.purpose":
+    "读取/驱动 UI 元素 + 合成键鼠输入",
   "cuaPermission.perm.screenRecording": "屏幕录制 (Screen Recording)",
   "cuaPermission.perm.screenRecording.purpose": "截屏",
   "cuaPermission.osFloorTitle":
     "电脑控制功能需要 macOS {minimum} 或更高版本（当前约为 macOS {current}）",
-  "cuaPermission.osFloorDescription": "请先升级系统后再使用。授权设置在低版本系统上无法完成。",
+  "cuaPermission.osFloorDescription":
+    "请先升级系统后再使用。授权设置在低版本系统上无法完成。",
   "cuaPermission.ready": "权限已就绪",
   "cuaPermission.ready.sessionValidationHint":
     "首个会话启动时，Quin Work 会针对该会话精确验证电脑控制工具。",
   "settings.computerUse.title": "电脑控制",
   "settings.computerUse.toggleLabel": "启用电脑控制",
-  "settings.computerUse.toggleDescription": "开启后将启用电脑控制及其 MCP 与技能。",
+  "settings.computerUse.toggleDescription":
+    "开启后将启用电脑控制及其 MCP 与技能。",
   "settings.computerUse.composerEntry.label": "在输入框显示电脑操作按钮",
-  "settings.computerUse.composerEntry.description": "关闭后输入框不再显示电脑操作按钮。",
+  "settings.computerUse.composerEntry.description":
+    "关闭后输入框不再显示电脑操作按钮。",
   "settings.computerUse.composerEntry.requiresEnabled":
     "需先开启电脑控制，才能在输入框显示该按钮。",
   "settings.computerUse.composerEntry.saveFailed": "保存失败：{error}",
-  "settings.computerUse.pluginDisabledHint": "电脑控制插件未启用。前往插件开启后即可使用电脑控制。",
+  "settings.computerUse.pluginDisabledHint":
+    "电脑控制插件未启用。前往插件开启后即可使用电脑控制。",
   "settings.computerUse.unsupported.title": "当前环境暂不支持电脑控制",
   "settings.computerUse.unsupported.remoteDescription":
     "Computer Use 暂不支持 SSH、WSL、Docker 或其他远端环境。请切换到本机 macOS 或 Windows 工作区。",
@@ -8899,7 +10097,8 @@ const zhCN: Record<string, string> = {
   "settings.identity.effective": "当前生效",
   "settings.identity.effectiveHint":
     "名字与称呼按「设置页 > 身份文件 > 默认」逐项取用，所以文件里的值不一定就是生效值。",
-  "settings.identity.effectiveValue": "{name}（来源：{source}）· 称呼：{address}",
+  "settings.identity.effectiveValue":
+    "{name}（来源：{source}）· 称呼：{address}",
   "settings.identity.source.setting": "设置页",
   "settings.identity.source.file": "身份文件",
   "settings.identity.source.default": "默认",
@@ -8909,7 +10108,8 @@ const zhCN: Record<string, string> = {
   "settings.identity.settingsOverrideHint":
     "上面那一节里填过的名字与称呼会覆盖身份文件里的同名项；只想按文件走，就把那一节清空。",
   "settings.identity.assistantName": "助手名",
-  "settings.identity.assistantNameHint": "写入 IDENTITY.md 的 name。留空则用默认「Quin」。",
+  "settings.identity.assistantNameHint":
+    "写入 IDENTITY.md 的 name。留空则用默认「Quin」。",
   "settings.identity.assistantNamePlaceholder": "例如：Quin Work",
   "settings.identity.userAddress": "对你的称呼",
   "settings.identity.userAddressHint":
@@ -8931,12 +10131,14 @@ const zhCN: Record<string, string> = {
   "settings.identity.addressStyle.casual": "随意",
   "settings.identity.addressStyle.brief": "简短",
   "settings.identity.soulName": "人设名",
-  "settings.identity.soulNameHint": "写入 SOUL.md 的 name，同时是「输出风格」的名字。",
+  "settings.identity.soulNameHint":
+    "写入 SOUL.md 的 name，同时是「输出风格」的名字。",
   "settings.identity.soulNamePlaceholder": "例如：深夜专注",
   "settings.identity.soulPrompt": "人设正文",
   "settings.identity.soulPromptHint":
     "写入 SOUL.md 的正文，与「输出风格」一起注入模型：语气、风格、工作方式。",
-  "settings.identity.soulPromptPlaceholder": "例如：少寒暄，多给结论；不确定就先问，不要自己猜。",
+  "settings.identity.soulPromptPlaceholder":
+    "例如：少寒暄，多给结论；不确定就先问，不要自己猜。",
   "settings.identity.behavior.title": "人设改动的行为策略",
   "settings.identity.behavior.description":
     "来自 SOUL.md 的 behavior 字段。下面列出真正生效的旋钮，以及被钳制或被丢弃的项——安全策略不接受人设修改。",
@@ -8950,7 +10152,8 @@ const zhCN: Record<string, string> = {
   "settings.identity.behavior.droppedReason.unauthorized_tool": "未授权工具",
   "settings.identity.behavior.knob.proactiveness": "主动程度",
   "settings.identity.behavior.knob.verbosity": "详细程度",
-  "settings.identity.behavior.knob.askBeforeNonDestructiveEdit": "非破坏性编辑前询问",
+  "settings.identity.behavior.knob.askBeforeNonDestructiveEdit":
+    "非破坏性编辑前询问",
   "settings.identity.behavior.knob.autoRunTests": "自动跑测试",
   "settings.identity.behavior.knob.planFirst": "先出计划",
   "settings.identity.behavior.knob.optionsCount": "选项数量",
@@ -8961,7 +10164,8 @@ const zhCN: Record<string, string> = {
     "这些只是提示，不会阻止保存：人设可以影响行为，但安全策略只读结构化字段、不解析正文。",
   "settings.identity.scan.item": "{source} 第 {line} 行 · {label}：{excerpt}",
   "settings.identity.directory": "身份目录",
-  "settings.identity.directoryHint": "三个文件都在这里，可以直接用编辑器打开修改。",
+  "settings.identity.directoryHint":
+    "三个文件都在这里，可以直接用编辑器打开修改。",
   "settings.identity.openDirectory": "打开目录",
   "settings.identity.export": "导出",
   "settings.identity.exportDone": "已导出 {count} 个文件到 {directory}",
@@ -8990,8 +10194,23 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.discovery.detail.tools": "支持工具",
   "settings.modelProvider.discovery.detail.vision": "支持视觉",
   "settings.modelProvider.discovery.detail.context": "{tokens}k 上下文",
-  "settings.modelProvider.discovery.button": "探测模型",
-  "settings.modelProvider.discovery.found": "端点上有 {count} 个模型（点一下即可加入列表）",
+  "settings.modelProvider.discovery.button": "获取模型列表",
+  "settings.modelProvider.picker.title": "选择模型",
+  "settings.modelProvider.picker.lead":
+    "勾选要加入列表的模型；已在列表的模型不会重复添加。",
+  "settings.modelProvider.picker.search": "搜索模型",
+  "settings.modelProvider.picker.selectAll": "全选",
+  "settings.modelProvider.picker.selectNone": "全不选",
+  "settings.modelProvider.picker.selectedCount": "已选 {selected}/{total}",
+  "settings.modelProvider.picker.onlySelected": "仅显示已选",
+  "settings.modelProvider.picker.notInProvider": "不在供应商返回里",
+  "settings.modelProvider.picker.fromProvider": "来自供应商",
+  "settings.modelProvider.picker.apply": "应用",
+  "settings.modelProvider.picker.refresh": "刷新",
+  "settings.modelProvider.picker.loading": "正在获取模型…",
+  "settings.modelProvider.picker.empty": "没有匹配的模型",
+  "settings.modelProvider.discovery.found":
+    "端点上有 {count} 个模型（点一下即可加入列表）",
   "settings.modelProvider.discovery.already": "{model}（已在列表）",
   "settings.modelProvider.modelPricingMissing":
     "未填价格：这个模型的成本会记成「未知」（不是 0）。在模型设置里填上价格后即可看到金额。",
@@ -9003,7 +10222,8 @@ const zhCN: Record<string, string> = {
   "settings.teams.unconfigured.description":
     "团队管理要连实例：先到「自托管实例」分节填写服务地址与访问令牌（或点「连接实例」走一次登录），回来后这里会自动读取。",
   "settings.teams.list.label": "团队列表",
-  "settings.teams.list.description": "选一个团队，下面就能管它的成员、邀请与项目。",
+  "settings.teams.list.description":
+    "选一个团队，下面就能管它的成员、邀请与项目。",
   "settings.teams.list.loading": "正在读取团队…",
   "settings.teams.list.empty": "这台实例上还没有你能看到的团队。",
   "settings.teams.list.error": "读不到团队：{reason}",
@@ -9022,7 +10242,8 @@ const zhCN: Record<string, string> = {
   "settings.teams.archive.confirmAction": "归档",
   "settings.teams.restore.action": "恢复",
   "settings.teams.restore.confirmTitle": "恢复「{team}」？",
-  "settings.teams.restore.confirmDescription": "恢复后它回到团队列表，成员、邀请与项目照旧。",
+  "settings.teams.restore.confirmDescription":
+    "恢复后它回到团队列表，成员、邀请与项目照旧。",
   "settings.teams.restore.confirmAction": "恢复",
   "settings.teams.delete.action": "解散团队",
   "settings.teams.delete.confirmTitle": "永久解散「{team}」？",
@@ -9030,7 +10251,8 @@ const zhCN: Record<string, string> = {
     "这一步不可撤销：这个团队的成员关系、邀请与项目会一并删除，删掉之后无法恢复。确认要永久解散它吗？",
   "settings.teams.delete.confirmAction": "永久解散",
   "settings.teams.create.label": "新建团队",
-  "settings.teams.create.description": "创建者自动成为这个团队的 owner；只有账号会话能建团队。",
+  "settings.teams.create.description":
+    "创建者自动成为这个团队的 owner；只有账号会话能建团队。",
   "settings.teams.create.placeholder": "团队名称",
   "settings.teams.create.action": "创建",
   "settings.teams.role.owner": "所有者",
@@ -9038,7 +10260,8 @@ const zhCN: Record<string, string> = {
   "settings.teams.role.member": "成员",
   "settings.teams.role.viewer": "只读",
   "settings.teams.members.title": "成员",
-  "settings.teams.members.description": "加成员填的是对方在这台实例上的账号 ID，不是邮箱。",
+  "settings.teams.members.description":
+    "加成员填的是对方在这台实例上的账号 ID，不是邮箱。",
   "settings.teams.members.readOnly": "你的角色（{role}）不能改成员，本页只读。",
   "settings.teams.members.refresh": "刷新",
   "settings.teams.members.loading": "正在读取成员…",
@@ -9052,7 +10275,8 @@ const zhCN: Record<string, string> = {
   "settings.teams.members.ownerHint":
     "owner 这一行改不了也删不掉：要先由 owner 把所有权移交给别人。",
   "settings.teams.members.add.label": "添加成员",
-  "settings.teams.members.add.description": "实例里必须已经有这个账号；owner 只能经移交产生。",
+  "settings.teams.members.add.description":
+    "实例里必须已经有这个账号；owner 只能经移交产生。",
   "settings.teams.members.add.userIdLabel": "账号 ID",
   "settings.teams.members.add.userIdPlaceholder": "对方的账号 ID",
   "settings.teams.members.add.action": "添加",
@@ -9065,9 +10289,11 @@ const zhCN: Record<string, string> = {
     "移交后你在这个团队的角色会降为 admin，而且只有 {userId} 能再把它移交回来。",
   "settings.teams.members.transfer.confirmAction": "移交",
   "settings.teams.invites.title": "邀请",
-  "settings.teams.invites.description": "生成邀请码交给对方；对方登录实例后在设置里兑换。",
+  "settings.teams.invites.description":
+    "生成邀请码交给对方；对方登录实例后在设置里兑换。",
   "settings.teams.invites.create": "生成邀请码",
-  "settings.teams.invites.createDescription": "次数与天数留空就用实例的默认值。",
+  "settings.teams.invites.createDescription":
+    "次数与天数留空就用实例的默认值。",
   "settings.teams.invites.refresh": "刷新",
   "settings.teams.invites.loading": "正在读取邀请…",
   "settings.teams.invites.empty": "还没有邀请记录。",
@@ -9095,14 +10321,16 @@ const zhCN: Record<string, string> = {
   "settings.teams.invites.code.copy": "复制码",
   "settings.teams.invites.link.copy": "复制链接",
   "settings.teams.invites.code.copied": "已复制。",
-  "settings.teams.invites.code.copyFailed": "复制失败：当前环境不允许访问剪贴板。",
+  "settings.teams.invites.code.copyFailed":
+    "复制失败：当前环境不允许访问剪贴板。",
   "settings.teams.invites.code.dismiss": "知道了",
   "settings.teams.inviteStatus.pending": "待接受",
   "settings.teams.inviteStatus.accepted": "已用完",
   "settings.teams.inviteStatus.expired": "已过期",
   "settings.teams.inviteStatus.revoked": "已撤销",
   "settings.teams.projects.title": "项目",
-  "settings.teams.projects.description": "项目要有服务端路径，才会出现在客户端的工作区列表里。",
+  "settings.teams.projects.description":
+    "项目要有服务端路径，才会出现在客户端的工作区列表里。",
   "settings.teams.projects.refresh": "刷新",
   "settings.teams.projects.loading": "正在读取项目…",
   "settings.teams.projects.empty": "这个团队还没有项目。",
@@ -9115,7 +10343,8 @@ const zhCN: Record<string, string> = {
   "settings.teams.projects.pathPlaceholder": "/srv/team/site",
   "settings.teams.projects.readOnly": "只有 owner 能建项目。",
   "settings.teams.redeem.title": "兑换邀请码",
-  "settings.teams.redeem.description": "收到邀请就把码粘在这里；兑换成功会直接进到那个团队。",
+  "settings.teams.redeem.description":
+    "收到邀请就把码粘在这里；兑换成功会直接进到那个团队。",
   "settings.teams.redeem.placeholder": "邀请码",
   "settings.teams.redeem.action": "兑换",
   "chat.highspeed.label": "加速中",
@@ -9130,8 +10359,10 @@ const zhCN: Record<string, string> = {
   "chat.highspeed.shareFailed": "分享失败，请稍后重试",
   "chat.highspeed.savedDuration": "节省约 {duration}",
   "chat.highspeed.statusTag": "HighSpeed",
-  "chat.highspeed.cardExpiredFallback": "加速卡已到期，本轮后续内容将使用原模型继续生成",
-  "chat.highspeed.requestFailedFallback": "加速服务暂不可用，本轮后续内容将使用原模型继续生成",
+  "chat.highspeed.cardExpiredFallback":
+    "加速卡已到期，本轮后续内容将使用原模型继续生成",
+  "chat.highspeed.requestFailedFallback":
+    "加速服务暂不可用，本轮后续内容将使用原模型继续生成",
   "globalNotice.highspeed.title": "本次加速已完成",
   "globalNotice.highspeed.summary": "输出 {tokens} tokens · 用时 {duration} 秒",
   "globalNotice.highspeed.tagline": "分享 Highspeed 加速时刻",
@@ -9190,14 +10421,17 @@ const zhCN: Record<string, string> = {
   "settings.source.versionDetails":
     "当前 v{current} · 最低兼容 v{minimum} · 更新期间远程任务会短暂中断",
   "settings.source.managementTitle": "远程连接",
-  "settings.remoteDevicesDescription": "管理已连接的服务器、WSL 发行版和 Docker 容器。",
+  "settings.remoteDevicesDescription":
+    "管理已连接的服务器、WSL 发行版和 Docker 容器。",
   "settings.source.newConnection": "新建连接",
   "settings.source.addRoute": "添加连接 — 通过新的 SSH 目标连接同一设备",
   "settings.source.archivedAt": "归档于 {time}",
-  "settings.source.retiredReason.reinstalled": "因连接目标身份变化而归档，仅作记录",
+  "settings.source.retiredReason.reinstalled":
+    "因连接目标身份变化而归档，仅作记录",
   "settings.source.retiredEntryNote": "连接目标身份变化，新身份已确认",
   "settings.source.retiredNameSuffix": "（旧）",
-  "settings.source.reinstallRequired": "远端已卸载 Quin Work Server；连接与任务记录仍保留在本机",
+  "settings.source.reinstallRequired":
+    "远端已卸载 Quin Work Server；连接与任务记录仍保留在本机",
   "settings.source.reinstallAndConnect": "重新安装并连接",
   "settings.source.copyDeviceId": "复制设备 ID",
   "settings.source.profileName": "连接名称",
@@ -9211,7 +10445,8 @@ const zhCN: Record<string, string> = {
   "settings.source.restartRemoteService": "重启远端服务",
   "settings.source.restartRemoteServiceTitle": "重启远端服务？",
   "settings.source.reinstallRemoteService": "重新安装远端服务",
-  "settings.source.reinstallRemoteServiceHint": "用本机版本重新安装，保留项目和任务",
+  "settings.source.reinstallRemoteServiceHint":
+    "用本机版本重新安装，保留项目和任务",
   "settings.source.reinstallRemoteServiceTitle": "重新安装远端服务？",
   "settings.source.reinstallRemoteServiceDescription":
     "将在 {source} 上重新安装 Quin Work Server {version}。损坏的程序文件会被替换，项目、任务、设置和登录信息都会保留。",
@@ -9220,7 +10455,8 @@ const zhCN: Record<string, string> = {
   "settings.source.stopRemoteServiceTitle": "停止远端服务？",
   "settings.source.remoteServiceInterruptionDescription":
     "这会中断此设备上所有运行中的任务，这些任务不会自动续跑。",
-  "settings.source.remoteServiceRunningTasksUnavailable": "设备未提供任务清单。",
+  "settings.source.remoteServiceRunningTasksUnavailable":
+    "设备未提供任务清单。",
   "settings.source.remoteServiceNoRunningTasks": "此设备当前没有运行中的任务。",
   "settings.source.remoteServiceOtherClientsNotice":
     "其他电脑上的 Quin Work 若连着这台设备，可能会重新启动远端服务。",
@@ -9234,9 +10470,12 @@ const zhCN: Record<string, string> = {
   "settings.source.connectionAddress": "地址",
   "settings.source.connectionNameHint": "只用于在 Quin Work 中区分这条连接。",
   "settings.source.deviceNameRequired": "设备名不能为空。",
-  "settings.source.error.connection-profile-unavailable": "此连接已不可用，请刷新后重试。",
-  "settings.source.error.recent-project-unresolved": "无法确定原项目，请从侧栏选择项目。",
-  "settings.source.error.credentials-required": "无法自动取得 SSH 凭据，请先连接一次此设备。",
+  "settings.source.error.connection-profile-unavailable":
+    "此连接已不可用，请刷新后重试。",
+  "settings.source.error.recent-project-unresolved":
+    "无法确定原项目，请从侧栏选择项目。",
+  "settings.source.error.credentials-required":
+    "无法自动取得 SSH 凭据，请先连接一次此设备。",
   "settings.source.error.source-server-stop-failed":
     "远端服务未能停止。请稍后重试；仍失败时请登录这台设备检查。",
   "settings.source.error.source-server-control-unresponsive":
@@ -9316,19 +10555,22 @@ const zhCN: Record<string, string> = {
     "确认后会创建新的设备记录和独立连接记录；旧任务历史仍保留在原设备下。",
   "settings.source.identityChangeConfirm": "作为新设备使用",
   "settings.source.removeProfileTitle": "移除这条连接？",
-  "settings.source.removeProfileDescription": "将从当前设备移除 {name} 及其保存的凭据。",
+  "settings.source.removeProfileDescription":
+    "将从当前设备移除 {name} 及其保存的凭据。",
   "settings.source.connect": "连接",
   "settings.source.reconnect": "重新连接",
   "settings.source.disconnect": "断开",
   "settings.source.newTask": "新任务",
   "settings.source.update": "更新",
   "settings.source.updateNow": "立即更新",
-  "sourceServer.updateAvailableToast": "{source} 有可用更新\n设备 {current} → {available}。",
+  "sourceServer.updateAvailableToast":
+    "{source} 有可用更新\n设备 {current} → {available}。",
   "sourceServer.updateRequiredToast":
     "{source} 必须更新后才能连接\n当前 {current}，需要 {available}。",
   "sourceServer.updateStartedToast": "正在更新 {source}…",
   "sourceServer.updateCompletedToast": "{source} 已更新并重新连接。",
-  "sourceServer.updateFailedToast": "{source} 更新失败，请在远程设备中查看日志并重试。",
+  "sourceServer.updateFailedToast":
+    "{source} 更新失败，请在远程设备中查看日志并重试。",
   "sourceServer.controllerUpdateAvailableToast":
     "{source} 需要更新 Quin Work\nDesktop {current} → {available}，请更新 Quin Work 后重新连接。",
   "settings.source.forceUpdate": "强制更新",
@@ -9343,12 +10585,15 @@ const zhCN: Record<string, string> = {
     "来自旧版本或尚未成功连接的记录。成功连接后会自动更新设备信息。",
   "settings.source.retiredProfiles": "已归档连接",
   "settings.source.retiredProfilesWithCount": "已归档连接（{count}）",
-  "settings.source.retiredProfilesDescription": "因连接目标身份变化而归档，仅作记录",
+  "settings.source.retiredProfilesDescription":
+    "因连接目标身份变化而归档，仅作记录",
   "settings.source.empty": "还没有远程设备连接。",
-  "settings.source.migrationCountsRequireConnection": "连接此设备后才能读取迁移计数。",
+  "settings.source.migrationCountsRequireConnection":
+    "连接此设备后才能读取迁移计数。",
   "settings.source.connectionHistoryNeedsAttention": "连接历史需要处理",
   "settings.source.migrationReport": "迁移报告",
-  "settings.source.loginUnavailable": "账号登录需在该设备上完成，设置页不可代办。",
+  "settings.source.loginUnavailable":
+    "账号登录需在该设备上完成，设置页不可代办。",
   "settings.source.exportMigrationReport": "导出 JSON",
   "settings.source.exportMigrationJson": "导出迁移详情 JSON",
   "settings.source.noMigrationIssues": "没有迁移问题。",
@@ -9409,10 +10654,12 @@ const zhCN: Record<string, string> = {
   "remote.downgradeConfirmDescription":
     "远端 Quin Work 服务将从 {current} 切换到与本机桌面端相同的 {version}。仍在使用新版本桌面端的设备连接时，需要再次更新远端。旧版本可能无法完整显示新版本写入的内容。",
   "remote.downgradeConfirm": "切换",
-  "remote.downgradedHint": "该远端已由旧版桌面端从 {from} 切换到当前版本。确认后才会更新远端。",
+  "remote.downgradedHint":
+    "该远端已由旧版桌面端从 {from} 切换到当前版本。确认后才会更新远端。",
   "remote.action.install": "安装并连接",
   "remote.action.confirm-identity": "作为新设备使用",
-  "remote.reusedConnection": "这台设备已通过 {connection} 连接，已直接使用现有连接",
+  "remote.reusedConnection":
+    "这台设备已通过 {connection} 连接，已直接使用现有连接",
   "remote.connectionCancelled": "已取消",
   "remote.cancelConnection": "取消连接",
   "remote.action.credentials": "补充密码",
@@ -9425,17 +10672,22 @@ const zhCN: Record<string, string> = {
   "remote.error.authentication": "SSH 认证失败",
   "remote.error.authenticationUnsupported": "服务器要求额外验证",
   "remote.error.details": "详细信息",
-  "remote.error.hostUnreachable.reason": "检查设备地址和端口，确认设备已启动并可访问。",
+  "remote.error.hostUnreachable.reason":
+    "检查设备地址和端口，确认设备已启动并可访问。",
   "remote.error.connectionTimeout.reason": "设备未及时响应，请检查网络后重试。",
-  "remote.error.hostNotFound.reason": "检查主机名是否正确，或尝试使用 IP 地址。",
+  "remote.error.hostNotFound.reason":
+    "检查主机名是否正确，或尝试使用 IP 地址。",
   "remote.error.hostKeyChanged.reason":
     "设备身份与保存的记录不一致。请向设备管理员核实后再修改本机的已知主机记录。",
   "remote.error.downloadFailed.reason": "下载安装包失败。请检查网络后重试。",
-  "remote.error.uploadFailed.reason": "安装包未能传送到设备，请检查连接后重试。",
-  "remote.error.preflightFailed.reason": "设备环境不满足安装要求，请查看详细信息。",
+  "remote.error.uploadFailed.reason":
+    "安装包未能传送到设备，请检查连接后重试。",
+  "remote.error.preflightFailed.reason":
+    "设备环境不满足安装要求，请查看详细信息。",
   "remote.error.installFailed.reason": "安装未完成，请查看详细信息后重试。",
   "remote.error.spaceInsufficient.reason": "请释放设备上的磁盘空间后重试。",
-  "remote.error.permissionDenied.reason": "当前用户无法写入安装目录，请检查目录权限。",
+  "remote.error.permissionDenied.reason":
+    "当前用户无法写入安装目录，请检查目录权限。",
   "remote.error.platformUnsupported.reason":
     "远程连接只支持 Linux 和 macOS 的 x64、arm64 设备。Windows 请在 WSL 中连接，或改用 Linux 设备。",
   "remote.error.connectionCanceled.reason": "连接已取消，可以随时重新连接。",
@@ -9472,25 +10724,37 @@ const zhCN: Record<string, string> = {
   "remote.error.permissionDenied.wsl.reason": "请确认发行版已安装并可启动。",
   "remote.error.permissionDenied.docker": "没有容器写入权限",
   "remote.error.permissionDenied.docker.reason": "请确认容器存在且正在运行。",
-  "remote.error.sourceServerInstallRequired.reason": "请查看详细信息并按提示处理后重试。",
-  "remote.error.sourceServerIdentityChangePending.reason": "请查看详细信息并按提示处理后重试。",
-  "remote.error.sourceServerUpgradeRequired.reason": "请查看详细信息并按提示处理后重试。",
-  "remote.error.sourceServerRunningTasks.reason": "请查看详细信息并按提示处理后重试。",
-  "remote.error.sourceServerDowngradeUnconfirmed.reason": "请重新连接，读取远端的最新版本。",
-  "remote.error.workspaceTaskIdentityConflict.reason": "请查看详细信息并按提示处理后重试。",
-  "remote.error.workspaceConfigConflict.reason": "请查看详细信息并按提示处理后重试。",
+  "remote.error.sourceServerInstallRequired.reason":
+    "请查看详细信息并按提示处理后重试。",
+  "remote.error.sourceServerIdentityChangePending.reason":
+    "请查看详细信息并按提示处理后重试。",
+  "remote.error.sourceServerUpgradeRequired.reason":
+    "请查看详细信息并按提示处理后重试。",
+  "remote.error.sourceServerRunningTasks.reason":
+    "请查看详细信息并按提示处理后重试。",
+  "remote.error.sourceServerDowngradeUnconfirmed.reason":
+    "请重新连接，读取远端的最新版本。",
+  "remote.error.workspaceTaskIdentityConflict.reason":
+    "请查看详细信息并按提示处理后重试。",
+  "remote.error.workspaceConfigConflict.reason":
+    "请查看详细信息并按提示处理后重试。",
   "remote.error.bindCanceled.reason": "请查看详细信息并按提示处理后重试。",
-  "remote.error.bindSessionMissing.reason": "请查看详细信息并按提示处理后重试。",
-  "remote.error.workspaceDirectoryUnavailable.reason": "请查看详细信息并按提示处理后重试。",
+  "remote.error.bindSessionMissing.reason":
+    "请查看详细信息并按提示处理后重试。",
+  "remote.error.workspaceDirectoryUnavailable.reason":
+    "请查看详细信息并按提示处理后重试。",
   "remote.error.workspaceDirectoryUnresponsive.reason":
     "如果远端是 Mac，请在 Mac 上查看是否有文件夹访问授权弹窗；如果目录在网络盘或外接盘上，请确认它可以访问。处理后重试。",
-  "remote.error.recoveryBudgetExhausted.reason": "请查看详细信息并按提示处理后重试。",
+  "remote.error.recoveryBudgetExhausted.reason":
+    "请查看详细信息并按提示处理后重试。",
   "remote.error.sourceServerStopFailed.reason":
     "远端服务没有正常退出。请稍后重试；仍失败时请登录这台设备检查。",
   "remote.error.sourceServerControlUnresponsive.reason":
     "远端服务没有响应请求。请登录这台设备检查后重试。",
-  "remote.error.workspaceMigrationPlanDiverged.reason": "请查看详细信息并按提示处理后重试。",
-  "remote.error.workspaceSessionGenerationChanged.reason": "请查看详细信息并按提示处理后重试。",
+  "remote.error.workspaceMigrationPlanDiverged.reason":
+    "请查看详细信息并按提示处理后重试。",
+  "remote.error.workspaceSessionGenerationChanged.reason":
+    "请查看详细信息并按提示处理后重试。",
   "remote.error.retryableHint.reason": "请查看详细信息并按提示处理后重试。",
   "remote.error.connectionClosed.reason": "请查看详细信息并按提示处理后重试。",
   "remote.continueInBackground": "在后台继续",
@@ -9504,29 +10768,38 @@ const zhCN: Record<string, string> = {
   "remote.status.connected": "已连接",
   "remote.infoUnavailable": "暂无法获取",
   "remote.installSize": "安装包占用空间",
-  "remote.runningTasksUnavailable": "设备未提供任务清单；强制更新会中断正在运行的任务。",
+  "remote.runningTasksUnavailable":
+    "设备未提供任务清单；强制更新会中断正在运行的任务。",
+  "remote.runningTask.worktreeCreating": "正在创建 worktree",
+  "remote.runningTask.worktreeRemoving": "正在删除 worktree",
   "remote.transferTimeUnknown": "正在估算剩余时间",
   "remote.transferTimeRemaining": "预计剩余 {seconds} 秒",
   "remote.phase.channel.ssh": "正在连接 SSH 主机",
   "remote.phase.channel.wsl": "正在启动并连接发行版",
   "remote.phase.channel.docker": "正在连接容器",
   "remote.directory.willOpen": "将打开 {path}",
-  "remote.error.sourceServerInstallRequired": "远程设备尚未安装 Quin Work Server，需要先确认安装。",
+  "remote.error.sourceServerInstallRequired":
+    "远程设备尚未安装 Quin Work Server，需要先确认安装。",
   "remote.error.sourceServerIdentityChangePending":
     "连接目标的身份已变化，请确认是否作为新设备使用。",
-  "remote.error.credentialsRequired": "没有可用的 SSH 密码或私钥凭据，请返回配置后补充。",
+  "remote.error.credentialsRequired":
+    "没有可用的 SSH 密码或私钥凭据，请返回配置后补充。",
   "remote.error.sourceServerUpgradeRequired":
     "远程设备与当前 Quin Work Desktop 版本不兼容，需要先升级。",
-  "remote.error.sourceServerRunningTasks": "远程设备仍有运行中的任务，请等待结束或确认强制更新。",
+  "remote.error.sourceServerRunningTasks":
+    "远程设备仍有运行中的任务，请等待结束或确认强制更新。",
   "remote.error.sourceServerDowngradeUnconfirmed":
     "远程设备已更新到更高版本，本次操作没有降级远端。",
-  "remote.error.workspaceTaskIdentityConflict": "该远端目录存在无法自动合并的任务身份冲突。",
-  "remote.error.workspaceConfigConflict": "该远端目录存在无法自动合并的配置文件冲突。",
+  "remote.error.workspaceTaskIdentityConflict":
+    "该远端目录存在无法自动合并的任务身份冲突。",
+  "remote.error.workspaceConfigConflict":
+    "该远端目录存在无法自动合并的配置文件冲突。",
   "remote.error.bindCanceled": "远端工作区附着已取消。",
   "remote.error.bindSessionMissing": "远端工作区会话已失效，请重新连接后再试。",
   "remote.error.workspaceDirectoryUnavailable":
     "远程项目目录不存在、不是文件夹或无法访问。请检查目录和权限后重试。",
-  "remote.error.workspaceDirectoryUnresponsive": "远端读取项目目录 30 秒没有响应",
+  "remote.error.workspaceDirectoryUnresponsive":
+    "远端读取项目目录 30 秒没有响应",
   "remote.error.recoveryBudgetExhausted":
     "自动恢复已在第 {attempt}/{limit} 次尝试后停止，请手动重连后再试。",
   "remote.error.sourceServerStopFailed": "远端服务未能停止",
@@ -9562,7 +10835,8 @@ const zhCN: Record<string, string> = {
   "remote.selection.new.wsl": "手动输入 WSL",
   "remote.selection.new.docker": "手动输入 Docker",
   "remote.selection.new.server": "开发 Server",
-  "remote.selection.keyboard": "Tab / ↑↓ 选择 · Enter 连接 · 点击最近目录直接打开",
+  "remote.selection.keyboard":
+    "Tab / ↑↓ 选择 · Enter 连接 · 点击最近目录直接打开",
   "remote.selection.back": "返回列表",
   "remote.background.ready": "连接已完成",
   "remote.background.continue": "继续",
@@ -9609,7 +10883,8 @@ const zhCN: Record<string, string> = {
   "remote.link.deviceHint": "连接后显示设备信息",
   "remote.link.devicePending": "远程设备",
   "remote.recognizedDevice": "已连接到设备 {device}",
-  "remote.recognizedDeviceBody": "当前连接（{profile}）已就绪，任务与工作区历史保持不变。",
+  "remote.recognizedDeviceBody":
+    "当前连接（{profile}）已就绪，任务与工作区历史保持不变。",
   "remote.connectedBanner": "已连接 {device} · {profile} · {version}",
   "remote.connectedSummary": "连接已就绪：{device}",
   "remote.remoteRecord": "远端记录",
@@ -9624,7 +10899,8 @@ const zhCN: Record<string, string> = {
   "remote.useRemoteDownload": "改用设备直接下载",
   "remote.errorRetry": "重试",
   "remote.renameDevice": "设备名称",
-  "remote.renameDeviceHint": "首次连接建议改个好记的名字，随时可在 设置 · 远程设备 修改",
+  "remote.renameDeviceHint":
+    "首次连接建议改个好记的名字，随时可在 设置 · 远程设备 修改",
   "remote.quickOpen": "快速打开",
   "remote.connectionLogLines": "{count} 行",
   "remote.errorPanel.uploadFailedTitle": "资源上传失败",
@@ -9645,7 +10921,8 @@ const zhCN: Record<string, string> = {
   "remote.phaseSub.readyOnline": "设备已上线，工作区历史已就绪",
   "remote.sourceServerInstallCancelled": "已取消安装，准备好后可以重试。",
   "remote.connectionType": "连接类型",
-  "remote.kind.server.note": "Server（直连已运行的 Quin Work 服务）仅在开发模式下显示。",
+  "remote.kind.server.note":
+    "Server（直连已运行的 Quin Work 服务）仅在开发模式下显示。",
   "remote.addAndConnect": "添加并连接",
   "remote.sourceServerInstallTitle": "需要安装 Quin Work Server",
   "remote.sourceServerInstallDescription":
@@ -9655,7 +10932,8 @@ const zhCN: Record<string, string> = {
   "remote.installVersion": "安装版本",
   "remote.installLocation": "安装位置",
   "remote.sourceServerBoundaryTitle": "本地离线，任务照常运行",
-  "remote.sourceServerBoundaryDescription": "关闭 Quin Work 或休眠本机，\n远程任务继续运行。",
+  "remote.sourceServerBoundaryDescription":
+    "关闭 Quin Work 或休眠本机，\n远程任务继续运行。",
   "remote.sourceServerBoundaryEyebrow": "新版远程连接",
   "remote.sourceServerBoundaryLocalDevice": "本地电脑",
   "remote.sourceServerBoundaryLocalStatus": "已休眠 / 已关闭",
@@ -9708,7 +10986,8 @@ const zhCN: Record<string, string> = {
   "remoteSync.minimized.finished": "同步已结束，点击查看结果",
   "remoteSync.minimized.restore": "点击恢复同步窗口",
   "remoteSync.dialog.categories": "同步内容",
-  "remoteSync.dialog.offline": "设备已离线，操作已禁用。设备重新上线后会自动刷新列表。",
+  "remoteSync.dialog.offline":
+    "设备已离线，操作已禁用。设备重新上线后会自动刷新列表。",
   "remoteSync.category.overview": "概览",
   "remoteSync.category.plugins": "插件",
   "remoteSync.category.subagents": "子智能体",
@@ -9739,10 +11018,12 @@ const zhCN: Record<string, string> = {
   "remoteSync.blocked.sizeLimit": "超过大小上限，不能同步",
   "remoteSync.blocked.containsSymlink": "目录内含软链，不能同步",
   "remoteSync.blocked.targetSymlink": "远端同名项是软链，不能覆盖",
-  "remoteSync.blocked.compatDirectory": "远端同名项位于 ~/.agents 兼容目录，不能覆盖",
+  "remoteSync.blocked.compatDirectory":
+    "远端同名项位于 ~/.agents 兼容目录，不能覆盖",
   "remoteSync.blocked.externalDirectory":
     "远端同名插件位于 ~/.quin/plugins 以外的目录（例如开发中的 checkout），不能更新",
-  "remoteSync.blocked.targetCompatConfig": "远端使用 ~/.agents 兼容配置，推送会使其失效",
+  "remoteSync.blocked.targetCompatConfig":
+    "远端使用 ~/.agents 兼容配置，推送会使其失效",
   "remoteSync.blocked.sourceRemoved": "来源已删除，不能同步",
   "remoteSync.blocked.remoteLatestMismatch": "远端来源的最新版本与本机不一致",
   "remoteSync.blocked.crossMarketplaceDependency":
@@ -9778,7 +11059,8 @@ const zhCN: Record<string, string> = {
   "remoteSync.providers.error.targetRefreshFailed": "远端刷新模型配置失败",
   "remoteSync.providers.error.targetCommitFailed": "远端记录同步结果失败",
   "remoteSync.providers.error.targetApplyFailed": "远端应用配置失败",
-  "remoteSync.providers.error.capabilityUnavailable": "远端版本不支持模型配置同步",
+  "remoteSync.providers.error.capabilityUnavailable":
+    "远端版本不支持模型配置同步",
   "remoteSync.providers.error.sessionUnavailable": "远端连接已失效",
   "remoteSync.providers.error.hostExecutionFailed": "本机执行同步失败",
   "remoteSync.providers.error.unknown": "未知错误",
@@ -9819,9 +11101,12 @@ const zhCN: Record<string, string> = {
   "settings.mcp.failure.errorDetails": "错误详情",
 
   "settings.plugins.store.ui.open": "打开",
-  "settings.plugins.store.ui.unsupported": "当前环境暂不支持打开插件界面，请在桌面本地项目中使用。",
-  "settings.plugins.store.ui.needsSession": "请在当前项目的可用会话中打开插件界面。",
-  "settings.plugins.store.ui.unavailable": "当前项目没有可用的插件界面，请检查启用状态。",
+  "settings.plugins.store.ui.unsupported":
+    "当前环境暂不支持打开插件界面，请在桌面本地项目中使用。",
+  "settings.plugins.store.ui.needsSession":
+    "请在当前项目的可用会话中打开插件界面。",
+  "settings.plugins.store.ui.unavailable":
+    "当前项目没有可用的插件界面，请检查启用状态。",
   "settings.plugins.store.ui.chooseSurface": "选择插件界面",
   "settings.plugins.store.ui.preview": "放大效果图",
   "settings.plugins.store.ui.capability": "提供可在侧边面板打开的交互界面。",
@@ -9832,9 +11117,12 @@ const zhCN: Record<string, string> = {
 
   "chat.composerEdit.editingUserQuery": "正在编辑上一条消息",
   "chat.composerEdit.editingQueueItem": "正在编辑排队消息",
-  "chat.composerEdit.invalid.notLatest": "这条消息已不是最后一条，发送将作为新消息",
-  "chat.composerEdit.invalid.queueItemRemoved": "原排队消息已不在队列中，发送将作为新消息",
-  "chat.composerEdit.invalid.editLockLost": "编辑已被其他设备解除，发送将作为新消息",
+  "chat.composerEdit.invalid.notLatest":
+    "这条消息已不是最后一条，发送将作为新消息",
+  "chat.composerEdit.invalid.queueItemRemoved":
+    "原排队消息已不在队列中，发送将作为新消息",
+  "chat.composerEdit.invalid.editLockLost":
+    "编辑已被其他设备解除，发送将作为新消息",
   "chat.composerEdit.inComposerHint": "正在下方编辑",
   "chat.composerEdit.busy": "请等待当前发送或附件上传完成后再编辑",
   "chat.composerEdit.switchTitle": "放弃当前编辑？",
@@ -9847,8 +11135,10 @@ const zhCN: Record<string, string> = {
   "chat.composerEdit.applyQueue.title": "应用到排队消息？",
   "chat.composerEdit.applyQueue.modelAndMode":
     "您将执行权限改为{mode}，模型改为{model}，是否也应用于所有排队消息？",
-  "chat.composerEdit.applyQueue.model": "您将模型改为{model}，是否也应用于所有排队消息？",
-  "chat.composerEdit.applyQueue.mode": "您将执行权限改为{mode}，是否也应用于所有排队消息？",
+  "chat.composerEdit.applyQueue.model":
+    "您将模型改为{model}，是否也应用于所有排队消息？",
+  "chat.composerEdit.applyQueue.mode":
+    "您将执行权限改为{mode}，是否也应用于所有排队消息？",
   "chat.composerEdit.applyQueue.confirm": "应用到排队消息",
   "chat.composerEdit.applyQueue.cancel": "仅本条",
   "chat.composerEdit.applyQueue.failed": "应用到排队消息失败",
@@ -9860,7 +11150,8 @@ const zhCN: Record<string, string> = {
   "archives.nav": "归档管理",
   "archives.checking": "正在检查…",
   "archives.checkingProgress": "正在检查 {completed}/{total} 个会话…",
-  "archives.checkingDescription": "检查期间不会删除任何内容。可随时取消，停止后续检查。",
+  "archives.checkingDescription":
+    "检查期间不会删除任何内容。可随时取消，停止后续检查。",
   "archives.deleteCount": "永久删除 {count} 个会话",
   "archives.willDelete": "将删除",
   "archives.willKeep": "将保留",
@@ -9874,14 +11165,16 @@ const zhCN: Record<string, string> = {
   "archives.keepExternal":
     "工作区文件、Git/worktree、目录级记忆与检查点、导出副本、备份和应用日志不在删除范围内。",
   "archives.incomplete": "删除尚未确认完成，请重试；已删除的内容无法恢复。",
-  "archives.reason.running": "任务仍在运行或有待处理输入，请先停止任务并处理队列。",
+  "archives.reason.running":
+    "任务仍在运行或有待处理输入，请先停止任务并处理队列。",
   "archives.reason.in-use": "另一进程正在使用此会话，请先关闭该会话后重试。",
   "archives.reason.not-found": "找不到原会话数据，未执行删除。",
   "archives.reason.not-archived": "会话已取消归档，未执行删除。",
   "archives.reason.changed": "删除范围已变化，请重新检查并确认。",
   "archives.reason.unavailable":
     "无法安全检查或删除：所属设备不可用、版本不支持或读取失败，请恢复后重试。",
-  "archives.deletedResult": "“{title}”已永久删除，保留 {count} 个仍被引用的附件。",
+  "archives.deletedResult":
+    "“{title}”已永久删除，保留 {count} 个仍被引用的附件。",
   "archives.localDevice": "此设备",
   "archives.title": "已归档的会话",
   "archives.deleteAll": "全部永久删除",
@@ -9932,7 +11225,8 @@ const zhCN: Record<string, string> = {
   "extensions.logs.noMatch": "没有符合筛选条件的日志",
   "extensions.launcher.title": "扩展",
   "extensions.launcher.stopped": "扩展已停止",
-  "extensions.launcher.stoppedDescription": "多次崩溃或无响应后已停止自动重启。",
+  "extensions.launcher.stoppedDescription":
+    "多次崩溃或无响应后已停止自动重启。",
   "extensions.launcher.reload": "重新加载",
   "extensions.nav.stopped": "已停止",
   "extensions.nav.badge.count": "{count} 条未读",
@@ -9958,7 +11252,8 @@ const zhCN: Record<string, string> = {
   "extensions.grants.tier.notifications": "发送系统通知",
   "extensions.grants.dialog.titleRead": "允许「{plugin}」读取会话？",
   "extensions.grants.dialog.titleWrite": "允许「{plugin}」读取和操作会话？",
-  "extensions.grants.dialog.titleNotifications": "允许「{plugin}」发送系统通知？",
+  "extensions.grants.dialog.titleNotifications":
+    "允许「{plugin}」发送系统通知？",
   "extensions.grants.dialog.notificationsBody":
     "系统通知：插件可以在窗口不在前台时弹出系统通知，标题前会加上插件名。每分钟最多 1 条、每天最多 20 条。可以在插件详情页单独关闭；设置里的系统通知开关关掉时一律不弹。",
   "extensions.grants.dialog.body":
@@ -10002,7 +11297,8 @@ const zhCN: Record<string, string> = {
   "extensions.permissions.action.notificationsOn": "打开系统通知",
   "extensions.permissions.action.notificationsOff": "关闭系统通知",
   "extensions.permissions.notifications": "系统通知",
-  "extensions.permissions.notificationsNote": "设置里的系统通知开关关掉时，这里打开也不弹。",
+  "extensions.permissions.notificationsNote":
+    "设置里的系统通知开关关掉时，这里打开也不弹。",
   "extensions.permissions.action.other": "{capability}",
   "extensions.permissions.action.createSession": "新建会话",
   "extensions.permissions.action.forkSession": "分叉会话",
@@ -10027,14 +11323,17 @@ const zhCN: Record<string, string> = {
   "plugin.discovery.workspaceInstall":
     "将安装插件并在当前工作区启用。其他工作区的启用设置不变；使用前可能还需配置或授权。",
   "plugin.discovery.workspaceEnable": "将在当前工作区启用此插件。",
-  "plugin.discovery.userInstall": "插件安装到当前用户，使用前可能还需要配置或授权。",
+  "plugin.discovery.userInstall":
+    "插件安装到当前用户，使用前可能还需要配置或授权。",
   "plugin.discovery.responseFailed": "提交选择失败，请重试。",
   "settings.search.results": "搜索结果",
   "settings.search.section": "设置分类",
   "settings.fontSmoothing": "字体平滑",
-  "settings.fontSmoothingDescription": "开启后使用灰度平滑，文字可能显得更细。效果因显示器而异。",
+  "settings.fontSmoothingDescription":
+    "开启后使用灰度平滑，文字可能显得更细。效果因显示器而异。",
   // 预装工具（Help → Preinstalled tools）：49 条，与上游同键名。
-  "preinstalledTools.purpose.python": "用于运行文档插件的脚本，并提供表格、Word、PDF 处理库",
+  "preinstalledTools.purpose.python":
+    "用于运行文档插件的脚本，并提供表格、Word、PDF 处理库",
   "preinstalledTools.purpose.qpdf": "用于 PDF 拆分、合并、加密和修复",
   "preinstalledTools.purpose.pandoc": "用于读取 Word 文档的内容",
   "preinstalledTools.purpose.poppler": "用于 PDF 转图片和提取文字",
@@ -10042,33 +11341,42 @@ const zhCN: Record<string, string> = {
   "preinstalledTools.update": "更新",
   "preinstalledTools.status.update-available": "可更新",
   "preinstalledTools.currentInfo": "正在使用版本 {current}。",
-  "preinstalledTools.updateInfo": "正在使用版本 {current}。新版本 {version} 需要下载约 {download} MB，安装后约 {installed} GB",
+  "preinstalledTools.updateInfo":
+    "正在使用版本 {current}。新版本 {version} 需要下载约 {download} MB，安装后约 {installed} GB",
   "preinstalledTools.delete": "删除",
   "preinstalledTools.deleteTitle": "删除 {name}？",
   "preinstalledTools.deleteDescription": "将释放约 {size} GB 磁盘空间。",
-  "preinstalledTools.deleteNotice.python": "Agent 额外安装的 Python 包也会删除。",
-  "preinstalledTools.deleteAutoNotice": "自动预装开启时，下次启动 Quin Work 会重新下载。",
+  "preinstalledTools.deleteNotice.python":
+    "Agent 额外安装的 Python 包也会删除。",
+  "preinstalledTools.deleteAutoNotice":
+    "自动预装开启时，下次启动 Quin Work 会重新下载。",
   "preinstalledTools.deleteCancel": "取消",
   "preinstalledTools.deletionBlocked": "{name} 正在被 Agent 使用，请稍后再试。",
   "preinstalledTools.autoInstall": "自动预装",
   "preinstalledTools.entryOutOfSync": "开关已保存，但尚未生效，请重试。",
   "preinstalledTools.agentEnabled": "Agent 使用预装版本",
-  "preinstalledTools.agentEnabledDescription": "关闭后，Agent 使用这台电脑上已有的 {name}。",
-  "preinstalledTools.autoInstallDescription": "启动 Quin Work 时自动在后台准备。关闭后不再自动下载，已安装的工具仍可使用。",
-  "preinstalledTools.remoteNotice": "当前打开的是远端工作区。这里管理的是本机，不会安装到远端。",
+  "preinstalledTools.agentEnabledDescription":
+    "关闭后，Agent 使用这台电脑上已有的 {name}。",
+  "preinstalledTools.autoInstallDescription":
+    "启动 Quin Work 时自动在后台准备。关闭后不再自动下载，已安装的工具仍可使用。",
+  "preinstalledTools.remoteNotice":
+    "当前打开的是远端工作区。这里管理的是本机，不会安装到远端。",
   "preinstalledTools.download": "下载",
   "preinstalledTools.cancel": "取消下载",
   "preinstalledTools.retry": "重试",
   "preinstalledTools.commandFailed": "操作未完成，请重试。",
   "preinstalledTools.title": "预装工具",
   "preinstalledTools.description": "这些工具安装在本机，供文档任务使用。",
-  "preinstalledTools.purpose.libreoffice": "用于文档转 PDF、PPT 转换和表格公式重算",
+  "preinstalledTools.purpose.libreoffice":
+    "用于文档转 PDF、PPT 转换和表格公式重算",
   "preinstalledTools.loading": "正在读取…",
-  "preinstalledTools.loadFailed": "预装工具未能启动。请重启 Quin Work 后再试；如果仍然失败，请通过“帮助 → 导出日志”反馈问题。",
+  "preinstalledTools.loadFailed":
+    "预装工具未能启动。请重启 Quin Work 后再试；如果仍然失败，请通过“帮助 → 导出日志”反馈问题。",
   "preinstalledTools.unavailable": "当前版本暂未提供此工具。",
   "preinstalledTools.readyInfo": "版本 {version} · 占用 {size} GB",
   "preinstalledTools.downloadInfo": "正在下载 {loaded} / {total} MB",
-  "preinstalledTools.sizeInfo": "需要下载约 {download} MB，安装后约 {installed} GB",
+  "preinstalledTools.sizeInfo":
+    "需要下载约 {download} MB，安装后约 {installed} GB",
   "preinstalledTools.status.not-installed": "未安装",
   "preinstalledTools.status.preparing": "准备中",
   "preinstalledTools.status.ready": "已就绪",
@@ -10076,13 +11384,169 @@ const zhCN: Record<string, string> = {
   "preinstalledTools.phase.verifying": "正在校验文件…",
   "preinstalledTools.phase.extracting": "正在解压…",
   "preinstalledTools.phase.checking": "正在检查能否运行…",
-  "preinstalledTools.error.network": "无法连接下载服务器。请检查网络或代理设置。",
+  "preinstalledTools.error.network":
+    "无法连接下载服务器。请检查网络或代理设置。",
   "preinstalledTools.error.interrupted": "下载中断，请重试。",
-  "preinstalledTools.error.disk-space": "磁盘空间不足，需要约 {size} GB 可用空间。",
+  "preinstalledTools.error.disk-space":
+    "磁盘空间不足，需要约 {size} GB 可用空间。",
   "preinstalledTools.error.checksum": "下载的文件已损坏，请重试。",
   "preinstalledTools.error.extract": "解压失败，请重试。",
-  "preinstalledTools.error.runtime": "工具无法在这台电脑上运行。请通过“帮助 → 导出日志”反馈问题。",
+  "preinstalledTools.error.runtime":
+    "工具无法在这台电脑上运行。请通过“帮助 → 导出日志”反馈问题。",
   "preinstalledTools.error.unsupported": "暂不支持当前系统。",
+  // 会议助手（P1）：入口、录制控制、字幕与降级提示。
+  "meeting.title": "会议助手",
+  "meeting.template.general": "通用会议",
+  "meeting.template.general.description": "默认风格，按内容通用归纳。",
+  "meeting.template.decision": "决策会",
+  "meeting.template.decision.description": "聚焦议题、选项与最终决策。",
+  "meeting.template.brainstorm": "头脑风暴",
+  "meeting.template.brainstorm.description": "汇总想法点子，不急于下结论。",
+  "meeting.template.standup": "每日站会",
+  "meeting.template.standup.description": "昨日进展、今日计划与阻碍。",
+  "meeting.template.kickoff": "项目启动会",
+  "meeting.template.kickoff.description": "目标、范围、分工与里程碑。",
+  "meeting.template.requirements-review": "需求评审",
+  "meeting.template.requirements-review.description": "需求背景、范围与评审结论。",
+  "meeting.template.tech-review": "技术方案评审",
+  "meeting.template.tech-review.description": "方案要点、风险与评审意见。",
+  "meeting.template.retrospective": "复盘会",
+  "meeting.template.retrospective.description": "做得好的、待改进与下一步行动。",
+  "meeting.template.customer-visit": "客户拜访 / 销售沟通",
+  "meeting.template.customer-visit.description": "客户诉求、异议与后续跟进。",
+  "meeting.template.business-review": "经营分析会",
+  "meeting.template.business-review.description": "关键指标、问题与经营决策。",
+  "meeting.template.training": "培训 / 课程笔记",
+  "meeting.template.training.description": "知识点、示例与练习要点。",
+  "meeting.template.podcast": "访谈 / 播客",
+  "meeting.template.podcast.description": "对谈脉络、观点与金句。",
+  "meeting.template.weekly.description": "按议题与进度汇总，突出决策与待办。",
+  "meeting.template.interview.description": "候选人表现、问答要点与评估。",
+  "meeting.template.one-on-one.description": "个人反馈、目标与后续跟进。",
+  "meeting.template.free.description": "不做固定分节，按内容自然归纳。",
+  "meeting.filter.unarchived": "未归档",
+  "meeting.filter.archived": "已归档",
+  "meeting.groups.title": "分组",
+  "meeting.groups.ungrouped": "未分组",
+  "meeting.groups.create": "新建分组",
+  "meeting.groups.namePlaceholder": "分组名称",
+  "meeting.groups.confirm": "创建分组",
+  "meeting.action.more": "更多操作",
+  "meeting.action.moveToGroup": "移动到分组",
+  "meeting.action.rename": "重命名",
+  "meeting.action.archive": "归档",
+  "meeting.action.unarchive": "取消归档",
+  "meeting.renamePlaceholder": "会议名称",
+  "meeting.listening": "收听中",
+  "meeting.ask.title": "AI 追问",
+  "meeting.ask.placeholder": "向会议内容提问…",
+  "meeting.ask.send": "提问",
+  "meeting.ask.empty": "基于会议转写向 AI 追问，答案只使用会议内容。",
+  "meeting.ask.failed": "提问失败：{error}",
+  "meeting.summary.notFoundHint": "模型接口返回 404：请到 设置 › 模型设置 检查该服务商的 API 地址与模型名称（DeepSeek 的 OpenAI 兼容地址应为 https://api.deepseek.com/v1）。",
+  "meeting.description": "实时字幕与纪要 · 音频不落盘",
+
+  "meeting.filter.label": "会议状态",
+  "meeting.filter.all": "全部",
+  "meeting.filter.active": "进行中",
+  "meeting.filter.ended": "已结束",
+  "meeting.list.today": "今天",
+  "meeting.list.yesterday": "昨天",
+  "meeting.engine.checking": "正在检查语音引擎…",
+  "meeting.engine.ready": "语音引擎就绪",
+  "meeting.engine.missing": "语音识别未就绪，不会生成字幕",
+  "meeting.todos.createTask": "加入任务",
+  "meeting.export": "导出",
+  "meeting.export.markdown": "Markdown (.md)",
+  "meeting.export.docx": "Word (.doc)",
+  "meeting.export.pdf": "PDF",
+  "meeting.export.saved": "已导出",
+  "meeting.export.failed": "导出失败：{error}",
+  "meeting.summary.title": "纪要",
+  "meeting.summary.todos": "待办",
+  "meeting.summary.generate": "生成纪要",
+  "meeting.summary.regenerate": "重新生成",
+  "meeting.summary.empty": "还没有纪要。生成后可点击时间锚点回到原文。",
+  "meeting.summary.noModel": "未配置可用模型，请先在设置 › 模型提供商中配置",
+  "meeting.summary.failed": "生成失败：{error}",
+  "meeting.summary.templateLabel": "纪要模板",
+  "meeting.summary.recordingHint": "结束会议后可以生成纪要。",
+  "meeting.summary.model": "模型：{model}",
+  "meeting.template.weekly": "项目周会",
+  "meeting.template.interview": "面试记录",
+  "meeting.template.one-on-one": "一对一沟通",
+  "meeting.template.free": "自由记录",
+  "meeting.todos.empty": "还没有待办。生成纪要时会一并提取。",
+  "meeting.todos.owner": "负责人：{owner}",
+  "meeting.todos.due": "截止：{due}",
+  "meeting.todos.seek": "回到原文",
+  "meeting.detect.prompt": "检测到「{app}」正在使用麦克风，要开始记录这场会议吗？",
+  "meeting.detect.start": "开始收听",  "meeting.start": "开始收听",
+  "meeting.search.placeholder": "搜索会议",
+  "meeting.list.empty": "暂无会议记录",
+  "meeting.list.segmentCount": "{count} 条字幕",
+  "meeting.list.hasSummary": "已有纪要",
+  "meeting.status.recording": "录制中",
+  "meeting.status.paused": "已暂停",
+  "meeting.status.ended": "已结束",
+  "meeting.pause": "暂停",
+  "meeting.resume": "继续",
+  "meeting.end": "停止并保存",
+  "meeting.delete": "删除会议",
+  "meeting.deleteConfirmShort": "确认删除",
+  "meeting.capture.localActive": "麦克风：采集中",
+  "meeting.capture.localIdle": "麦克风：无数据",
+  "meeting.capture.remoteActive": "系统声音：采集中",
+  "meeting.capture.remoteIdle": "系统声音：无数据",
+  "meeting.capture.engineMissing": "语音识别未就绪，暂不生成字幕（请在 设置 › 语音 开启本地转写，或在 设置 › 模型 勾选「语音识别（ASR）」）",
+  "meeting.capture.systemAudioDegraded": "系统声音未采集（权限或平台限制），当前只记录麦克风",
+  "meeting.detail.waitingSegments": "正在等待语音…",
+  "meeting.detail.noSegments": "这场会议还没有字幕。",
+  "meeting.empty.title": "还没有会议记录",
+  "meeting.empty.description": "点击「开始收听」采集麦克风与系统声音；音频只在本机处理、不落盘。",
+  "meeting.source.local": "本机",
+  "meeting.source.remote": "远端",
+  "meeting.error.unsupported": "当前版本不支持会议助手。",
+  "meeting.error.micUnavailable": "无法访问麦克风，请检查系统权限。",
+  "meeting.error.startFailed": "开始记录失败。",
+  "launcher.capture.history": "截图历史",
+  "launcher.capture.historyEmpty": "暂无截图历史",
+  "launcher.capture.historyDelete": "删除记录",
+  "launcher.capture.onboardingTitle": "独立截图工具",
+  "launcher.capture.onboardingBody": "拖拽框选区域 · 选择标注工具 · Esc 逐级退出；可在 设置 › 截图 调整保存与复制行为。",
+  "launcher.capture.historyLoadFailed": "读取截图历史失败",
+  "launcher.capture.scrollRunning": "正在滚动截图… 已捕获 {frames} 帧",
+  "launcher.capture.scrollStop": "停止",
+  "launcher.capture.scrollResult": "长图已生成",
+  "launcher.capture.scrollDiscard": "丢弃",
+  "settings.recording.format.mp4": "MP4（H.264 + AAC）",
+  "settings.recording.format.gif": "GIF 动图",
+  "settings.recording.format.apng": "APNG 动图",
+  "settings.recording.format.webp": "WebP 动图",
+  "launcher.suggest.projectTitle": "切换项目",
+  "launcher.suggest.slashHint": "斜杠命令由工作区 Agent 解析：输入完整命令后按 Enter 发送（例如 /compact）",
+  "launcher.capture.foregroundWindow": "前景窗口",
+  "launcher.capture.fullscreen": "全屏",
+  "pinManager.title": "贴图管理",
+  "pinManager.selectAll": "全选",
+  "pinManager.selectNone": "取消全选",
+  "pinManager.copySelected": "复制所选",
+  "pinManager.saveSelected": "保存所选",
+  "pinManager.closeSelected": "关闭所选",
+  "pinManager.closeOne": "关闭",
+  "pinManager.empty": "当前没有打开的贴图",
+  "pinManager.savedCount": "已保存 {count} 张贴图",
+  "pinManager.copiedCount": "已复制 {count} 张贴图",
+  "launcher.capture.color": "颜色",
+  "launcher.composer.projectSwitchHint": "选择项目 ▲ ▼ 切换",
+  "launcher.composer.attachHint": "添加附件 {shortcut}",
+  "launcher.composer.dictationHint": "语音输入 按住 {shortcut}",
+  "launcher.shortcutAltRight": "右 Alt",
+  "launcher.shortcutAltLeft": "左 Alt",
+  "launcher.dragCaptureHint": "拖拽截图",
+  "chat.placeholder.voiceHotkeyHint": "，或按 {hotkey} 语音输入",
+  "chat.composer.voice.hintLabel": "语音输入",
+  "chat.composer.voice.holdHint": "语音输入 按住 右 Alt",
 };
 
 export default zhCN;

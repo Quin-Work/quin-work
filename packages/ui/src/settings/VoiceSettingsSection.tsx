@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { recordShortcutBinding, setShortcutRecordingActive } from "@/shortcuts/bindings.js";
-import { formatShortcutBindingLabel } from "@/shortcuts/label.js";
+import { useCallback, useEffect, useState } from "react";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
-import { cn } from "@/components/lib/utils.js";
+import { VoiceLocalTranscriptionSection } from "@/settings/VoiceLocalTranscriptionSection.js";
+import { useAudioInputDevices } from "@/hooks/useAudioInputDevices.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   Select,
@@ -13,43 +12,12 @@ import {
 } from "@/components/ui/select.js";
 
 /**
- * 语音设置（对齐官方 m3 精简形态）：仅保留 麦克风 + 听写组（按住/切换快捷键）。
- * 转写服务商、合成、语言、全局热键等重配置已按需求移除——听写走系统默认麦克风即可开箱即用。
- *
- * 快捷键持久化在 localStorage（quin-voice-dictation-shortcuts）：听写快捷键是
- * **本机输入习惯**，不是跨设备同步的账号配置。
- * 麦克风设备同理（quin-voice-mic-device）。
+ * 语音设置：麦克风 + 本地转写。
+ * 转写服务商、合成、语言、全局热键等重配置已按需求移除；听写快捷键面板也已移除
+ * （右 Alt 的按住语音输入由启动器/B 端主窗统一处理）。麦克风设备仍存本机
+ * （quin-voice-mic-device）。
  */
-
-const SHORTCUTS_KEY = "quin-voice-dictation-shortcuts";
 const MIC_KEY = "quin-voice-mic-device";
-
-interface DictationShortcuts {
-  readonly hold: string;
-  readonly toggle: string;
-}
-
-const DEFAULT_SHORTCUTS: DictationShortcuts = { hold: "", toggle: "" };
-
-function readShortcuts(): DictationShortcuts {
-  try {
-    const raw = window.localStorage.getItem(SHORTCUTS_KEY);
-    if (raw === null) return DEFAULT_SHORTCUTS;
-    return { ...DEFAULT_SHORTCUTS, ...(JSON.parse(raw) as Partial<DictationShortcuts>) };
-  } catch {
-    return DEFAULT_SHORTCUTS;
-  }
-}
-
-function writeShortcuts(shortcuts: DictationShortcuts): void {
-  try {
-    window.localStorage.setItem(SHORTCUTS_KEY, JSON.stringify(shortcuts));
-  } catch {
-    // 隐私模式下 localStorage 可能被禁：静默降级为会话内生效。
-  }
-}
-
-type RecordingKind = "hold" | "toggle" | null;
 
 export function VoiceSettingsSection({
   showTitle = false,
@@ -65,35 +33,11 @@ export function VoiceSettingsSection({
   const { intl } = useQuinIntl();
   const label = useCallback((id: string) => intl.formatMessage({ id }), [intl]);
   const [micDeviceId, setMicDeviceId] = useState<string>("");
-  const [micDevices, setMicDevices] = useState<readonly MediaDeviceInfo[]>([]);
-  const [shortcuts, setShortcuts] = useState<DictationShortcuts>(() => readShortcuts());
-  const [recording, setRecording] = useState<RecordingKind>(null);
-  const areaRef = useRef<HTMLDivElement | null>(null);
+  const { devices: micDevices } = useAudioInputDevices();
 
   useEffect(() => {
-    setShortcuts(readShortcuts());
     const saved = window.localStorage.getItem(MIC_KEY);
     if (saved !== null) setMicDeviceId(saved);
-  }, []);
-
-  // 枚举音频输入设备（无权限时 label 为空，只显示设备 ID 截断）。
-  useEffect(() => {
-    let disposed = false;
-    const enumerate = (): void => {
-      void navigator.mediaDevices
-        ?.enumerateDevices()
-        .then((devices) => {
-          if (disposed) return;
-          setMicDevices(devices.filter((device) => device.kind === "audioinput"));
-        })
-        .catch(() => {});
-    };
-    enumerate();
-    navigator.mediaDevices?.addEventListener("devicechange", enumerate);
-    return () => {
-      disposed = true;
-      navigator.mediaDevices?.removeEventListener("devicechange", enumerate);
-    };
   }, []);
 
   const persistMic = useCallback((deviceId: string): void => {
@@ -103,65 +47,6 @@ export function VoiceSettingsSection({
       // 隐私模式下降级为会话内生效。
     }
   }, []);
-
-  // 录制期间让出全局键位（与全局热键录制同一套机制）。
-  useEffect(() => {
-    setShortcutRecordingActive(recording !== null);
-    return () => {
-      setShortcutRecordingActive(false);
-    };
-  }, [recording]);
-
-  useEffect(() => {
-    if (recording === null) return undefined;
-    const kind = recording;
-    const onKey = (event: KeyboardEvent): void => {
-      event.preventDefault();
-      event.stopPropagation();
-      const recorded = recordShortcutBinding(event);
-      if (recorded.kind === "pending") return;
-      const accelerator = recorded.kind === "binding" ? recorded.binding : "";
-      setShortcuts((current) => ({
-        ...current,
-        [kind]: accelerator,
-      }));
-      writeShortcuts({
-        ...readShortcuts(),
-        [kind]: accelerator,
-      });
-      setRecording(null);
-    };
-    document.addEventListener("keydown", onKey, true);
-    return () => {
-      document.removeEventListener("keydown", onKey, true);
-    };
-  }, [recording]);
-
-  const shortcutButton = (kind: "hold" | "toggle"): ReactNode => {
-    const isRecording = recording === kind;
-    const value = shortcuts[kind];
-    return (
-      <button
-        className={cn(
-          "flex h-8 min-w-32 items-center justify-center rounded-md border border-border px-3 text-ui-sm",
-          isRecording
-            ? "border-brand text-brand"
-            : value !== ""
-              ? "text-foreground"
-              : "text-foreground-subtlest",
-        )}
-        type="button"
-        onBlur={() => { if (recording === kind) setRecording(null); }}
-        onClick={() => setRecording(kind)}
-      >
-        {isRecording
-          ? label("settings.voice.dictation.recording")
-          : value !== ""
-            ? formatShortcutBindingLabel(value)
-            : label("settings.voice.dictation.unset")}
-      </button>
-    );
-  };
 
   return (
     <div className="flex flex-col gap-6" data-voice-section="true">
@@ -179,7 +64,7 @@ export function VoiceSettingsSection({
         </div>
       ) : null}
 
-      {/* 麦克风（对齐官方：用于听写语音输入） */}
+      {/* 麦克风（用于听写语音输入） */}
       <SettingsGroupCard>
         <SettingsRow
           label={label("settings.voice.microphone")}
@@ -205,10 +90,17 @@ export function VoiceSettingsSection({
                   {label("settings.voice.microphoneDefault")}
                 </SelectItem>
                 {micDevices
-                  .filter((device) => device.deviceId !== "default")
-                  .map((device) => (
+                  // 空 deviceId 是「未授权」时的占位，不能作为 SelectItem value（Radix 会抛错）；
+                  // 伪设备 "default" 由上面的哨兵代表，这里排除并去重。
+                  .filter((device) => device.deviceId !== "" && device.deviceId !== "default")
+                  .filter(
+                    (device, index, all) =>
+                      all.findIndex((candidate) => candidate.deviceId === device.deviceId) ===
+                      index,
+                  )
+                  .map((device, index) => (
                     <SelectItem key={device.deviceId} value={device.deviceId}>
-                      {device.label || device.deviceId.slice(0, 12)}
+                      {device.label || `${label("settings.voice.microphone")} ${index + 1}`}
                     </SelectItem>
                   ))}
               </SelectContent>
@@ -217,24 +109,8 @@ export function VoiceSettingsSection({
         />
       </SettingsGroupCard>
 
-      {/* 听写组（对齐官方：按住 / 切换两种听写快捷键） */}
-      <div>
-        <div className="mb-1 text-ui-base font-medium text-foreground">
-          {label("settings.voice.dictation.title")}
-        </div>
-        <SettingsGroupCard>
-          <SettingsRow
-            label={label("settings.voice.dictation.hold")}
-            description={label("settings.voice.dictation.holdHint")}
-            control={shortcutButton("hold")}
-          />
-          <SettingsRow
-            label={label("settings.voice.dictation.toggle")}
-            description={label("settings.voice.dictation.toggleHint")}
-            control={shortcutButton("toggle")}
-          />
-        </SettingsGroupCard>
-      </div>
+      {/* 本地转写（引擎与模型运行时按需下载，语音输入与会议助手共用） */}
+      <VoiceLocalTranscriptionSection />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   Ref,
 } from "react";
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { Trash2Icon } from "lucide-react";
 import type { FileContents, LineAnnotation, SupportedLanguages } from "@pierre/diffs";
 import { File, type FileOptions } from "@pierre/diffs/react";
@@ -76,8 +76,9 @@ export interface CodeViewerProps extends HTMLAttributes<HTMLDivElement> {
   }) => void;
   onDeleteCodeComment?: (commentId: string) => void;
   scrollContainerRef?: Ref<HTMLDivElement>;
+  /** 接在代码内容之后、同一滚动容器里的附加内容（例如部分显示警告横条），不是代码行。 */
+  footer?: ReactNode;
 }
-
 export function resolveCodeViewerColorScheme(theme?: BundledTheme): "light" | "dark" {
   if (!theme) {
     if (typeof document !== "undefined" && document.documentElement.classList.contains("dark")) {
@@ -509,6 +510,7 @@ export function CodeViewer({
   onSubmitCodeComment,
   onDeleteCodeComment,
   scrollContainerRef,
+  footer,
   className,
   style,
   ...props
@@ -906,6 +908,7 @@ export function CodeViewer({
           )
         }
       />
+      {footer}
     </div>
   );
 }

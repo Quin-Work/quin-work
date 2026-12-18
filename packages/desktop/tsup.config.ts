@@ -258,6 +258,11 @@ export default defineConfig([
       "preload/pluginSandbox": "src/preload/pluginSandbox/index.ts",
       // 桌宠独立窗口的桥接 preload（contextBridge 暴露 window.desktopPet）。
       "preload/desktopPet": "src/preload/desktopPet.ts",
+      // 启动器 / 独立截图 / 录屏悬浮条三个独立窗口的桥接 preload。
+      "preload/launcher": "src/preload/launcher.ts",
+      "preload/captureSurface": "src/preload/captureSurface.ts",
+      "preload/pin": "src/preload/pin.ts",
+      "preload/pinManager": "src/preload/pinManager.ts",
     },
     outDir: "out",
     format: "cjs",

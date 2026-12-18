@@ -373,6 +373,8 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
           "settings.scope.user": "User",
           "settings.subagents.model.select": "Select model",
           "settings.subagents.model.inherit": "Inherit default",
+          "settings.subagents.model.defaultBuiltIn": "Default",
+          "settings.subagents.model.followMain": "Follow main model",
           "settings.subagents.model.defaultMain": "Inherit default",
           "settings.subagents.model.main": "Main model",
           "settings.subagents.reasoningUnavailable": "Reasoning effort unavailable",
@@ -491,7 +493,7 @@ describe("SubagentsSection", () => {
         scope: "workspace",
         source: "plugin",
         enabled: true,
-        pluginId: "computer-use@quin-plugins-official",
+        pluginId: "computer-use@zcode-plugins-official",
         pluginName: "computer-use",
       },
       {
@@ -509,7 +511,7 @@ describe("SubagentsSection", () => {
     ]);
 
     expect(groups.map(([key, items]) => [key, items[0]?.id])).toEqual([
-      ["computer-use@quin-plugins-official", "official-agent"],
+      ["computer-use@zcode-plugins-official", "official-agent"],
       ["quin-cua@custom-marketplace", "custom-agent"],
     ]);
   });
@@ -669,7 +671,8 @@ describe("SubagentsSection", () => {
 
     expect(html).toContain("Explore");
     expect(html).toContain("code-reviewer");
-    expect(html).toContain("Inherit default");
+    // 内置 agent 的默认项文案与用户/插件 agent 区分：内置走默认模型规则。
+    expect(html).toContain("Default");
     expect(html).toContain("gpt-5.4");
     const container = document.createElement("div");
     container.innerHTML = html;
@@ -691,7 +694,7 @@ describe("SubagentsSection", () => {
       expect.objectContaining({
         normalizedValue: "inherit",
         showManageModelsAction: false,
-        triggerLabel: "Inherit default",
+        triggerLabel: "Default",
         contentSide: "top",
         contentAlign: "end",
       }),
@@ -817,13 +820,13 @@ describe("SubagentsSection", () => {
 
     const html = await renderSubagentsSection();
     const generalPurposePicker = capturedModelConfigSelects.find(
-      (picker) => picker.triggerLabel === "Inherit default",
+      (picker) => picker.triggerLabel === "Default",
     );
     const explorePicker = capturedModelConfigSelects.find(
       (picker) => picker.normalizedValue === "custom:custom-openai:glm-5.2",
     );
 
-    expect(html).toContain("Inherit default");
+    expect(html).toContain("Default");
     expect(explorePicker).toMatchObject({
       normalizedValue: "custom:custom-openai:glm-5.2",
       triggerLabel: "glm-5.2",
@@ -833,7 +836,7 @@ describe("SubagentsSection", () => {
     expect(explorePicker?.footerActions).toContainEqual(
       expect.objectContaining({
         key: "subagent-model:built-in-default",
-        label: "Inherit default",
+        label: "Default",
         selected: false,
       }),
     );
@@ -931,14 +934,14 @@ describe("SubagentsSection", () => {
       options: { reasoningLevel: "high" },
     };
     const pluginAgent = {
-      id: "plugin:document-skills@quin-plugins-official:judge",
+      id: "plugin:document-skills@zcode-plugins-official:judge",
       name: "document-skills:judge",
       description: "Visual acceptance reviewer",
       systemPrompt: "Judge.",
       path: "/cache/document-skills/0.1.4/agents/judge.md",
       scope: "user",
       source: "plugin",
-      pluginId: "document-skills@quin-plugins-official",
+      pluginId: "document-skills@zcode-plugins-official",
       pluginName: "document-skills",
       enabled: true,
       readOnly: true,

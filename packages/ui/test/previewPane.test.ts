@@ -465,7 +465,7 @@ describe("PreviewPane helpers", () => {
     expect(isPreviewPaneFileTooLargeError(new Error("permission denied"))).toBe(false);
   });
 
-  it("only treats truncated text as too large and preserves binary detection", () => {
+  it("shows complete lines of truncated text and keeps binary detection", () => {
     const truncatedText = {
       path: "/workspace/large.log",
       content: "partial",
@@ -481,13 +481,53 @@ describe("PreviewPane helpers", () => {
       isBinary: true,
     };
 
+    // 单行巨型文件没有可截的完整行，沿用整页过大提示。
     expect(resolvePreviewPaneTextFileResult(truncatedText)).toEqual({
       filePreview: null,
       fileTooLarge: true,
+      filePartial: false,
     });
     expect(resolvePreviewPaneTextFileResult(truncatedBinary)).toEqual({
       filePreview: truncatedBinary,
       fileTooLarge: false,
+      filePartial: false,
+    });
+  });
+
+  it("truncates an oversized text preview at the last complete line", () => {
+    const result = resolvePreviewPaneTextFileResult({
+      path: "/workspace/large.log",
+      // 末尾 "tail" 是被上限切开、没有换行收尾的残行；被切开的多字节字符会解码成 U+FFFD。
+      content: "line one\nline two\nline thr�",
+      offset: 0,
+      bytesRead: 512 * 1024,
+      totalBytes: 512 * 1024 + 1,
+      truncated: true,
+      isBinary: false,
+    });
+
+    expect(result.fileTooLarge).toBe(false);
+    expect(result.filePartial).toBe(true);
+    expect(result.filePreview?.content).toBe("line one\nline two\n");
+    // 其余字段保持原样，避免把 offset/bytesRead 之类的元数据丢掉。
+    expect(result.filePreview?.bytesRead).toBe(512 * 1024);
+  });
+
+  it("leaves a complete text read untouched", () => {
+    const complete = {
+      path: "/workspace/small.log",
+      content: "a\nb\n",
+      offset: 0,
+      bytesRead: 4,
+      totalBytes: 4,
+      truncated: false,
+      isBinary: false,
+    };
+
+    expect(resolvePreviewPaneTextFileResult(complete)).toEqual({
+      filePreview: complete,
+      fileTooLarge: false,
+      filePartial: false,
     });
   });
 

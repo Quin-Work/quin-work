@@ -15,5 +15,9 @@ export default defineConfig({
     // Windows 机器上会被打穿（表现为「Test timed out in 5000ms」而不是断言失败）。
     hookTimeout: 30_000,
     testTimeout: 30_000,
+    // Bugfix：bootstrap 的用例逐个真实建 App / SQLite / 子进程，按核数拉满 worker 时线程互相
+    // 抢文件句柄与 CPU，30s 预算在「本包全量 + 另一个包全量并行」的机器上会被打穿（表现为成片
+    // 的 `Test timed out in 30000ms`，单跑全绿）。上限压到一半内核，让重 IO 用例有可预测的调度。
+    maxWorkers: "50%",
   },
 });

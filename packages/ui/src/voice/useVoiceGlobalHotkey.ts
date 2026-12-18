@@ -12,9 +12,11 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type {
   IPlatformService,
+  LauncherHotkeyForwardPayload,
   VoiceGlobalHotkeySettings,
   VoiceGlobalHotkeyTriggeredPayload,
 } from "@quin/shared";
+import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import {
   configureVoiceGlobalHotkeyPort,
   getVoiceGlobalHotkeyState,
@@ -90,4 +92,25 @@ export function useVoiceHotkeyTrigger(handler: () => void): void {
       ),
     [],
   );
+}
+
+/**
+ * 主窗聚焦时被启动器热键触发的回调（主进程把启动器全局热键的按下转发给工作区）。
+ *
+ * 与 `useVoiceHotkeyTrigger` 的区别：它不受「语音全局热键」设置开关或注册状态约束——
+ * 触发它的是启动器热键本身。只在按下（down）时回调一次，松开（up）不处理。
+ */
+export function useLauncherHotkeyTrigger(
+  handler: (payload: LauncherHotkeyForwardPayload) => void,
+): void {
+  const platform = useOptionalPlatform();
+  const handlerRef = useRef(handler);
+  handlerRef.current = handler;
+  const subscribe = platform?.onLauncherHotkeyForwarded;
+  useEffect(() => {
+    if (!subscribe) return;
+    return subscribe((payload) => {
+      handlerRef.current(payload);
+    });
+  }, [subscribe]);
 }

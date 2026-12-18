@@ -22,3 +22,7 @@ export {
   useTaskWorktreePlacement,
   type TaskWorktreePlacement,
 } from "./useTaskWorktreePlacement.js";
+export {
+  WorktreesSettingsSection,
+  type WorktreesSettingsSectionProps,
+} from "./WorktreesSettingsSection.js";

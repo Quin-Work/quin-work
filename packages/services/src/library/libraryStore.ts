@@ -28,13 +28,22 @@ import { buildMarkdownBundle, readMarkdownBundle } from "./libraryBundle.js";
  */
 
 export const LIBRARY_DIR_ENV = "QUIN_LIBRARY_DIR";
-const INDEX_VERSION = 2;
+const INDEX_VERSION = 3;
+
+/** 自动收录源文件映射：同一工作区相对路径只对应一个资料库条目。 */
+export interface LibraryAutoImportRecord {
+  readonly itemId: string;
+  readonly mtimeMs: number;
+  readonly size: number;
+}
 
 interface LibraryIndex {
   readonly version: number;
   readonly rootFolderId: string;
   folders: LibraryFolder[];
   items: LibraryItem[];
+  /** index v3：工作区源文件 key → 已导入条目（见 SPEC「自动收录任务产物」）。 */
+  autoImports: Record<string, LibraryAutoImportRecord>;
 }
 
 export interface LibraryStoreOptions {
@@ -56,6 +65,25 @@ export interface LibraryStore {
     parentId: string;
     sourcePath: string;
   }): Promise<LibraryFolder>;
+  /**
+   * 自动收录的单个源文件：按 sourceKey 幂等导入 / 跟随源文件改写刷新；
+   * 源文件未变化时返回 unchanged（用户删除的条目不会被复活）。
+   */
+  syncGeneratedFile(input: {
+    parentId: string;
+    sourceKey: string;
+    mtimeMs: number;
+    size: number;
+    /** 本地工作区源文件路径；与 sourceBytes 二选一。 */
+    sourcePath?: string;
+    /** 直接提供内容（如 CLI 工具产物字节）；与 sourcePath 二选一。 */
+    sourceBytes?: Uint8Array;
+    /** 无 sourcePath 时的展示文件名。 */
+    originalFileName?: string;
+  }): Promise<{
+    status: "imported" | "updated" | "unchanged";
+    item: LibraryItem | null;
+  }>;
   /** 新建空文本条目（新建文档/表格/添加链接）：内容直接写入，不经抽取。 */
   createTextItem(input: {
     parentId: string;
@@ -133,6 +161,7 @@ export function createLibraryStore(options: LibraryStoreOptions = {}): LibrarySt
         rootFolderId: `fld_${randomUUID().replace(/-/gu, "").slice(0, 16)}`,
         folders: [],
         items: [],
+        autoImports: {},
       };
       cachedIndex = seeded;
       await saveIndex(seeded);
@@ -147,8 +176,12 @@ export function createLibraryStore(options: LibraryStoreOptions = {}): LibrarySt
       throw new LibraryError(`资料库索引损坏: ${indexPath}`);
     }
 
-    // v1 → v2：条目补 favorite=false，保留目录与条目等全部既有数据。
-    if (parsed?.version === 1 && Array.isArray(parsed.folders) && Array.isArray(parsed.items)) {
+    // v1/v2 → v3：条目补 favorite=false（已有值保留），新增自动收录映射表；目录与条目全部保留。
+    if (
+      (parsed?.version === 1 || parsed?.version === 2) &&
+      Array.isArray(parsed.folders) &&
+      Array.isArray(parsed.items)
+    ) {
       const migrated: LibraryIndex = {
         version: INDEX_VERSION,
         rootFolderId: parsed.rootFolderId,
@@ -157,6 +190,7 @@ export function createLibraryStore(options: LibraryStoreOptions = {}): LibrarySt
           ...item,
           favorite: (item as Partial<LibraryItem>).favorite === true,
         })),
+        autoImports: {},
       };
       // 迁移写盘在错误兜底之外：写失败直接抛出，不能被当成「首次运行」清空旧索引。
       await saveIndex(migrated);
@@ -170,8 +204,12 @@ export function createLibraryStore(options: LibraryStoreOptions = {}): LibrarySt
     ) {
       throw new LibraryError("资料库索引版本不识别");
     }
-    cachedIndex = parsed;
-    return parsed;
+    const index = parsed as LibraryIndex;
+    if (typeof index.autoImports !== "object" || index.autoImports === null) {
+      index.autoImports = {};
+    }
+    cachedIndex = index;
+    return index;
   }
 
   async function saveIndex(index: LibraryIndex): Promise<void> {
@@ -271,6 +309,100 @@ export function createLibraryStore(options: LibraryStoreOptions = {}): LibrarySt
         }
       }
       return createdFolder;
+    },
+
+    async syncGeneratedFile(input) {
+      const index = await loadIndex();
+      await requireFolder(index, input.parentId);
+      const existing = index.autoImports[input.sourceKey];
+      const writeSource = async (destination: string): Promise<void> => {
+        if (input.sourceBytes) {
+          await writeFile(destination, input.sourceBytes);
+          return;
+        }
+        if (input.sourcePath) {
+          await copyFile(input.sourcePath, destination);
+          return;
+        }
+        throw new LibraryError("自动收录缺少源文件内容");
+      };
+
+      if (existing) {
+        const existingItemIndex = index.items.findIndex(
+          (candidate) => candidate.id === existing.itemId,
+        );
+        const existingItem =
+          existingItemIndex >= 0 ? index.items[existingItemIndex] : undefined;
+        const sourceUnchanged =
+          existing.mtimeMs === input.mtimeMs && existing.size === input.size;
+        // 源文件没变化直接跳过：用户删掉的自动收录条目不会被复活。
+        if (sourceUnchanged) return { status: "unchanged", item: existingItem ?? null };
+
+        if (existingItem) {
+          requireSafeId(existingItem.id, "条目");
+          const itemDir = join(itemsDir, existingItem.id);
+          await mkdir(itemDir, { recursive: true });
+          const originalPath = join(itemDir, `original.${existingItem.ext}`);
+          await writeSource(originalPath);
+          const extracted = await extractLibraryText(originalPath, existingItem.ext);
+          await writeFile(join(itemDir, "text.txt"), extracted.text, "utf8");
+          const updated: LibraryItem = {
+            ...existingItem,
+            size: input.size,
+            updatedAt: Date.now(),
+            textBytes: Buffer.byteLength(extracted.text, "utf8"),
+            textTruncated: extracted.truncated,
+          };
+          index.items[existingItemIndex] = updated;
+          index.autoImports[input.sourceKey] = {
+            itemId: updated.id,
+            mtimeMs: input.mtimeMs,
+            size: input.size,
+          };
+          await saveIndex(index);
+          return { status: "updated", item: updated };
+        }
+        // 用户已删除旧条目，但源文件又变了：按新产物重新导入。
+      }
+
+      const originalFileName =
+        input.originalFileName ?? (input.sourcePath ? basename(input.sourcePath) : "");
+      if (!originalFileName) throw new LibraryError("导入路径缺少文件名");
+      const ext = normalizeLibraryExtension(originalFileName);
+      const id = `itm_${randomUUID().replace(/-/gu, "").slice(0, 16)}`;
+      requireSafeId(id, "条目");
+
+      const itemDir = join(itemsDir, id);
+      await mkdir(itemDir, { recursive: true });
+      const originalPath = join(itemDir, `original.${ext}`);
+      await writeSource(originalPath);
+      const extracted = await extractLibraryText(originalPath, ext);
+      await writeFile(join(itemDir, "text.txt"), extracted.text, "utf8");
+
+      const now = Date.now();
+      const item: LibraryItem = {
+        id,
+        parentId: input.parentId,
+        name: originalFileName.slice(0, 120),
+        ext,
+        originalPath,
+        originalFileName,
+        size: input.size,
+        createdAt: now,
+        updatedAt: now,
+        lastOpenedAt: null,
+        favorite: false,
+        textBytes: Buffer.byteLength(extracted.text, "utf8"),
+        textTruncated: extracted.truncated,
+      };
+      index.items.push(item);
+      index.autoImports[input.sourceKey] = {
+        itemId: id,
+        mtimeMs: input.mtimeMs,
+        size: input.size,
+      };
+      await saveIndex(index);
+      return { status: "imported", item };
     },
 
     async createTextItem(input) {

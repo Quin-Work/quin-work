@@ -9,7 +9,7 @@ import { mcpAppInstanceSchema } from "../mcp-apps/instance.js";
 // header 键整键替换、条目整条替换，没有任何字段级深合并。规则在 workflow-runs-delta.ts。
 import { z } from "zod";
 import { streamablePathSchema } from "./core.js";
-import { conversationRowSchema } from "./rows.js";
+import { conversationRowSchema, turnHeaderRowSchema } from "./rows.js";
 import { sharedContextImportStateSchema } from "./shared-context-import.js";
 import {
   backgroundWorkSummarySchema,
@@ -53,6 +53,8 @@ export const statePatchSchema = z.object({
   pendingCommands: z.array(commandStateSummarySchema).optional(),
   backgroundWorks: z.array(backgroundWorkSummarySchema).optional(),
   activitySummaryDismissed: activitySummaryDismissedSchema.optional(),
+  // 头像/数字的活动边界：与列表摘要分开，新活动只会裁掉重新活跃的 id。
+  activityAvatarDismissed: activitySummaryDismissedSchema.optional(),
   completedActivityCount: z.number().int().nonnegative().nullable().optional(),
   subagents: subagentProjectionStateSchema.optional(),
   // workflow run 的实时运行态。容器本身不 strict，所以旧桌面收到这个新键只是**剥离一个键**、
@@ -60,8 +62,12 @@ export const statePatchSchema = z.object({
   workflowRuns: workflowRunsStateSchema.optional(),
   goal: goalStateSchema.nullable().optional(),
   plan: planStateSchema.nullable().optional(),
+  // 最近一轮文件改动的只读引用，供 Git 面板的 Last turn 数据源复用。
+  latestFileChanges: turnHeaderRowSchema.nullable().optional(),
   // 软门禁：null = pending 清零(提示条消失);对象 = 待审核状态更新。
-  workspaceHookAdmission: workspaceHookAdmissionStateSchema.nullable().optional(),
+  workspaceHookAdmission: workspaceHookAdmissionStateSchema
+    .nullable()
+    .optional(),
 });
 export type StatePatch = z.infer<typeof statePatchSchema>;
 
@@ -80,12 +86,17 @@ export const pluginUiResourceSubscriberSchema = z
  * 的后果。小集合（reports / artifacts / phases / pendingQuestions…）留在 header 里整键替换——
  * 它们的上界都是几十条，为它们再开一套增量语法只会多一套能写错的东西。
  */
-export const workflowRunHeaderSchema = workflowRunSchema.omit({ actors: true, nodes: true });
+export const workflowRunHeaderSchema = workflowRunSchema.omit({
+  actors: true,
+  nodes: true,
+});
 export type WorkflowRunHeader = z.infer<typeof workflowRunHeaderSchema>;
 
 /** header 的部分更新：在场的键整键替换，缺席的键保持不动（绝不深合并）。 */
 export const workflowRunHeaderPatchSchema = workflowRunHeaderSchema.partial();
-export type WorkflowRunHeaderPatch = z.infer<typeof workflowRunHeaderPatchSchema>;
+export type WorkflowRunHeaderPatch = z.infer<
+  typeof workflowRunHeaderPatchSchema
+>;
 
 /** 变成**缺席**的 header 键。「零条 ⇒ 键缺席」是 reports / pendingQuestions 等键的协议约定，所以增量必须说得出它。 */
 export const workflowRunHeaderKeySchema = workflowRunHeaderSchema.keyof();
@@ -178,9 +189,18 @@ export const conversationDeltaSchema = z.discriminatedUnion("op", [
       .array(workflowRunEntryRefSchema)
       .max(WORKFLOW_RUNS_LIMITS.maxActors)
       .optional(),
-    removedNodes: z.array(workflowRunEntryRefSchema).max(WORKFLOW_RUNS_LIMITS.maxNodes).optional(),
-    actors: z.array(workflowRunActorSchema).max(WORKFLOW_RUNS_LIMITS.maxActors).optional(),
-    nodes: z.array(workflowRunNodeSchema).max(WORKFLOW_RUNS_LIMITS.maxNodes).optional(),
+    removedNodes: z
+      .array(workflowRunEntryRefSchema)
+      .max(WORKFLOW_RUNS_LIMITS.maxNodes)
+      .optional(),
+    actors: z
+      .array(workflowRunActorSchema)
+      .max(WORKFLOW_RUNS_LIMITS.maxActors)
+      .optional(),
+    nodes: z
+      .array(workflowRunNodeSchema)
+      .max(WORKFLOW_RUNS_LIMITS.maxNodes)
+      .optional(),
   }),
   /** 这条 run 被生产者淘汰了（只有生产者淘汰，而且必须说出来——客户端永远不自行施加上界）。 */
   z.object({
@@ -194,11 +214,20 @@ export type PluginUiResourceDelta = Extract<
   ConversationDelta,
   { op: "pluginUi.resourceUpdated" | "pluginUi.resourceListChanged" }
 >;
-export type PluginUiAppToolCallDelta = Extract<ConversationDelta, { op: "pluginUi.appToolCall" }>;
+export type PluginUiAppToolCallDelta = Extract<
+  ConversationDelta,
+  { op: "pluginUi.appToolCall" }
+>;
 /** 按沙箱实例投递的全部 live-only 增量。 */
 export type PluginUiInstanceDelta =
   | Extract<ConversationDelta, { op: "pluginUi.instanceClosed" }>
   | PluginUiResourceDelta
   | PluginUiAppToolCallDelta;
-export type WorkflowRunUpdatedDelta = Extract<ConversationDelta, { op: "workflowRun.updated" }>;
-export type WorkflowRunRemovedDelta = Extract<ConversationDelta, { op: "workflowRun.removed" }>;
+export type WorkflowRunUpdatedDelta = Extract<
+  ConversationDelta,
+  { op: "workflowRun.updated" }
+>;
+export type WorkflowRunRemovedDelta = Extract<
+  ConversationDelta,
+  { op: "workflowRun.removed" }
+>;

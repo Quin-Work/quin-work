@@ -8,6 +8,7 @@ import {
   Laptop,
   Lock,
   Server,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
@@ -27,6 +28,7 @@ type EntryView = "choose" | "enterprise";
 export interface OnboardingEntryScreenProps {
   readonly isMacDesktop?: boolean | undefined;
   readonly isWindowsDesktop?: boolean | undefined;
+  readonly onClose?: (() => void) | undefined;
   readonly onComplete: () => void;
   readonly showWindowControls?: boolean | undefined;
 }
@@ -47,6 +49,7 @@ function errorMessageId(result: Exclude<EnterprisePasswordLoginResult, { ok: tru
 export function OnboardingEntryScreen({
   isMacDesktop,
   isWindowsDesktop,
+  onClose,
   onComplete,
   showWindowControls = false,
 }: OnboardingEntryScreenProps) {
@@ -126,7 +129,7 @@ export function OnboardingEntryScreen({
 
       <div className="relative grid min-h-0 flex-1 grid-cols-1 gap-0 lg:grid-cols-2 lg:gap-1 lg:p-1">
         <section className="flex min-h-0 flex-col pt-12 [@media(max-height:740px)]:pt-10">
-          <header className="flex h-14 shrink-0 items-center px-6 sm:px-10">
+          <header className="flex h-14 shrink-0 items-center justify-between px-6 sm:px-10">
             <div className="flex min-w-0 items-center gap-3">
               <QuinAboutLogo className="size-9 shrink-0" />
               <div className="min-w-0">
@@ -136,6 +139,18 @@ export function OnboardingEntryScreen({
                 </div>
               </div>
             </div>
+            {!showWindowControls && onClose ? (
+              <Button
+                aria-label={t("common.close")}
+                className="size-9 rounded-xl text-foreground-subtle"
+                onClick={onClose}
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <X className="size-4" />
+              </Button>
+            ) : null}
           </header>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-4 sm:px-10">
@@ -163,7 +178,9 @@ export function OnboardingEntryScreen({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center justify-between gap-3">
-                          <span className="text-ui-lg font-medium">{t("onboarding.entry.personal")}</span>
+                          <span className="text-ui-lg font-medium">
+                            {t("onboarding.entry.personal")}
+                          </span>
                           <ArrowRight className="size-4 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
                         </span>
                         <span className="mt-1 block text-ui-sm leading-relaxed text-foreground-subtle">
@@ -182,7 +199,9 @@ export function OnboardingEntryScreen({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center justify-between gap-3">
-                          <span className="text-ui-lg font-medium">{t("onboarding.entry.enterprise")}</span>
+                          <span className="text-ui-lg font-medium">
+                            {t("onboarding.entry.enterprise")}
+                          </span>
                           <ArrowRight className="size-4 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
                         </span>
                         <span className="mt-1 block text-ui-sm leading-relaxed text-foreground-subtle">
@@ -217,14 +236,20 @@ export function OnboardingEntryScreen({
                     {t("onboarding.entry.enterpriseFormDescription")}
                   </p>
 
-                  <form className="mt-7 space-y-4" onSubmit={(event) => void submitEnterprise(event)}>
-                    <label className="block text-ui-sm font-medium text-foreground" htmlFor="onboarding-enterprise-url">
+                  <form
+                    className="mt-7 space-y-4"
+                    onSubmit={(event) => void submitEnterprise(event)}
+                  >
+                    <label
+                      className="block text-ui-sm font-medium text-foreground"
+                      htmlFor="onboarding-enterprise-url"
+                    >
                       {t("onboarding.entry.baseUrl")}
-                      <span className="mt-2 flex items-center gap-2">
-                        <Server className="ms-3 size-4 shrink-0 text-foreground-subtle" />
+                      <span className="relative mt-2 block">
+                        <Server className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-foreground-subtle" />
                         <Input
                           autoComplete="url"
-                          className="h-10 flex-1 rounded-xl"
+                          className="h-10 rounded-xl ps-9"
                           id="onboarding-enterprise-url"
                           onChange={(event) => setBaseUrl(event.target.value)}
                           placeholder={t("onboarding.entry.baseUrlPlaceholder")}
@@ -233,7 +258,10 @@ export function OnboardingEntryScreen({
                       </span>
                     </label>
 
-                    <label className="block text-ui-sm font-medium text-foreground" htmlFor="onboarding-enterprise-username">
+                    <label
+                      className="block text-ui-sm font-medium text-foreground"
+                      htmlFor="onboarding-enterprise-username"
+                    >
                       {t("onboarding.entry.username")}
                       <Input
                         autoComplete="username"
@@ -245,7 +273,10 @@ export function OnboardingEntryScreen({
                       />
                     </label>
 
-                    <label className="block text-ui-sm font-medium text-foreground" htmlFor="onboarding-enterprise-password">
+                    <label
+                      className="block text-ui-sm font-medium text-foreground"
+                      htmlFor="onboarding-enterprise-password"
+                    >
                       {t("onboarding.entry.password")}
                       <span className="relative mt-2 block">
                         <Input
@@ -259,22 +290,38 @@ export function OnboardingEntryScreen({
                         />
                         <button
                           type="button"
-                          aria-label={t(showPassword ? "onboarding.entry.hidePassword" : "onboarding.entry.showPassword")}
+                          aria-label={t(
+                            showPassword
+                              ? "onboarding.entry.hidePassword"
+                              : "onboarding.entry.showPassword",
+                          )}
                           className="absolute end-1 top-1 flex size-8 items-center justify-center rounded-lg text-foreground-subtle hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
                           onClick={() => setShowPassword((current) => !current)}
                         >
-                          {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                          {showPassword ? (
+                            <EyeOff className="size-4" />
+                          ) : (
+                            <Eye className="size-4" />
+                          )}
                         </button>
                       </span>
                     </label>
 
                     {errorId ? (
-                      <p role="alert" className="rounded-xl border border-border bg-surface px-3 py-2 text-ui-sm leading-relaxed text-foreground-subtle">
+                      <p
+                        role="alert"
+                        className="rounded-xl border border-border bg-surface px-3 py-2 text-ui-sm leading-relaxed text-foreground-subtle"
+                      >
                         {t(errorId)}
                       </p>
                     ) : null}
 
-                    <Button className="h-11 w-full rounded-xl text-ui-base" disabled={submitting} size="lg" type="submit">
+                    <Button
+                      className="h-11 w-full rounded-xl text-ui-base"
+                      disabled={submitting}
+                      size="lg"
+                      type="submit"
+                    >
                       {t(submitting ? "onboarding.entry.loggingIn" : "onboarding.entry.login")}
                     </Button>
                   </form>
@@ -289,9 +336,11 @@ export function OnboardingEntryScreen({
           </div>
         </section>
 
-        <OccupationOnboardingVisual isMacDesktop={isMacDesktop} isWindowsDesktop={isWindowsDesktop} />
+        <OccupationOnboardingVisual
+          isMacDesktop={isMacDesktop}
+          isWindowsDesktop={isWindowsDesktop}
+        />
       </div>
     </main>
   );
 }
-

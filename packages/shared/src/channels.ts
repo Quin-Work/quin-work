@@ -15,6 +15,44 @@ import type {
 } from "./index.js";
 import type { OAuthStateRegistration } from "./oauth.js";
 import type {
+  LauncherRelocatePayload,
+  LauncherRuntimeState,
+  LauncherHotkeyForwardPayload,
+  LauncherAttachPayload,
+  LauncherListSlashCommandsPayload,
+  LauncherListSlashCommandsResult,
+  LauncherSubmitTaskPayload,
+  LauncherSubmitTaskResult,
+  LauncherSummonPayload,
+  LauncherToastPayload,
+  LauncherTranscribeVoicePayload,
+  LauncherTranscribeVoiceResult,
+  LauncherWillHidePayload,
+  RecordingCommand,
+  RecordingStatePayload,
+  RecordingStopRequest,
+  RecordingStopResult,
+  ScreenshotCaptureStartPayload,
+  ScreenshotFreezeResult,
+  ScreenshotHistoryEntry,
+  ScreenshotOCRRequest,
+  ScreenshotOcrResult,
+  ScreenshotPinRequest,
+  ScreenshotPinActionResult,
+  ScreenshotPinActionRequest,
+  ScreenshotPinCommand,
+  ScreenshotPinManagerActionRequest,
+  ScreenshotPinManagerActionResult,
+  ScreenshotPinManagerItem,
+  ScreenshotPinResult,
+  ScreenshotRect,
+  ScreenshotSaveRequest,
+  ScreenshotSaveResult,
+  ScreenshotScrollCaptureStartRequest,
+  ScreenshotScrollStatePayload,
+  ScreenshotScrollFramePayload,
+} from "./launcher.js";
+import type {
   WebRemoteControlContext,
   WebRemoteControlReconnectWorkspaceRequest,
   WebRemoteControlReconnectWorkspaceResult,
@@ -221,8 +259,10 @@ export const ServiceChannels = {
   RemoteProjects: "remote-projects",
   /** 项目服务：本 Host 权威项目树与项目目录管理。 */
   Project: "project",
-  /** 受管 worktree 任务管理（列表、删除、起点、fork 到新 worktree），仅本地桌面 Host。 */
+  /** 受管 worktree 的创建编排（新建任务、fork、重试、放弃、起点），由 worktree 所在设备的 Host 提供。 */
   ManagedWorktrees: "managed-worktrees",
+  /** 受管 worktree 的设备级管理（设置页列表、占用空间、异步删除），由 worktree 所在设备的 Host 提供。 */
+  ManagedWorktreeInventory: "managed-worktree-inventory",
   /** 会话分组：跨项目任务分组成员与顺序。 */
   TaskGroups: "task-groups",
   /** 桌面 Host 的扩展门面（docs/plugins/extension-host.md）：贡献表、扩展进程状态、命令、重新加载（仅本机注册） */
@@ -254,6 +294,8 @@ export const PlatformChannels = {
   PluginSandboxOwnerWebContentsId: "quin:plugin-sandbox-owner-web-contents-id",
   /** 打开系统目录选择框 */
   SelectDirectory: "quin:select-directory",
+  /** Renderer → Main：登记并执行数据目录迁移。 */
+  UpdateDataBaseDir: "quin:update-data-base-dir",
   /** 打开系统文件选择框 */
   SelectFile: "quin:select-file",
   /** 打开系统多文件选择框 */
@@ -381,6 +423,53 @@ export const PlatformChannels = {
   BrowserViewCloseTab: "quin:browser-view-close-tab",
   /** 可信宿主导航自己承载的 guest；main 负责本地 HTML 的目录授权与签名。 */
   BrowserViewLoadUrl: "quin:browser-view-load-url",
+  /** 宿主的特权动作（外部打开、设计写回）用页面地址换 main 验签还原的源 HTML 地址。 */
+  BrowserPreviewSourceUrl: "quin:browser-preview-source-url",
+  /** Renderer → Main：本地语音引擎状态。 */
+  VoiceEngineStatus: "quin:voice-engine-status",
+  /** Renderer → Main：下载引擎与模型（进度经 VoiceEngineProgress 广播）。 */
+  VoiceEngineDownload: "quin:voice-engine-download",
+  /** Renderer → Main：删除已下载的引擎与模型。 */
+  VoiceEngineRemove: "quin:voice-engine-remove",
+  /** Renderer → Main：16 kHz 单声道 PCM 本地识别。 */
+  VoiceEngineTranscribe: "quin:voice-engine-transcribe",
+  /** Main → Renderer：下载进度。 */
+  VoiceEngineProgress: "quin:voice-engine-progress",
+  /** Renderer → Main：远程 ASR「测试连接」（发一段短探测音频并测延迟）。 */
+  VoiceRemoteAsrTest: "quin:voice-remote-asr-test",
+  /** Renderer → Main：会议列表（可带搜索词）。 */
+  MeetingList: "quin:meeting-list",
+  /** Renderer → Main：会议详情（会议 + 片段 + 纪要 + 待办）。 */
+  MeetingDetail: "quin:meeting-detail",
+  /** Renderer → Main：新建会议并开始采集；返回会议记录。 */
+  MeetingStart: "quin:meeting-start",
+  /** Renderer → Main：切换会议状态（暂停 / 恢复 / 结束）。 */
+  MeetingSetStatus: "quin:meeting-set-status",
+  /** Renderer → Main：重命名会议。 */
+  MeetingRename: "quin:meeting-rename",
+  MeetingListGroups: "quin:meeting-list-groups",
+  MeetingCreateGroup: "quin:meeting-create-group",
+  MeetingUpdate: "quin:meeting-update",
+  /** Renderer → Main：删除会议（含片段/纪要/待办）。 */
+  MeetingDelete: "quin:meeting-delete",
+  /** Renderer → Main：喂入一路 16 kHz 单声道 PCM（local = 麦克风，remote = 系统回放）。 */
+  MeetingFeedAudio: "quin:meeting-feed-audio",
+  /** Renderer → Main：保存纪要正文（P3）。 */
+  MeetingSaveSummary: "quin:meeting-save-summary",
+  /** Renderer → Main：用当前模型生成纪要（P3）。 */
+  MeetingGenerateSummary: "quin:meeting-generate-summary",
+  /** Renderer → Main：保存待办列表（P3）。 */
+  MeetingSaveTodos: "quin:meeting-save-todos",
+  /** Renderer → Main：导出一场会议（markdown / html-doc / pdf）。 */
+  MeetingExport: "quin:meeting-export",
+  /** Renderer → Main：会议助手设置快照（检测开关、白名单、保留策略等）。 */
+  MeetingSettings: "quin:meeting-settings",
+  /** Renderer → Main：更新会议助手设置。 */
+  MeetingUpdateSettings: "quin:meeting-update-settings",
+  /** Main → Renderer：采集实时事件（状态 / 新片段 / 错误）。 */
+  MeetingEvent: "quin:meeting-event",
+  /** Main → Renderer：检测到会议应用正在占用麦克风（只提示，绝不自动录）。 */
+  MeetingDetected: "quin:meeting-detected",
   /** Main → Renderer：guest 内导航是下载响应（不会提交页面），用于区分网络失败与下载。 */
   BrowserViewDownloadStarted: "quin:browser-view-download-started",
   /** Main → Renderer：预算淘汰时卸载 guest，但保留 logical tab shell。 */
@@ -393,6 +482,8 @@ export const PlatformChannels = {
   OpenWorkspace: "quin:open-workspace",
   /** Main → Renderer：deep link 直接打开指定本地工作区目录 */
   OpenWorkspacePath: "quin:open-workspace-path",
+  /** Main → Renderer：系统「用 Quin 打开」的文件，放进当前会话输入框作为附件 */
+  OpenAttachmentPaths: "quin:open-attachment-paths",
   /** Main → Renderer：打开内置反馈对话框 */
   OpenFeedbackDialog: "quin:open-feedback-dialog",
   /** Main → Renderer：打开我的工单面板 */
@@ -511,6 +602,14 @@ export const PlatformChannels = {
   ImportChromeBrowserData: "quin:import-chrome-browser-data",
   /** Renderer → Main：清理内置浏览器缓存或全部站点数据。 */
   ClearEmbeddedBrowserData: "quin:clear-embedded-browser-data",
+  /** Renderer → Main：读取浏览器扩展连接器状态（设置页「浏览器控制 → 默认浏览器」）。 */
+  GetChromeExtensionBridgeStatus: "quin:get-chrome-extension-bridge-status",
+  /** Main → Renderer：Chrome 扩展连接或断开后推送最新状态。 */
+  ChromeExtensionBridgeStatusChanged: "quin:chrome-extension-bridge-status-changed",
+  /** Renderer → Main：同步随包扩展到稳定目录并在文件管理器中打开。 */
+  OpenChromeExtensionDirectory: "quin:open-chrome-extension-directory",
+  /** Renderer → Main：打开所选浏览器的扩展页；macOS 直接打开，其他平台复制地址。 */
+  OpenBrowserExtensionsPage: "quin:open-browser-extensions-page",
   /** Renderer → Main：读取内置浏览器站点权限记录（设置页「网站权限」） */
   GetEmbeddedBrowserSitePermissions: "quin:get-embedded-browser-site-permissions",
   /** Renderer → Main：修改/删除单条站点权限（state="ask" 表示删除） */
@@ -597,6 +696,84 @@ export const PlatformChannels = {
   GetPreinstalledToolsState: "quin:preinstalled-tools:get-state",
   /** Main → Renderer：预装工具状态快照推送。 */
   PreinstalledToolsState: "quin:preinstalled-tools:state",
+  // ---- 桌面启动器（Launcher） ----
+  /** 启动器渲染层 → Main：首帧就绪（Main 可开始投递 summon/relocate）。 */
+  LauncherRendererReady: "quin:launcher-renderer-ready",
+  /** 启动器渲染层 → Main：请求隐藏窗口（退出动画完成）。 */
+  LauncherHide: "quin:launcher-hide",
+  /** 启动器渲染层 → Main：完成 relocate 后回报。 */
+  LauncherRelocateReady: "quin:launcher-relocate-ready",
+  /** 启动器渲染层 → Main：读取当前状态（快捷键、平台、能力、设置摘要）。 */
+  LauncherGetState: "quin:launcher-get-state",
+  /** 启动器渲染层 → Main：提交任务（经 Host 正式入列任务列表）。 */
+  LauncherSubmitTask: "quin:launcher-submit-task",
+  /** 启动器渲染层 → Main：听写转写（复用 Quin Work 语音体系）。 */
+  LauncherTranscribeVoice: "quin:launcher-transcribe-voice",
+  /** 启动器渲染层 → Main：查询当前工作区可用的斜杠命令（经 Host 订阅工作区事件）。 */
+  LauncherListSlashCommands: "quin:launcher-list-slash-commands",
+  /** 启动器渲染层 → Main：打开并跳转到指定任务。 */
+  LauncherOpenTask: "quin:launcher-open-task",
+  /** Main → 启动器渲染层：展示并定位胶囊。 */
+  LauncherSummon: "quin:launcher-summon",
+  /** Main → 启动器渲染层：即将隐藏（播退出动画）。 */
+  LauncherWillHide: "quin:launcher-will-hide",
+  /** Main → 启动器渲染层：显示器变化后重新定位。 */
+  LauncherRelocate: "quin:launcher-relocate",
+  /** Main → 启动器渲染层：从 mini 态恢复完整编辑态。 */
+  LauncherResummon: "quin:launcher-resummon",
+  /** Main → 启动器渲染层：显示一条 Toast。 */
+  LauncherToast: "quin:launcher-toast",
+  /** Main → 启动器渲染层：听写开始 / 停止（长按热键触发）。 */
+  LauncherDictation: "quin:launcher-dictation",
+  /** 启动器渲染层 → Main：首次引导卡已展示（写入设置只展示一次）。 */
+  LauncherOnboardingSeen: "quin:launcher-onboarding-seen",
+  /** Main → 启动器渲染层：外部附加附件（独立截图「回到启动器」）。 */
+  LauncherAttach: "quin:launcher-attach",
+  /** Main → 主窗工作区：主窗聚焦时把启动器热键 down/up 转发给工作区。 */
+  LauncherHotkeyForwarded: "quin:launcher-hotkey-forwarded",
+  // ---- 截图（Screenshot） ----
+  ScreenshotRendererReady: "quin:screenshot-renderer-ready",
+  /** Main → 截图渲染层：开始一次截图（启动器入口或独立入口）。 */
+  ScreenshotCaptureStart: "quin:screenshot-capture-start",
+  /** 截图渲染层 → Main：请求冻结帧。 */
+  ScreenshotCaptureFreeze: "quin:screenshot-capture-freeze",
+  /** Main → 截图渲染层：冻结帧结果。 */
+  ScreenshotFreezeResult: "quin:screenshot-freeze-result",
+  ScreenshotSave: "quin:screenshot-save",
+  ScreenshotDownload: "quin:screenshot-download",
+  ScreenshotPin: "quin:screenshot-pin",
+  /** 贴图窗口 → Main：滚轮缩放 / 不透明度 / 点击穿透 / 右键菜单等动作。 */
+  ScreenshotPinAction: "quin:screenshot-pin-action",
+  /** 贴图管理窗口 → Main：列出当前打开的贴图。 */
+  ScreenshotPinManagerList: "quin:screenshot-pin-manager-list",
+  /** 贴图管理窗口 → Main：批量复制/保存/关闭/排序贴图。 */
+  ScreenshotPinManagerAction: "quin:screenshot-pin-manager-action",
+  /** Main → 贴图窗口：更新不透明度等命令。 */
+  ScreenshotPinCommand: "quin:screenshot-pin-command",
+  ScreenshotOcr: "quin:screenshot-ocr",
+  ScreenshotCancel: "quin:screenshot-cancel",
+  /** 区域录制选区渲染层 → Main：已框选录制区域（主进程回传给录屏服务）。 */
+  ScreenshotRegionSelected: "quin:screenshot-region-selected",
+  ScreenshotScrollStart: "quin:screenshot-scroll-start",
+  /** 截图渲染层 → Main：停止正在进行的滚动截图。 */
+  ScreenshotScrollStop: "quin:screenshot-scroll-stop",
+  ScreenshotScrollState: "quin:screenshot-scroll-state",
+  /** Main → 截图渲染层：滚动截图的一帧（选区 PNG + 新增行数）。 */
+  ScreenshotScrollFrame: "quin:screenshot-scroll-frame",
+  ScreenshotHistoryList: "quin:screenshot-history-list",
+  /** 截图渲染层 → Main：把历史记录中的图片重新贴到屏幕。 */
+  ScreenshotHistoryPin: "quin:screenshot-history-pin",
+  /** 截图渲染层 → Main：删除一条截图历史记录（只删索引，不删已保存文件）。 */
+  ScreenshotHistoryDelete: "quin:screenshot-history-delete",
+  /** 独立截图渲染层 → Main：独立截图首次引导已展示（写入 screenshotOnboardingSeen）。 */
+  ScreenshotOnboardingSeen: "quin:screenshot-onboarding-seen",
+  /** 独立截图渲染层 → Main：「复制并回到启动器」：携带选区 PNG 唤起启动器并回填附件。 */
+  ScreenshotOpenLauncher: "quin:screenshot-open-launcher",
+  // ---- 录屏（Recording） ----
+  RecordingRendererReady: "quin:recording-renderer-ready",
+  RecordingCommand: "quin:recording-command",
+  RecordingState: "quin:recording-state",
+  RecordingStop: "quin:recording-stop",
 } as const;
 
 export type PlatformChannelName = (typeof PlatformChannels)[keyof typeof PlatformChannels];
@@ -728,6 +905,8 @@ export const HostMessageTypes = {
    * Renderer 与手机只提交意图，目录分配与 admission 由窗口 Host 完成。
    */
   PrepareProjectWorkspace: "prepare-project-workspace",
+  /** Main → 发起窗口的 Host：执行已准入的数据目录迁移。 */
+  UpdateDataBaseDir: "update-data-base-dir",
   /** main → host：复用现有服务，对新的 RPC MessagePort 暴露服务 */
   AttachServicePort: "attach-service-port",
   /** main → host：精确释放一个 RPC MessagePort attachment */
@@ -764,6 +943,8 @@ export const HostMessageTypes = {
   OffPeakRun: "off-peak-run",
   /** main → host：browser-use 命令执行结果（CDP 执行完回传，按 requestId 关联） */
   BrowserExecuteResult: "browser-execute-result",
+  /** main → host：Chrome 扩展 backend 列表变化（完整快照，Host 用于 interaction/browserList） */
+  BrowserExtensionBackendsChanged: "browser-extension-backends-changed",
   /** main → host：本地视频 canonical path 授权结果 */
   LocalMediaPreviewPathAuthorizeResult: "local-media-preview-path-authorize-result",
   /** main → host：凭据加解密结果（按 requestId 关联到 Host 侧桥上的一次等待） */
@@ -782,6 +963,16 @@ export const HostMessageTypes = {
   NetworkCapture: "network-capture",
   /** main → host：Agent 回复语言变化（Host 内存持有，应答 CLI 的 session/readReplyLanguage） */
   ReplyLanguageChanged: "reply-language-changed",
+  /** main → host：启动器查询工作区斜杠命令（订阅 Agent 的 workspace_slash_commands_update） */
+  LauncherListSlashCommands: "launcher-list-slash-commands",
+  /** main → host：启动器提交任务（正式建会话 + 首条消息），按 requestId 回执 */
+  LauncherSubmitTask: "launcher-submit-task",
+  /** main → host：启动器听写转写（走 provider 的语音识别（ASR）能力） */
+  LauncherTranscribeVoice: "launcher-transcribe-voice",
+  /** main → host：查询语音识别（ASR provider）是否就绪 */
+  LauncherTranscriptionReady: "launcher-transcription-ready",
+  /** main → host：OCR 远程模式（用户配置的视觉多模态模型） */
+  ScreenshotOcrRemote: "screenshot-ocr-remote",
 } as const;
 
 /** host process → main process 的反馈消息类型 */
@@ -801,6 +992,8 @@ export const HostResponseTypes = {
   RemoteWorkspaceContextBindFailed: "remote-workspace-context-bind-failed",
   /** window Host → main：项目导航的目录/远端 scope 准备结果（按 requestId 关联） */
   ProjectWorkspacePrepared: "project-workspace-prepared",
+  /** 发起窗口的 Host → Main：通知登记的迁移已完成或失败。 */
+  DataBaseDirUpdateResult: "data-base-dir-update-result",
   /** host 进程日志上报 */
   Log: "log",
   /** host 内拉起新的 agent 子进程 */
@@ -885,6 +1078,16 @@ export const HostResponseTypes = {
   ProviderProvisioningExecutionResult: "provider-provisioning-execution-result",
   /** Renderer → Host：设备配置下发请求 */
   ProviderProvisioningLaneRequest: "provider-provisioning-lane-request",
+  /** host → main：启动器查询斜杠命令结果（按 requestId 关联） */
+  LauncherListSlashCommandsResult: "launcher-list-slash-commands-result",
+  /** host → main：启动器提交任务结果（按 requestId 关联） */
+  LauncherSubmitTaskResult: "launcher-submit-task-result",
+  /** host → main：启动器听写转写结果（按 requestId 关联） */
+  LauncherTranscribeVoiceResult: "launcher-transcribe-voice-result",
+  /** host → main：语音识别（ASR provider）就绪状态（按 requestId 关联） */
+  LauncherTranscriptionReadyResult: "launcher-transcription-ready-result",
+  /** host → main：OCR 远程模式结果（按 requestId 关联） */
+  ScreenshotOcrRemoteResult: "screenshot-ocr-remote-result",
 } as const;
 
 // ============================================================================
@@ -896,6 +1099,10 @@ export interface PlatformChannelMap {
   [PlatformChannels.SelectDirectory]: {
     request: void;
     response: string | null;
+  };
+  [PlatformChannels.UpdateDataBaseDir]: {
+    request: string | undefined;
+    response: void;
   };
   [PlatformChannels.SelectFile]: {
     request: void;
@@ -983,6 +1190,10 @@ export interface PlatformChannelMap {
   };
   [PlatformChannels.OpenWorkspacePath]: {
     request: string;
+    response: void;
+  };
+  [PlatformChannels.OpenAttachmentPaths]: {
+    request: string[];
     response: void;
   };
   [PlatformChannels.ConnectRemote]: {
@@ -1493,5 +1704,131 @@ export interface PlatformChannelMap {
   [PlatformChannels.VoiceHotkeyTriggered]: {
     request: VoiceGlobalHotkeyTriggeredPayload;
     response: void;
+  };
+  // ---- 桌面启动器（Launcher） ----
+  [PlatformChannels.LauncherRendererReady]: { request: void; response: void };
+  [PlatformChannels.LauncherHide]: { request: number | undefined; response: void };
+  [PlatformChannels.LauncherRelocateReady]: { request: void; response: void };
+  [PlatformChannels.LauncherGetState]: { request: void; response: LauncherRuntimeState };
+  [PlatformChannels.LauncherSubmitTask]: {
+    request: LauncherSubmitTaskPayload;
+    response: LauncherSubmitTaskResult;
+  };
+  [PlatformChannels.LauncherTranscribeVoice]: {
+    request: LauncherTranscribeVoicePayload;
+    response: LauncherTranscribeVoiceResult;
+  };
+  [PlatformChannels.LauncherOpenTask]: {
+    request: { workspacePath: string; workspaceIdentity?: string; taskId: string };
+    response: { ok: boolean; error?: string };
+  };
+  [PlatformChannels.LauncherListSlashCommands]: {
+    request: LauncherListSlashCommandsPayload;
+    response: LauncherListSlashCommandsResult;
+  };
+  [PlatformChannels.LauncherSummon]: { request: LauncherSummonPayload; response: void };
+  [PlatformChannels.LauncherWillHide]: { request: LauncherWillHidePayload; response: void };
+  [PlatformChannels.LauncherRelocate]: { request: LauncherRelocatePayload; response: void };
+  [PlatformChannels.LauncherResummon]: { request: void; response: void };
+  [PlatformChannels.LauncherToast]: { request: LauncherToastPayload; response: void };
+  [PlatformChannels.LauncherAttach]: { request: LauncherAttachPayload; response: void };
+  [PlatformChannels.LauncherHotkeyForwarded]: {
+    request: LauncherHotkeyForwardPayload;
+    response: void;
+  };
+  // ---- 截图（Screenshot） ----
+  [PlatformChannels.ScreenshotRendererReady]: { request: void; response: void };
+  [PlatformChannels.ScreenshotCaptureStart]: {
+    request: ScreenshotCaptureStartPayload;
+    response: void;
+  };
+  [PlatformChannels.ScreenshotCaptureFreeze]: {
+    request: { displayId?: number };
+    response: ScreenshotFreezeResult;
+  };
+  [PlatformChannels.ScreenshotFreezeResult]: {
+    request: ScreenshotFreezeResult;
+    response: void;
+  };
+  [PlatformChannels.ScreenshotSave]: {
+    request: ScreenshotSaveRequest;
+    response: ScreenshotSaveResult;
+  };
+  [PlatformChannels.ScreenshotDownload]: {
+    request: ScreenshotSaveRequest;
+    response: ScreenshotSaveResult;
+  };
+  [PlatformChannels.ScreenshotPin]: {
+    request: ScreenshotPinRequest;
+    response: ScreenshotPinResult;
+  };
+  [PlatformChannels.ScreenshotPinAction]: {
+    request: ScreenshotPinActionRequest;
+    response: ScreenshotPinActionResult;
+  };
+  [PlatformChannels.ScreenshotPinCommand]: {
+    request: ScreenshotPinCommand;
+    response: void;
+  };
+  [PlatformChannels.ScreenshotPinManagerList]: {
+    request: void;
+    response: ScreenshotPinManagerItem[];
+  };
+  [PlatformChannels.ScreenshotPinManagerAction]: {
+    request: ScreenshotPinManagerActionRequest;
+    response: ScreenshotPinManagerActionResult;
+  };
+  [PlatformChannels.ScreenshotOcr]: {
+    request: ScreenshotOCRRequest;
+    response: ScreenshotOcrResult;
+  };
+  [PlatformChannels.ScreenshotCancel]: {
+    request: { reason?: string };
+    response: void;
+  };
+  [PlatformChannels.ScreenshotRegionSelected]: {
+    request: { selection: ScreenshotRect };
+    response: void;
+  };
+  [PlatformChannels.ScreenshotScrollStart]: {
+    request: ScreenshotScrollCaptureStartRequest;
+    response: { ok: boolean; error?: string };
+  };
+  [PlatformChannels.ScreenshotScrollStop]: {
+    request: void;
+    response: { ok: boolean };
+  };
+  [PlatformChannels.ScreenshotScrollState]: {
+    request: ScreenshotScrollStatePayload;
+    response: void;
+  };
+  [PlatformChannels.ScreenshotScrollFrame]: {
+    request: ScreenshotScrollFramePayload;
+    response: void;
+  };
+  [PlatformChannels.ScreenshotHistoryList]: {
+    request: void;
+    response: ScreenshotHistoryEntry[];
+  };
+  [PlatformChannels.ScreenshotHistoryPin]: {
+    request: { id: string };
+    response: ScreenshotPinResult;
+  };
+  [PlatformChannels.ScreenshotHistoryDelete]: {
+    request: { id: string };
+    response: ScreenshotHistoryEntry[];
+  };
+  [PlatformChannels.ScreenshotOnboardingSeen]: { request: void; response: void };
+  [PlatformChannels.ScreenshotOpenLauncher]: {
+    request: { png: Uint8Array };
+    response: { ok: boolean; error?: string };
+  };
+  // ---- 录屏（Recording） ----
+  [PlatformChannels.RecordingRendererReady]: { request: void; response: void };
+  [PlatformChannels.RecordingCommand]: { request: RecordingCommand; response: void };
+  [PlatformChannels.RecordingState]: { request: RecordingStatePayload; response: void };
+  [PlatformChannels.RecordingStop]: {
+    request: RecordingStopRequest;
+    response: RecordingStopResult;
   };
 }

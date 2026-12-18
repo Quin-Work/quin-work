@@ -37,8 +37,8 @@ import {
   openPluginSettings,
 } from "../helpers/plugin-management-lifecycle.js";
 
-const PLUGIN_STABLE_ID = "skill-creator@quin-plugins-official";
-const STORE_TRY_PLUGIN_STABLE_ID = "quin-guide@quin-plugins-official";
+const PLUGIN_STABLE_ID = "skill-creator@zcode-plugins-official";
+const STORE_TRY_PLUGIN_STABLE_ID = "quin-guide@zcode-plugins-official";
 const STORE_TRY_PLUGIN_ICON =
   "https://cdn-zcode.z.ai/zcode/official-plugin/assets/quin-guide/icon.png";
 const PROMPT_MARKER = "E2E_PLUGIN_REFERENCE";

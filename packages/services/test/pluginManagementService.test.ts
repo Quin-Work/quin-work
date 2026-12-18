@@ -7,9 +7,9 @@ describe("pluginManagementService suggested prompt operations", () => {
     const progressEvent = vi.fn();
     const onDynamicPluginOperationProgress = vi.fn(() => progressEvent);
     const resolveSuggestedPluginReference = vi.fn(async () => ({
-      stableId: "document-skills@quin-plugins-official",
+      stableId: "document-skills@zcode-plugins-official",
       status: "missing" as const,
-      marketplace: "quin-plugins-official",
+      marketplace: "zcode-plugins-official",
       pluginName: "document-skills",
       sourceTrust: "official" as const,
       diagnostics: [],
@@ -33,7 +33,7 @@ describe("pluginManagementService suggested prompt operations", () => {
         workspacePath: "/remote/workspace",
         workspaceIdentity: "ssh://host/remote/workspace",
         remoteSessionId: "remote-session-1",
-        stableId: "document-skills@quin-plugins-official",
+        stableId: "document-skills@zcode-plugins-official",
         operationId: "suggested-1",
         clientMode: "web-remote-replayable",
         deliveryKind: "web-remote-replayable",
@@ -47,7 +47,7 @@ describe("pluginManagementService suggested prompt operations", () => {
       workspacePath: "/remote/workspace",
       workspaceIdentity: "ssh://host/remote/workspace",
       remoteSessionId: "remote-session-1",
-      stableId: "document-skills@quin-plugins-official",
+      stableId: "document-skills@zcode-plugins-official",
       operationId: "suggested-1",
       clientMode: "web-remote-replayable",
       deliveryKind: "web-remote-replayable",

@@ -19,7 +19,6 @@ import { useOptionalBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.j
 import { resolveRemoteWorkspaceSessionIdForTarget } from "@/hooks/useResolvedRemoteWorkspaceSessionId.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
-import { clearBrowserRecentVisitsForTask } from "@/store/browserRecentVisitsStore.js";
 import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { forgetWorkspaceConversation } from "@/v4/workspaceConnectionRegistry.js";
 import { logger } from "@/logger.js";
@@ -238,11 +237,9 @@ export function useArchiveManagement(tree: ProjectTree) {
             if (outcome.status === "deleted") {
               counts.succeeded += 1;
               // 删除是永久事实：本地残留必须同步清掉，否则重启或重新打开侧栏时
-              // 已删任务会以「幽灵」形态回来（最近访问、任务状态含 composer 草稿桶）。
-              clearBrowserRecentVisitsForTask(
-                task.workspaceIdentity?.trim() || task.workspacePath,
-                task.taskId,
-              );
+              // 已删任务会以「幽灵」形态回来（任务状态含 composer 草稿桶）。
+              // 最近访问按工作区共享（不再按会话分桶），删任务不能清掉其他任务的历史；未访问的
+              // 网址会在 20 条上限与 50 个工作区上限的淘汰里自然退场。
               useQuinSessionStore
                 .getState()
                 .removeTaskState(task.workspacePath, task.taskId, task.workspaceIdentity);

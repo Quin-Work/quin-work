@@ -120,8 +120,14 @@ describe("marketplace 自定义导入 E2E (真实 agent facade)", () => {
  * 这类失败与产品行为无关（换台机器/换个网络就能过），按文件头「不可达则 skip」的既定口径跳过。
  */
 function isNetworkUnavailableError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
-  return /timed out|ETIMEDOUT|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|socket hang up/iu.test(
+  // execFile 的 message 只有 `Command failed: git clone …`，真正的归因在 stderr 里；
+  // 不看 stderr 时，ls-remote 能过、clone 中途断网的机器会被判成产品失败（而不是环境跳过）。
+  const stderr =
+    typeof error === "object" && error !== null && "stderr" in error
+      ? String((error as { stderr?: unknown }).stderr ?? "")
+      : "";
+  const message = `${error instanceof Error ? error.message : String(error)}\n${stderr}`;
+  return /timed out|ETIMEDOUT|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|socket hang up|Could not resolve host|Failed to connect|Connection was reset|Connection reset by peer|The remote end hung up|RPC failed|early EOF|unable to access/iu.test(
     message,
   );
 }

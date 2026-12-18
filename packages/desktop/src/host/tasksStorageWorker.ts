@@ -1,6 +1,12 @@
 import { parentPort, workerData } from "node:worker_threads";
+import { realpath } from "node:fs/promises";
 import { z } from "zod";
-import { prepareTasksIndexStorage } from "@quin/services/storage-startup";
+import {
+  hasTasksIndexWalFrames,
+  prepareTasksIndexStorage,
+  verifyConfiguredDataDirectoryMigrationOnStartup,
+  verifyTasksIndexStorageIntegrity,
+} from "@quin/services/storage-startup";
 import {
   classifyDatabaseStartupError,
   databaseStartupErrorDetails,
@@ -12,8 +18,34 @@ const data = z
   .strict()
   .parse(workerData);
 try {
-  await prepareTasksIndexStorage(data.path, (phase, migration) =>
-    parentPort?.postMessage({ type: "progress", phase, migration }),
+  const onProgress: Parameters<typeof prepareTasksIndexStorage>[1] = (phase, migration) =>
+    parentPort?.postMessage({ type: "progress", phase, migration });
+  // 必须在任何开库动作之前读 WAL 证据：SQLite 一开库就会恢复并回收侧车。
+  const hasWalFrames = await hasTasksIndexWalFrames(data.path);
+  let checked = false;
+  // 迁移凭据可能落后于启动路径；只在验证方确认选中目录和主库身份后才就地修复目标库。
+  await verifyConfiguredDataDirectoryMigrationOnStartup(
+    () => onProgress("checking"),
+    async (path) => {
+      const [selectedPath, workerPath] = await Promise.all([realpath(path), realpath(data.path)]);
+      const matches =
+        process.platform === "win32"
+          ? selectedPath.toLowerCase() === workerPath.toLowerCase()
+          : selectedPath === workerPath;
+      if (!matches) {
+        throw Object.assign(new Error("Verified task storage does not match the worker database"), {
+          kind: "open_failed",
+        });
+      }
+      await verifyTasksIndexStorageIntegrity(path, onProgress, { waitForLock: false });
+      checked = true;
+    },
+  );
+  await prepareTasksIndexStorage(
+    data.path,
+    onProgress,
+    {},
+    checked ? "checked" : hasWalFrames ? "wal" : "unchecked",
   );
   parentPort?.postMessage({ type: "done" });
 } catch (error) {

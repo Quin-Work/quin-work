@@ -205,6 +205,29 @@ describe("ProviderConfigService", () => {
       service.dispose();
     }
   });
+  it("保存 provider 时保留 capabilities（能力字段不能在成员重建时丢失）", async () => {
+    const original = personalProvider(["A"]).overlay(
+      new ProviderConfig({ capabilities: ["text", "stt"] }),
+    );
+    const personal = new MemoryPersonalRepository(
+      layerSnapshot("personal-1", new ProviderConfigMap([["p", original]])),
+    );
+    const service = new ProviderConfigService({
+      quinBuiltinSource: new MutableSource(layerSnapshot("builtin-1")),
+      personalRepository: personal,
+    });
+    try {
+      await service.savePersonalProviderOverlay("p", original, undefined, {
+        providerName: "renamed",
+      });
+      expect(personal.current.providers.get("p")?.toJSON().capabilities).toEqual([
+        "text",
+        "stt",
+      ]);
+    } finally {
+      service.dispose();
+    }
+  });
   it("Todo90：添加固定配置同时保存模式；不完整时不得留下成员", async () => {
     const builtin = new MutableSource(layerSnapshot("builtin-1"));
     const personal = new MemoryPersonalRepository(

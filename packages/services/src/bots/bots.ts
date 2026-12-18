@@ -28,6 +28,13 @@ export interface BotSaveBotParams {
   webhookSecretValue?: string;
 }
 
+/** 只描述「解析/校验失败」的存储文件；普通 IO 失败不作为可重建依据。 */
+export interface BotStorageIssue {
+  kind: "config" | "state";
+  filename: string;
+  fingerprint: string;
+}
+
 export interface BotTestResult {
   ok: boolean;
   message: string;
@@ -142,6 +149,10 @@ export interface IBotsService {
   syncAppRuntimePreferences(preferences: QuinAgentAppRuntimePreferences): Promise<void>;
   getStatus(): Promise<BotServiceStatus>;
   getConfig(): Promise<BotsConfigFile>;
+  /** 返回可显式恢复的损坏文件快照；普通 IO 失败仍抛错，不作为清空依据。 */
+  getStorageIssues(): Promise<BotStorageIssue[]>;
+  /** 仅对用户已确认且指纹未变化的文件执行备份和重建；不删除凭据。 */
+  recoverStorage(issues: BotStorageIssue[]): Promise<void>;
   listWorkspaceRefs(params?: BotListWorkspaceRefsParams): Promise<BotWorkspaceRef[]>;
   getUserConfigOptions(params: BotUserConfigOptionsParams): Promise<QuinConfigOption[]>;
   beginFeishuRegistration(

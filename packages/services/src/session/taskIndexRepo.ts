@@ -2194,7 +2194,15 @@ export class TaskIndexRepo {
       const requestedUnreadAt = params.patch.unreadAt;
       const allocatingUnreadAt = typeof requestedUnreadAt === "number";
       const mutatingUnreadAt = "unreadAt" in params.patch;
-      const transactional = deleting || mutatingUnreadAt;
+      // 取消归档也要写 unarchived_at（自动归档判据），必须与主更新同一事务提交。
+      // 列由 Host 启动期的项目组织态迁移添加；未跑过该准备的库（例如 CLI 侧直接建库）没有这一列，
+      // 此时跳过记录，保持与旧库一致的行为。
+      const canRecordUnarchivedAt = this.hasColumn("tasks", "unarchived_at");
+      const unarchiving =
+        canRecordUnarchivedAt &&
+        params.patch.archived === false &&
+        this.getTaskRow(params)?.archived === 1;
+      const transactional = deleting || mutatingUnreadAt || unarchiving;
       if (transactional) {
         database.exec("BEGIN IMMEDIATE");
       }
@@ -2236,6 +2244,13 @@ export class TaskIndexRepo {
           titleOverridden: params.patch.titleOverridden ?? row.title_overridden === 1,
           writeUnreadAt: mutatingUnreadAt,
         });
+        // Bug 根因：自动归档判据只看 CLI 最后活动时间，取消归档不改它（I6），超期任务被手动
+        // 取消归档后，下一轮扫描（5 分钟 / 设置补扫 / 重启）立刻又写回 archived=1。
+        // 修法：把真实的 1→0 取消归档记为一次用户活动，自动归档同时要求它早于保留期。
+        if (canRecordUnarchivedAt && params.patch.archived === false && row.archived === 1)
+          database
+            .prepare("UPDATE tasks SET unarchived_at=? WHERE workspace_key=? AND task_id=?")
+            .run(Date.now(), workspaceKey(params), params.taskId);
         if (deleting) {
           // 删除标记和 grouped 引用必须原子提交；否则任一写入失败都会让
           // sessions-index 内容、task 可见性和 SQLite 分组归属长期处于互相矛盾的状态。

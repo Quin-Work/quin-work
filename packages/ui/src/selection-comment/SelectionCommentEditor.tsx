@@ -60,6 +60,9 @@ export function SelectionCommentEditor({
   const [placement, setPlacement] = useState<SelectionAnchoredPlacement | null>(null);
   const latestCancel = useRef(onCancel);
   latestCancel.current = onCancel;
+  // 已输入但未保存的内容：点外部时不能静默丢弃用户刚写的评论。
+  const latestValue = useRef(value);
+  latestValue.current = value;
   useSelectionAnchoredPosition(ref, { center, top, bottom }, `${mode}:${locale}`, setPlacement, 12);
 
   useEffect(() => {
@@ -69,6 +72,8 @@ export function SelectionCommentEditor({
     input?.setSelectionRange(input.value.length, input.value.length);
     const dismiss = (event: PointerEvent) => {
       if (ref.current?.contains(event.target as Node)) return;
+      // 已经写了内容时，点外部不关闭：用户意图多半是继续编辑，而不是放弃。
+      if (latestValue.current.trim()) return;
       latestCancel.current();
     };
     document.addEventListener("pointerdown", dismiss, true);

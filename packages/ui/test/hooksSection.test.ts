@@ -35,7 +35,7 @@ describe("Hooks settings page", () => {
       [],
       [
         {
-          pluginId: "computer-use@quin-plugins-official",
+          pluginId: "computer-use@zcode-plugins-official",
           pluginName: "computer-use",
           detail: { event: "PreToolUse", type: "command", command: "official" },
           pluginEnabled: true,
@@ -55,7 +55,7 @@ describe("Hooks settings page", () => {
         .filter((section) => section.kind === "plugin")
         .flatMap((section) => section.hooks.map((hook) => hook.pluginId)),
     ).toEqual([
-      "computer-use@quin-plugins-official",
+      "computer-use@zcode-plugins-official",
       "quin-cua@custom-marketplace",
     ]);
   });

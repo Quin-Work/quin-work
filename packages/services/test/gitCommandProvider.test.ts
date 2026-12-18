@@ -36,6 +36,17 @@ function createEnvironmentProvider(binaryPath = "git"): GitEnvironmentProvider {
   };
 }
 
+/** 只读命令执行前会先探测 filter 配置；这里模拟「仓库没配任何 filter driver」（退出码 1）。 */
+function createFilterProbeChild() {
+  const child = createMockChild();
+  queueMicrotask(() => child.emit("close", 1, null));
+  return child;
+}
+
+function isFilterProbe(args: readonly string[]): boolean {
+  return args.includes("config");
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(0));
@@ -50,7 +61,9 @@ afterEach(() => {
 describe("gitCommandProvider timeout cleanup", () => {
   it("returns after bounded cleanup when a timed-out child never closes", async () => {
     const child = createMockChild();
-    spawnMock.mockReturnValue(child);
+    spawnMock.mockImplementation((_command: string, args: string[]) =>
+      isFilterProbe(args) ? createFilterProbeChild() : child,
+    );
     const provider = createGitCommandProvider({
       environmentProvider: createEnvironmentProvider(),
       platform: "darwin",
@@ -88,8 +101,9 @@ describe("gitCommandProvider timeout cleanup", () => {
   it("uses taskkill to force-kill the process tree on Windows timeouts", async () => {
     const child = createMockChild(24680);
     const taskkillChild = createMockChild(13579);
-    spawnMock.mockImplementation((command: string) => {
-      return command === "taskkill" ? taskkillChild : child;
+    spawnMock.mockImplementation((command: string, args: string[]) => {
+      if (command === "taskkill") return taskkillChild;
+      return isFilterProbe(args) ? createFilterProbeChild() : child;
     });
     const provider = createGitCommandProvider({
       environmentProvider: createEnvironmentProvider(),
@@ -127,7 +141,9 @@ describe("gitCommandProvider timeout cleanup", () => {
 
   it("uses the child close result when the process exits during the grace period", async () => {
     const child = createMockChild();
-    spawnMock.mockReturnValue(child);
+    spawnMock.mockImplementation((_command: string, args: string[]) =>
+      isFilterProbe(args) ? createFilterProbeChild() : child,
+    );
     const provider = createGitCommandProvider({
       environmentProvider: createEnvironmentProvider(),
       platform: "darwin",

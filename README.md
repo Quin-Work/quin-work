@@ -8,10 +8,6 @@
   Seek wisdom, empower team collaboration
 </p>
 <p align="center">
-  <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=47ag983c-8fcb-4d6d-814b-5395193a712c&amp;qr_code=true">飞书社群</a> ·
-  <a href="https://discord.gg/z9aBcQXZQ3">Discord</a>
-</p>
-<p align="center">
   简体中文 | <a href="README.en.md">English</a>
 </p>
 
@@ -33,21 +29,22 @@ Quin Work 是 AI 编程工作台，提供桌面应用、浏览器界面和终端
 | 远程与协同 | SSH / WSL 远程工作区、远程设备管理、手机远控（局域网扫码配对 + Bot Channel）、会话分享、协作在线状态 |
 | 数据 | 数据同步（技能 / MCP / 插件 / 子智能体 / 命令 / 钩子按设备推送）、使用统计、数据导入、归档管理 |
 | 团队与自托管 | 团队与成员、自托管实例接入、OIDC 单点登录、SCIM 目录同步、MDM 托管策略、审计 |
+| 企业团队（计划中） | 企业账号登录与团队空间接入、团队级资源共享与会话分享管理页、角色与权限细化、审计导出 |
 | 个性化 | 语音（转写 / 朗读 / 全局热键）、皮肤与光效、桌面宠物、回复风格与人设 |
 | 知识生产 | 资料库、白板 / 看板、PDF 与演示文稿相关插件 |
 
-与上游 ZCode 的功能差异（哪些是 Quin 新增、哪些尚未迁移、哪些口径更严格）见
+> 「企业团队（计划中）」是**尚未实现**的方向：首次引导的「企业使用」入口与企业登录表单已就绪，企业服务端登录
+> （`/api/auth/login`、HTTPS 与跨域接入）待接入；Web 会话分享管理页随企业团队功能一并加入。
+
+与上游产品的功能差异（哪些是 Quin 新增、哪些尚未迁移、哪些口径更严格）见
 [docs/quin-vs-zcode.md](docs/quin-vs-zcode.md)。
 
 ## 更新
 
-- 2026-11-14：v1.0.0。完成上游 ZCode v3.17.2 主体迁移（v4 gateway、session lifecycle、数据同步）；
-  远端同步入口统一到数据同步弹窗；手机远控改为局域网配对并修复其启动崩溃；
-  迁入 workspace-config-catalog / settings-scope / project-workflow / conversation-share-interaction
-  等模块，会话分享交互整体替换为上游实现；修复会话标题在 runtime 未就绪时长期为空；
-  整理功能概览与上游差异对比（[docs/quin-vs-zcode.md](docs/quin-vs-zcode.md)）。
-- 2026-10-10：更新至 Quin Work v3.15.1 版本。
-- 2026-9-23：更新至 Quin Work v3.14.3 版本。
+- 2026-12-11：Quin Work v2.2.0 · 上游 v4.1.2 + v4.2.0
+- 2026-11-14：Quin Work v1.0.0 · 上游 v3.17.2
+- 2026-10-10：Quin Work v3.15.1 · 上游 v3.15.1（该版本沿用上游版本号）
+- 2026-9-23：Quin Work v3.14.3 · 上游 v3.14.3（该版本沿用上游版本号）
 
 ## 初始化
 

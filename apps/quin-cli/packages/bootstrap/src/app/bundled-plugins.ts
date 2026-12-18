@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { dirname, join, resolve, sep } from "node:path";
@@ -157,7 +157,10 @@ async function seedBundledOfficialPlugins(input: {
             if (manifestWritten) return;
           }
 
-          const temporaryRoot = `${targetRoot}.tmp-${process.pid}-${Date.now()}`;
+          // 候选目录名必须进程内、同毫秒内都唯一：pid + Date.now() 在并发 seed 同一插件
+          // （锁等待超时降级后两个 writer 会并行）时可能撞名，后者的「清理候选目录」会把
+          // 前者正在写的文件删掉，表现为 write 报 ENOENT。
+          const temporaryRoot = `${targetRoot}.tmp-${process.pid}-${randomUUID()}`;
           await removeOfficialPluginCacheDirectory(temporaryRoot, retryBudget);
           await mkdir(temporaryRoot, { recursive: true });
 

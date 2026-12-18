@@ -28,12 +28,15 @@ export type SettingsSectionId =
   | "computerUse"
   | "automations"
   | "shortcuts"
+  | "launcher"
   | "mobile"
   | "desktopPet"
   | "projects"
+  | "worktrees"
   | "archives"
   | "teams"
   | "voice"
+  | "meeting"
   | "agentBehavior";
 
 export type SettingsPluginTabTarget = "plugins" | "mcps" | "skills" | "commands";
@@ -46,6 +49,7 @@ const SETTINGS_SECTION_INTENT_KEY = "quin-settings-section-intent",
 const SETTINGS_MODEL_PROVIDER_ID_INTENT_KEY = "quin-settings-model-provider-id-intent";
 const SETTINGS_SOURCE_SERVER_ID_INTENT_KEY = "quin-settings-source-server-id-intent";
 const SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY = "quin-settings-source-server-details-intent";
+const SETTINGS_WORKTREES_TARGET_INTENT_KEY = "quin-settings-worktrees-target-intent";
 const SETTINGS_HOOK_WORKSPACE_PATH_INTENT_KEY = "quin-settings-hook-workspace-path-intent";
 const SETTINGS_SECTION_INTENT_EVENT = "quin:settings-section-intent",
   SETTINGS_LAST_SECTION_STORAGE_KEY = "quin-settings-last-section";
@@ -64,6 +68,17 @@ const HIDDEN_SETTINGS_SECTIONS = new Set<SettingsSectionId>([
   "selfHostedEntitlement",
 ]);
 
+/** 项目菜单 › Worktrees 的落点：预选项目所在设备与该项目（docs/git/worktree.md §3.10）。 */
+export interface SettingsWorktreesTarget {
+  projectId: string;
+  /** 项目名：项目没有 worktree 时，项目过滤仍显示这个名称。 */
+  projectName: string;
+  /** 项目主目录；本机项目据此选中本机设备。 */
+  workspacePath: string;
+  /** 远端项目所在设备；本机项目缺省。 */
+  sourceServerId?: string;
+}
+
 export interface SettingsSectionIntentEventDetail {
   section: SettingsSectionId;
   pluginTab?: SettingsPluginTabTarget;
@@ -74,6 +89,8 @@ export interface SettingsSectionIntentEventDetail {
   sourceServerId?: string;
   /** 连同失败连接的详情一起打开（仍要求同时给出 sourceServerId）。 */
   sourceServerDetails?: boolean;
+  /** Worktrees 分区要预选的设备与项目（docs/git/worktree.md §3.10）。 */
+  worktreesTarget?: SettingsWorktreesTarget;
   /** 受管 worktree 任务「去审核」时的会话 cwd，钩子设置页按它发现声明（D23）。 */
   hookWorkspacePath?: string;
 }
@@ -107,12 +124,15 @@ function isSettingsSectionId(value: string): value is SettingsSectionId {
     value === "computerUse" ||
     value === "automations" ||
     value === "shortcuts" ||
+    value === "launcher" ||
     value === "mobile" ||
     value === "desktopPet" ||
     value === "projects" ||
+    value === "worktrees" ||
     value === "archives" ||
     value === "teams" ||
     value === "voice" ||
+    value === "meeting" ||
     value === "agentBehavior"
   );
 }
@@ -251,6 +271,7 @@ export function setPendingSettingsSectionIntent(
     modelProviderId?: string;
     sourceServerId?: string;
     sourceServerDetails?: boolean;
+    worktreesTarget?: SettingsWorktreesTarget;
     hookWorkspacePath?: string;
   } = {},
 ): void {
@@ -303,6 +324,14 @@ export function setPendingSettingsSectionIntent(
     } else {
       window.sessionStorage.removeItem(SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY);
     }
+    if (section === "worktrees" && options.worktreesTarget) {
+      window.sessionStorage.setItem(
+        SETTINGS_WORKTREES_TARGET_INTENT_KEY,
+        JSON.stringify(options.worktreesTarget),
+      );
+    } else {
+      window.sessionStorage.removeItem(SETTINGS_WORKTREES_TARGET_INTENT_KEY);
+    }
     if (hookWorkspacePath) {
       window.sessionStorage.setItem(SETTINGS_HOOK_WORKSPACE_PATH_INTENT_KEY, hookWorkspacePath);
     } else {
@@ -329,6 +358,9 @@ export function setPendingSettingsSectionIntent(
               ...(options.sourceServerDetails ? { sourceServerDetails: true } : {}),
             }
           : {}),
+        ...(section === "worktrees" && options.worktreesTarget
+          ? { worktreesTarget: options.worktreesTarget }
+          : {}),
       },
     }),
   );
@@ -344,6 +376,7 @@ function clearPendingSettingsSectionIntent(): void {
     window.sessionStorage.removeItem(SETTINGS_MODEL_PROVIDER_ID_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_SOURCE_SERVER_ID_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY);
+    window.sessionStorage.removeItem(SETTINGS_WORKTREES_TARGET_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_PLUGIN_TAB_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_PLUGIN_ORIGIN_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_PLUGIN_SCOPE_KEY_INTENT_KEY);
@@ -411,6 +444,36 @@ export function consumePendingSettingsPluginOrigin(): SettingsPluginNavigationOr
 }
 
 /** 与 scopeKey 相同：挂载时读取，挂载完成后再清理，兼容 Strict Mode 双执行 initializer。 */
+/** 项目菜单 › Worktrees 的一次性落点；格式不符或没有时返回 undefined。 */
+export function consumePendingSettingsWorktreesTarget(): SettingsWorktreesTarget | undefined {
+  if (typeof window === "undefined") {
+    return undefined;
+  }
+  try {
+    const raw = window.sessionStorage.getItem(SETTINGS_WORKTREES_TARGET_INTENT_KEY);
+    window.sessionStorage.removeItem(SETTINGS_WORKTREES_TARGET_INTENT_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as Partial<SettingsWorktreesTarget> | null;
+    if (
+      !parsed ||
+      typeof parsed.projectId !== "string" ||
+      typeof parsed.projectName !== "string" ||
+      typeof parsed.workspacePath !== "string"
+    )
+      return undefined;
+    return {
+      projectId: parsed.projectId,
+      projectName: parsed.projectName,
+      workspacePath: parsed.workspacePath,
+      ...(typeof parsed.sourceServerId === "string" && parsed.sourceServerId
+        ? { sourceServerId: parsed.sourceServerId }
+        : {}),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 export function consumePendingSettingsHookWorkspacePath(): string | undefined {
   if (typeof window === "undefined") return undefined;
   try {

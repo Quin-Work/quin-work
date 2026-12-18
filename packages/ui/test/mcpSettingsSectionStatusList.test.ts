@@ -764,8 +764,8 @@ describe("McpSettingsSection status list", () => {
           commandRootCount: 0,
           declaredMcpServerNames: ["canva"],
           enabled: true,
-          id: "canva@quin-plugins-official",
-          marketplace: "quin-plugins-official",
+          id: "canva@zcode-plugins-official",
+          marketplace: "zcode-plugins-official",
           mcpServerNames: ["plugin:canva:canva"],
           name: "canva",
           rootPath: "/plugins/canva",
@@ -773,15 +773,15 @@ describe("McpSettingsSection status list", () => {
           source: "official",
         },
       ]),
-    ).toBe("canva@quin-plugins-official:enabled:canva:plugin:canva:canva");
+    ).toBe("canva@zcode-plugins-official:enabled:canva:plugin:canva:canva");
     expect(
       buildPluginMcpServerStatusListKey([
         {
           commandRootCount: 0,
           declaredMcpServerNames: ["canva"],
           enabled: false,
-          id: "canva@quin-plugins-official",
-          marketplace: "quin-plugins-official",
+          id: "canva@zcode-plugins-official",
+          marketplace: "zcode-plugins-official",
           mcpServerNames: ["plugin:canva:canva"],
           name: "canva",
           rootPath: "/plugins/canva",

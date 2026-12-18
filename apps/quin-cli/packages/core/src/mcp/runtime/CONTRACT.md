@@ -18,6 +18,6 @@
 
 ## 与上游的差异
 
-- 品牌：`@zcode/*` → `@quin/*`、`ZCode MCP settings` → `Quin MCP settings`。
+- 品牌：上游 `@…` 包名 → `@quin/*`，设置抬头文案换成 Quin。
 - `port.waitForServer` 在 Quin 仍是**未实现的可选方法**（随 3.4 的 WaitForMcpServers + ToolSearch 接入），因此执行准入里这一步目前恒为 `undefined`。
 - 遥测：无。

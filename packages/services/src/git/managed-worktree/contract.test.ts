@@ -74,11 +74,12 @@ describe("git worktree porcelain 契约", () => {
     expect(Object.keys(repo).sort()).toEqual([
       "create",
       "isDirty",
-      "list",
       "listStartRefs",
       "prune",
       "remove",
       "resolveManagedWorktree",
+      "resolveOrphanWorktree",
+      "scan",
     ]);
   });
 });

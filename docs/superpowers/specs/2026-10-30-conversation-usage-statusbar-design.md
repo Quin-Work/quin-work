@@ -5,7 +5,7 @@
 
 ## 1. 背景与目标
 
-参考项目 `zcode-token-usage-statusbar`（ZCode 第三方插件）在对话输入框下方提供一条常驻状态栏：生成速度、本轮 token、会话累计、工具调用、今日合计、子智能体、额度 chip。
+参考项目 `zcode-token-usage-statusbar`（第三方插件）在对话输入框下方提供一条常驻状态栏：生成速度、本轮 token、会话累计、工具调用、今日合计、子智能体、额度 chip。
 
 Quin Work 需要在**不采用任何注入手段**的前提下重建同等信息密度：全部按 Quin 现有数据面与组件体系原生实现，插件源码只作为统计口径与厂商协议的参考。
 
@@ -16,7 +16,7 @@ Quin Work 需要在**不采用任何注入手段**的前提下重建同等信息
 ## 2. 取向与原则
 
 1. **不注入、不改宿主程序文件**：不参考插件的 asar 注入、渲染桥、安装器与自动更新链路。
-2. **数据只来自 Quin 自己**：用量取自 v4 快照与 agent SQLite（`model_usage`/`turn_usage`/`tool_usage`），额度取自厂商官方接口；不读 ZCode 数据库、不读插件 `quota-secrets.json`、不读其他应用的凭据文件。
+2. **数据只来自 Quin 自己**：用量取自 v4 快照与 agent SQLite（`model_usage`/`turn_usage`/`tool_usage`），额度取自厂商官方接口；不读上游数据库、不读插件 `quota-secrets.json`、不读其他应用的凭据文件。
 3. **查不到不补零**：接口不支持、认证失败、解析失败分别有独立状态文案；合法零值才显示 0。
 4. **不引入遥测**：额度请求只发往厂商官方域或用户配置的同域中转，不经 Quin 服务端上报。
 5. **renderer 不发网络请求**：额度查询只在 host/services 进程执行，renderer 通过既有 RPC 拿结果。

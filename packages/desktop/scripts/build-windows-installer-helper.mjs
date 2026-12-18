@@ -3,7 +3,7 @@
 /**
  * 构建安装器进程 helper（`quin-installer-process-helper.exe`）。
  *
- * 上游 ZCode 用 CMake + MSVC 编译同名 C++ 工具；但 CI 的 Windows runner **没有
+ * 上游用 CMake + MSVC 编译同名 C++ 工具；但 CI 的 Windows runner **没有
  * MSVC/CMake**（同一份日志里 node-gyp 也报 "Could not find any Visual Studio"），
  * 现编必然失败。这里改用仓库既有的 C# 构建链（csc.exe，见
  * build-windows-preinstalled-entry-shim.mjs），并编译为 **AnyCPU**：

@@ -9,6 +9,10 @@ import {
   isBashInputReadOnly,
   prepareBashPermissionMatcher,
 } from "../src/tool/handlers/bash.js";
+import {
+  hasBestEffortWritePattern,
+  isSearchOrReadBashCommand,
+} from "../src/tool/handlers/bash-semantics.js";
 
 describe("bash runtime permission capability", () => {
   it("keeps display classification separate from read-only and concurrency helpers", () => {
@@ -510,3 +514,150 @@ async function writeGitIndicators(repoPath: string): Promise<void> {
   await mkdir(join(repoPath, "refs"), { recursive: true });
   await writeFile(join(repoPath, "HEAD"), "ref: refs/heads/main\n");
 }
+
+describe("uniq readonly policy", () => {
+  const check = (service: PermissionService, command: string, mode: "build" | "plan") =>
+    service.checkPermission(
+      {
+        input: { command },
+        mode,
+        riskLevel: bashToolEntry.metadata.riskLevel,
+        toolName: "Bash",
+      },
+      withRuntimeCapability({ command }),
+    );
+
+  it("allows read-only uniq forms while requiring approval for output-file and risky forms", () => {
+    const service = new PermissionService();
+
+    const safeCommands = [
+      "uniq",
+      "uniq README.md",
+      "uniq -c README.md",
+      "uniq -ic README.md",
+      "uniq -D README.md",
+      "uniq -d -u -i -z README.md",
+      "uniq -f 1 -s 2 -w 10 README.md",
+      "uniq -f1 -s2 -w10 README.md",
+      "uniq --skip-fields=1 --skip-chars 2 --check-chars=10 README.md",
+      "uniq --all-repeated README.md",
+      "uniq --all-repeated=separate README.md",
+      "uniq --group README.md",
+      "uniq --group=prepend README.md",
+      "uniq --help",
+      "uniq --version",
+      "uniq -",
+      "uniq -c -",
+      "uniq -- README.md",
+      "uniq -- -c",
+      "uniq -- -",
+      "uniq --",
+      "uniq 'a*.txt'",
+      String.raw`uniq a\*`,
+      "uniq < README.md",
+      "sort README.md | uniq -c",
+      "sort *.txt | uniq -c",
+      "LC_ALL=C uniq -c README.md",
+      "command uniq -c README.md",
+    ];
+
+    for (const command of safeCommands) {
+      expect(isBashInputReadOnly({ command }), command).toBe(true);
+      expect(isBashInputConcurrencySafe({ command }), command).toBe(true);
+      expect(check(service, command, "build"), command).toMatchObject({
+        decision: "allow",
+        ruleId: "mode.build.readOnly",
+      });
+      expect(check(service, command, "plan"), command).toMatchObject({
+        decision: "allow",
+        ruleId: "mode.plan.readOnly",
+      });
+    }
+
+    const unsafeCommands = [
+      // 第二个位置参数是输出文件，会直接创建或覆盖目标文件。
+      "uniq src.txt dst.txt",
+      "uniq -c src.txt dst.txt",
+      "uniq -ic src.txt dst.txt",
+      "uniq -D src.txt dst.txt",
+      "uniq -f 1 src.txt dst.txt",
+      "uniq -f1 src.txt dst.txt",
+      "uniq --skip-fields=1 src.txt dst.txt",
+      "uniq --skip-fields 1 src.txt dst.txt",
+      "uniq --skip-chars=2 src.txt dst.txt",
+      "uniq --check-chars 5 src.txt dst.txt",
+      "uniq --all-repeated src.txt dst.txt",
+      "uniq --all-repeated=separate src.txt dst.txt",
+      "uniq --group src.txt dst.txt",
+      "uniq --group=both src.txt dst.txt",
+      "uniq - dst.txt",
+      "uniq -c - dst.txt",
+      "uniq - -",
+      "uniq < src.txt - dst.txt",
+      "uniq -- src.txt dst.txt",
+      "uniq -- - dst.txt",
+      "uniq -c -- -c dst.txt",
+      'uniq "" dst.txt',
+      "uniq .quin/mcp.json ~/.quin/cli/config.json",
+      "uniq C:/work/src.txt C:/work/out.txt",
+      // BSD/POSIX 在首个位置参数后停止解析选项（创建名为 -c/-- 的输出文件）；GNU 会重排后置选项写 dst.txt。
+      "uniq src.txt -c",
+      "uniq src.txt -c dst.txt",
+      "uniq src.txt --",
+      // 历史 +N / -N 与非法或未知选项。
+      "uniq +1 src.txt",
+      "uniq +1 src.txt dst.txt",
+      "uniq -1 src.txt",
+      "uniq -1 src.txt dst.txt",
+      "uniq -f src.txt dst.txt",
+      "uniq -f -1 src.txt",
+      "uniq -f",
+      "uniq -cf 1 src.txt",
+      "uniq -cf 1 src.txt dst.txt",
+      "uniq -Dnone src.txt",
+      "uniq -D=none src.txt",
+      "uniq -:-c src.txt",
+      "uniq -X src.txt",
+      "uniq --skip-fields=abc src.txt",
+      // 未引用通配符展开后可能变成多个位置参数写输出文件。
+      "uniq *.txt",
+      "uniq -c a?",
+      "uniq [ab]",
+      "command -p uniq *.txt",
+      "LANG=C uniq *.txt",
+      // wrapper、环境变量、重定向、路径与命令链。
+      "command uniq src.txt dst.txt",
+      "LC_ALL=C uniq src.txt dst.txt",
+      "/usr/bin/uniq src.txt",
+      "uniq src.txt > dst.txt",
+      "sort src.txt | uniq - dst.txt",
+      "uniq src.txt && uniq src.txt dst.txt",
+    ];
+
+    for (const command of unsafeCommands) {
+      expect(isBashInputReadOnly({ command }), command).toBe(false);
+      expect(isBashInputConcurrencySafe({ command }), command).toBe(false);
+      expect(check(service, command, "build").decision, command).toBe("ask");
+      expect(check(service, command, "plan"), command).toMatchObject({
+        decision: "deny",
+        ruleId: "mode.plan.nonReadOnly",
+      });
+    }
+
+    // 展示分类与已知写语义同步覆盖 uniq 的写输出形态。
+    expect(isSearchOrReadBashCommand("uniq -c README.md")).toEqual({
+      isList: false,
+      isRead: true,
+      isSearch: false,
+    });
+    expect(isSearchOrReadBashCommand("uniq src.txt dst.txt")).toEqual({
+      isList: false,
+      isRead: false,
+      isSearch: false,
+    });
+    expect(hasBestEffortWritePattern("uniq -c README.md")).toBe(false);
+    expect(hasBestEffortWritePattern("uniq src.txt dst.txt")).toBe(true);
+    expect(hasBestEffortWritePattern("uniq src.txt -c")).toBe(true);
+    expect(hasBestEffortWritePattern("uniq *.txt")).toBe(true);
+  });
+});

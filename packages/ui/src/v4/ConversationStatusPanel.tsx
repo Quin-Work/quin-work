@@ -28,6 +28,7 @@ import {
   CheckCircle2Icon,
   ChevronRightIcon,
   CircleCheckBigIcon,
+  CircleAlertIcon,
   CircleIcon,
   FileDiffIcon,
   GitBranchIcon,
@@ -208,6 +209,8 @@ export function StatusCapsule({
   tone,
   attention = false,
   dataAttributes,
+  keepLabel = false,
+  hint,
 }: {
   id: string;
   label: ReactNode;
@@ -217,9 +220,12 @@ export function StatusCapsule({
   tone?: "warning" | "destructive";
   attention?: boolean;
   dataAttributes?: Record<`data-${string}`, string | number | undefined>;
+  /** 多状态胶囊的标签不能被状态栏折叠隐藏；收起后由 hint 提供完整语义。 */
+  keepLabel?: boolean;
+  hint?: string;
 }) {
   const shared = useContext(StatusCapsuleContext);
-  const hideLabel = shared?.hiddenLabels.includes(id) ?? false;
+  const hideLabel = !keepLabel && (shared?.hiddenLabels.includes(id) ?? false);
   const [localOpen, setLocalOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const setSharedOpen = shared?.setOpen;
@@ -246,8 +252,9 @@ export function StatusCapsule({
           variant="outline"
           size="sm"
           data-status-capsule={id}
+          data-capsule-keep-label={keepLabel || undefined}
           {...dataAttributes}
-          aria-label={hideLabel && typeof label === "string" ? label : undefined}
+          aria-label={hint ?? (hideLabel && typeof label === "string" ? label : undefined)}
           // 基础 Button 的 bg-clip-padding 会让边框下方缺少背景；胶囊局部覆盖以保持边缘连续。
           className={cn(
             "relative grid h-8 min-w-min max-w-64 shrink gap-1.5 rounded-full border-[0.5px] border-input-border bg-input bg-clip-border backdrop-blur-md ps-2 pe-2.5 text-ui-base shadow-(--shadow-composer-soft) @max-[640px]:gap-1",
@@ -259,6 +266,7 @@ export function StatusCapsule({
                 : "grid-cols-[auto_minmax(0,1fr)]",
             tone === "warning" && "text-warning",
             tone === "destructive" && "text-destructive",
+            keepLabel && "h-auto min-h-8 min-w-0 max-w-full shrink-0 py-1",
           )}
         >
           <span
@@ -325,6 +333,8 @@ export interface ConversationStatusPanelProps {
   runningSubagents?: readonly ConversationStatusPanelRunningSubagent[];
   endedSubagents?: SubagentProjectionState["ended"];
   activitySummaryDismissed?: ConversationSnapshot["activitySummaryDismissed"];
+  /** 头像与数字的活动边界：与列表摘要分开，新活动只会裁掉重新活跃的 id。 */
+  activityAvatarDismissed?: ConversationSnapshot["activityAvatarDismissed"];
   /**
    * runtime 不在线时为 true：终端、工作流、智能体三个分区的运行项都在 runtime 里执行，此时都没有
    * 执行者，计时停在断开前（停止 / 取消入口由宿主不下发回调来隐藏）。
@@ -1039,7 +1049,8 @@ function ConversationStatusPanelImpl(props: ConversationStatusPanelProps) {
     (work) =>
       work.kind === "bash" &&
       work.status !== "running" &&
-      !props.activitySummaryDismissed?.workIds.includes(work.workId),
+      // 已展开在摘要里的 Bash 仍可由头像边界拦下；两处边界各自维护。
+      !props.activityAvatarDismissed?.workIds.includes(work.workId),
   );
   const now = useNowTicker(
     !props.timersPaused &&
@@ -1243,14 +1254,29 @@ function ConversationStatusPanelImpl(props: ConversationStatusPanelProps) {
     (props.endedWorkflowRunCount ?? 0) > 0,
   );
   const hasHistoryEntry = hasSubagentDirectory || hasWorkflowDirectory;
-  // 收起明细只清除旧失败；Bash 只保留本轮成功，独立 child/Workflow 跨轮保留。
-  const failedCount = endedActivities.filter((item) => item.result === "failed").length;
-  const completedBashCount = endedWorks.filter((work) => work.status === "resultPending").length;
+  // 数字和头像共用头像边界；详情按输入收起，不能据此清掉空轮保留的数字。
+  const countBoundary = props.activityAvatarDismissed;
+  const countedAgents = (props.endedSubagents ?? []).filter(
+    (agent) =>
+      !workflowChildren.has(agent.childSessionId) &&
+      (!countBoundary?.subagentIds.includes(agent.childSessionId) ||
+        (agent.endedAt ?? 0) > countBoundary.at),
+  );
+  const countedRuns = workflowRuns.filter(
+    (run) => !countBoundary?.workflowRunIds.includes(run.runId),
+  );
+  const countedWorks = (props.backgroundWorks ?? []).filter(
+    (work) => work.kind === "bash" && !countBoundary?.workIds.includes(work.workId),
+  );
+  const failedCount =
+    countedAgents.filter((agent) => agent.status === "failed").length +
+    countedRuns.filter((run) => run.status === "errored").length +
+    countedWorks.filter((work) => work.status === "failed").length;
+  const stoppedCount = endedActivities.filter((item) => item.result === "stopped").length;
+  const completedBashCount = countedWorks.filter((work) => work.status === "resultPending").length;
   const previewCompletedCount =
-    workflowRuns.filter((run) => run.status === "completed").length +
-    (props.endedSubagents ?? []).filter(
-      (agent) => agent.status === "success" && !workflowChildren.has(agent.childSessionId),
-    ).length;
+    countedRuns.filter((run) => run.status === "completed").length +
+    countedAgents.filter((agent) => agent.status === "success").length;
   // null 只表示完整数量未知，不能抹掉已观察到的成功状态；undefined 兼容旧 CLI。
   const completedCount =
     props.completedActivityCount === null
@@ -1258,24 +1284,43 @@ function ConversationStatusPanelImpl(props: ConversationStatusPanelProps) {
       : completedBashCount + (props.completedActivityCount ?? previewCompletedCount);
   const hasCompletedResult =
     (completedCount ?? 0) > 0 || completedBashCount + previewCompletedCount > 0;
+  const finishedCount = completedCount === null ? null : completedCount + failedCount;
+  const hasFinishedResult = hasCompletedResult || failedCount > 0;
   const activityResult: ActivityResult = failedCount
     ? "failed"
-    : !hasCompletedResult && endedActivities.some((item) => item.result === "stopped")
+    : !hasCompletedResult && stoppedCount > 0
       ? "stopped"
       : "completed";
-  const activityLabel = activities.length
-    ? "chat.capsule.activity.running"
-    : activityResult === "stopped"
-      ? "chat.capsule.activityLabel"
-      : `chat.capsule.activity.${activityResult}`;
-  const activityCount = activities.length || failedCount || completedCount;
+  // 各组直接从同一投影派生，不另存计数；运行中与失败可以同时可见。
+  const activityStatuses: { status: ActivityResult | "running"; count: number | null }[] = [];
+  if (activities.length) activityStatuses.push({ status: "running", count: activities.length });
+  if (!activities.length && hasFinishedResult)
+    activityStatuses.push({ status: "completed", count: finishedCount });
+  if (failedCount) activityStatuses.push({ status: "failed", count: failedCount });
+  const primaryActivityStatus = activityStatuses[0];
+  const activityLabel =
+    primaryActivityStatus || endedActivities.length > 0
+      ? `chat.capsule.activity.${activities.length ? "running" : "finished"}`
+      : "chat.capsule.activity.history";
+  const compactActivity = activityStatuses.some(({ count }) => count !== null);
+  const mainActivityCount = activities.length || (hasFinishedResult ? finishedCount : null);
+  const activityHint = [
+    intl.formatMessage({ id: activityLabel }) +
+      (mainActivityCount === null ? "" : ` ${mainActivityCount}`),
+    ...(failedCount
+      ? [`${intl.formatMessage({ id: "chat.capsule.activity.failed" })} ${failedCount}`]
+      : []),
+  ].join(" · ");
   const avatarResult: ActivityResult | undefined = activities.length ? undefined : activityResult;
   // 头像组保留运行和成功项，不能复用摘要状态过滤；每个头像按自身事实显示徽标。
   const avatarAgents = [
     ...model.runningSubagentWorks,
     ...(activities.length || avatarResult === "completed"
       ? (props.endedSubagents ?? []).filter(
-          (agent) => agent.status === "success" && !workflowChildren.has(agent.childSessionId),
+          (agent) =>
+            agent.status === "success" &&
+            !workflowChildren.has(agent.childSessionId) &&
+            !props.activityAvatarDismissed?.subagentIds.includes(agent.childSessionId),
         )
       : endedAgents.filter((agent) =>
           avatarResult === "failed" ? agent.status === "failed" : agent.status === "cancelled",
@@ -1295,10 +1340,11 @@ function ConversationStatusPanelImpl(props: ConversationStatusPanelProps) {
         // 父 run 停止或失败不撤销 actor 已完成的事实；只补入本轮仍可见的结束 run。
         .filter(
           (run) =>
-            endedRuns.includes(run) ||
-            (activities.length
-              ? run.status === "running" || run.status === "pending" || run.status === "completed"
-              : avatarResult === "completed" && run.status === "completed"),
+            !props.activityAvatarDismissed?.workflowRunIds.includes(run.runId) &&
+            (endedRuns.includes(run) ||
+              (activities.length
+                ? run.status === "running" || run.status === "pending" || run.status === "completed"
+                : avatarResult === "completed" && run.status === "completed")),
         )
         .flatMap((run) =>
           run.actors
@@ -1537,7 +1583,7 @@ function ConversationStatusPanelImpl(props: ConversationStatusPanelProps) {
           ) : null}
         </StatusCapsule>
       ) : null}
-      {activities.length > 0 || endedActivities.length > 0 || hasHistoryEntry ? (
+      {activities.length > 0 || hasFinishedResult || hasHistoryEntry ? (
         <StatusCapsule
           id="activity"
           // 计数与实际渲染共用去重模型；已结束摘要不计入运行数。
@@ -1563,7 +1609,8 @@ function ConversationStatusPanelImpl(props: ConversationStatusPanelProps) {
                         name={avatar.name}
                         color={avatar.color}
                         status={avatar.status}
-                        result={avatar.result}
+                        // 失败统一由摘要 CircleAlert 提示，左侧不再叠加失败红点。
+                        result={avatar.result === "completed" ? avatar.result : undefined}
                         idle={avatar.result === "stopped"}
                         motionPaused={Boolean(avatar.result)}
                         outlineColor="var(--color-input)"
@@ -1575,7 +1622,10 @@ function ConversationStatusPanelImpl(props: ConversationStatusPanelProps) {
               ) : (
                 <MonitorActivityIcon className="size-4" aria-hidden="true" />
               )}
-              {!activityAvatars.length && !activities.length && endedActivities.length > 0 ? (
+              {!activityAvatars.length &&
+              !activities.length &&
+              endedActivities.length > 0 &&
+              activityResult === "completed" ? (
                 <svg
                   aria-hidden
                   className="pointer-events-none absolute bottom-0 left-0 size-4 overflow-visible"
@@ -1586,14 +1636,43 @@ function ConversationStatusPanelImpl(props: ConversationStatusPanelProps) {
               ) : null}
             </span>
           }
+          keepLabel
+          hint={activityHint}
           label={intl.formatMessage({ id: activityLabel })}
           secondary={
-            activityCount ||
-            (endedActivities.length > 0 && activityResult === "stopped"
-              ? intl.formatMessage({ id: `chat.capsule.activity.${activityResult}` })
-              : activityCount === null
-                ? undefined
-                : 0)
+            compactActivity ? (
+              <span>
+                {activityStatuses
+                  .filter(({ count }) => count !== null)
+                  .map(({ status, count }, index) => (
+                    <span
+                      key={status}
+                      data-activity-summary-state={status}
+                      aria-hidden="true"
+                      className="whitespace-nowrap"
+                    >
+                      {index > 0 ? <span className="text-ui-base"> </span> : null}
+                      {status === "failed" ? (
+                        <>
+                          {/* 分隔点和数量不能继承失败文字的错误色。 */}
+                          <span className="text-foreground-subtlest">·</span>
+                          <span className="text-ui-base"> </span>
+                          <CircleAlertIcon
+                            className="inline-block size-3 align-[-0.125em] text-destructive"
+                            aria-hidden="true"
+                          />
+                          <span className="text-ui-base"> </span>
+                          <span className="text-foreground-subtle">{count}</span>
+                        </>
+                      ) : (
+                        <span className="text-foreground-subtle">{count}</span>
+                      )}
+                    </span>
+                  ))}
+              </span>
+            ) : endedActivities.length > 0 && activityResult === "stopped" ? (
+              intl.formatMessage({ id: `chat.capsule.activity.${activityResult}` })
+            ) : undefined
           }
         >
           <div className="max-h-72 overflow-y-auto">

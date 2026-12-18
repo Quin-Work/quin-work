@@ -1,13 +1,74 @@
 import { PLUGIN_DISCOVERY_INPUT, type TurnInputIntentMetadata } from "@quin/contracts";
 import type { ModelSelection } from "@quin/shared";
-import type {
-  AttachmentRef,
-  CommandEnvelope,
-  CommandPayloadMap,
-  QueueItem,
-  SubmissionMode,
+import {
+  resolveReplacementSubmission,
+  type AttachmentRef,
+  type CommandEnvelope,
+  type CommandPayloadMap,
+  type QueueItem,
+  type SubmissionMode,
 } from "@quin/shared/quin-protocol-v4";
 import { commandAdmissionOf } from "./executor.js";
+import type { ConversationEditTarget } from "../product-projection.js";
+import { V4InputAdmissionRejectedError } from "./input-admission.js";
+
+/**
+ * 编辑消息的「新输入」解析。Admission 与真正执行必须用同一份结果，不能按旧消息 kind 写账本：
+ * 用户可能把一条普通消息改成 /compact、/goal 或 /side，执行路径因此完全不同。
+ */
+export function resolveEditedInput(
+  payload: CommandPayloadMap["editUserQuery"],
+  target: ConversationEditTarget,
+) {
+  const attachments =
+    payload.attachments ??
+    target.intent.attachments?.flatMap((item) => (item.ref ? [{ ...item, ref: item.ref }] : []));
+  const conversationQuotes = payload.conversationQuotes ?? target.intent.conversationQuotes;
+  const result = resolveReplacementSubmission({
+    text: payload.newText,
+    replacementKind: payload.replacementKind,
+    originalKind: target.intent.kind,
+    attachments,
+    contextAttachmentCount: Math.max(
+      payload.contextAttachmentCount ?? 0,
+      conversationQuotes?.length ?? 0,
+      payload.context_refs?.length ?? 0,
+    ),
+  });
+  if (
+    result.kind === "emptyGoal" ||
+    result.kind === "unsupportedGoal" ||
+    (payload.replacementKind !== undefined && payload.replacementKind !== result.kind)
+  ) {
+    throw new V4InputAdmissionRejectedError(
+      "proto.invalidPayload",
+      "Invalid replacement input intent",
+    );
+  }
+  if (
+    result.kind !== "sendText" &&
+    (attachments?.length || conversationQuotes?.length || payload.context_refs?.length)
+  ) {
+    throw new V4InputAdmissionRejectedError(
+      "proto.invalidPayload",
+      "Command does not accept attachments or context",
+    );
+  }
+  return {
+    ...result,
+    attachments,
+    conversationQuotes,
+    canonicalText:
+      result.kind === "sendGoalCommand"
+        ? result.objective
+        : result.kind === "compact"
+          ? "/compact"
+          : result.kind === "resumeGoal"
+            ? result.displayText
+            : // 纯文本与选择副会话都用正文：副会话的 firstInput 要的是 /side 之后的文本。
+              result.text,
+  };
+}
 
 export interface CanonicalCommandIntent {
   inputOrigin?: "desktop" | "mobile";
@@ -26,6 +87,7 @@ export interface CanonicalCommandIntent {
   fallbackReasonCode?: string;
   attachmentRefs?: readonly AttachmentRef[];
   sharedContextRefs?: TurnInputIntentMetadata["sharedContextRefs"];
+  genUiContext?: TurnInputIntentMetadata["genUiContext"];
   provenance?: TurnInputIntentMetadata["provenance"];
   source?: TurnInputIntentMetadata["source"];
 }
@@ -46,6 +108,8 @@ export function inputIntentMetadata(
     planEnabled?: boolean;
     sharedContextRefs?: TurnInputIntentMetadata["sharedContextRefs"];
     source?: TurnInputIntentMetadata["source"];
+    inputSyntax?: TurnInputIntentMetadata["inputSyntax"];
+    genUiContext?: TurnInputIntentMetadata["genUiContext"];
   },
 ): TurnInputIntentMetadata {
   const admission = commandAdmissionOf(envelope);
@@ -63,6 +127,7 @@ export function inputIntentMetadata(
     sourceCommandId: envelope.commandId,
     queueItemId: admission.queueItemId,
     clientId: envelope.clientId || "cli",
+    inputSyntax: options.inputSyntax ?? "resolved",
     kind:
       envelope.type === "compact"
         ? "compact"
@@ -88,6 +153,7 @@ export function inputIntentMetadata(
     ...(options.fallbackReasonCode ? { fallbackReasonCode: options.fallbackReasonCode } : {}),
     ...(options.attachmentRefs ? { attachmentRefs: [...options.attachmentRefs] } : {}),
     ...(options.sharedContextRefs ? { sharedContextRefs: [...options.sharedContextRefs] } : {}),
+    ...(options.genUiContext !== undefined ? { genUiContext: options.genUiContext } : {}),
     ...(highspeed ? { highspeed } : {}),
     ...(options.source ? { source: options.source } : {}),
   };
@@ -111,6 +177,7 @@ export function inputIntentMetadataFromCanonical(
     queueItemId: admission.queueItemId,
     clientId: envelope.clientId || canonical.clientId || "cli",
     kind: canonical.kind,
+    inputSyntax: "resolved",
     text,
     ...(canonical.modelSelection ? { modelSelection: canonical.modelSelection } : {}),
     ...(canonical.mode ? { mode: canonical.mode } : {}),
@@ -122,6 +189,7 @@ export function inputIntentMetadataFromCanonical(
     ...(canonical.fallbackReasonCode ? { fallbackReasonCode: canonical.fallbackReasonCode } : {}),
     ...(canonical.attachmentRefs ? { attachmentRefs: [...canonical.attachmentRefs] } : {}),
     ...(canonical.sharedContextRefs ? { sharedContextRefs: [...canonical.sharedContextRefs] } : {}),
+    ...(canonical.genUiContext !== undefined ? { genUiContext: canonical.genUiContext } : {}),
     ...(canonical.source ? { source: canonical.source } : {}),
     ...(originalSourceCommandId
       ? {
@@ -148,6 +216,7 @@ export function inputIntentMetadataFromQueueItem(
     queueItemId: item.queueItemId,
     clientId: item.clientId,
     kind: item.kind,
+    inputSyntax: "resolved",
     text: canonicalText,
     ...(item.modelSelection ? { modelSelection: item.modelSelection } : {}),
     ...(item.mode ? { mode: item.mode } : {}),
@@ -162,6 +231,7 @@ export function inputIntentMetadataFromQueueItem(
       : {}),
     attachmentRefs: item.attachments,
     ...(item.sharedContextRefs ? { sharedContextRefs: [...item.sharedContextRefs] } : {}),
+    ...(item.genUiContext !== undefined ? { genUiContext: item.genUiContext } : {}),
     ...(item.highspeed ? { highspeed: item.highspeed } : {}),
     ...(item.source ? { source: item.source } : {}),
     // 提升只改变调度状态；重试／编辑原始输入的来源关联不能在此丢失。

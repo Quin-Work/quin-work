@@ -12,6 +12,18 @@ describe("resolveWorkspaceRefFromId", () => {
     });
   });
 
+  it.each(["C", "D"])("Windows Source 还原 %s 盘执行路径，保留 identity", (drive) => {
+    const identity = `remote:server:source:/${drive}:/work/project`;
+    expect(resolveWorkspaceRefFromId(identity, "win32")).toEqual({
+      workspaceIdentity: identity,
+      workspaceKey: identity,
+      workspacePath: `${drive}:\\work\\project`,
+    });
+    expect(resolveWorkspaceRefFromId(identity, "linux").workspacePath).toBe(
+      `/${drive}:/work/project`,
+    );
+  });
+
   it("本地 workspacePath 保持 fallback 语义", () => {
     expect(resolveWorkspaceRefFromId("/Users/dev/workspace")).toEqual({
       workspaceIdentity: undefined,

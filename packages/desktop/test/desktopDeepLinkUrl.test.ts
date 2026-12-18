@@ -154,6 +154,64 @@ describe("desktop deep link url helpers", () => {
     );
   });
 
+  it("extracts system open-with attachment paths only for registered extensions", async () => {
+    const {
+      createDeepLinkSingleInstanceData,
+      extractOpenAttachmentPathsFromArgs,
+      extractOpenAttachmentPathsFromSingleInstanceData,
+    } = await import("../src/main/desktopDeepLinkUrl.js");
+
+    const args = [
+      // argv[0] 是可执行文件；开关参数、deep link、相对路径与未登记扩展名都不算附件。
+      "/opt/Quin Work/quin",
+      "C:\\Users\\demo\\report.pdf",
+      "/home/demo/notes.txt",
+      "--open-workspace=C:\\Users\\demo\\Project A",
+      "quin://oauth/callback?code=1&state=s",
+      "relative.pdf",
+      "C:\\Users\\demo\\main.ts",
+      "C:\\Users\\demo\\clip.mkv",
+      "C:\\Users\\demo\\report.pdf",
+    ];
+    expect(extractOpenAttachmentPathsFromArgs(args)).toEqual([
+      "C:\\Users\\demo\\report.pdf",
+      "/home/demo/notes.txt",
+    ]);
+
+    // 第二实例 additionalData 里应带上同一批路径（Linux 的 argv 可能被桌面环境改写）。
+    expect(
+      extractOpenAttachmentPathsFromSingleInstanceData(createDeepLinkSingleInstanceData(args)),
+    ).toEqual(["C:\\Users\\demo\\report.pdf", "/home/demo/notes.txt"]);
+
+    // 不信任 additionalData 里的任意字符串：非字符串项与未登记扩展名都要丢掉。
+    expect(
+      extractOpenAttachmentPathsFromSingleInstanceData({
+        openAttachmentPaths: ["C:\\Users\\demo\\sheet.xlsx", 42, "C:\\Users\\demo\\a.exe"],
+      }),
+    ).toEqual(["C:\\Users\\demo\\sheet.xlsx"]);
+    expect(extractOpenAttachmentPathsFromSingleInstanceData({})).toBeNull();
+    expect(extractOpenAttachmentPathsFromSingleInstanceData("C:\\demo.pdf")).toBeNull();
+  });
+
+  it("registers attachment file associations without code or mkv/avi", async () => {
+    const { buildAttachmentFileAssociations, hasAttachmentFileAssociationExtension } =
+      await import("../scripts/attachment-file-associations.mjs");
+
+    expect(hasAttachmentFileAssociationExtension("C:\\Users\\demo\\REPORT.PDF")).toBe(true);
+    expect(hasAttachmentFileAssociationExtension("/home/demo/sheet.xlsx")).toBe(true);
+    // 代码文件与放不出来的视频容器刻意不登记（见脚本内注释）。
+    expect(hasAttachmentFileAssociationExtension("C:\\Users\\demo\\main.ts")).toBe(false);
+    expect(hasAttachmentFileAssociationExtension("C:\\Users\\demo\\clip.mkv")).toBe(false);
+    expect(hasAttachmentFileAssociationExtension("C:\\Users\\demo\\clip.avi")).toBe(false);
+
+    const associations = buildAttachmentFileAssociations("Quin Work");
+    // 只登记为备选打开程序，不抢系统默认。
+    expect(associations.every((item) => item.role === "Viewer")).toBe(true);
+    expect(associations.every((item) => item.rank === "Alternate")).toBe(true);
+    expect(associations.map((item) => item.name)).toContain("Quin Work PDF");
+    expect(associations.flatMap((item) => item.ext)).toContain("pdf");
+  });
+
   it("builds Windows Explorer registry operations for folder context menu", async () => {
     const { buildWindowsOpenFolderCommand, buildWindowsOpenFolderRegistryOperations } =
       await import("../src/main/desktopWindowsOpenFolderContextMenu.js");

@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- workspace shell 当前集中编排 sidebar、chat、terminal 和 browser pane 的布局联动，先保持单文件收口，避免为满足行数限制打散关键布局状态。*/
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LibraryMainView } from "@/library/LibraryMainView.js";
+import { MeetingMainView } from "@/v4/meeting/MeetingMainView.js";
 import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
@@ -76,7 +77,6 @@ import type {
   SavedWorkflowsOpenArtifactParams,
   SavedWorkflowsOpenRunParams,
 } from "@/settings/saved-workflows/SavedWorkflowsSection.js";
-import { AutomationsMainBreadcrumbFrame } from "@/settings/AutomationsMainBreadcrumbFrame.js";
 import { PluginStorePage } from "@/settings/PluginStorePage.js";
 import { TaskFindDialog } from "@/quickpick/TaskFindDialog.js";
 import { WebRemoteControlMobileShell } from "@/WebRemoteControlMobileShell.js";
@@ -477,9 +477,11 @@ export const WorkspaceShellLayout = memo(
     handleOpenCanvas,
     handleOpenAudit: _handleOpenAudit,
     handleOpenLibrary,
+    handleOpenMeeting,
     handleOpenTreemapping,
     handleOpenWhiteboard,
     handleOpenDeveloperTools,
+    handleOpenNewSidePaneTab,
     handleOpenTerminalTab,
     handleOpenWorkspaceFileTree,
     handleToggleGit,
@@ -500,6 +502,7 @@ export const WorkspaceShellLayout = memo(
     handleOpenWorkflowActorSession,
     handleOpenWorkflowWorkspace,
     handleOpenWorkflowArtifact,
+    handleOpenAttachmentPreview,
     handleCloseCodeViewer,
     handleCloseGit,
     handleActivateSidePaneTab,
@@ -1591,7 +1594,8 @@ export const WorkspaceShellLayout = memo(
       if (
         isWebRemoteControlShell &&
         (workspaceMainView === "automations" ||
-          workspaceMainView === "plugin-store")
+          workspaceMainView === "plugin-store" ||
+          workspaceMainView === "meeting")
       ) {
         // 修复原因：手机远控复用桌面 shell 时可能保留上一次主视图状态；
         // 远控不承载 Automations，必须立即回落到 continuous/replayable 边界之外的聊天页。
@@ -2430,6 +2434,13 @@ export const WorkspaceShellLayout = memo(
       updateState?.kind === "update-available" ||
       updateState?.kind === "download-progress" ||
       updateState?.kind === "update-downloaded";
+    // 侧栏收起时左上角浮层盖在内容区顶栏上；完整视图 tab 栏和自动化/插件市场顶栏共用同一份留白。
+    const topOverlayLeadingInsetClassName = resolveTopOverlayLeadingPaddingClass({
+      isSidebarVisible,
+      isMacDesktop,
+      isMacFullscreen,
+      hasUpdateReady: hasUpdateStatusButton,
+    });
     const renderSidePanePanel = (options: { mobileOverlay?: boolean } = {}) => (
       <AnimatedSidePanePanel
         services={services}
@@ -2455,12 +2466,7 @@ export const WorkspaceShellLayout = memo(
             ? {
                 surface: activeFullView.surface,
                 conversationTitle: fullViewConversationTitle,
-                leadingInsetClassName: resolveTopOverlayLeadingPaddingClass({
-                  isSidebarVisible,
-                  isMacDesktop,
-                  isMacFullscreen,
-                  hasUpdateReady: hasUpdateStatusButton,
-                }),
+                leadingInsetClassName: topOverlayLeadingInsetClassName,
                 onSelectSurface: fullViewController.setSurface,
               }
             : null
@@ -2519,6 +2525,7 @@ export const WorkspaceShellLayout = memo(
         }
         onOpenWhiteboard={handleOpenWhiteboard}
         onOpenDeveloperTools={handleOpenDeveloperTools}
+        onOpenNewTab={handleOpenNewSidePaneTab}
         onOpenTerminalTab={handleOpenTerminalTab}
         onOpenReviewTab={handleToggleGit}
         onOpenSelectionSideConversation={
@@ -2529,6 +2536,8 @@ export const WorkspaceShellLayout = memo(
         onOpenCodeViewer={handleOpenCodeViewer}
         onCodeViewerFocusRequestApplied={handleCodeViewerFocusRequestApplied}
         onOpenFileLink={handleOpenMarkdownFileLink}
+        // 起始页「应用插件」区的「查看全部插件」：与侧栏插件市场入口同一条命令。
+        onOpenPluginMarket={handleOpenPluginStore}
         onOpenBackgroundBash={handleOpenBackgroundBash}
         onOpenSubagentSession={handleOpenSubagentSession}
         onOpenWorkflowActorSession={handleOpenWorkflowActorSession}
@@ -2550,9 +2559,13 @@ export const WorkspaceShellLayout = memo(
     // 修复原因：Draft 之前维护一套独立轻量 header，导致 side pane、caption 安全区和拖拽入口
     // 与 Task Header 分叉。桌面端统一复用 WorkspaceHeader，只由 variant 裁剪 task 专属内容；
     // 手机远控无 active task 时仍不渲染桌面 chrome，继续遵守 replayable overlay 边界。
+    // 主视图（自动化 / 插件市场 / 资料库 / 会议助手）不渲染聊天任务头：
+    // 顶部由窗口自身的菜单栏/窗控负责，页面内容直接从菜单栏下沿开始。
     const shouldRenderMainViewHeader =
       workspaceMainView !== "automations" &&
-      workspaceMainView !== "plugin-store";
+      workspaceMainView !== "plugin-store" &&
+      workspaceMainView !== "library" &&
+      workspaceMainView !== "meeting";
     const shouldRenderWorkspaceHeader =
       shouldRenderMainViewHeader && (activeTaskId !== null || isDesktop);
     // 修复原因：ErrorBoundary resetKeys 的数组如果每次 render 都重新创建，
@@ -2673,15 +2686,7 @@ export const WorkspaceShellLayout = memo(
                   id={AUTOMATIONS_TOAST_ANCHOR_ID}
                   className="flex h-full min-h-0 flex-1 flex-col bg-background"
                 >
-                  <AutomationsMainBreadcrumbFrame
-                    isDesktop={Boolean(isDesktop)}
-                    sectionLabel={intl.formatMessage({
-                      id: "settings.automations.title",
-                    })}
-                    ariaLabel={intl.formatMessage({
-                      id: "automations.breadcrumbLabel",
-                    })}
-                  >
+
                     <div
                       // 修复原因：不同 Automations tab 的内容高度不同，滚动条出现/消失会改变
                       // mx-auto 内容列的可用宽度，造成整页左右弹动；预留稳定槽位保持居中基准不变。
@@ -2721,20 +2726,12 @@ export const WorkspaceShellLayout = memo(
                         </div>
                       </ScopedErrorBoundary>
                     </div>
-                  </AutomationsMainBreadcrumbFrame>
+
                 </main>
               ) : workspaceMainView === "plugin-store" &&
                 !isWebRemoteControlShell ? (
                 <main className="flex h-full min-h-0 flex-1 flex-col bg-background">
-                  <AutomationsMainBreadcrumbFrame
-                    isDesktop={Boolean(isDesktop)}
-                    sectionLabel={intl.formatMessage({
-                      id: "workspace.openPluginsSettings",
-                    })}
-                    ariaLabel={intl.formatMessage({
-                      id: "settings.breadcrumbLabel",
-                    })}
-                  >
+
                     <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
                       <div className="mx-auto flex w-full max-w-4xl flex-col px-4 py-4 md:px-6 md:py-6">
                         <PluginStorePage
@@ -2751,7 +2748,7 @@ export const WorkspaceShellLayout = memo(
                         />
                       </div>
                     </div>
-                  </AutomationsMainBreadcrumbFrame>
+
                 </main>
               ) : (
                 <div className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col">
@@ -2800,6 +2797,7 @@ export const WorkspaceShellLayout = memo(
                       onOpenPlanDetail={handleOpenPlanDetail}
                       onOpenWorkflowRun={handleOpenWorkflowRun}
                       onOpenWorkflowArtifact={handleOpenWorkflowArtifact}
+                      onOpenAttachmentPreview={handleOpenAttachmentPreview}
                       onOpenWorkflowRunDirectory={handleOpenWorkflowRunDirectory}
                       onOpenWorkflowActorSession={handleOpenWorkflowActorSession}
                       onOpenWorkflowWorkspace={handleOpenWorkflowWorkspace}
@@ -3023,6 +3021,8 @@ export const WorkspaceShellLayout = memo(
                     navPrimarySlot={navPrimarySlot}
                     onOpenLibrary={handleOpenLibrary}
                     libraryActive={workspaceMainView === "library"}
+                    onOpenMeeting={handleOpenMeeting}
+                    meetingActive={workspaceMainView === "meeting"}
                     onFileTreeOpenChange={setIsSidebarFileTreeOpen}
                     onWebRemoteTaskOpen={handleWebRemoteTaskOpen}
                     onWebRemoteTaskSwitchingChange={
@@ -3253,38 +3253,57 @@ export const WorkspaceShellLayout = memo(
                     <div className="min-h-0 flex-1 overflow-hidden">
                       {/* 资料库是主视图（quin，对齐 WorkBuddy）：侧栏入口在左栏右侧整区展开。 */}
                       {workspaceMainView === "library" ? (
-                        <ScopedErrorBoundary
-                          scope="library-main"
-                          resetKeys={workspaceOnlyResetKeys}
-                          variant="panel"
-                          className="h-full"
-                        >
-                          <LibraryMainView
-                            enabled
-                            onOpenCodeViewer={(target) =>
-                              handleOpenCodeViewer({
-                                path: target.path,
-                                title: target.path,
-                                type: target.kind === "pdf" ? "pdf" : target.kind,
-                              })
-                            }
-                          />
-                        </ScopedErrorBoundary>
+                        <main className="flex h-full min-h-0 flex-1 flex-col bg-background">
+
+                            <ScopedErrorBoundary
+                              scope="library-main"
+                              resetKeys={workspaceOnlyResetKeys}
+                              variant="panel"
+                              className="min-h-0 flex-1"
+                            >
+                              <LibraryMainView
+                                enabled
+                                workspacePath={workspaceAbsPath}
+                                workspaceIdentity={workspaceIdentity}
+                                onOpenCodeViewer={(target) =>
+                                  handleOpenCodeViewer({
+                                    path: target.path,
+                                    title: target.path,
+                                    type: target.kind === "pdf" ? "pdf" : target.kind,
+                                  })
+                                }
+                              />
+                            </ScopedErrorBoundary>
+
+                        </main>
+                      ) : workspaceMainView === "meeting" && !isWebRemoteControlShell ? (
+                        <main className="flex h-full min-h-0 flex-1 flex-col bg-background">
+                          {/* 与定时任务/插件市场同一套顶部框架：拖拽区 + 面包屑 + 帮助 + Windows/Linux 自绘窗控，
+                              否则会议页内容会顶到窗口标题栏、盖住右上角窗口按钮。 */}
+
+                            <ScopedErrorBoundary
+                              scope="meeting-main"
+                              resetKeys={workspaceOnlyResetKeys}
+                              variant="panel"
+                              className="min-h-0 flex-1"
+                            >
+                              <MeetingMainView
+                                workspacePath={workspaceAbsPath}
+                                workspaceIdentity={workspaceIdentity}
+                                onCreateTaskFromTodo={(text) =>
+                                  handleCreateTaskInChat({ initialPrompt: text })
+                                }
+                              />
+                            </ScopedErrorBoundary>
+
+                        </main>
                       ) : workspaceMainView === "automations" &&
                     !isWebRemoteControlShell ? (
                     <main
                       id={AUTOMATIONS_TOAST_ANCHOR_ID}
                       className="flex h-full min-h-0 flex-1 flex-col bg-background"
                     >
-                      <AutomationsMainBreadcrumbFrame
-                        isDesktop={Boolean(isDesktop)}
-                        sectionLabel={intl.formatMessage({
-                          id: "settings.automations.title",
-                        })}
-                        ariaLabel={intl.formatMessage({
-                          id: "automations.breadcrumbLabel",
-                        })}
-                      >
+
                         <div
                           // 修复原因：不同 Automations tab 的内容高度不同，滚动条出现/消失会改变
                           // mx-auto 内容列的可用宽度，造成整页左右弹动；预留稳定槽位保持居中基准不变。
@@ -3324,20 +3343,12 @@ export const WorkspaceShellLayout = memo(
                             </div>
                           </ScopedErrorBoundary>
                         </div>
-                      </AutomationsMainBreadcrumbFrame>
+
                     </main>
                   ) : workspaceMainView === "plugin-store" &&
                     !isWebRemoteControlShell ? (
                     <main className="flex h-full min-h-0 flex-1 flex-col bg-background">
-                      <AutomationsMainBreadcrumbFrame
-                        isDesktop={Boolean(isDesktop)}
-                        sectionLabel={intl.formatMessage({
-                          id: "workspace.openPluginsSettings",
-                        })}
-                        ariaLabel={intl.formatMessage({
-                          id: "settings.breadcrumbLabel",
-                        })}
-                      >
+
                         <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
                           <div className="mx-auto flex w-full max-w-4xl flex-col px-4 py-4 md:px-6 md:py-6">
                             <PluginStorePage
@@ -3352,7 +3363,7 @@ export const WorkspaceShellLayout = memo(
                             />
                           </div>
                         </div>
-                      </AutomationsMainBreadcrumbFrame>
+
                     </main>
                   ) : (
                             <main className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden">
@@ -3431,6 +3442,9 @@ export const WorkspaceShellLayout = memo(
                                   onOpenPlanDetail={handleOpenPlanDetail}
                                   onOpenWorkflowRun={handleOpenWorkflowRun}
                                   onOpenWorkflowArtifact={handleOpenWorkflowArtifact}
+                                  onOpenAttachmentPreview={
+                                    handleOpenAttachmentPreview
+                                  }
                                   onOpenWorkflowRunDirectory={
                                     handleOpenWorkflowRunDirectory
                                   }

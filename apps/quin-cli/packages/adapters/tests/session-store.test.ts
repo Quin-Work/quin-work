@@ -455,8 +455,8 @@ describe("SQLite session store", () => {
   it("keeps the existing in-memory session store path working", () => {
     const store = createSqliteSessionStore({ dbPath: ":memory:" });
     try {
-      // 迁移账本现行共 26 条。
-      expect(store.debugMigrationIds()).toHaveLength(26);
+      // 迁移账本现行共 27 条。
+      expect(store.debugMigrationIds()).toHaveLength(27);
     } finally {
       store.close();
     }
@@ -582,11 +582,13 @@ describe("SQLite session store", () => {
       "0020_provider_model_selection",
       "0021_official_glm_selection",
       "0022_backfilled_session_reasoning",
-      // 0023~0026 为账本后续递增的四条迁移（媒体成本、模型成本、会话软删除、会话永久删除）。
+      // 0023~0027 为账本后续递增的五条迁移（媒体成本、模型成本、会话软删除、会话永久删除、
+      // worktree 会话回指源仓库）。
       "0023_tool_usage_media_cost",
       "0024_model_usage_cost",
       "0025_session_soft_delete",
       "0026_session_permanent_deletion",
+      "0027_session_owner_project_path",
     ];
 
     try {
@@ -623,11 +625,13 @@ describe("SQLite session store", () => {
         "0.16.5",
         "0.16.5",
         "0.16.5",
-        // 0023 仍属 0.16.5 系列，0024 是 0.16.9，0025 随 1.0.0 引入，0026 随 1.1.0 引入。
+        // 0023 仍属 0.16.5 系列，0024 是 0.16.9，0025 随 1.0.0 引入，0026 随 1.1.0 引入，
+        // 0027 随 1.2.0 引入。
         "0.16.5",
         "0.16.9",
         "1.0.0",
         "1.1.0",
+        "1.2.0",
       ]);
       const modelUsageColumns = db.prepare("pragma table_info(model_usage)").all() as Array<{
         name: string;
@@ -669,8 +673,8 @@ describe("SQLite session store", () => {
         ]),
       );
       expect(attempts.flat().filter((result) => !result.ok)).toEqual([]);
-      // 当前迁移账本共 26 条，两个进程都应看到同一份完整账本。
-      expect(attempts.flat().every((result) => result.migrationIds?.length === 26)).toBe(true);
+      // 当前迁移账本共 27 条，两个进程都应看到同一份完整账本。
+      expect(attempts.flat().every((result) => result.migrationIds?.length === 27)).toBe(true);
     },
     CONCURRENT_STARTUP_TEST_TIMEOUT_MS,
   );
@@ -897,9 +901,54 @@ describe("SQLite session store", () => {
         "0024_model_usage_cost",
         "0025_session_soft_delete",
         "0026_session_permanent_deletion",
+        "0027_session_owner_project_path",
       ]);
       store.close();
     } finally {
+      await rm(tempRoot, { force: true, recursive: true });
+    }
+  });
+
+  it("persists the worktree owner project path and keeps it on repeated create", async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), "quin-session-owner-path-"));
+    const dbPath = join(tempRoot, "session.sqlite");
+    const sessionId = createSessionId("worktree-session");
+
+    const store = createSqliteSessionStore({ dbPath });
+    try {
+      await store.createSession({
+        id: sessionId,
+        projectID: createProjectId("owner-project"),
+        ownerProjectPath: "/repo/source",
+        slug: "worktree-session",
+        directory: "/managed/wt-1",
+        title: "worktree session",
+        version: "0.1.0",
+      });
+      await expect(store.getSession(sessionId)).resolves.toMatchObject({
+        ownerProjectPath: "/repo/source",
+        directory: "/managed/wt-1",
+      });
+      // 重复 create（标题刷新等路径）不得清掉已有归属。
+      await store.createSession({
+        id: sessionId,
+        projectID: createProjectId("owner-project"),
+        slug: "worktree-session",
+        directory: "/managed/wt-1",
+        title: "renamed",
+        version: "0.1.0",
+      });
+      await expect(store.getSession(sessionId)).resolves.toMatchObject({
+        ownerProjectPath: "/repo/source",
+        title: "renamed",
+      });
+      // 归属路径也随删除快照保存：删除期间仍要能判断项目归属。
+      const snapshot = await store.inspectSessionDeletions([
+        { sessionId, scanArtifactReferences: false },
+      ]);
+      expect(snapshot[0]).toMatchObject({ ownerProjectPath: "/repo/source" });
+    } finally {
+      store.close();
       await rm(tempRoot, { force: true, recursive: true });
     }
   });

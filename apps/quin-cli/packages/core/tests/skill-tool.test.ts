@@ -117,7 +117,7 @@ describe("Skill integration", () => {
     const metadata = {
       ...skillOutcome.skills[0]!,
       pluginName: "document-skills",
-      pluginId: "document-skills@quin-plugins-official",
+      pluginId: "document-skills@zcode-plugins-official",
       qualifiedName: "document-skills:pptx",
       source: "plugin" as const,
     };
@@ -147,7 +147,7 @@ describe("Skill integration", () => {
     expect(reported).toEqual([
       {
         qualifiedName: "document-skills:pptx",
-        pluginId: "document-skills@quin-plugins-official",
+        pluginId: "document-skills@zcode-plugins-official",
         source: "plugin",
       },
     ]);

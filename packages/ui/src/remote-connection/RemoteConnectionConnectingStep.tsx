@@ -5,6 +5,7 @@ import {
   classifyRemoteConnectionError,
   resolveRemoteConnectionPresentation,
 } from "@/lib/remoteConnectionPresentation.js";
+import { describeSourceServerRunningTask } from "@/lib/sourceServerUpdateAction.js";
 import {
   RemoteConnectionStatusTag,
   RemoteConnectionKindTag,
@@ -868,15 +869,18 @@ export function RemoteConnectionConnectingStep({
                       </p>
                       {forceUpdate.tasks?.length ? (
                         <ul className="space-y-1">
-                          {forceUpdate.tasks.map((task) => (
-                            <li
-                              key={`${task.workspaceIdentity ?? task.workspacePath}:${task.sessionId}`}
-                              className="break-all text-ui-sm"
-                            >
-                              <span>{task.sessionId}</span>
-                              <span className="ml-2 font-mono">{task.workspacePath}</span>
-                            </li>
-                          ))}
+                          {forceUpdate.tasks.map((task) => {
+                            const described = describeSourceServerRunningTask(
+                              task,
+                              (id) => intl.formatMessage({ id }),
+                            );
+                            return (
+                              <li key={described.key} className="break-all text-ui-sm">
+                                <span>{described.label}</span>
+                                <span className="ml-2 font-mono">{described.path}</span>
+                              </li>
+                            );
+                          })}
                         </ul>
                       ) : (
                         <p>

@@ -130,6 +130,7 @@ export async function transcribeVoiceRecording(
       ...(input.language === undefined ? {} : { language: input.language }),
       ...(input.prompt === undefined ? {} : { prompt: input.prompt }),
       ...(input.providerId === undefined ? {} : { providerId: input.providerId }),
+      ...(input.remote === undefined ? {} : { remote: input.remote }),
     });
     if (!outcome.ok) {
       return { message: outcome.message, ok: false, reason: "transcribe_failed" };

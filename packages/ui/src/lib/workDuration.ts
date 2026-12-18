@@ -42,11 +42,20 @@ export function workDurationParts(
 }
 
 /**
- * 中文、俄语时长单位与数字之间留空格；英文缩写单位与日/韩单位紧贴数字。
+ * 中文、俄语与 2.9.0 新增的 5 种语言，时长单位与数字之间留空格（「5 min」「5 दिन」）；
+ * 英文缩写单位与日/韩单位紧贴数字。
  * 俄语按规范写「10 с」：其它时长文案（倒计时、思考用时等）都是「{seconds} с」，
  * 只给中文留空格会让同一屏出现「10с」与「9 с」两种写法。
  */
-const SPACED_DURATION_UNIT_LOCALES: ReadonlySet<string> = new Set(["zh-CN", "ru-RU"]);
+const SPACED_DURATION_UNIT_LOCALES: ReadonlySet<string> = new Set([
+  "zh-CN",
+  "ru-RU",
+  "es-ES",
+  "pt-BR",
+  "id-ID",
+  "hi-IN",
+  "tr-TR",
+]);
 
 export function workDurationUnitSeparator(locale: string): string {
   return SPACED_DURATION_UNIT_LOCALES.has(locale) ? " " : "";

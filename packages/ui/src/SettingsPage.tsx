@@ -52,6 +52,8 @@ import {
   consumePendingSettingsModelProviderTarget,
   consumePendingSettingsSourceServerDetails,
   consumePendingSettingsSourceServerId,
+  consumePendingSettingsWorktreesTarget,
+  type SettingsWorktreesTarget,
   resolveSettingsSection,
   writeLastSettingsSectionPreference,
   type SettingsModelProviderTarget,
@@ -70,6 +72,7 @@ import { MemorySettingsSection } from "@/settings/MemorySettingsSection.js";
 import { HostFactsSection } from "@/settings/HostFactsSection.js";
 import { ImageSafetySettingsSection } from "@/settings/ImageSafetySettingsSection.js";
 import { VoiceSettingsSection } from "@/settings/VoiceSettingsSection.js";
+import { MeetingSettingsSection } from "@/settings/MeetingSettingsSection.js";
 import { BrowserSettingsSection } from "@/settings/BrowserSettingsSection.js";
 import { SettingsShareManagement } from "@/settings/SettingsShareManagement.js";
 import { ComputerUseSection } from "@/settings/ComputerUseSection.js";
@@ -81,6 +84,7 @@ import { MigrationSection } from "@/settings/MigrationSection.js";
 import { MobileRemoteControlSection } from "@/settings/MobileRemoteControlSection.js";
 // 当前工作区归档分区已移除（与上游对齐，归档统一走「数据与统计 → 归档管理」）。
 import { DesktopPetSettingsSection } from "@/settings/DesktopPetSettingsSection.js";
+import { LauncherSettingsSection } from "@/settings/LauncherSettingsSection.js";
 import { ExternalImportSection } from "@/settings/ExternalImportSection.js";
 import { SETTINGS_FRAME_CONTENT_CLASSNAME } from "@/settings/SettingsPageParts.js";
 import {
@@ -123,6 +127,7 @@ import { ArchiveManagement } from "@/project-sidebar/ArchiveManagement.js";
 import { ProjectManagement } from "@/project-sidebar/ProjectManagement.js";
 import { AppearanceSectionContent } from "./settingsCodePreview.js";
 import type { SettingsSectionId } from "@/lib/settingsNavigation.js";
+import { WorktreesSettingsSection } from "@/managed-worktrees/index.js";
 import { requestPluginStoreOpen } from "@/lib/pluginStoreNavigation.js";
 
 function SettingsSidebarButton({
@@ -234,6 +239,10 @@ export function SettingsPage({
   );
   const [targetSourceServerDetails, setTargetSourceServerDetails] = useState(
     consumePendingSettingsSourceServerDetails,
+  );
+  // 项目菜单 › Worktrees 的落点（预选设备与项目）；导航版本变化让同一分区内的再次跳转重建页面状态。
+  const [worktreesTarget, setWorktreesTarget] = useState<SettingsWorktreesTarget | undefined>(
+    consumePendingSettingsWorktreesTarget,
   );
   // 设置项搜索的唯一定位目标：由本页持有，设置行挂载后按稳定 id 消费（滚动/聚焦/高亮）。
   // 只在搜索结果选中时写入；普通分区切换会清空它，避免旧目标在别的分区里复活。
@@ -507,6 +516,7 @@ export function SettingsPage({
         // 更新提示的「立即更新 / 详情」会带着设备 id 跳到远程设备页；其它分区一律清空，
         // 否则陈旧目标会在下次进入该页时把无关设备展开。
         setTargetSourceServerId(section === "remoteDevices" ? detail?.sourceServerId : undefined);
+        setWorktreesTarget(section === "worktrees" ? detail?.worktreesTarget : undefined);
         setTargetSourceServerDetails(
           section === "remoteDevices" && detail?.sourceServerDetails === true,
         );
@@ -741,11 +751,14 @@ export function SettingsPage({
   );
   const handleDataBaseDirChange = useCallback(
     async (dir: string) => {
-      await services.settingService.updateDataBaseDir(dir || undefined);
+      // 桌面端必须走 Main 准入的迁移命令：目标库损坏要原生弹窗确认，且迁移要绑定窗口 Host 生命周期。
+      await (platform.updateDataBaseDir
+        ? platform.updateDataBaseDir(dir || undefined)
+        : services.settingService.updateDataBaseDir(dir || undefined));
       // Bugfix: 迁移失败时不能先把本地状态改成失败路径，否则设置页会误显示为已切换。
       setDataBaseDir(dir);
     },
-    [services.settingService],
+    [services.settingService, platform],
   );
   const handleTaskAutoArchiveEnabledChange = useCallback(
     async (enabled: boolean) => {
@@ -1092,7 +1105,7 @@ export function SettingsPage({
                 sectionLabel={settingsBreadcrumbSectionLabel}
               >
                 <div className="flex min-h-0 flex-1 flex-col">
-                  <div className="flex h-12 shrink-0">
+                  <div className="flex h-8 shrink-0">
                     <div
                       // Settings 窄布局会像左侧导航一样在 max-lg 收成 icon rail。
                       // 此时外层已经提供 max-lg:h-16 的顶部拖拽/避让区，内层 h-10 再保留会把内容额外压低。
@@ -1155,6 +1168,7 @@ export function SettingsPage({
                             onSave={() => { /* 精简版语音设置不再写入 sharedSettings */ }}
                           />
                         ) : null}
+                        {activeSection === "meeting" ? <MeetingSettingsSection /> : null}
                         {activeSection === "general" ? <HostFactsSection /> : null}
                         {activeSection === "dataSync" &&
                         localHostServices.sourceServerManagementService ? (
@@ -1500,8 +1514,17 @@ export function SettingsPage({
                             workspaceIdentity={activeWorkspaceIdentity}
                             isWebRemoteControl={isWebRemoteControl}
                           />
+                        ) : activeSection === "launcher" ? (
+                          <LauncherSettingsSection />
                         ) : activeSection === "desktopPet" ? (
                           <DesktopPetSettingsSection />
+                        ) : activeSection === "worktrees" ? (
+                          <WorktreesSettingsSection
+                            key={`worktrees:${settingsSectionNavigationVersion}`}
+                            workspacePath={activeWorkspacePath}
+                            workspaceIdentity={activeWorkspaceIdentity}
+                            {...(worktreesTarget ? { initialTarget: worktreesTarget } : {})}
+                          />
                         ) : activeSection === "projects" ? (
                           <ProjectManagement />
                         ) : activeSection === "archives" ? (

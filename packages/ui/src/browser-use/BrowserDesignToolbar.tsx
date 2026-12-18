@@ -23,7 +23,7 @@ import { useQuinIntl } from "@/i18n/IntlProvider.js";
 // 设计工具行（docs/browser-use/2026-11-03-browser-design-mode-spec.md）：属性面板开关、版本、翻页、设备预设。
 // 纯展示：状态和动作都来自 useBrowserDesignMode。
 
-const ALL_VARIANTS_VALUE = "__zcode-all-variants__";
+const ALL_VARIANTS_VALUE = "__quin-all-variants__";
 
 function ToolButton({
   active,

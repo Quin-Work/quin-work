@@ -48,7 +48,7 @@ function renderTool(component: typeof ExecuteToolCallBlock, props: ToolCallBlock
     createElement(
       QuinIntlProvider,
       { initialLocale: "zh-CN" },
-      // ZCode v3.18 的工具卡摘要行统一带 ControlHintTooltip，SSR 下必须有 Provider。
+      // 上游 v3.18 的工具卡摘要行统一带 ControlHintTooltip，SSR 下必须有 Provider。
       createElement(TooltipProvider, null, createElement(component, props)),
     ),
   );

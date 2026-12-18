@@ -221,7 +221,7 @@ describe("plugin mention markdown carrier", () => {
 });
 
 describe("输入框复用市场排序", () => {
-  const official = "quin-plugins-official";
+  const official = "zcode-plugins-official";
   const entries = [
     entry({ pluginId: "personal@personal", marketplace: "personal" }),
     entry({ name: "b", pluginId: `b@${official}`, marketplace: official, category: "utilities" }),
@@ -268,7 +268,7 @@ describe("输入框复用市场排序", () => {
 });
 
 it.skip("市场和 Picker 的官方子集同序，查询同分保序且匹配度优先", () => {
-  const official = "quin-plugins-official";
+  const official = "zcode-plugins-official";
   const catalog = [
     entry({ name: "b", pluginId: `b@${official}`, marketplace: official, category: "guides" }),
     entry({ name: "a", pluginId: `a@${official}`, marketplace: official, category: "utilities" }),

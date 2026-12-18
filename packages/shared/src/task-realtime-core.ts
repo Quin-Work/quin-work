@@ -5,7 +5,7 @@
 // task-realtime.ts 保留旧协议兼容接口；本文件集中定义对应的运行时 schema。
 
 import { z } from "zod";
-import type { QuinTaskMigrationSource, QuinTaskMode } from "./quin-task-types-core.js";
+import type { QuinTaskMode } from "./quin-task-types-core.js";
 import { externalSessionImportSourceSchema } from "./externalImportSources.js";
 import { legacyQuinProviderSchema } from "./quin-agent-policy.js";
 import { quinPermissionResponseSchema } from "./quin-protocol-legacy-types.js";

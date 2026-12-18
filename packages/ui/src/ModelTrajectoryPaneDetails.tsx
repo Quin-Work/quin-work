@@ -6,6 +6,7 @@ import type {
 } from "@quin/services";
 import { Badge } from "@/components/ui/badge.js";
 import { cn } from "@/components/lib/utils.js";
+import { useLocaleFormatters } from "@/i18n/formatters.js";
 import type { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 type IntlShape = ReturnType<typeof useQuinIntl>["intl"];
@@ -167,6 +168,8 @@ export function UsageBadges({
   usage?: QuinModelTrajectoryUsage;
   intl: IntlShape;
 }) {
+  // 数字跟随应用语言（千分位/分隔符），不跟随系统区域。
+  const formatters = useLocaleFormatters();
   if (!usage) {
     return null;
   }
@@ -175,7 +178,7 @@ export function UsageBadges({
     parts.push(
       intl.formatMessage(
         { id: "modelTrajectory.usage.input" },
-        { count: usage.inputTokens.toLocaleString() },
+        { count: formatters.number(usage.inputTokens) },
       ),
     );
   }
@@ -183,7 +186,7 @@ export function UsageBadges({
     parts.push(
       intl.formatMessage(
         { id: "modelTrajectory.usage.output" },
-        { count: usage.outputTokens.toLocaleString() },
+        { count: formatters.number(usage.outputTokens) },
       ),
     );
   }

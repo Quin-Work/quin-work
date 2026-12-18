@@ -36,6 +36,7 @@ import {
   openWorkflowActorSessionSidePane,
   openWorkflowWorkspaceSidePane,
   openWorkflowArtifactSidePane,
+  openAttachmentPreviewSidePane,
   activateDeveloperToolsSidePane,
   activateExtensionLogsSidePane,
   activateExtensionViewSidePane,
@@ -70,6 +71,9 @@ import {
   type OpenScopedSubagentSideTabRequest,
   type OpenBackgroundBashSideTabRequest,
   openBackgroundBashSidePane,
+  activateNewTabSidePane,
+  ensureSidePaneTab,
+  type SidePaneVisibilityScope,
   type OpenScopedSubagentDirectorySideTabRequest,
   type OpenSelectionSideChatRequest,
   type OpenScopedPlanDetailSideTabRequest,
@@ -77,6 +81,7 @@ import {
   type OpenScopedWorkflowRunDirectorySideTabRequest,
   type OpenScopedWorkflowActorSessionSideTabRequest,
   type OpenScopedWorkflowArtifactSideTabRequest,
+  type OpenScopedAttachmentPreviewSideTabRequest,
   type OpenScopedWorkflowWorkspaceSideTabRequest,
   type OpenWorkspaceFileTreeSideTabRequest,
   type WorkspaceSidePaneState,
@@ -330,17 +335,49 @@ export function useAppPanels(options: {
     [],
   );
 
+  const currentSidePaneScope = useCallback(
+    (): SidePaneVisibilityScope => ({
+      workspaceKey: activeWorkspaceKeyRef.current,
+      ownerTaskId: sidePaneOwnerIdRef.current,
+    }),
+    [],
+  );
+
   const commitOpenedSidePaneState = useCallback(
     (updater: (current: WorkspaceSidePaneState | null) => WorkspaceSidePaneState | null) => {
-      commitSidePaneState((current) =>
-        stampSidePaneTabsOwnership(updater(current), {
+      commitSidePaneState((current) => {
+        const next = stampSidePaneTabsOwnership(updater(current), {
           ownerTaskId: sidePaneOwnerIdRef.current,
           workspaceKey: activeWorkspaceKeyRef.current,
           remoteSessionId: workspaceRemoteSessionId ?? null,
-        }),
-      );
+        });
+        const launcher = getActiveSidePaneTab(current);
+        const opened = getActiveSidePaneTab(next);
+        const scope = currentSidePaneScope();
+        const isVisibleHere = (tab: WorkspaceSidePaneTab) =>
+          getVisibleSidePaneTabs([tab], scope).length > 0;
+        // 新标签页被内容替换，保留原位置；后台或其他对话的打开事件不能消费当前入口。
+        if (
+          !next ||
+          launcher?.type !== "new-tab" ||
+          !opened ||
+          opened.type === "new-tab" ||
+          !isVisibleHere(launcher) ||
+          !isVisibleHere(opened)
+        )
+          return next;
+        const alreadyOpen = current?.tabs.some((tab) => tab.id === opened.id);
+        return {
+          ...next,
+          tabs: alreadyOpen
+            ? next.tabs.filter((tab) => tab.id !== launcher.id)
+            : next.tabs.flatMap((tab) =>
+                tab.id === launcher.id ? [opened] : tab.id === opened.id ? [] : [tab],
+              ),
+        };
+      });
     },
-    [commitSidePaneState, workspaceRemoteSessionId],
+    [commitSidePaneState, currentSidePaneScope, workspaceRemoteSessionId],
   );
 
   useEffect(() => {
@@ -1021,6 +1058,12 @@ export function useAppPanels(options: {
     });
   }, [commitOpenedSidePaneState, revealSidePaneForCurrentOwner, workspaceAbsPath]);
 
+  /** 「+」新建起始页标签：每次都是一个独立的新标签页，工具入口由面板侧渲染。 */
+  const handleOpenNewSidePaneTab = useCallback(() => {
+    revealSidePaneForCurrentOwner();
+    commitOpenedSidePaneState(activateNewTabSidePane);
+  }, [commitOpenedSidePaneState, revealSidePaneForCurrentOwner]);
+
   /**
    * 打开文件浏览 tab（侧栏「查看文件」与消息里的目录链接都落到这里）。
    *
@@ -1432,6 +1475,20 @@ export function useAppPanels(options: {
     ],
   );
 
+  /** 附件点击的落点：右侧面板附件预览 tab（身份去重由 openAttachmentPreviewSidePane 负责）。 */
+  const handleOpenAttachmentPreview = useCallback(
+    (request: OpenScopedAttachmentPreviewSideTabRequest) => {
+      setIsSidePaneCollapsed(false);
+      commitOpenedSidePaneState((current) =>
+        openAttachmentPreviewSidePane(current, {
+          ...request,
+          workspaceKey: request.workspaceIdentity?.trim() || request.workspacePath,
+        }),
+      );
+    },
+    [commitOpenedSidePaneState],
+  );
+
   const closeSelectionSideChatRuntime = useCallback(
     (tab: Extract<WorkspaceSidePaneTab, { type: "selection-side-chat" }>) => {
       clearSelectionSideChat(tab.childSessionId);
@@ -1528,25 +1585,22 @@ export function useAppPanels(options: {
   }, []);
 
   const handleToggleSidePaneCollapse = useCallback(() => {
-    setIsSidePaneCollapsed((collapsed) => {
-      const nextCollapsed = !collapsed;
-      // tabs 按 workspace 复用，但顶部收起是用户对当前对话的明确选择；
-      // 记录 owner 偏好，避免切换对话后 scope 解析又被可见 tab 自动展开覆盖。
-      saveTaskSidePaneCollapsedPreference(
-        activeSidePaneMemoryKeyRef.current,
-        sidePaneOwnerIdRef.current,
-        nextCollapsed,
-      );
-      latestSidePaneMemoryRef.current = {
-        ...latestSidePaneMemoryRef.current,
-        isSidePaneCollapsed: nextCollapsed,
-      };
-      logger.info(
-        `[App] ${nextCollapsed ? "收起" : "展开"}右侧面板 workspace=${workspaceAbsPath} tabs=${sidePaneState?.tabs.length ?? 0}`,
-      );
-      return nextCollapsed;
-    });
-  }, [sidePaneState, workspaceAbsPath]);
+    const nextCollapsed = !latestSidePaneMemoryRef.current.isSidePaneCollapsed;
+    setIsSidePaneCollapsed(nextCollapsed);
+    // tabs 按 workspace 复用，但顶部收起是用户对当前对话的明确选择；
+    // 记录 owner 偏好，避免切换对话后 scope 解析又被可见 tab 自动展开覆盖。
+    saveTaskSidePaneCollapsedPreference(
+      activeSidePaneMemoryKeyRef.current,
+      sidePaneOwnerIdRef.current,
+      nextCollapsed,
+    );
+    // 与显隐在同一交互内提交，避免先显示特殊空态再由 effect 补建标签。
+    if (!nextCollapsed)
+      commitSidePaneState((current) => ensureSidePaneTab(current, currentSidePaneScope()));
+    logger.info(
+      `[App] ${nextCollapsed ? "收起" : "展开"}右侧面板 workspace=${workspaceAbsPath} tabs=${latestSidePaneMemoryRef.current.sidePaneState?.tabs.length ?? 0}`,
+    );
+  }, [commitSidePaneState, currentSidePaneScope, setIsSidePaneCollapsed, workspaceAbsPath]);
 
   const handleCloseCodeViewer = useCallback(() => {
     logger.info(`[App] 关闭右侧面板 mode=code-viewer workspace=${workspaceAbsPath}`);
@@ -1617,7 +1671,8 @@ export function useAppPanels(options: {
 
   const rememberClosedSidePaneTabs = useCallback((tabs: WorkspaceSidePaneTab[]) => {
     const restorableTabs = tabs.filter(
-      (tab) => tab.type !== "selection-side-chat" && tab.type !== "browser-use",
+      (tab) =>
+        tab.type !== "selection-side-chat" && tab.type !== "browser-use" && tab.type !== "new-tab",
     );
     if (restorableTabs.length === 0) {
       return;
@@ -1877,6 +1932,7 @@ export function useAppPanels(options: {
     handleOpenAudit,
     handleOpenWhiteboard,
     handleOpenDeveloperTools,
+    handleOpenNewSidePaneTab,
     handleOpenTerminalTab,
     handleOpenWorkspaceFileTree,
     handleOpenModelTrajectory,
@@ -1895,6 +1951,7 @@ export function useAppPanels(options: {
     handleOpenWorkflowActorSession,
     handleOpenWorkflowWorkspace,
     handleOpenWorkflowArtifact,
+    handleOpenAttachmentPreview,
     handleToggleTerminal,
     handleToggleSidebar,
     handleToggleSidePaneCollapse,

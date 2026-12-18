@@ -65,10 +65,22 @@ const GIT_CLONE_MAX_ATTEMPTS = 3;
 const GIT_COMMAND_TIMEOUT_MS = 90_000;
 const GIT_CLONE_RETRY_DELAY_MS = 1_000;
 // Claude 官方 market 只提供可选目录，外部网络不可达时必须尽快中止底层请求，不能拖住
-// 其他插件市场。这个上限刻意压得比 git 命令超时（90s）短：一旦放宽到同一量级，
-// archive 中止与 git 回退的定时器就会交叉，刷新反而卡在回退链上不返回。
-const CLAUDE_MARKETPLACE_REFRESH_TIMEOUT_MS = 30_000;
+// 其他插件市场。该源已改为直接走 Git（见 GIT_FIRST_GITHUB_REPOS），不存在
+// 「archive 中止与 git 回退定时器交叉」的问题；上限仍需覆盖一次浅克隆的合理耗时。
+const CLAUDE_MARKETPLACE_REFRESH_TIMEOUT_MS = 120_000;
 const MARKETPLACE_NAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,127}$/;
+// 这两个官方源仓库很大（openai/plugins 约 113MB、claude-plugins-official 约 22MB），
+// 而 GitHub 归档下载走 codeload，在部分网络下会被限速到几十 KB/s，整仓 zip 永远下不完。
+// 它们的清单是仓库里的静态文件，Git 通道（git clone --depth 1）稳定得多，因此这两个源直接走 Git，
+// 不再先试归档；其他 GitHub 源仍优先归档、网络失败时再回退 Git。
+const GIT_FIRST_GITHUB_REPOS = new Set(["anthropics/claude-plugins-official", "openai/plugins"]);
+// 刷新只读清单文件的源：GitHub raw 直取 marketplace.json（KB 级），不再克隆整仓。
+// github.com 的 smart-HTTP 在部分网络下会间歇性 reset，而 raw / API 域通常稳定可达；
+// 安装插件时仍按清单里的 source（url / git-subdir / local）单独物化，不依赖整仓副本。
+const GITHUB_MANIFEST_ONLY_REPOS: Record<string, string> = {
+  "anthropics/claude-plugins-official": ".claude-plugin/marketplace.json",
+  "openai/plugins": ".agents/plugins/marketplace.json",
+};
 const PLUGIN_NAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,127}$/;
 const SOURCE_SHA256_PATTERN = /^[a-f0-9]{64}$/u;
 // outputStyles 已在 FR-19.18 解除限制（插件可贡献人设），其余仍只做诊断。
@@ -1776,11 +1788,30 @@ async function loadMarketplaceFromSource(
       return { manifest: parseRequiredMarketplaceManifest(parsed) };
     }
     case "github": {
+      // 清单直取：已知超大官方源只读 marketplace.json，不 clone、也不回收整仓副本。
+      // 失败（raw 不可达 / 清单缺失）时落回下面的 Git / 归档路径，保留原有错误口径。
+      const manifestOnlyPath = source.path ?? GITHUB_MANIFEST_ONLY_REPOS[source.repo];
+      if (manifestOnlyPath && !source.sparsePaths?.length) {
+        const rawUrl =
+          `https://raw.githubusercontent.com/${source.repo}/` +
+          `${encodeURIComponent(source.ref ?? "HEAD")}/` +
+          manifestOnlyPath
+            .split("/")
+            .map((segment) => encodeURIComponent(segment))
+            .join("/");
+        try {
+          const parsed = await requestMarketplaceJson(rawUrl, undefined, options.signal);
+          return { manifest: parseRequiredMarketplaceManifest(parsed) };
+        } catch (error) {
+          throwIfPluginOperationAborted(options.signal);
+        }
+      }
       const resolved = await resolveRepositoryMarketplaceSource(
         `https://github.com/${source.repo}.git`,
         source.ref,
         source.sparsePaths,
         options.signal,
+        GIT_FIRST_GITHUB_REPOS.has(source.repo),
       );
       const cleanup = resolved.cleanup;
       try {
@@ -1847,11 +1878,13 @@ async function resolveRepositoryMarketplaceSource(
   ref: string | undefined,
   sparsePaths: string[] | undefined,
   signal?: AbortSignal,
+  preferGit = false,
 ): Promise<ResolvedPluginSourceRoot> {
   // sparsePaths 是既有 MarketplaceSource 契约。Archive 需要先下载整仓，
   // 会让原本能 sparse clone 的大仓库因下载上限失败；在 Archive 尚未实现等价投影前，
   // 显式保留系统 Git 的 sparse checkout 路由。
-  if (!sparsePaths?.length) {
+  // preferGit：已知的超大官方源（见 GIT_FIRST_GITHUB_REPOS）直接走 Git，跳过注定下不完的整仓 zip。
+  if (!preferGit && !sparsePaths?.length) {
     try {
       return await resolveGitHubArchiveSource({ pin: ref, signal, url });
     } catch (error) {

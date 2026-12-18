@@ -231,7 +231,7 @@ test("7) 数据安全：文本做标识替换，二进制原样保留", async ()
     "v2/tasks-index.sqlite": binary,
     "cli/config.json": JSON.stringify({ dir: "/home/u/.zcode/cli", key: "zcodejwttoken" }),
     "v2/session.json": JSON.stringify({
-      plugin: ".zcode-plugin/plugin.json",
+      plugin: ".quin-plugin/plugin.json",
       env: "ZCODE_DATA_BASE_DIR",
     }),
   });

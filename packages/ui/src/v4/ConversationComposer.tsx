@@ -113,6 +113,11 @@ import { useVoiceAutoSend } from "@/v4/composer/useVoiceAutoSend.js";
 import type { AppSlashCommand } from "@/slashCommandHelpers.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
 import { logger } from "@/logger.js";
+import {
+  resolveAttachmentPreviewKind,
+  type AttachmentPreviewKind,
+} from "@/lib/chatAttachmentMetadata.js";
+import type { OpenAttachmentPreviewSideTabRequest } from "@/lib/workspaceSidePane.js";
 import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import type { ComposerMentionPrefill } from "@/store/quinSessionStoreTypes.js";
 import { FileDisplayIcon, resolveFileDisplayDescriptor } from "@/lib/fileDisplay.js";
@@ -574,6 +579,11 @@ export interface ConversationComposerProps {
   onOpenModelSettings?: () => void;
   onOpenCodeViewer?: (source: CodeViewerSource) => void;
   /**
+   * 输入框附件 → 右侧面板附件预览 tab（docs/ui/chat-file-attachments.md「附件预览落点」）。
+   * 由宿主补齐会话与 workspace 身份；缺席时退回原来的图片/视频/PDF 弹窗。
+   */
+  onOpenAttachmentPreview?: (request: OpenAttachmentPreviewSideTabRequest) => void;
+  /**
    * 是否监听全局「加入对话」事件（workspace file tree / 画板按钮）。
    * 分屏时仅 primary pane 监听，避免一次点击插入两份。
    */
@@ -656,6 +666,7 @@ function ConversationComposerImpl({
   onDismissError,
   onOpenModelSettings,
   onOpenCodeViewer,
+  onOpenAttachmentPreview,
   listenAddToChatEvents = true,
   externalTextInsertRequest = null,
   onExternalTextInsertApplied,
@@ -2039,7 +2050,11 @@ function ConversationComposerImpl({
   const composerMediaPreviewItems = useMemo(
     () =>
       composerAttachments.flatMap((attachment) =>
-        attachment.objectUrl && isMediaChatComposerAttachment(attachment)
+        attachment.objectUrl &&
+        // 有右侧面板时视频在附件预览 tab 里打开，媒体 gallery 只留图片。
+        (onOpenAttachmentPreview
+          ? isImageChatComposerAttachment(attachment)
+          : isMediaChatComposerAttachment(attachment))
           ? [
               {
                 alt: attachment.filename,
@@ -2050,7 +2065,40 @@ function ConversationComposerImpl({
             ]
           : [],
       ),
-    [composerAttachments],
+    [composerAttachments, onOpenAttachmentPreview],
+  );
+  // Bug 原因：普通文本文件过去在输入框里点击无反应。右侧文件预览能显示的附件在有右侧面板时开
+  // 附件预览 tab，并把 Blob 交给 tab：tab 与输入框 objectUrl 生命周期脱钩（发送或删除附件
+  // 会 revoke 输入框的 URL）。无右侧面板（手机远控移动壳）时退回原来的弹窗路径。
+  const openComposerAttachmentPreview = useCallback(
+    async (attachment: (typeof composerAttachments)[number], kind: AttachmentPreviewKind) => {
+      if (!onOpenAttachmentPreview) return;
+      try {
+        const objectUrl = attachment.objectUrl ?? "";
+        onOpenAttachmentPreview({
+          filename: attachment.filename,
+          mediaType: attachment.mimeType,
+          ...(attachment.localPath ? { localPath: attachment.localPath } : {}),
+          source: attachment.localPath
+            ? // Bug 原因：桌面文件选择器加入的 html/md 等非图片附件只保留本机路径、没有 File，
+              // 读不到内容，过去在输入框里只能不可点。有本机路径时一律按路径读取磁盘上的真实文件。
+              { kind: "composer", attachmentId: attachment.id, localPath: attachment.localPath }
+            : attachment.file || objectUrl.startsWith("blob:")
+              ? {
+                  kind: "composer",
+                  attachmentId: attachment.id,
+                  // session-owned 媒体没有 File，只有读回后创建的 Blob URL，从中取回 Blob。
+                  blob: attachment.file ?? (await (await fetch(objectUrl)).blob()),
+                }
+              : // 编辑态 Desktop 本地视频是已授权的 quin-media URL：直接交给 tab，
+                // 避免把大视频整份读进 renderer 内存。
+                { kind: "composer", attachmentId: attachment.id, url: objectUrl },
+        });
+      } catch (error) {
+        logger.warn("[v4-composer] 读取输入框附件预览失败", { kind, error });
+      }
+    },
+    [onOpenAttachmentPreview],
   );
   const attachmentsTopContentNode = useMemo(() => {
     if (
@@ -2085,6 +2133,14 @@ function ConversationComposerImpl({
                 Boolean(attachment.objectUrl) && isImageChatComposerAttachment(attachment);
               const canPreviewVideoAttachment = Boolean(attachment.objectUrl) && isVideoAttachment;
               const canPreviewPdfAttachment = Boolean(attachment.objectUrl) && isPdfAttachment;
+              // 合成材料（话题历史、剪贴板长文本）不是真实文件，继续留在输入框里不可点。
+              const attachmentPreviewKind = isClipboardTextAttachment
+                ? null
+                : resolveAttachmentPreviewKind({
+                    filename: attachment.filename,
+                    mimeType: attachment.mimeType,
+                  });
+              const opensInSidePane = Boolean(onOpenAttachmentPreview && attachmentPreviewKind);
               const fileDisplayDescriptor = resolveFileDisplayDescriptor(
                 attachment.localPath ?? attachment.filename,
               );
@@ -2154,34 +2210,40 @@ function ConversationComposerImpl({
                   // 图片与视频统一按添加顺序进入发送前 gallery，
                   // 保证同一组媒体可以连续导航。
                   onOpen={
-                    canPreviewImageAttachment || canPreviewVideoAttachment
-                      ? () => {
-                          const previewIndex = composerMediaPreviewItems.findIndex(
-                            (item) => item.src === attachment.objectUrl,
-                          );
-                          if (previewIndex < 0) return;
-                          setAttachmentPreviewIndex(previewIndex);
-                          setAttachmentPreviewOpen(true);
-                        }
-                      : canPreviewPdfAttachment
+                    opensInSidePane && attachmentPreviewKind
+                      ? () => void openComposerAttachmentPreview(attachment, attachmentPreviewKind)
+                      : canPreviewImageAttachment || canPreviewVideoAttachment
                         ? () => {
-                            setPdfAttachmentPreview({
-                              filename: attachment.filename,
-                              mediaType: "application/pdf",
-                              url: attachment.objectUrl,
-                            });
-                            setPdfAttachmentPreviewOpen(true);
+                            const previewIndex = composerMediaPreviewItems.findIndex(
+                              (item) => item.src === attachment.objectUrl,
+                            );
+                            if (previewIndex < 0) return;
+                            setAttachmentPreviewIndex(previewIndex);
+                            setAttachmentPreviewOpen(true);
                           }
-                        : undefined
+                        : canPreviewPdfAttachment
+                          ? () => {
+                              setPdfAttachmentPreview({
+                                filename: attachment.filename,
+                                mediaType: "application/pdf",
+                                url: attachment.objectUrl,
+                              });
+                              setPdfAttachmentPreviewOpen(true);
+                            }
+                          : undefined
                   }
                   openLabel={
-                    canPreviewVideoAttachment
-                      ? videoAttachmentPreviewTitle
-                      : canPreviewImageAttachment
-                        ? attachmentPreviewTitle
-                        : canPreviewPdfAttachment
-                          ? intl.formatMessage({ id: "chat.attachments.preview.openPdf" })
-                          : undefined
+                    opensInSidePane
+                      ? attachmentPreviewKind === "text"
+                        ? intl.formatMessage({ id: "chat.attachments.preview.openText" })
+                        : intl.formatMessage({ id: "chat.attachments.preview.openFile" })
+                      : canPreviewVideoAttachment
+                        ? videoAttachmentPreviewTitle
+                        : canPreviewImageAttachment
+                          ? attachmentPreviewTitle
+                          : canPreviewPdfAttachment
+                            ? intl.formatMessage({ id: "chat.attachments.preview.openPdf" })
+                            : undefined
                   }
                 >
                   <div

@@ -691,7 +691,7 @@ describe("NodePluginAdapter", () => {
 
       const known = ensureDefaultPluginMarketplaces(storageRoot);
 
-      // 默认市场现在是三个：claude-plugins-official（已有记录不被覆盖）+ 唯一 ZCode Work
+      // 默认市场现在是三个：claude-plugins-official（已有记录不被覆盖）+ 唯一官方市场
       // 官方市场 zcode-plugins-official + OpenAI 官方市场 openai-curated（后两者缺失时补种）。
       expect(known).toHaveLength(3);
       const claude = known.find((record) => record.id === "claude-plugins-official");
@@ -2450,7 +2450,7 @@ describe("NodePluginAdapter", () => {
     expect((error.cause as Error | undefined)?.message).not.toMatch(/cause-user|cause-secret/u);
   });
 
-  it("does not fall back to system Git for a GitHub Archive server failure", async () => {
+  it("falls back to system Git for a GitHub Archive server failure", async () => {
     const dir = await mkdtemp(join(tmpdir(), "quin-plugin-github-archive-network-failure-"));
     const storageRoot = join(dir, "storage");
     const marketplaceRoot = join(dir, "marketplace");
@@ -2480,7 +2480,9 @@ describe("NodePluginAdapter", () => {
           name: "archive-failure",
           storageRoot,
         }),
-      ).rejects.toThrow(/Failed to materialize public GitHub plugin source archive.*503/u);
+      ).rejects.toThrow(
+        /System Git is required.*https:\/\/github\.com\/acme\/archive-failure\.git/u,
+      );
     } finally {
       await rm(dir, { force: true, recursive: true });
     }
@@ -2557,6 +2559,36 @@ describe("NodePluginAdapter", () => {
           addedAt: "2026-01-01T00:00:00.000Z",
           lastUpdated: "2026-01-01T00:00:00.000Z",
           pluginCount: 1,
+        },
+        {
+          // 预置 Claude 官方源，免得 ensureDefaultPluginMarketplaces 补种后发起真实 Git 克隆。
+          id: "claude-plugins-official",
+          source: {
+            source: "settings",
+            marketplace: {
+              name: "claude-plugins-official",
+              plugins: [],
+              raw: { name: "claude-plugins-official", plugins: [] },
+            },
+          },
+          name: "claude-plugins-official",
+          addedAt: "2026-01-01T00:00:00.000Z",
+          pluginCount: 0,
+        },
+        {
+          // 同理预置 OpenAI 源：它同样是 Git-first，缺省会补种并发起真实克隆。
+          id: "openai-curated",
+          source: {
+            source: "settings",
+            marketplace: {
+              name: "openai-curated",
+              plugins: [],
+              raw: { name: "openai-curated", plugins: [] },
+            },
+          },
+          name: "openai-curated",
+          addedAt: "2026-01-01T00:00:00.000Z",
+          pluginCount: 0,
         },
       ]);
       vi.stubGlobal(
@@ -2698,7 +2730,7 @@ describe("NodePluginAdapter", () => {
         plugins: [{ name: "fresh", source: "./fresh" }],
         // 回归触发点：旧实现会在序列化 active manifest 时触发 deadline，但仍覆盖旧文件。
         toJSON: () => {
-          vi.advanceTimersByTime(30_000);
+          vi.advanceTimersByTime(120_000);
           return {
             name: "claude-plugins-official",
             plugins: [{ name: "fresh", source: "./fresh" }],
@@ -2725,7 +2757,7 @@ describe("NodePluginAdapter", () => {
           storageRoot,
           trustedId: "claude-plugins-official",
         }),
-      ).rejects.toThrow("30 seconds");
+      ).rejects.toThrow("120 seconds");
 
       expect(
         loadMarketplaceManifestSync(storageRoot, "claude-plugins-official")?.plugins[0]?.name,
@@ -2885,7 +2917,7 @@ describe("NodePluginAdapter", () => {
           serializationCount += 1;
           // 第一次序列化 staging manifest，第二次序列化 authority state。
           if (serializationCount === 2) {
-            vi.advanceTimersByTime(30_000);
+            vi.advanceTimersByTime(120_000);
           }
           return {
             name: "claude-plugins-official",
@@ -2913,7 +2945,7 @@ describe("NodePluginAdapter", () => {
           storageRoot,
           trustedId: "claude-plugins-official",
         }),
-      ).rejects.toThrow("30 seconds");
+      ).rejects.toThrow("120 seconds");
 
       expect(
         loadMarketplaceManifestSync(storageRoot, "claude-plugins-official")?.plugins[0]?.name,
@@ -2935,8 +2967,7 @@ describe("NodePluginAdapter", () => {
     }
   });
 
-  it("fails Claude marketplace refresh after 30 seconds without blocking other markets", async () => {
-    vi.useFakeTimers();
+  it("keeps other markets healthy when the Git-first Claude source fails", async () => {
     const dir = await mkdtemp(join(tmpdir(), "quin-plugin-claude-marketplace-timeout-"));
     const storageRoot = join(dir, "storage");
     const claudeSnapshot = join(storageRoot, "marketplaces", "claude-plugins-official");
@@ -3006,27 +3037,32 @@ describe("NodePluginAdapter", () => {
 
       vi.stubGlobal(
         "fetch",
-        vi.fn(
-          (_input: RequestInfo | URL, init?: RequestInit) =>
-            new Promise<Response>((_resolve, reject) => {
-              const signal = init?.signal;
-              if (signal?.aborted) {
-                reject(signal.reason);
-                return;
-              }
-              signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
-            }),
-        ),
+        vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+          // 清单直取会先请求 raw；这里模拟 raw 不可达，验证回退到 Git 路径。
+          if (String(input).includes("raw.githubusercontent.com")) {
+            return Promise.reject(new Error("raw unavailable"));
+          }
+          return new Promise<Response>((_resolve, reject) => {
+            const signal = init?.signal;
+            if (signal?.aborted) {
+              reject(signal.reason);
+              return;
+            }
+            signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+          });
+        }),
       );
+      // Claude 官方源已改为 Git-first：这里让系统 Git 不可用，走快速失败路径。
+      vi.stubEnv("PATH", join(dir, "no-system-git"));
 
-      const refresh = updateMarketplace({ storageRoot });
-      for (let turn = 0; turn < 10 && vi.mocked(fetch).mock.calls.length === 0; turn += 1) {
-        await Promise.resolve();
-        await vi.advanceTimersByTimeAsync(0);
-      }
-      await vi.advanceTimersByTimeAsync(30_000);
-      const updated = await refresh;
+      const updated = await updateMarketplace({ storageRoot });
 
+      // 归档下载一次都不应发生：Git-first 源不再为清单去下整仓 zip（图标等 CDN 请求不算）。
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.some(([input]) => String(input).includes("api.github.com")),
+      ).toBe(false);
       expect(updated.map((record) => record.id)).toContain("good-market");
       expect(updated.map((record) => record.id)).not.toContain("claude-plugins-official");
       expect(
@@ -3037,15 +3073,96 @@ describe("NodePluginAdapter", () => {
           (record) => record.id === "claude-plugins-official",
         )?.lastRefreshFailure,
       ).toMatchObject({
-        code: "plugin_archive_fetch_failed",
-        message: expect.stringContaining("30 seconds"),
+        code: "plugin_git_unavailable",
+        message: expect.stringContaining("System Git is required"),
       });
       expect(loadMarketplaceManifestSync(storageRoot, "good-market")?.plugins[0]?.name).toBe(
         "good-v2",
       );
     } finally {
       await rm(dir, { force: true, recursive: true });
-      vi.useRealTimers();
+    }
+  });
+
+  it("refreshes a Git-first marketplace from the raw manifest without cloning the repository", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "quin-plugin-marketplace-manifest-only-"));
+    const storageRoot = join(dir, "storage");
+    const manifest = {
+      name: "openai-curated",
+      plugins: [{ name: "pdf", source: "https://example.com/pdf.git" }],
+    };
+
+    try {
+      await writeKnownMarketplaces(storageRoot, [
+        {
+          id: "openai-curated",
+          source: { source: "github", repo: "openai/plugins" },
+          name: "openai-curated",
+          addedAt: "2026-01-01T00:00:00.000Z",
+          pluginCount: 0,
+        },
+        {
+          // 其余默认源预置为 settings 占位，避免补种后发起额外网络请求。
+          id: "claude-plugins-official",
+          source: {
+            source: "settings",
+            marketplace: {
+              name: "claude-plugins-official",
+              plugins: [],
+              raw: { name: "claude-plugins-official", plugins: [] },
+            },
+          },
+          name: "claude-plugins-official",
+          addedAt: "2026-01-01T00:00:00.000Z",
+          pluginCount: 0,
+        },
+        {
+          id: "zcode-plugins-official",
+          source: {
+            source: "settings",
+            marketplace: {
+              name: "zcode-plugins-official",
+              plugins: [],
+              raw: { name: "zcode-plugins-official", plugins: [] },
+            },
+          },
+          name: "zcode-plugins-official",
+          addedAt: "2026-01-01T00:00:00.000Z",
+          pluginCount: 0,
+        },
+      ]);
+
+      const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (
+          url ===
+          "https://raw.githubusercontent.com/openai/plugins/HEAD/.agents/plugins/marketplace.json"
+        ) {
+          return new Response(JSON.stringify(manifest), {
+            headers: { "content-type": "application/json" },
+            status: 200,
+          });
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      await updateMarketplace({ storageRoot });
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://raw.githubusercontent.com/openai/plugins/HEAD/.agents/plugins/marketplace.json",
+        expect.anything(),
+      );
+      // 清单直取：只落 marketplace.json，没有插件目录副本（更不会克隆整仓）。
+      expect(loadMarketplaceManifestSync(storageRoot, "openai-curated")?.plugins[0]?.name).toBe(
+        "pdf",
+      );
+      expect(
+        loadKnownMarketplacesSync(storageRoot).find((record) => record.id === "openai-curated")
+          ?.pluginCount,
+      ).toBe(1);
+    } finally {
+      await rm(dir, { force: true, recursive: true });
     }
   });
 

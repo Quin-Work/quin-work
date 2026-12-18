@@ -356,7 +356,7 @@ describe("Agent / Task 描述随灰度门增删工作流那一行", () => {
 });
 
 // workflow 子会话只读一次回合的回复，后台子代理之后的完成通知没有读取方，所以不看开关、固定按关闭
-// 运行（07-subagent.md「ZCode 当前实现」）。走公开构造而不是直接调 helper：要证明首次装配用了这条规则。
+// 运行（07-subagent.md「上游当前实现」）。走公开构造而不是直接调 helper：要证明首次装配用了这条规则。
 describe("AgentRuntime：workflow 子会话的 Agent 固定按开关关闭运行", () => {
   it.each([
     { taskType: "workflow_child", optionalBackground: true },

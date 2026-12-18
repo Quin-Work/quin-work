@@ -28,6 +28,7 @@ import {
 } from "@/highspeed/highspeedShare.js";
 import { calculateHighspeedSavedDurationMs } from "@/highspeed/highspeedSavedTime.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { toast } from "@/components/ui/toast.js";
 
 export function HighspeedShareNoticeCard({
@@ -153,6 +154,8 @@ export function HighspeedShareDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { intl } = useQuinIntl();
+  // token 数量跟随应用语言分组，不跟随系统区域。
+  const formatters = useLocaleFormatters();
   const prefersReducedMotion = useReducedMotion();
   const speedup = highspeedSpeedup(metrics);
   const savedDurationMs = metrics.savedDurationMs ?? calculateHighspeedSavedDurationMs(metrics);
@@ -185,14 +188,14 @@ export function HighspeedShareDialog({
       ),
       imageSummary: intl.formatMessage(
         { id: "globalNotice.highspeed.imageSummary" },
-        { tokens: Math.floor(metrics.outputTokens).toLocaleString(), duration: savedSeconds },
+        { tokens: formatters.number(Math.floor(metrics.outputTokens)), duration: savedSeconds },
       ),
     })
       .then(() => toast(intl.formatMessage({ id: "globalNotice.highspeed.imageCopied" })))
       .catch(() => toast(intl.formatMessage({ id: "globalNotice.highspeed.imageCopyFailed" })));
   const shareText = intl.formatMessage(
     { id: "globalNotice.highspeed.copySummary" },
-    { tokens: metrics.outputTokens.toLocaleString(), duration: savedSeconds },
+    { tokens: formatters.number(metrics.outputTokens), duration: savedSeconds },
   );
   const copyText = () =>
     void copyHighspeedShareText(shareText)

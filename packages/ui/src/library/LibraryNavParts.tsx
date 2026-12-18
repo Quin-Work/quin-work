@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import {
   FilePlusIcon,
   FolderInputIcon,
@@ -71,6 +71,9 @@ export function EntryActionsMenu({
   onAction(action: LibraryEntryMenuAction, targetFolderId?: string): void;
 }) {
   const { intl } = useQuinIntl();
+  // 重命名要等菜单真正卸载后再执行：菜单退场动画期间 Radix FocusScope 仍挂着，
+  // 结束后还会把焦点还给触发按钮；若提前挂载输入框，会被 blur 提交冲掉。
+  const pendingRenameRef = useRef<(() => void) | null>(null);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -82,12 +85,26 @@ export function EntryActionsMenu({
           <MoreHorizontalIcon className="size-3.5" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent
+        align="end"
+        onCloseAutoFocus={(event) => {
+          const runRename = pendingRenameRef.current;
+          pendingRenameRef.current = null;
+          if (!runRename) return;
+          // 不让焦点回到触发按钮，改由刚挂载的内联重命名输入框接管。
+          event.preventDefault();
+          runRename();
+        }}
+      >
         <DropdownMenuItem onSelect={() => onAction("addToTask")}>
           <ListPlusIcon />
           {intl.formatMessage({ id: "library.addToTask" })}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onAction("rename")}>
+        <DropdownMenuItem
+          onSelect={() => {
+            pendingRenameRef.current = () => onAction("rename");
+          }}
+        >
           <PencilIcon />
           {intl.formatMessage({ id: "library.menu.rename" })}
         </DropdownMenuItem>

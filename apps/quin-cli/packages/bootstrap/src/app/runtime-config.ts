@@ -7,7 +7,11 @@ import {
   type AgentProfile,
   type AgentRuntimeConfig,
 } from "@quin/core";
-import { type BuiltInSubagentModelSelectionOverrides, DEFAULT_ASSISTANT_NAME } from "@quin/shared";
+import {
+  type BuiltInSubagentModelSelectionOverrides,
+  type BuiltInSubagentName,
+  DEFAULT_ASSISTANT_NAME,
+} from "@quin/shared";
 import type { CapabilityPricing } from "@quin/shared/model-pricing";
 import {
   type CollaborationMode,
@@ -46,9 +50,12 @@ export async function resolveAppRuntimeConfig(input: {
   cliStorageRoot: string;
   configResult: ConfigResult;
   options: QuinAppOptions;
+  /** 受管 worktree 会话回指的源仓库路径；由 create-app 解析，普通会话缺省。 */
+  projectDirectory?: string;
   persistedMode?: CollaborationMode;
   builtInMcpServers?: Record<string, McpServerConfig>;
   builtInSubagentModelSelectionOverrides?: BuiltInSubagentModelSelectionOverrides;
+  builtInSubagentModelInheritParent?: readonly BuiltInSubagentName[];
   pluginHooks?: Partial<Record<HookEventName, HookMatcherConfig[]>>;
   pluginMcpServers?: Record<string, McpServerConfig>;
   /** 启用中的插件贡献的人设（FR-19.18），按 plugin id 分组；用于解析 `outputStyleRef`。 */
@@ -197,6 +204,7 @@ export async function resolveAppRuntimeConfig(input: {
   });
   const runtimeConfig: AgentRuntimeConfig = {
     ...options.runtimeConfig,
+    ...(input.projectDirectory ? { projectDirectory: input.projectDirectory } : {}),
     genUiOutputRoot: (options.env ?? process.env)[GEN_UI_OUTPUT_ROOT_ENV],
     bashTimeoutPolicy:
       options.runtimeConfig?.bashTimeoutPolicy ??
@@ -262,6 +270,10 @@ export async function resolveAppRuntimeConfig(input: {
         ...(input.builtInSubagentModelSelectionOverrides ?? {}),
         ...runtimeBuiltInModelSelectionOverrides,
       },
+      builtInModelInheritParent: [
+        ...(input.builtInSubagentModelInheritParent ?? []),
+        ...(options.runtimeConfig?.subagents?.builtInModelInheritParent ?? []),
+      ],
       profiles: [...(options.runtimeConfig?.subagents?.profiles ?? []), ...subagentProfiles],
     },
     memory: {

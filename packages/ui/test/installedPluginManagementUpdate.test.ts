@@ -20,12 +20,12 @@ vi.mock("@/components/ui/button.js", () => ({
 
 function basePlugin(overrides: Partial<QuinPluginInfo> = {}): QuinPluginInfo {
   return {
-    id: "skill-creator@quin-plugins-official",
+    id: "skill-creator@zcode-plugins-official",
     name: "skill-creator",
     version: "1.0.0",
     enabled: true,
     source: "official",
-    marketplace: "quin-plugins-official",
+    marketplace: "zcode-plugins-official",
     skillCount: 0,
     skillRootCount: 0,
     commandRootCount: 0,
@@ -215,7 +215,7 @@ describe("InstalledPluginDetailPanel update badge", () => {
       onClick();
     }
 
-    expect(onRequestUpdate).toHaveBeenCalledWith("skill-creator@quin-plugins-official");
+    expect(onRequestUpdate).toHaveBeenCalledWith("skill-creator@zcode-plugins-official");
     expect(onRequestUpdate).toHaveBeenCalledTimes(1);
 
     act(() => {

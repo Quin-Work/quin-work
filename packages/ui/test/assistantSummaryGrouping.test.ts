@@ -11,7 +11,7 @@ import {
 } from "@/v4/conversationAssistantWorkItems.js";
 
 /**
- * 跨类型摘要分组（ZCode v3.18「恒定分组」）的纯函数契约：
+ * 跨类型摘要分组（上游 v3.18「恒定分组」）的纯函数契约：
  * - 连续「思考 + Explore/Run/Change」合成一段摘要；正文、Subagent、未归类工具是断点；
  * - 统计按类别计数：explore/run 计调用次数，change 计去重文件数，无路径的修改单列「路径未知」；
  * - 没有任何可统计项时退化为「思考」，保证摘要行永远有文案。

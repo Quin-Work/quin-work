@@ -592,7 +592,7 @@ export const run = async (ctx, deps = {}) => {
         ctx.stderr.write(`${AGENT_ALWAYS_BACKGROUND_VALUE_ERROR}\n`);
         return 1;
     }
-    // 缺省开启：Agent 总在后台运行（07-subagent.md「ZCode 当前实现」）。
+    // 缺省开启：Agent 总在后台运行（07-subagent.md「上游当前实现」）。
     const agentAlwaysBackground = agentAlwaysBackgroundOption !== "off";
     const totalTokensReminderOption = parsed.values["total-tokens-reminder"];
     if (totalTokensReminderOption !== undefined &&

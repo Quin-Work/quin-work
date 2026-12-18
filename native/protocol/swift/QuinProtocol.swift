@@ -26,7 +26,9 @@ public struct HostCapabilities: Codable {
     public let compression: HostCapabilitiesCompression
     public let workspaceHookReview: Bool?
     public let independentPlanState: Bool?
+    public let genUiContext: Bool?
     public let workflowRunDeltas: Bool?
+    public let pluginDiscovery: Bool?
     public let historyFirst: Bool?
     public let inputPrediction: Bool?
     public let residentRowsRange: Bool?

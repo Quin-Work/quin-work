@@ -83,6 +83,18 @@ export interface TranscriptionRequest {
   prompt?: string;
   /** 指定 provider；缺省走能力路由的默认 STT provider。 */
   providerId?: string;
+  /**
+   * 远程 ASR 直连配置（语音设置 › 远程 ASR）：存在时端口直接请求该端点，
+   * 不经过 provider 路由；用户不必为了语音转写先配置一个完整 provider。
+   */
+  remote?: {
+    protocol?: "openai" | "deepseek";
+    baseUrl: string;
+    model?: string;
+    apiKey?: string;
+    language?: string;
+    timeoutSeconds?: number;
+  };
   signal?: AbortSignal;
 }
 

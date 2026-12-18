@@ -5,10 +5,12 @@ import {
   type PromptAttachmentReminderInput,
 } from "../../system-reminder/prompt-attachment.js";
 import {
+  attachGenUiContext,
   realUserRuntimeMetadata,
   systemReminderAttachmentEntry,
   type RuntimeMessageEntry,
 } from "../../agent/message-history.js";
+import type { GenUiModelContext } from "@quin/shared/gen-ui";
 import type {
   MessageId,
   MessageWithParts,
@@ -111,6 +113,7 @@ export function buildRuntimeUserEntriesFromTurn(
   attachments: ResolvedTurnAttachment[],
   options: {
     browserAmbientContext?: { tabCount: number; currentUrl?: string };
+    genUiContext?: GenUiModelContext;
   } = {},
 ): RuntimeMessageEntry[] {
   const realUserBlocks: ModelMessageContentBlock[] = [];
@@ -149,13 +152,17 @@ export function buildRuntimeUserEntriesFromTurn(
   blocks.push(...realUserBlocks, ...pastedImageBlocks);
 
   return [
-    {
-      message: {
-        role: "user",
-        content: normalizeRealUserContent(blocks),
+    // 页面状态属于这条输入：挂在 metadata 上，请求组装时才渲染成不可信提示块。
+    attachGenUiContext(
+      {
+        message: {
+          role: "user",
+          content: normalizeRealUserContent(blocks),
+        },
+        metadata: realUserRuntimeMetadata(),
       },
-      metadata: realUserRuntimeMetadata(),
-    },
+      options.genUiContext,
+    ),
     ...promptAttachmentEntries,
   ];
 }

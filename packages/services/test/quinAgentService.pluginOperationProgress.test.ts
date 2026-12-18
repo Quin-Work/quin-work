@@ -19,9 +19,9 @@ describe("quinAgentService Plugin operation progress", () => {
         params: { operationId: "suggested-progress", state: "refreshing" },
       });
       return {
-        stableId: "document-skills@quin-plugins-official",
+        stableId: "document-skills@zcode-plugins-official",
         status: "missing",
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         pluginName: "document-skills",
         sourceTrust: "official",
         diagnostics: [],
@@ -65,7 +65,7 @@ describe("quinAgentService Plugin operation progress", () => {
     try {
       await service.resolveSuggestedPluginReference({
         workspacePath: "/workspace",
-        stableId: "document-skills@quin-plugins-official",
+        stableId: "document-skills@zcode-plugins-official",
         operationId: "suggested-progress",
         clientMode: "desktop-continuous",
         deliveryKind: "desktop-continuous",

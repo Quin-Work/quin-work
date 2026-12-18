@@ -5,6 +5,7 @@ import { withoutRequestVerificationHeaders } from "@quin/shared";
 // ============================================================
 
 import { createAnthropic } from "@ai-sdk/anthropic";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { LanguageModel } from "ai";
@@ -36,7 +37,11 @@ import {
   withoutModelQuerySourceHeader,
 } from "./model-request-headers.js";
 
-export type AiSdkProviderKind = "openai" | "anthropic" | "openai-compatible";
+export type AiSdkProviderKind = "openai" | "anthropic" | "openai-compatible" | "google";
+
+/** Google 两个协议共用 `kind: "google"`，由 providerOptions.apiFormat 区分；见 google-gemini-protocols.md §2。 */
+export const GOOGLE_INTERACTIONS_API_FORMAT = "google-interactions";
+export const GOOGLE_GENERATIVE_AI_API_FORMAT = "google-generative-ai";
 
 /** Responses 回传加密推理所需的 include 项，见 withOpenAiResponsesReplayOptions。 */
 const OPENAI_ENCRYPTED_REASONING_INCLUDE = "reasoning.encrypted_content";
@@ -269,7 +274,7 @@ export class AiSdkModelExecution {
       modelId: snapshot.modelId,
       model: factory(snapshot.modelId.toString()),
       providerKind: providerConfig.kind,
-      providerOptions: withOpenAiResponsesReplayOptions(providerConfig, optionMaps, optionValues),
+      providerOptions: withProtocolReplayOptions(providerConfig, optionMaps, optionValues),
       rawRequestBodyCapture,
       requestObservations: this.requestSecurity,
     };
@@ -352,6 +357,21 @@ export class AiSdkModelExecution {
         });
         return provider as LanguageModelFactory;
       }
+
+      case "google": {
+        // 鉴权沿用 SDK 默认的 x-goog-api-key；不加兼容 fetch，复用同一条 option map / 安全 / 路由链。
+        const provider = createGoogleGenerativeAI({
+          apiKey,
+          baseURL: providerConfig.baseURL,
+          fetch: optionFetch,
+          headers,
+        });
+        return (
+          providerConfig.providerOptions?.apiFormat === GOOGLE_INTERACTIONS_API_FORMAT
+            ? (modelId: string) => provider.interactions(modelId)
+            : (modelId: string) => provider(modelId)
+        ) as LanguageModelFactory;
+      }
     }
   }
 
@@ -404,6 +424,9 @@ function toAiSdkProviderConfig(
       return { kind: "openai", ...common };
     case "openai-chat-completions":
       return { kind: "openai-compatible", name: providerId, ...common };
+    case GOOGLE_INTERACTIONS_API_FORMAT:
+    case GOOGLE_GENERATIVE_AI_API_FORMAT:
+      return { kind: "google", ...common };
   }
   throw new Error(`Unsupported Provider API type: ${String(config.api.type)}`);
 }
@@ -417,24 +440,40 @@ function toAiSdkProviderConfig(
  *   但非推理模型带 include 会被上游 400（Encrypted content is not supported with this model）。
  *   推理映射本来就决定本次请求是否要推理，所以用同一份映射和本次档位求值：写了 reasoning 才补 include。
  */
-function withOpenAiResponsesReplayOptions(
+function withProtocolReplayOptions(
   providerConfig: AiSdkProviderConfig,
   optionMaps: CompiledModelOptionMaps | undefined,
   optionValues: ModelOptionValues | undefined,
 ): Record<string, unknown> | undefined {
   const providerOptions = providerConfig.providerOptions;
+  if (providerOptions?.apiFormat === GOOGLE_INTERACTIONS_API_FORMAT) {
+    return withGoogleInteractionsStatelessOptions(providerOptions);
+  }
   if (providerConfig.kind !== "openai") return providerOptions;
   const optionFragment = optionMaps && optionValues ? optionMaps.apply({}, optionValues) : {};
-  const reasoningFragment = asRecord(asRecord(optionFragment)?.reasoning);
   return {
     ...providerOptions,
     openai: {
       ...asRecord(providerOptions?.openai),
       store: false,
-      ...(reasoningFragment !== undefined && Object.keys(reasoningFragment).length > 0
+      ...(asRecord(optionFragment.reasoning)
         ? { include: [OPENAI_ENCRYPTED_REASONING_INCLUDE] }
         : {}),
     },
+  };
+}
+
+/**
+ * Interactions 强制无状态：SDK 默认不传 store，服务端会按 store=true 保存对话；
+ * Quin 自己持有完整历史，签名随 thought 块回放，所以固定 store=false，且从不传 previousInteractionId。
+ * 这是协议不变量，不进入模型配置；见 google-gemini-protocols.md §2。
+ */
+function withGoogleInteractionsStatelessOptions(
+  providerOptions: Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  return {
+    ...providerOptions,
+    google: { ...asRecord(providerOptions?.google), store: false },
   };
 }
 

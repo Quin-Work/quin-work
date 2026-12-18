@@ -45,8 +45,9 @@ describe("file path action surfaces", () => {
   it("Git 变更为绝对路径时仍从工作区根计算相对路径", () => {
     const source = readSource("packages/ui/src/GitPane.tsx");
 
-    expect(source).toContain(
-      "getWorkspaceFileRelativePath(workspacePath, resolveChangePath(change))",
+    // 断言跨行无关：prettier 会把长调用拆行，事实仍是「从工作区根计算相对路径」。
+    expect(source).toMatch(
+      /getWorkspaceFileRelativePath\(\s*workspacePath,\s*resolveChangePath\(change\),?\s*\)/,
     );
   });
 

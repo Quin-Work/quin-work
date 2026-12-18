@@ -1,3 +1,5 @@
+import { providerReplayPartMetadata } from "@quin/contracts";
+import { fileMutationCheckpointFiles } from "./tools.js";
 import { traceContextToLogContext, TurnMachineImpl } from "../deps.js";
 import type {
   MessageId,
@@ -14,6 +16,7 @@ import {
   isErrorForToolResult,
   isTurnCancellationError,
   modelContentForToolResult,
+  recordTurnFileChange,
   stringifyToolResultOutput,
 } from "../helpers/index.js";
 import { persistToolResultMediaAttachments } from "../helpers/tool-result-media-persistence.js";
@@ -34,10 +37,72 @@ export interface ToolResultPart {
   startedAt: number;
 }
 
+export type PendingFileCheckpoints = Map<string, ReturnType<typeof fileMutationCheckpointFiles>>;
+
+export function registerToolFileMutation(
+  runtime: AgentRuntimeInternal,
+  messageId: string,
+  toolCallId: string,
+  toolName: string,
+  mutation: import("../../tool/types.js").FileMutationRecord,
+  pending: PendingFileCheckpoints,
+): void {
+  if (
+    !mutation.checkpointMissing &&
+    !mutation.formatChanged &&
+    mutation.beforeContent !== null &&
+    mutation.beforeContent === mutation.afterContent
+  )
+    return;
+  const files = pending.get(toolCallId) ?? [];
+  files.push(mutation);
+  pending.set(toolCallId, files);
+  recordTurnFileChange(runtime.currentTurnFileChanges, { ...mutation, messageId, toolName });
+  if (mutation.checkpointMissing) {
+    const entry = runtime.currentTurnFileChanges.get(`${messageId}\0${mutation.path}`);
+    if (entry) entry.checkpointMissing = true;
+  }
+}
+
+export function registerToolFileChanges(
+  runtime: AgentRuntimeInternal,
+  messageId: string,
+  results: ToolExecutionResult[],
+  pending: PendingFileCheckpoints = new Map(),
+): PendingFileCheckpoints {
+  for (const result of results) {
+    // 批次事件保存前已登记的结果不重复累计；流式结果仍由同一入口补齐。
+    if (pending.has(result.toolCallId)) continue;
+    const files = fileMutationCheckpointFiles(result);
+    pending.set(result.toolCallId, files);
+    for (const file of files)
+      recordTurnFileChange(runtime.currentTurnFileChanges, {
+        ...file,
+        messageId,
+        toolName: result.toolName,
+      });
+  }
+  return pending;
+}
+
+export function markPendingFileCheckpointsMissing(
+  runtime: AgentRuntimeInternal,
+  messageId: string,
+  pending: PendingFileCheckpoints,
+): void {
+  // 批次事件或 tool part 保存失败会跳过 checkpoint，已写盘路径不能从收尾证明消失。
+  for (const files of pending.values())
+    for (const file of files) {
+      const entry = runtime.currentTurnFileChanges.get(`${messageId}\0${file.path}`);
+      if (entry) entry.checkpointMissing = true;
+    }
+}
+
 export async function settleToolResults(
   this: AgentRuntimeInternal,
   state: RegularTurnLoopState,
   options: {
+    registeredCheckpoints?: PendingFileCheckpoints;
     assistantMessageId: MessageId;
     modelTraceContext: TraceContext;
     results: ToolExecutionResult[];
@@ -47,6 +112,13 @@ export async function settleToolResults(
   },
 ): Promise<void> {
   const { results, toolParts, toolCallById, streamedResultsById } = options;
+  const pendingCheckpoints = registerToolFileChanges(
+    this,
+    String(state.userMessageId),
+    results,
+    options.registeredCheckpoints,
+  );
+  try {
   // 根因：工具调用已进入历史，但旧逻辑在异步保存之后逐项加入结果；中途失败会
   // 留下缺失结果的调用。整批真实结果必须在任何异步收尾之前同步进入两份模型历史。
   // 这只保证当前进程历史完整，恢复锚点仍以各项持久化成功为前提。
@@ -134,6 +206,7 @@ export async function settleToolResults(
             ...projectedResultToolName.metadata,
             // 冷恢复按 metadata.modelCallWrapper 还原包装身份（session-history-hydrator）。
             ...(toolCall?.modelCallWrapper ? { modelCallWrapper: toolCall.modelCallWrapper } : {}),
+            ...providerReplayPartMetadata(toolCall?.providerReplay),
           },
           state: result.success
             ? {
@@ -197,6 +270,9 @@ export async function settleToolResults(
       if (!isTurnCancellationError(error, state.turnAbortSignal)) throw error;
       deferredCheckpointCancellation ??= error;
       continue;
+    } finally {
+      // checkpoint 自身的失败已标记缺口；这里仅移除已走完该收尾阶段的结果。
+      pendingCheckpoints.delete(result.toolCallId);
     }
     const toolCall = toolCallById.get(result.toolCallId as ToolCallId);
     if (toolCall) {
@@ -237,6 +313,9 @@ export async function settleToolResults(
 
   if (deferredCheckpointCancellation) {
     throw deferredCheckpointCancellation;
+  }
+  } finally {
+    markPendingFileCheckpointsMissing(this, String(state.userMessageId), pendingCheckpoints);
   }
 }
 

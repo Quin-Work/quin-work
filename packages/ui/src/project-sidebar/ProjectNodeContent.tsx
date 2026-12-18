@@ -22,7 +22,6 @@ import { resolveRemoteConnectionPresentation } from "@/lib/remoteConnectionPrese
 import { RemoteConnectionStateIcon } from "@/remote-connection/RemoteConnectionStateIcon.js";
 import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
 import { ManagedWorktreeCreatingRows } from "@/managed-worktrees/index.js";
-import { useProjectWorktreesEntry } from "@/project-sidebar/ProjectWorktreesEntry.js";
 import type {
   ProjectTask,
   VirtualProject,
@@ -122,14 +121,6 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
   }) {
   const { intl } = useQuinIntl();
   const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
-  // 管理弹窗只在打开时向 Host 读取列表，关闭不保留任何投影。
-  const worktrees = useProjectWorktreesEntry({
-    projectId: project.id,
-    projectName: project.name,
-    label: msg("worktrees"),
-    onSelectTask: (task) =>
-      onSelect(task.workspacePath, task.taskId, task.workspaceIdentity),
-  });
   // 修复原因：新项目行曾无条件显示本地文件夹；远程图标只读 Host 现有投影，复用统一五态。
   const remotePresentation = remoteHost
     ? resolveRemoteConnectionPresentation({
@@ -187,7 +178,6 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
     ...(!editable && availability.entryId && onRemoveEntry
       ? [{ id: "remove-entry", label: msg("removeEntry"), icon: FolderMinus, run: onRemoveEntry }]
       : []),
-    ...(worktrees.menuAction ? [worktrees.menuAction] : []),
   ];
   const files: ProjectRowAction[] = project.roots.map((root, index) => ({
     id: `files-${index}`,
@@ -447,7 +437,6 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
           <ProjectTaskRows tasks={tasks} onSelect={onSelect} refresh={refresh} />
         </div>
       </CollapsibleContent>
-      {worktrees.dialog}
     </>
   );
 });

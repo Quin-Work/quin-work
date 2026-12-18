@@ -62,6 +62,7 @@ import {
   ExtensionViewsProvider,
   type StartExtensionDraft,
 } from "@/extension-slots/index.js";
+import { MeetingAssistantProvider } from "@/v4/meeting/MeetingAssistantProvider.js";
 import { CommandCenterDialog } from "@/command-center/CommandCenterDialog.js";
 import { FeedbackHost } from "@/feedback/FeedbackHost.js";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
@@ -267,6 +268,7 @@ export function App({
     handleOpenAudit,
     handleOpenWhiteboard,
     handleOpenDeveloperTools,
+    handleOpenNewSidePaneTab,
     handleOpenTerminalTab,
     handleOpenWorkspaceFileTree,
     handleOpenSubagentSession,
@@ -283,6 +285,7 @@ export function App({
     handleOpenWorkflowActorSession,
     handleOpenWorkflowWorkspace,
     handleOpenWorkflowArtifact,
+    handleOpenAttachmentPreview,
     handleToggleTerminal,
     handleToggleSidebar,
     handleToggleSidePaneCollapse,
@@ -1165,6 +1168,9 @@ export function App({
     navStore.taskNavPushLibrary(workspaceAbsPath, workspaceIdentity);
     setWorkspaceMainView("library");
   }, [workspaceAbsPath, workspaceIdentity]);
+  const handleNavigateToMeetingMain = useCallback(() => {
+    setWorkspaceMainView("meeting");
+  }, []);
   // 中枢深链（「已保存」芯片 → 那个工作流的详情页）：中枢定位后由它回调清空。
   const [openWorkflow, setOpenWorkflow] = useState<SavedWorkflowsOpenTarget | null>(null);
   const handleOpenWorkflowConsumed = useCallback(() => setOpenWorkflow(null), []);
@@ -1315,6 +1321,10 @@ export function App({
     navigateForward: canTaskNavForward
       ? () => runVisibleWorkspaceCommand(handleTaskNavForward)
       : null,
+    // 开始或结束语音输入：默认 Ctrl+Shift+D，由当前挂载的 VoiceInputButton 响应。
+    voiceDictationToggle: () => {
+      window.dispatchEvent(new Event("quin:voice-input-toggle"));
+    },
   });
 
   useEffect(() => {
@@ -1476,6 +1486,7 @@ export function App({
           onOpenLogs={handleOpenExtensionLogs}
           onStartDraft={handleStartExtensionDraft}
         >
+          <MeetingAssistantProvider>
           <WorkspaceShellLayout
             services={services}
             workspaceReadOnlyReason={workspaceReadOnlyReason}
@@ -1610,9 +1621,11 @@ export function App({
             handleOpenCanvas={handleOpenCanvas}
             handleOpenAudit={handleOpenAudit}
             handleOpenLibrary={handleNavigateToLibraryMain}
+            handleOpenMeeting={handleNavigateToMeetingMain}
             handleOpenTreemapping={handleOpenTreemappingIfWritable}
             handleOpenWhiteboard={handleOpenWhiteboard}
             handleOpenDeveloperTools={handleOpenDeveloperTools}
+            handleOpenNewSidePaneTab={handleOpenNewSidePaneTab}
             handleOpenTerminalTab={handleOpenTerminalTabIfWritable}
             handleOpenWorkspaceFileTree={handleOpenWorkspaceFileTree}
             handleToggleGit={handleToggleGitIfWritable}
@@ -1632,6 +1645,7 @@ export function App({
             handleOpenWorkflowActorSession={handleOpenWorkflowActorSession}
             handleOpenWorkflowWorkspace={handleOpenWorkflowWorkspace}
             handleOpenWorkflowArtifact={handleOpenWorkflowArtifact}
+            handleOpenAttachmentPreview={handleOpenAttachmentPreview}
             handleCloseCodeViewer={handleCloseCodeViewer}
             handleCloseGit={handleCloseGit}
             handleActivateSidePaneTab={handleActivateSidePaneTab}
@@ -1646,6 +1660,7 @@ export function App({
             // taskFindDialogProps 是对象 prop，内联创建会让 shell 在流式刷新中每轮都看到新引用。
             taskFindDialogProps={taskFindDialogProps}
           />
+          </MeetingAssistantProvider>
         </ExtensionViewsProvider>
       </PluginUiWorkspaceProvider>
     </>

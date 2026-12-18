@@ -50,6 +50,7 @@ import type {
 } from "../types.js";
 import type { PendingInputEditLock, TurnInputIntentMetadata } from "@quin/contracts";
 import {
+  attachGenUiContext,
   createRuntimeUserEntry,
   realUserRuntimeMetadata,
   type RuntimeMessageEntry,
@@ -1405,6 +1406,8 @@ async function drainPendingInputUnlocked(
       artifactStore: this.artifactStore,
       fileSystemPort: this.fileSystemPort,
       imageProcessorPort: this.imageProcessorPort,
+      logger: this.logger,
+      pdfDocumentPort: this.pdfDocumentPort,
       sessionId: this.sessionId,
       traceContext: drainTraceContext,
       turnId: options.activeTurn.turnId,
@@ -1415,16 +1418,19 @@ async function drainPendingInputUnlocked(
       delivery === "guide" && !pendingInput.source && !pendingInput.attachments?.length
         ? parseRuntimeInputPresentation(pendingInput.inputPresentation)
         : undefined;
-    const runtimeEntry = createRuntimeUserEntry(
-      buildUserContentFromTurn(
-        withConversationQuotes(
-          pendingInput.input,
-          pendingInput.intent?.conversationQuotes,
-          pendingInput.intent?.botGroupSource,
+    const runtimeEntry = attachGenUiContext(
+      createRuntimeUserEntry(
+        buildUserContentFromTurn(
+          withConversationQuotes(
+            pendingInput.input,
+            pendingInput.intent?.conversationQuotes,
+            pendingInput.intent?.botGroupSource,
+          ),
+          resolvedAttachments,
         ),
-        resolvedAttachments,
+        runtimeInputMetadata(inputPresentation) ?? realUserRuntimeMetadata(),
       ),
-      runtimeInputMetadata(inputPresentation) ?? realUserRuntimeMetadata(),
+      pendingInput.intent?.genUiContext,
     );
     this.messageHistory.addEntries([runtimeEntry]);
     runtimeEntries.push(runtimeEntry);

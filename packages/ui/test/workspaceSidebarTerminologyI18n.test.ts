@@ -8,12 +8,6 @@ const pluginStorePageSource = readFileSync(
   fileURLToPath(new URL("../src/settings/PluginStorePage.tsx", import.meta.url)),
   "utf8",
 );
-const workspaceShellSource = readFileSync(
-  fileURLToPath(
-    new URL("../src/app-shell/WorkspaceShellLayout.tsx", import.meta.url),
-  ),
-  "utf8",
-);
 
 describe("Workspace Sidebar terminology", () => {
   it("names the plugin entry as the plugin marketplace", () => {
@@ -25,13 +19,5 @@ describe("Workspace Sidebar terminology", () => {
     expect(pluginStorePageSource).toContain(
       'intl.formatMessage({ id: "workspace.openPluginsSettings" })',
     );
-  });
-
-  it("uses the plugin marketplace terminology for desktop and mobile detail breadcrumbs", () => {
-    expect(
-      workspaceShellSource.match(
-        /sectionLabel=\{intl\.formatMessage\(\{\s*id: "workspace\.openPluginsSettings",\s*\}\)\}/g,
-      ),
-    ).toHaveLength(2);
   });
 });

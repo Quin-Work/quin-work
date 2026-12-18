@@ -6,11 +6,11 @@ import { buildStoreItems } from "../src/settings/pluginStoreListing.js";
 
 function makePlugin(overrides: Partial<QuinPluginInfo> = {}): QuinPluginInfo {
   return {
-    id: "skill-creator@quin-plugins-official",
+    id: "skill-creator@zcode-plugins-official",
     name: "skill-creator",
     enabled: true,
     source: "official",
-    marketplace: "quin-plugins-official",
+    marketplace: "zcode-plugins-official",
     skillCount: 1,
     skillRootCount: 1,
     commandRootCount: 0,
@@ -46,7 +46,7 @@ function createPluginServiceMock(overrides?: {
       vi.fn(async () => ({ installedPlugins: [], dependencyClosure: [], diagnostics: [] })),
     configurePlugin:
       overrides?.configurePlugin ??
-      vi.fn(async () => ({ pluginId: "skill-creator@quin-plugins-official", diagnostics: [] })),
+      vi.fn(async () => ({ pluginId: "skill-creator@zcode-plugins-official", diagnostics: [] })),
     setPluginEnabled:
       overrides?.setPluginEnabled ??
       vi.fn(async () => ({ plugin: makePlugin({ enabled: false }), enabled: false })),
@@ -248,11 +248,11 @@ describe("pluginManagementStore", () => {
     });
     await usePluginManagementStore
       .getState()
-      .setEnabled("skill-creator@quin-plugins-official", false, pluginService);
+      .setEnabled("skill-creator@zcode-plugins-official", false, pluginService);
 
     expect(setPluginEnabled).toHaveBeenCalledWith({
       workspacePath: "/workspace/app",
-      pluginId: "skill-creator@quin-plugins-official",
+      pluginId: "skill-creator@zcode-plugins-official",
       enabled: false,
       scope: "user",
     });
@@ -281,14 +281,14 @@ describe("pluginManagementStore", () => {
 
     const change = usePluginManagementStore
       .getState()
-      .setEnabled("skill-creator@quin-plugins-official", false, pluginService, "workspace");
+      .setEnabled("skill-creator@zcode-plugins-official", false, pluginService, "workspace");
 
     expect(usePluginManagementStore.getState().plugins[0]).toMatchObject({
       enabled: false,
       enabledSource: "workspace",
     });
     expect(usePluginManagementStore.getState().togglingPluginId).toBe(
-      "skill-creator@quin-plugins-official",
+      "skill-creator@zcode-plugins-official",
     );
 
     rejectWrite?.(new Error("write failed"));
@@ -321,7 +321,7 @@ describe("pluginManagementStore", () => {
     });
     const change = usePluginManagementStore
       .getState()
-      .setEnabled("skill-creator@quin-plugins-official", false, pluginService, "workspace");
+      .setEnabled("skill-creator@zcode-plugins-official", false, pluginService, "workspace");
 
     usePluginManagementStore.setState({
       workspacePath: "/workspace/b",
@@ -634,7 +634,7 @@ describe("pluginManagementStore", () => {
 
   it("forwards sensitive option clears without resetting other plugin state", async () => {
     const configurePlugin = vi.fn(async () => ({
-      pluginId: "skill-creator@quin-plugins-official",
+      pluginId: "skill-creator@zcode-plugins-official",
       diagnostics: [],
     }));
     const pluginService = createPluginServiceMock({
@@ -648,7 +648,7 @@ describe("pluginManagementStore", () => {
     const configured = await usePluginManagementStore
       .getState()
       .configurePlugin(
-        "skill-creator@quin-plugins-official",
+        "skill-creator@zcode-plugins-official",
         { region: "us-east-1" },
         pluginService,
         "workspace",
@@ -658,7 +658,7 @@ describe("pluginManagementStore", () => {
     expect(configured).toBe(true);
     expect(configurePlugin).toHaveBeenCalledWith({
       workspacePath: "/workspace/app",
-      pluginId: "skill-creator@quin-plugins-official",
+      pluginId: "skill-creator@zcode-plugins-official",
       options: { region: "us-east-1" },
       scope: "workspace",
       clearOptionKeys: ["token"],
@@ -679,7 +679,7 @@ describe("pluginManagementStore", () => {
 
     const configured = await usePluginManagementStore
       .getState()
-      .configurePlugin("skill-creator@quin-plugins-official", {}, pluginService, "workspace", [
+      .configurePlugin("skill-creator@zcode-plugins-official", {}, pluginService, "workspace", [
         "token",
       ]);
 
@@ -695,7 +695,7 @@ describe("pluginManagementStore", () => {
         new Promise<{ pluginId: string; diagnostics: [] }>((resolve) => {
           resolveConfiguration = () =>
             resolve({
-              pluginId: "skill-creator@quin-plugins-official",
+              pluginId: "skill-creator@zcode-plugins-official",
               diagnostics: [],
             });
         }),
@@ -711,10 +711,10 @@ describe("pluginManagementStore", () => {
 
     const configuration = usePluginManagementStore
       .getState()
-      .configurePlugin("skill-creator@quin-plugins-official", { label: "user" }, pluginService);
+      .configurePlugin("skill-creator@zcode-plugins-official", { label: "user" }, pluginService);
     await vi.waitFor(() => expect(configurePlugin).toHaveBeenCalledTimes(1));
     expect(usePluginManagementStore.getState().operationId).toBe(
-      "plugin:configure:skill-creator@quin-plugins-official",
+      "plugin:configure:skill-creator@zcode-plugins-official",
     );
 
     usePluginManagementStore.setState({ configScope: "workspace" });
@@ -731,7 +731,7 @@ describe("pluginManagementStore", () => {
         new Promise<{ pluginId: string; diagnostics: [] }>((resolve) => {
           resolveConfiguration = () =>
             resolve({
-              pluginId: "skill-creator@quin-plugins-official",
+              pluginId: "skill-creator@zcode-plugins-official",
               diagnostics: [],
             });
         }),
@@ -747,7 +747,7 @@ describe("pluginManagementStore", () => {
 
     const userConfiguration = usePluginManagementStore
       .getState()
-      .configurePlugin("skill-creator@quin-plugins-official", { label: "user" }, pluginService);
+      .configurePlugin("skill-creator@zcode-plugins-official", { label: "user" }, pluginService);
     await vi.waitFor(() => expect(configurePlugin).toHaveBeenCalledTimes(1));
 
     await usePluginManagementStore.getState().initialize({

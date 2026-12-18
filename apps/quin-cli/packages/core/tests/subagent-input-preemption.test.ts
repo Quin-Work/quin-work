@@ -20,7 +20,7 @@ import type { ToolEntry, ToolExecutionContext } from "../src/tool/types.js";
 
 // 立即发送抢占前台 Agent：只有前台等待中（child 运行中）才转后台，结果经 task-notification 送回；
 // 启动阶段、收尾阶段（child 已出结果）、禁止后台、任务已结束和其他停止照旧取消。
-// 规格见 07-subagent.md「ZCode 当前实现」与 loop/turn-steering.md。
+// 规格见 07-subagent.md「上游当前实现」与 loop/turn-steering.md。
 
 const SEND_NOW_REASON = "v4 sendQueuedNow preempts active turn";
 

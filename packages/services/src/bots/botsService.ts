@@ -856,6 +856,8 @@ export function createBotsService(
     disposeAllAndWait(): Promise<void>;
   };
   let shutdownPromise: Promise<void> | null = null;
+  // 存储恢复期间的幂等闩：重复点击只跑一次，恢复完成后才允许渠道重新拉配置。
+  let storageRecoveryPromise: Promise<void> | null = null;
 
   function onDeliveryResult(bot: BotConfig, deliveryError: string | undefined): void {
     // 收消息正常不代表回复已投递，不能把投递错误混成连接错误。
@@ -8194,6 +8196,43 @@ export function createBotsService(
       };
     },
     getConfig: () => repo.readConfig(),
+    getStorageIssues: () => repo.getStorageIssues(),
+    recoverStorage(issues) {
+      if (storageRecoveryPromise) return storageRecoveryPromise;
+      const recovery = (async () => {
+        // 先失效旧准备和订阅，再等待渠道收口；不能把 dispose 放进状态队列，避免回调等待同一队列死锁。
+        const pendingInputs = [...inboundProcessingQueuesByContext.values()];
+        await Promise.all([
+          telegramRuntime.dispose(),
+          weixinRuntime.dispose(),
+          feishuRuntime.dispose(),
+        ]);
+        await Promise.allSettled([
+          ...pendingInputs,
+          ...watchStarts.values(),
+          ...privateReconciliations.values(),
+        ]);
+        // 备份与重建都在 repo 的文件锁内完成；这里只保证没有并发写者。
+        await serializeStateWrite(() => repo.recoverStorage(issues));
+        botStorageMigrationPromise = null;
+        bindCodes.clear();
+        pendingSelectionsByContext.clear();
+        pendingTaskSelectionsByContext.clear();
+        pendingWorkspaceSelectionsByContext.clear();
+        topicHistoryReady.clear();
+        runtimeByBotId.clear();
+        clearCandidateCaches();
+      })();
+      storageRecoveryPromise = recovery.finally(() => {
+        storageRecoveryPromise = null;
+        if (!shutdownPromise) {
+          telegramRuntime.scheduleRefresh();
+          weixinRuntime.scheduleRefresh();
+          feishuRuntime.scheduleRefresh();
+        }
+      });
+      return storageRecoveryPromise;
+    },
     listWorkspaceRefs,
     getUserConfigOptions: listUserConfigOptions,
     beginFeishuRegistration(params) {

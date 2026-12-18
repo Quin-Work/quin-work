@@ -1,6 +1,6 @@
 // 插件安装审批交互：共享契约边界 + 事件投影 + 每连接能力裁剪 + 应答裁决。
 //
-// 上游 `apps/zcode-cli/packages/bootstrap/tests/plugin-install-interaction.test.ts`（逐条移植）。
+// 上游同名测试（逐条移植）。
 // 放在 tests/plugin-discovery/ 下：bootstrap 的 vitest 只收集 test/ 与 tests/，src 里的
 // 同名契约测试根本不会被执行。
 import { describe, expect, it, vi } from "vitest";

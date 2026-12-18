@@ -150,6 +150,11 @@ export interface MessageProjectionAnchor {
 }
 
 export interface SessionInfo {
+  /**
+   * 受管 worktree 会话回指源仓库的路径；权限与记忆的项目身份按它派生
+   * （docs/git/worktree.md §6.6.3）。普通会话缺省。
+   */
+  ownerProjectPath?: string;
   id: SessionId;
   projectID: ProjectId;
   workspaceID?: WorkspaceId;
@@ -185,6 +190,8 @@ export interface SessionInfo {
 }
 
 export interface CreateSessionInput {
+  /** 受管 worktree 会话回指源仓库的路径；普通会话缺省。 */
+  ownerProjectPath?: string;
   id: SessionId;
   projectID: ProjectId;
   workspaceID?: WorkspaceId;
@@ -896,6 +903,8 @@ export const SESSION_ENTRY_MODEL_SELECTION = "runtime/model_selection" as const;
 export const SESSION_ENTRY_EXECUTION_STATE = "runtime/execution_state" as const;
 export const SESSION_ENTRY_USER_INPUT_AUTO_RESOLUTION =
   "runtime/user_input_auto_resolution" as const;
+/** 一轮文件改动收尾摘要的持久化副本；冷恢复据此判定回退完整性。 */
+export const SESSION_ENTRY_FILE_CHANGE_SUMMARY = "runtime/file_change_summary" as const;
 export const SESSION_ENTRY_WORKSPACE_CHECKPOINT = "runtime/workspace_checkpoint" as const;
 export const SESSION_ENTRY_WORKSPACE_FILE_REWIND = "runtime/workspace_file_rewind" as const;
 /** 动态工作流工具面已在本会话激活（docs/dynamic-workflow/launch.md「On demand: activation」）。 */
@@ -911,6 +920,7 @@ export const SESSION_ENTRY_TYPES = [
   SESSION_ENTRY_EXECUTION_STATE,
   SESSION_ENTRY_USER_INPUT_AUTO_RESOLUTION,
   SESSION_ENTRY_WORKSPACE_CHECKPOINT,
+  SESSION_ENTRY_FILE_CHANGE_SUMMARY,
   SESSION_ENTRY_WORKSPACE_FILE_REWIND,
   SESSION_ENTRY_DYNAMIC_WORKFLOW_ACTIVATION,
   SESSION_ENTRY_PROMPT_SNAPSHOT,
@@ -1462,6 +1472,8 @@ export interface SessionDeletionReference {
  * `revision` 供删除开始时做 CAS：预检之后数据变了就不能按旧计划执行。
  */
 export interface SessionDeletionSnapshot {
+  /** 受管 worktree 会话的源仓库路径；删除归属判定优先使用它。 */
+  ownerProjectPath?: string;
   workspacePath?: string;
   workspaceIdentity?: string;
   revision: string;

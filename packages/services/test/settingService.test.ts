@@ -1059,4 +1059,48 @@ describe("settingService", () => {
       created: false,
     });
   });
+
+  it("远程 ASR 另存独立文件，账号快照覆盖 setting.json 后仍能读回", async () => {
+    const home = makeTempHome();
+    const service = await createSettingServiceInHome(home);
+    await service.update({
+      voice: {
+        remoteAsr: {
+          providerId: "custom",
+          protocol: "openai",
+          baseUrl: "http://127.0.0.1:18080/v1",
+          model: "whisper-1",
+        },
+      },
+    });
+
+    const settingsFile = join(home, ".quin", "v2", "setting.json");
+    const overrideFile = join(home, ".quin", "v2", "voice-remote-asr.json");
+    expect(existsSync(overrideFile)).toBe(true);
+
+    // 账号/bundled 进程用旧 voice 快照整体覆盖 setting.json（没有 remoteAsr）。
+    const snapshot = JSON.parse(readFileSync(settingsFile, "utf8")) as Record<string, unknown>;
+    snapshot.voice = { sttProviderId: "legacy-provider" };
+    writeFileSync(settingsFile, JSON.stringify(snapshot));
+
+    const settings = await service.get();
+    expect(settings.voice?.remoteAsr?.baseUrl).toBe("http://127.0.0.1:18080/v1");
+    expect(settings.voice?.sttProviderId).toBe("legacy-provider");
+  });
+
+  it("显式清空远程 ASR 会删除独立文件", async () => {
+    const home = makeTempHome();
+    const service = await createSettingServiceInHome(home);
+    await service.update({
+      voice: { remoteAsr: { baseUrl: "http://127.0.0.1:18080/v1" } },
+    });
+    const overrideFile = join(home, ".quin", "v2", "voice-remote-asr.json");
+    expect(existsSync(overrideFile)).toBe(true);
+
+    const current = await service.get();
+    await service.update({ voice: { ...current.voice, remoteAsr: undefined } });
+
+    expect(existsSync(overrideFile)).toBe(false);
+    expect((await service.get()).voice?.remoteAsr).toBeUndefined();
+  });
 });

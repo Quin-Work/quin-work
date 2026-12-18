@@ -9,7 +9,9 @@
 // 这里只负责"录到字节、如实报错、把文字交回来"。
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { VoiceEngineModel } from "@quin/shared";
 import type { CommandAck } from "@quin/shared/quin-protocol-v4";
+import { TRANSCRIPTION_EMPTY_MESSAGE } from "@quin/shared/transcription";
 import { logger } from "@/logger.js";
 import {
   buildVoiceCommandPayload,
@@ -20,8 +22,25 @@ import {
   type VoiceCommandPayload,
   type VoiceRecordingFailureReason,
 } from "./voiceRecording.js";
+import {
+  decodeRecordingToLocalSamples,
+  hasRecognizableText,
+  LOCAL_TRANSCRIPTION_SAMPLE_RATE,
+} from "./voiceLocalSamples.js";
 
 export type VoiceInputStatus = "idle" | "recording" | "transcribing";
+
+/** 与设置 › 语音的麦克风选择共用同一个键；空串/缺失 = 系统默认设备。 */
+const VOICE_MIC_STORAGE_KEY = "quin-voice-mic-device";
+
+function readPreferredMicDeviceId(): string | null {
+  try {
+    return window.localStorage.getItem(VOICE_MIC_STORAGE_KEY)?.trim() || null;
+  } catch {
+    // 隐私模式下读不到存储：按系统默认设备录音。
+    return null;
+  }
+}
 
 export interface VoiceInputFailure {
   reason: VoiceRecordingFailureReason;
@@ -39,6 +58,27 @@ export interface UseVoiceTranscriptionOptions {
   transcribe: (payload: VoiceTranscriptionInput) => Promise<CommandAck>;
   /** 识别成功后拿到文字（调用方决定放进输入框还是别的去处）。 */
   onTranscribed: (text: string) => void;
+  /**
+   * 本地引擎的启用状态（设置 `voice.localTranscription`）。显式启用且注入了
+   * `transcribeLocal` 时才本地优先；否则完全走 Provider，行为与旧版一致。
+   */
+  localTranscription?: { enabled: boolean; model?: VoiceEngineModel } | undefined;
+  /**
+   * 本地识别（`platform.voiceEngineTranscribe`）。本地失败（引擎缺失、模型损坏、
+   * 推理报错、识别为空）不阻断流程：记录原因、回调 `onLocalFallback`，然后回退 Provider。
+   */
+  transcribeLocal?: (request: {
+    sampleRate: number;
+    samples: Float32Array;
+    model?: VoiceEngineModel;
+  }) => Promise<{ text: string }>;
+  /** 本地失败后回退时把原因透出（界面用 toast）；**不静默降级**。 */
+  onLocalFallback?: (message: string) => void;
+  /**
+   * 发往 `transcribe` 前转换载荷（例如 DeepSeek ASR 只接受 WAV / Ogg Opus，
+   * 需要把浏览器录出的 WebM 转成 WAV）。转换后可再判一次字节上限。
+   */
+  preparePayload?: (payload: VoiceCommandPayload) => Promise<VoiceCommandPayload>;
 }
 
 export interface UseVoiceTranscriptionResult {
@@ -139,20 +179,82 @@ export function useVoiceTranscription(
       }
       setStatus("transcribing");
       try {
+        const current = optionsRef.current;
         const blob = new Blob(active.chunks, active.mimeType ? { type: active.mimeType } : {});
+        let localFailure: string | null = null;
+        // 本地优先：启用且注入了本地识别时先走引擎；失败只记录原因，不中断后续 Provider 路径。
+        if (current.localTranscription?.enabled === true && current.transcribeLocal) {
+          try {
+            const samples = await decodeRecordingToLocalSamples(blob);
+            const recognized = await current.transcribeLocal({
+              sampleRate: LOCAL_TRANSCRIPTION_SAMPLE_RATE,
+              samples,
+              model: current.localTranscription?.model,
+            });
+            if (hasRecognizableText(recognized.text)) {
+              current.onTranscribed(recognized.text);
+              setFailure(null);
+              setStatus("idle");
+              setElapsedMs(0);
+              return;
+            }
+            // 静音录音常被识别成孤立的 "."/「。」：那不算成功，回退并提示。
+            localFailure = "本地未识别到语音内容";
+          } catch (error) {
+            localFailure = error instanceof Error ? error.message : String(error);
+          }
+          logger.warn("[voice-input] 本地转写失败，回退 Provider", localFailure);
+          current.onLocalFallback?.(localFailure);
+        }
         const bytes = new Uint8Array(await blob.arrayBuffer());
-        const payload = buildVoiceCommandPayload(bytes, active.mimeType);
-        const ack = await optionsRef.current.transcribe(payload);
+        let payload = buildVoiceCommandPayload(bytes, active.mimeType);
+        if (current.preparePayload) {
+          try {
+            payload = await current.preparePayload(payload);
+          } catch (error) {
+            // 短录音 / 不完整录音解码失败（EncodingError）等：属于没有可转写内容的静默场景，
+            // 直接结束，不弹「转写失败」提示（与无声音静默一致）。
+            logger.warn("[voice-input] 录音载荷转换失败，静默结束", error);
+            setFailure(null);
+            setStatus("idle");
+            setElapsedMs(0);
+            return;
+          }
+          if (isOverVoiceByteLimit(payload.byteLength)) {
+            fail({ reason: "too_large" });
+            return;
+          }
+        }
+        const ack = await current.transcribe(payload);
         const result = ack.result;
-        if (result?.type === "transcribeVoice" && result.text.trim().length > 0) {
-          optionsRef.current.onTranscribed(result.text);
+        if (result?.type === "transcribeVoice") {
+          const text = result.text.trim();
+          if (text.length > 0) {
+            current.onTranscribed(result.text);
+          }
+          // 空结果（静音/没识别出内容）：与 Kimi 一致静默结束，不插入文字也不弹提示。
+          setFailure(null);
+          setStatus("idle");
+          setElapsedMs(0);
+          return;
+        }
+        const providerMessage = ack.message?.trim();
+        // 某些 provider 对静音返回 200 + 空 text，客户端把它转成「没有返回任何文字」的失败；
+        // 这属于无声音的静默场景，不弹 toast。
+        if (providerMessage?.includes(TRANSCRIPTION_EMPTY_MESSAGE)) {
           setFailure(null);
           setStatus("idle");
           setElapsedMs(0);
           return;
         }
         fail({
-          message: ack.message,
+          // 两条链路都失败时把本地原因也带上：否则用户只看到 Provider 的话，
+          // 会误以为本地转写根本没被尝试过。
+          message: localFailure
+            ? providerMessage
+              ? `${localFailure}；${providerMessage}`
+              : localFailure
+            : ack.message,
           reason: voiceFailureReasonFromReasonCode(ack.reasonCode ?? ""),
         });
       } catch (error) {
@@ -183,12 +285,26 @@ export function useVoiceTranscription(
       } catch {
         // 枚举失败（如权限未授予时 label 为空但列表非空）不算没设备，继续 getUserMedia。
       }
-let stream: MediaStream;
+      let stream: MediaStream;
+      const preferredMicDeviceId = readPreferredMicDeviceId();
       try {
-        stream = await mediaDevices.getUserMedia({ audio: true });
-      } catch (error) {
-fail({ reason: "permission_denied" });
-        return;
+        stream = await mediaDevices.getUserMedia(
+          preferredMicDeviceId
+            ? { audio: { deviceId: { exact: preferredMicDeviceId } } }
+            : { audio: true },
+        );
+      } catch {
+        // 选中的设备已拔出/被占用时回退到系统默认设备，而不是把选择变成「无法录音」。
+        if (!preferredMicDeviceId) {
+          fail({ reason: "permission_denied" });
+          return;
+        }
+        try {
+          stream = await mediaDevices.getUserMedia({ audio: true });
+        } catch {
+          fail({ reason: "permission_denied" });
+          return;
+        }
       }
       const mimeType = pickRecorderMimeType((candidate) =>
         MediaRecorder.isTypeSupported(candidate),

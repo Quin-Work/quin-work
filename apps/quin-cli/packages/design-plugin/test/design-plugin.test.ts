@@ -137,7 +137,7 @@ describe("design 官方插件内容与加载", () => {
 
   it("不残留 Zwork 平台专有写法，也不点名只有某一个宿主才有的工具", () => {
     const banned =
-      /skill:\/\/|deliver_file|zwork|memory_change|browser_tool|process\.exec|ask_user_question|tool_search|image_recognition|update_run_checklist|propose_work_plan|artifactCard|generate_image_seedream|search_image|control-browser|zcode-file-citation|在 Browser 中|AskUserQuestion|TodoWrite|ToolSearch/i;
+      /skill:\/\/|deliver_file|zwork|memory_change|browser_tool|process\.exec|ask_user_question|tool_search|image_recognition|update_run_checklist|propose_work_plan|artifactCard|generate_image_seedream|search_image|control-browser|quin-file-citation|在 Browser 中|AskUserQuestion|TodoWrite|ToolSearch/i;
     const hits = ruleFiles().filter((file) =>
       banned.test(readFileSync(file, "utf8")),
     );

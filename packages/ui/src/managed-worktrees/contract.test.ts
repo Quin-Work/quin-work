@@ -14,8 +14,15 @@ const intl = {
 describe("managed-worktree-ui contract", () => {
   it("模块声明稳定：代码按 id 解析，provides 是 UI 侧对外承诺", () => {
     expect(moduleDefinition.id).toBe("managed-worktree-ui");
-    expect(moduleDefinition.requires).toEqual(["services", "shared", "ui"]);
+    expect(moduleDefinition.requires).toEqual([
+      "services",
+      "shared",
+      "ui",
+      "settings-scope",
+      "resource-manager",
+    ]);
     expect(moduleDefinition.provides).toContain("fork-destination");
+    expect(moduleDefinition.provides).toContain("worktrees-settings-section");
   });
 
   it("worktree 显示名由 <bucket>/<仓库名> 推导，两种分隔符与结尾分隔符都能识别", () => {

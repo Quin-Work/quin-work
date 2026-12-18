@@ -12,6 +12,15 @@
  */
 
 import { resolveVoiceGlobalHotkeyAccelerator } from "./voice-global-hotkey.js";
+import {
+  resolveVoiceRemoteAsrPreset,
+  resolveVoiceRemoteAsrProtocol,
+  resolveVoiceRemoteAsrTimeout,
+  VOICE_REMOTE_ASR_DEFAULT_PRESET,
+  VOICE_REMOTE_ASR_DEFAULT_PROTOCOL,
+  VOICE_REMOTE_ASR_TIMEOUT_DEFAULT,
+  type VoiceRemoteAsrSettings,
+} from "./voice-remote-asr.js";
 
 export interface VoiceSettings {
   /** 指定转写 provider id；缺省由能力路由选默认。 */
@@ -47,7 +56,42 @@ export interface VoiceSettings {
    * 见 `voice-global-hotkey.ts`（非 Shift 修饰键是硬要求），本文件不重复判定。
    */
   globalHotkey?: string;
+  /**
+   * 本地引擎转写（语音输入与会议助手共用）。缺省不启用：只有用户下载并启用后才生效。
+   * 启用后本地优先；本地失败（引擎缺失 / 模型损坏 / 推理错误）再回退到 Provider 链路。
+   */
+  localTranscription?: VoiceLocalTranscriptionSettings;
+  /**
+   * 远程 ASR（语音设置 › 远程 ASR）：接口协议、地址、模型、语言与超时。
+   * **API Key 不在这里**——它由界面写入加密凭据服务，命令下发时再带上。
+   */
+  remoteAsr?: VoiceRemoteAsrSettings;
 }
+
+/** 本地引擎的模型档位：SenseVoice（中英日韩粤，推荐）、Whisper Base（轻量多语）或 Whisper Small（多语高精度）。 */
+export type VoiceLocalTranscriptionModel = "sensevoice" | "whisper-base" | "whisper-small";
+
+export interface VoiceLocalTranscriptionSettings {
+  /** 是否启用本地优先。 */
+  enabled: boolean;
+  /** 模型档位；缺省按 `VOICE_LOCAL_TRANSCRIPTION_DEFAULT_MODEL`。 */
+  model?: VoiceLocalTranscriptionModel;
+  /**
+   * 引擎可执行文件路径覆盖。缺省由 EngineManager 在数据目录下解析
+   * （`<数据目录>/voice-engine/`）；这项只给「自己装了引擎」的高级用户。
+   */
+  enginePath?: string;
+}
+
+/** 本地转写默认模型：中文识别质量优先。 */
+export const VOICE_LOCAL_TRANSCRIPTION_DEFAULT_MODEL: VoiceLocalTranscriptionModel = "sensevoice";
+
+/** 本地模型档位（设置页与校验共用，避免界面各写一套）。顺序与参考实现的模型选择页一致。 */
+export const VOICE_LOCAL_TRANSCRIPTION_MODELS: readonly VoiceLocalTranscriptionModel[] = [
+  "sensevoice",
+  "whisper-base",
+  "whisper-small",
+];
 
 /**
  * 语音转写完成后的自动发送档位（PRD FR-14.17「自动发送策略」/ FR-14.28「自动发送」）。
@@ -179,6 +223,54 @@ export function normalizeVoiceSettings(
   const globalHotkey = hotkey.kind === "ok" ? hotkey.accelerator : undefined;
   // 开关只保留 true：存一个 false 与不存完全等价（缺省就是关，见 N9②）。
   const globalHotkeyEnabled = voice.globalHotkeyEnabled === true ? true : undefined;
+  // 本地转写：只有显式启用才保留（缺省不启用）；模型只留在册档位，引擎路径去空白。
+  const localModel = voice.localTranscription?.model;
+  const localEnginePath = normalized(voice.localTranscription?.enginePath);
+  const localTranscription =
+    voice.localTranscription?.enabled === true
+      ? {
+          enabled: true as const,
+          ...(localModel !== undefined &&
+          (VOICE_LOCAL_TRANSCRIPTION_MODELS as readonly string[]).includes(localModel)
+            ? { model: localModel }
+            : {}),
+          ...(localEnginePath ? { enginePath: localEnginePath } : {}),
+        }
+      : undefined;
+  // 远程 ASR：没有地址就不成立（Key 从不进设置，由凭据服务单独保存）。
+  const remoteBaseUrl = normalized(voice.remoteAsr?.baseUrl);
+  const remotePreset = resolveVoiceRemoteAsrPreset(voice.remoteAsr?.providerId);
+  // 显式选了非默认预设（如 providerId: "deepseek"）但没写 protocol 时跟随该预设协议；
+  // 否则保持旧口径（无 protocol 默认 OpenAI 兼容），避免把旧的自建 baseUrl 配置改成 DeepSeek。
+  const remoteProtocol =
+    voice.remoteAsr?.protocol !== undefined
+      ? resolveVoiceRemoteAsrProtocol(voice.remoteAsr.protocol)
+      : voice.remoteAsr?.providerId !== undefined
+        ? remotePreset.protocol
+        : VOICE_REMOTE_ASR_DEFAULT_PROTOCOL;
+  const remoteModel = normalized(voice.remoteAsr?.model);
+  const remoteLanguage = normalized(voice.remoteAsr?.language);
+  const remoteAsr: VoiceRemoteAsrSettings | undefined =
+    remoteBaseUrl === undefined
+      ? undefined
+      : {
+          // 默认服务商（DeepSeek ASR）、默认协议（openai）与默认超时都不落盘。
+          ...(remotePreset.id === VOICE_REMOTE_ASR_DEFAULT_PRESET
+            ? {}
+            : { providerId: remotePreset.id }),
+          ...(remoteProtocol === VOICE_REMOTE_ASR_DEFAULT_PROTOCOL &&
+          !(voice.remoteAsr?.protocol === "openai" && voice.remoteAsr?.providerId === "deepseek")
+            ? {}
+            : { protocol: remoteProtocol }),
+          baseUrl: remoteBaseUrl,
+          ...(remoteModel ? { model: remoteModel } : {}),
+          ...(remoteLanguage ? { language: remoteLanguage } : {}),
+          ...(voice.remoteAsr?.timeoutSeconds === undefined ||
+          voice.remoteAsr?.timeoutSeconds === VOICE_REMOTE_ASR_TIMEOUT_DEFAULT
+            ? {}
+            : { timeoutSeconds: resolveVoiceRemoteAsrTimeout(voice.remoteAsr?.timeoutSeconds) }),
+          ...(voice.remoteAsr?.fallbackToLocal === false ? { fallbackToLocal: false } : {}),
+        };
   if (
     !sttProviderId &&
     !sttLanguage &&
@@ -187,7 +279,9 @@ export function normalizeVoiceSettings(
     speedInRange === undefined &&
     autoSendMode === undefined &&
     globalHotkey === undefined &&
-    globalHotkeyEnabled === undefined
+    globalHotkeyEnabled === undefined &&
+    localTranscription === undefined &&
+    remoteAsr === undefined
   ) {
     return undefined;
   }
@@ -201,37 +295,34 @@ export function normalizeVoiceSettings(
     ...(autoSendUndoSeconds === undefined ? {} : { autoSendUndoSeconds }),
     ...(globalHotkeyEnabled === undefined ? {} : { globalHotkeyEnabled }),
     ...(globalHotkey === undefined ? {} : { globalHotkey }),
+    ...(localTranscription === undefined ? {} : { localTranscription }),
+    ...(remoteAsr === undefined ? {} : { remoteAsr }),
   };
 }
 
 /**
- * 语音设置 → `transcribeVoice` 载荷里的那两个可选字段。
+ * 语音设置 → `transcribeVoice` 载荷里的语言提示。
  *
- * 单独一个函数是为了**只有一处**做这件事：界面（composer）、以后的 Bot 语音消息、
- * 命令行如果各拼一次，迟早会出现"某一条路径忘了带语言提示"这种只在某种入口下复现的问题。
+ * 2026-12-17：不再把旧的 `sttProviderId` 映射成 `providerId`。远程识别统一由模型能力
+ * 「语音识别（ASR）」的路由链决定；旧设置里残留的 providerId（如早期账号 provider）
+ * 会把转写钉死在一个已不存在的 provider 上，报 `provider 不存在`。
  */
 export function voiceTranscriptionOverrides(voice: VoiceSettings | undefined): {
   language?: string;
-  providerId?: string;
 } {
   const settings = normalizeVoiceSettings(voice);
   if (!settings) return {};
-  return {
-    ...(settings.sttLanguage ? { language: settings.sttLanguage } : {}),
-    ...(settings.sttProviderId ? { providerId: settings.sttProviderId } : {}),
-  };
+  return settings.sttLanguage ? { language: settings.sttLanguage } : {};
 }
 
-/** 语音设置 → `speakText`（朗读）载荷里的可选字段；与转写那份同一套纪律。 */
+/** 语音设置 → `speakText`（朗读）载荷里的可选字段；同样忽略旧的 `ttsProviderId`。 */
 export function voiceSynthesisOverrides(voice: VoiceSettings | undefined): {
-  providerId?: string;
   speed?: number;
   voice?: string;
 } {
   const settings = normalizeVoiceSettings(voice);
   if (!settings) return {};
   return {
-    ...(settings.ttsProviderId ? { providerId: settings.ttsProviderId } : {}),
     ...(settings.ttsSpeed === undefined ? {} : { speed: settings.ttsSpeed }),
     ...(settings.ttsVoice ? { voice: settings.ttsVoice } : {}),
   };

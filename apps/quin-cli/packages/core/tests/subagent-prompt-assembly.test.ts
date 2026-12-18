@@ -8,12 +8,18 @@ import {
   modelMessageContentToText,
 } from "@quin/contracts";
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
+import type { AgentRuntimeDeps } from "../src/runtime/types.js";
 import { buildPersistentAgentMemoryPrompt } from "../src/subagent/persistent-memory-prompt.js";
 import { resolvePersistentAgentMemoryRoot } from "../src/subagent/persistent-memory.js";
 import { createSubagentContextBuilder } from "../src/subagent/context-builder.js";
 import { MemoryFileSystem } from "./memory-test-utils.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
 import { createTestModelFactory } from "./test-runtime-model.js";
+
+/** D9 之后记忆文件写入也要审批；这里只放行确认弹窗，验证的是提示词与写盘口径。 */
+const APPROVE_ALL_BROKER: AgentRuntimeDeps["permissionBroker"] = {
+  requestPermission: async () => ({ decision: "allow", resolvedAt: new Date() }),
+};
 
 function createMainModelSelection() {
   return {
@@ -548,6 +554,7 @@ describe("subagent provider-visible prompt assembly", () => {
         {
           eventStore,
           fileSystemPort,
+          permissionBroker: APPROVE_ALL_BROKER,
           modelFactory: createTestModelFactory({
             properties: { supportsNativeWebSearch: true },
             async generateText(request: any) {

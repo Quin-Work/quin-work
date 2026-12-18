@@ -131,7 +131,7 @@ import {
 } from "@/components/workflow-timeline/workflowRunSettings.js";
 import { useWorkflowRunJournalSummaries } from "@/hooks/useWorkflowRunJournalSummaries.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
-import { buildGenUiModelContext } from "@quin/shared/gen-ui";
+import { selectGenUiModelContext } from "@quin/shared/gen-ui";
 import { useWorkspaceHomePath } from "@/hooks/useWorkspaceHomePath.js";
 import { prepareWorkspaceWithQuinSessionService } from "@/hooks/useWorkspacePrepare.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/quinCustomModelValue.js";
@@ -277,6 +277,7 @@ import { V4InteractionDialogs } from "@/v4/V4InteractionDialogs.js";
 import {
   parseV4VisibleSlashCommand,
   parseSelectionSideSlashCommand,
+  resolveConversationSubmission,
   v4QueuedCommandText,
   type V4VisibleSlashCommand,
 } from "@/v4/slashCommands.js";
@@ -294,6 +295,7 @@ import {
 import type { QuinUiError } from "@/lib/quinUiError.js";
 import { isProviderNotReadyError } from "@/lib/chatPrepareError.js";
 import { useOptionalCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogProvider.js";
+import { useOptionalProjectDirectoryActions } from "@/project-sidebar/projectDirectoryContext.js";
 import { setPendingSettingsSectionIntent } from "@/lib/settingsNavigation.js";
 import { useOptionalTabStore } from "@/store/TabStoreProvider.js";
 import { useIsMobileTextInputViewport } from "@/lib/mobileTextInput.js";
@@ -307,6 +309,8 @@ import type {
   OpenScopedWorkflowRunSideTabRequest,
   OpenWorkflowActorSessionSideTabRequest,
   OpenWorkflowArtifactSideTabRequest,
+  OpenAttachmentPreviewSideTabRequest,
+  OpenScopedAttachmentPreviewSideTabRequest,
   OpenScopedWorkflowRunDirectorySideTabRequest,
   OpenScopedWorkflowWorkspaceSideTabRequest,
   OpenWorkflowWorkspaceSideTabRequest,
@@ -403,6 +407,8 @@ export interface SessionPaneProps {
   onOpenWorkflowRun?: (request: OpenScopedWorkflowRunSideTabRequest) => void;
   /** 通知行的产物 chip → 全尺寸查看 tab。 */
   onOpenWorkflowArtifact?: (request: OpenScopedWorkflowArtifactSideTabRequest) => void;
+  /** 输入框/已发送消息里的附件 → 右侧面板附件预览 tab（docs/ui/chat-file-attachments.md）。 */
+  onOpenAttachmentPreview?: (request: OpenScopedAttachmentPreviewSideTabRequest) => void;
   onOpenWorkflowRunDirectory?: (request: OpenScopedWorkflowRunDirectorySideTabRequest) => void;
   /** 工具卡上的子代理药丸 → transcript tab；与详情页子代理行同一个宿主处理器。 */
   onOpenWorkflowActorSession?: (request: OpenScopedWorkflowActorSessionSideTabRequest) => void;
@@ -619,6 +625,7 @@ export function SessionPane({
   onOpenPlanDetail,
   onOpenWorkflowRun,
   onOpenWorkflowArtifact,
+  onOpenAttachmentPreview,
   onOpenWorkflowRunDirectory,
   onOpenWorkflowActorSession,
   onOpenWorkflowWorkspace,
@@ -1720,6 +1727,10 @@ export function SessionPane({
     baseWorkspaceServices.codingPlanSubscriptionService,
   );
   const promoteGroupedDraftTask = useQuinSessionStore((state) => state.promoteGroupedDraftTask);
+  const projectDirectoryActions = useOptionalProjectDirectoryActions();
+  const commitCreatedTask = projectDirectoryActions?.commitCreatedTask;
+  const refreshTaskGroups = projectDirectoryActions?.refreshTaskGroups;
+  const revealTask = projectDirectoryActions?.revealTask;
   const handleDraftSessionCreated = useCallback(
     (createdSessionId: string, groupedDraftTask: GroupedDraftTaskState | null | undefined) => {
       promoteComposerDraft(createdSessionId);
@@ -1738,11 +1749,38 @@ export function SessionPane({
         });
       }
       onSessionCreated?.(createdSessionId);
+
+      // 新建会话后把目标行滚进侧栏视口。真实行由目录 owner 的 commitCreatedTask 屏障确认，
+      // 直接滚动会落到尚未包含新行的快照上；分组归属作为「定位就绪」的第二条件。
+      const revealTarget = {
+        taskId: createdSessionId,
+        workspacePath,
+        workspaceIdentity,
+      };
+      const expectedGroupId =
+        groupedDraftTask?.placement.type === "group" ? groupedDraftTask.placement.groupId : null;
+      const reveal = () => revealTask?.(revealTarget, expectedGroupId);
+      if (commitCreatedTask) {
+        void commitCreatedTask(
+          revealTarget,
+          reveal,
+          undefined,
+          groupedDraftTask ? async () => {
+            await refreshTaskGroups?.();
+          } : undefined,
+        );
+        return;
+      }
+      void refreshTaskGroups?.();
+      reveal();
     },
     [
+      commitCreatedTask,
       onSessionCreated,
       promoteComposerDraft,
       promoteGroupedDraftTask,
+      refreshTaskGroups,
+      revealTask,
       workspaceIdentity,
       workspacePath,
     ],
@@ -2142,6 +2180,18 @@ export function SessionPane({
       });
     },
     [onOpenWorkflowArtifact, remoteSessionId, workspaceIdentity, workspacePath],
+  );
+  // 附件预览同理：消息行与输入框只发打开意图，scope 由这里补齐（docs/ui/chat-file-attachments.md）。
+  const handleOpenAttachmentPreview = useCallback(
+    (request: OpenAttachmentPreviewSideTabRequest) => {
+      onOpenAttachmentPreview?.({
+        ...request,
+        workspacePath,
+        ...(workspaceIdentity ? { workspaceIdentity } : {}),
+        ...(remoteSessionId ? { remoteSessionId } : {}),
+      });
+    },
+    [onOpenAttachmentPreview, remoteSessionId, workspaceIdentity, workspacePath],
   );
   // 工具卡 → workflow run 的关联表。权威来源是 workflowRuns 投影里每条 run 的 toolCallId
   // （schema 注释就写着它是「工具卡 → 详情页的关联键」）；工具行自己的 output 在 v4 下
@@ -2580,6 +2630,8 @@ export function SessionPane({
       onOpenWorkflowActor: onOpenWorkflowActorSession ? handleOpenWorkflowActorSession : undefined,
       onOpenWorkflowWorkspace: onOpenWorkflowWorkspace ? handleOpenWorkflowWorkspace : undefined,
       onOpenWorkflowArtifact: onOpenWorkflowArtifact ? handleOpenWorkflowArtifact : undefined,
+      onOpenAttachmentPreview:
+        onOpenAttachmentPreview ? handleOpenAttachmentPreview : undefined,
       onCancelBackgroundWork: readOnly ? undefined : handleCancelBackgroundWork,
       // 朗读（FR-14.8）：只读会话（分享预览）不给通路。**用真实 sessionId 而不是
       // draft 的预热 id**——draft 里还没有 assistant 行，没有可朗读的回复。
@@ -3136,14 +3188,15 @@ export function SessionPane({
           typeof args[1]?.text === "string"
         ) {
           try {
-            const context = buildGenUiModelContext(
+            // 页面状态走结构化字段：正文保持用户原文，模型侧再渲染成不可信提示块。
+            const context = selectGenUiModelContext(
               await baseWorkspaceServices.genUiService.listState({
                 workspacePath,
                 workspaceIdentity,
                 sessionId: args[2],
               }),
             );
-            if (context) args[1] = { ...args[1], text: `${args[1].text}\n\n${context}` };
+            if (context.length > 0) args[1] = { ...args[1], genUiContext: context };
           } catch {
             // 状态是辅助上下文；读取失败不能阻断既有 CommandInbox 输入路径。
             logger.warn("[gen-ui] Widget context unavailable");
@@ -3720,9 +3773,11 @@ export function SessionPane({
       conversationQuotes?: import("@quin/shared").ConversationSelectionText[],
       /** composer 编辑态复用普通发送的工具栏：本次重跑使用编辑时的模型/模式/Plan。 */
       submission?: ComposerSubmissionConfig | null,
+      options?: ConversationComposerSendOptions,
     ) => {
       const current = snapshotRef.current;
       if (!sessionId || current === null) return false;
+      const editOrigin = captureHighspeedPaneOrigin();
       if (
         !newText.trim() &&
         (!attachments || attachments.length === 0) &&
@@ -3731,10 +3786,52 @@ export function SessionPane({
         logger.warn("[v4-pane] edit 跳过：行内编辑内容为空且无附件");
         return false;
       }
-      const highspeed = await prepareHighspeedSendContext(
-        sessionId,
-        prepareHighspeedTurnFrom(captureHighspeedPaneOrigin()),
-      );
+      // 编辑可以把这条消息换成另一种输入意图（goal / compact / resumeGoal / 选择副会话）：
+      // 解析结果同时决定 payload 的 replacementKind 与 CLI 的执行路径，两边必须同源。
+      const intent = resolveConversationSubmission(newText, attachments, {
+        contextAttachmentCount: options?.contextAttachmentCount ?? conversationQuotes?.length ?? 0,
+        enabledCommandNames: (appSlashCommands?.length ?? 0) > 0
+          ? availableSelectionSideSlashCommandNames
+          : [],
+      });
+      if (
+        intent.kind === "emptyGoal" ||
+        intent.kind === "unsupportedGoal" ||
+        intent.kind === "planShortcut" ||
+        intent.kind === "unsupportedPlanShortcut"
+      ) {
+        // `/plan` 与空/不支持 goal 都是 composer 级动作，不能在历史消息上原地执行。
+        logger.warn(`[v4-pane] edit 拒绝：新输入意图 ${intent.kind}`);
+        return "blocked" as const;
+      }
+      if (
+        submission?.planEnabled &&
+        (intent.kind === "sendGoalCommand" || intent.kind === "resumeGoal")
+      ) {
+        toast(intl.formatMessage({ id: "chat.goal.planModeBlocked" }));
+        return "blocked" as const;
+      }
+      if (intent.kind === "createSelectionSideSession" && !onOpenSelectionSideChat) {
+        logger.warn("[v4-pane] edit 拒绝：宿主未提供选择副会话能力");
+        return "blocked" as const;
+      }
+      // 页面状态随输入冻结成结构化字段；只有纯文本重发需要，读取失败不能阻断编辑。
+      const genUiContext =
+        intent.kind === "sendText" && baseWorkspaceServices.genUiService
+          ? await baseWorkspaceServices.genUiService
+              .listState({ workspacePath, workspaceIdentity, sessionId })
+              .then(selectGenUiModelContext)
+              .catch(() => [])
+          : [];
+      // 只有纯文本重发才申请加速卡：goal/compact/resumeGoal/副会话都没有本轮模型执行材料。
+      const highspeed =
+        intent.kind === "sendText"
+          ? await prepareHighspeedSendContext(
+              sessionId,
+              prepareHighspeedTurnFrom(editOrigin),
+              submission?.modelSelection,
+            )
+          : null;
       const latest = snapshotRef.current;
       if (!latest || latest.sessionId !== sessionId) {
         logger.warn("[v4-pane] edit 跳过：Highspeed prepare 后 session 已切换");
@@ -3745,6 +3842,14 @@ export function SessionPane({
         {
           target,
           newText,
+          replacementKind: intent.kind,
+          contextAttachmentCount:
+            options?.contextAttachmentCount ?? conversationQuotes?.length ?? 0,
+          ...(genUiContext.length > 0 ? { genUiContext } : {}),
+          ...(options?.source ? { source: options.source } : {}),
+          ...(options?.sharedContextRefs?.length
+            ? { context_refs: options.sharedContextRefs }
+            : {}),
           workspaceMode,
           conversationQuotes,
           // editUserQuery 的 attachments 缺省表示保留 canonical 原附件；
@@ -3753,12 +3858,12 @@ export function SessionPane({
           ...(submission?.modelSelection ? { modelSelection: submission.modelSelection } : {}),
           ...(submission?.mode === undefined ? {} : { mode: submission.mode }),
           ...(submission?.planEnabled === undefined ? {} : { planEnabled: submission.planEnabled }),
-          ...highspeed.override,
+          ...(highspeed?.override ?? {}),
         },
         sessionId,
         latest.revision,
         latest.logEpoch,
-        highspeed.acceleratedCard,
+        highspeed?.acceleratedCard,
       );
       if (ack.status !== "accepted" && ack.status !== "duplicate") {
         logger.warn(`[v4-pane] edit 被拒绝: ${ack.status} ${ack.reasonCode ?? ""}`);
@@ -3767,7 +3872,17 @@ export function SessionPane({
       // fork ACK 只做旧协议解码兼容；新 edit 永不导航 child。blocked 由行内冲突弹窗处理。
       return ack;
     },
-    [captureHighspeedPaneOrigin, dispatchCommand, prepareHighspeedTurnFrom, sessionId],
+    [
+      appSlashCommands,
+      availableSelectionSideSlashCommandNames,
+      captureHighspeedPaneOrigin,
+      dispatchCommand,
+      intl,
+      onOpenSelectionSideChat,
+      prepareHighspeedTurnFrom,
+      sessionId,
+      toast,
+    ],
   );
 
   const readComposerDraftConfig = useMemo(
@@ -3839,11 +3954,13 @@ export function SessionPane({
           // 引用缺省会让 CLI 回退到原消息的引用；编辑态展示的是完整列表，必须显式提交。
           options?.conversationQuotes ?? [],
           submission,
+          options,
         );
         if (result === false) {
           toast(intl.formatMessage({ id: "chat.composerEdit.saveFailed" }));
           return "blocked";
         }
+        if (result === "blocked") return "blocked";
         if (
           result.result?.type === "editUserQuery" &&
           result.result.disposition === "blocked" &&
@@ -3857,7 +3974,24 @@ export function SessionPane({
         }
         // 编辑态在 composer 结算（附件 adopt）后由 onSubmissionSettled 退出。
         focusTimelineToLatest();
-        if (submission) promptApplyEditConfigToQueue(submission);
+        if (result.result?.type === "createSelectionSideSession") {
+          // 编辑成了选择副会话：新会话由 CLI 创建，UI 只负责打开它。
+          onOpenSelectionSideChat?.({
+            workspacePath,
+            ...(workspaceIdentity ? { workspaceIdentity } : {}),
+            ...(remoteSessionId ? { remoteSessionId } : {}),
+            parentSessionId: sessionId,
+            childSessionId: result.result.sessionId,
+          });
+        } else if (
+          submission &&
+          (result.result?.type !== "editUserQuery" ||
+            !result.result.replacementKind ||
+            result.result.replacementKind === "sendText" ||
+            result.result.replacementKind === "sendGoalCommand")
+        ) {
+          promptApplyEditConfigToQueue(submission);
+        }
         return "sent";
       }
       const kindMismatch = composerEditQueueKindMismatch(editSession.inputKind, text);
@@ -5232,7 +5366,10 @@ export function SessionPane({
           ? (payload) =>
               dispatchCommand(
                 "transcribeVoice",
-                { ...payload, ...voiceTranscriptionOverrides(sharedSettings?.voice) },
+                {
+                  ...payload,
+                  ...voiceTranscriptionOverrides(sharedSettings?.voice),
+                },
                 effectiveSessionId,
               )
           : undefined
@@ -5317,6 +5454,7 @@ export function SessionPane({
       onDismissError={handleDismissComposerError}
       onOpenModelSettings={handleOpenModelSettings}
       onOpenCodeViewer={onOpenCodeViewer}
+      onOpenAttachmentPreview={onOpenAttachmentPreview ? handleOpenAttachmentPreview : undefined}
       suppressGoalCommands={selectionSideChat}
       appSlashCommands={appSlashCommands}
       onDropTargetControllerChange={handleDropTargetControllerChange}
@@ -5414,6 +5552,7 @@ export function SessionPane({
       runningSubagents={subagents.running}
       endedSubagents={subagents.ended}
       activitySummaryDismissed={snapshot?.activitySummaryDismissed}
+      activityAvatarDismissed={snapshot?.activityAvatarDismissed}
       completedActivityCount={snapshot?.completedActivityCount}
       workflowRuns={snapshot?.workflowRuns?.runs ?? []}
       endedSubagentCount={subagents.endedTotal}

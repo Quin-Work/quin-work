@@ -158,7 +158,7 @@ describe("plugins/referenceCatalog protocol", () => {
       const quinGuide = result.plugins.find(
         (entry) => entry.pluginId === "quin-guide@zcode-plugins-official",
       );
-      // CDN 上该插件目录仍是 zcode-guide；路径跟着 CDN 走，不改名（本地 quin-guide.png 兜底）。
+      // 图标路径跟着 CDN 发布目录走（zcode-guide），插件名本身是 quin-guide。
       expect(quinGuide?.icon).toBe(
         "https://cdn-zcode.z.ai/zcode/official-plugin/assets/zcode-guide/icon.png",
       );

@@ -9,9 +9,9 @@ function entry(
   overrides: Partial<QuinPluginReferenceCatalogEntry> = {},
 ): QuinPluginReferenceCatalogEntry {
   return {
-    pluginId: "pdf@quin-plugins-official",
+    pluginId: "pdf@zcode-plugins-official",
     name: "pdf",
-    marketplace: "quin-plugins-official",
+    marketplace: "zcode-plugins-official",
     icon: "https://cdn.example.com/pdf.png",
     enabled: true,
     conflictingPluginIds: [],
@@ -33,13 +33,13 @@ describe("workspace plugin preview", () => {
 
   it("构造与 Composer @ Picker 相同的 canonical 插件引用", () => {
     expect(buildWorkspacePluginMention(entry())).toEqual({
-      id: "plugin:pdf@quin-plugins-official",
+      id: "plugin:pdf@zcode-plugins-official",
       category: "plugins",
       label: "pdf",
-      value: "pdf@quin-plugins-official",
-      markdown: "[@pdf](plugin://pdf@quin-plugins-official)",
+      value: "pdf@zcode-plugins-official",
+      markdown: "[@pdf](plugin://pdf@zcode-plugins-official)",
       data: {
-        pluginId: "pdf@quin-plugins-official",
+        pluginId: "pdf@zcode-plugins-official",
         icon: "https://cdn.example.com/pdf.png",
       },
     });

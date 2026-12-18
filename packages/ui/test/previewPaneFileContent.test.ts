@@ -142,10 +142,30 @@ describe("PreviewPaneContent text files", () => {
     });
 
     expect(html).toContain(
-      "This file exceeds the 256 KB preview limit. Open it in another editor to view the full contents.",
+      "This file exceeds the 512 KB preview limit. Open it in another editor to view the full contents.",
     );
     expect(html).toContain("text-foreground-subtle");
     expect(html).not.toContain("<diffs-container");
+  });
+
+  it("appends the partial preview banner after the content it truncated", () => {
+    const onOpenPartialFile = vi.fn();
+    const html = renderFileContent({
+      filePartial: true,
+      onOpenPartialFile,
+    });
+
+    expect(html).toContain("data-testid=\"preview-pane-partial-banner\"");
+    expect(html).toContain("File exceeds the preview limit. Open it with another tool.");
+    expect(html).toContain("data-testid=\"preview-pane-partial-banner-open\"");
+    expect(html).toContain(">Open<");
+  });
+
+  it("omits the banner open button when no open action is available", () => {
+    const html = renderFileContent({ filePartial: true });
+
+    expect(html).toContain("data-testid=\"preview-pane-partial-banner\"");
+    expect(html).not.toContain("data-testid=\"preview-pane-partial-banner-open\"");
   });
 
   it("keeps PPTX preview available when element-reference identity is unavailable", () => {

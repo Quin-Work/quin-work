@@ -500,29 +500,35 @@ export function ProviderModelsSection({
       })
     : null;
 
+  const canDiscoverModels = onDiscoverModels !== undefined && onImportDiscoveredModel !== undefined;
+  const addModelButton = (
+    <Button
+      type="button"
+      variant="secondary"
+      size="default"
+      className="rounded-lg"
+      data-testid={TID_MODEL_PROVIDER_ADD_MODEL_BUTTON}
+      onClick={openAddDialog}
+    >
+      <Plus data-icon="inline-start" aria-hidden="true" />
+      {intl.formatMessage({ id: "settings.modelProvider.addModel" })}
+    </Button>
+  );
+
   return (
     <div>
       <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
         <span className="text-ui-base text-foreground-subtle">
           {intl.formatMessage({ id: "settings.modelProvider.models" })}
         </span>
-        <Button
-          type="button"
-          variant="secondary"
-          size="default"
-          className="rounded-lg"
-          data-testid={TID_MODEL_PROVIDER_ADD_MODEL_BUTTON}
-          onClick={openAddDialog}
-        >
-          <Plus data-icon="inline-start" aria-hidden="true" />
-          {intl.formatMessage({ id: "settings.modelProvider.addModel" })}
-        </Button>
+        {canDiscoverModels ? null : addModelButton}
       </div>
-      {onDiscoverModels && onImportDiscoveredModel ? (
+      {canDiscoverModels ? (
         <ProviderModelDiscovery
           existingModelIds={models.map((model) => model.modelId)}
           onDiscover={onDiscoverModels}
           onImport={onImportDiscoveredModel}
+          trailing={addModelButton}
         />
       ) : null}
       {models.length > 0 ? (

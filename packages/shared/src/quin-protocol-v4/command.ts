@@ -12,7 +12,8 @@ import { attachmentRefSchema } from "./attachment-ref.js";
 import { v4ConversationFileRewindPreviewResultSchema } from "./transport.js";
 import { modelSelectionSchema } from "../model-selection.js";
 import { modelExecutionSchema } from "../model-execution.js";
-import { submissionModeSchema } from "./submission.js";
+import { replacementInputKindSchema, submissionModeSchema } from "./submission.js";
+import { genUiModelContextSchema } from "../gen-ui/contract.js";
 import { botGroupInputSourceSchema, quinAutomationBotDeliveryTargetSchema } from "../bots.js";
 import { DYNAMIC_WORKFLOW_MODES } from "../dynamic-workflow-feature.js";
 import {
@@ -165,6 +166,8 @@ export const commandPayloadSchemas = {
       modelSelection: modelSelectionSchema.optional(),
       mode: submissionModeSchema.optional(),
       planEnabled: z.boolean().optional(),
+      // 页面状态随输入走结构化字段；旧客户端的“正文尾块”由 CLI 在输入边界解码。
+      genUiContext: genUiModelContextSchema.optional(),
       // 本次执行仍使用上面的标准 Selection；这里只携带不持久化语义、动态鉴权和 child 策略。
       // 仅 idle startNow 接受，防止 Secret/Ticket 进入普通 CommandInbox。
       modelExecution: modelExecutionSchema.optional(),
@@ -229,6 +232,13 @@ export const commandPayloadSchemas = {
     .object({
       target: conversationRowTargetSchema,
       newText: z.string(),
+      // 编辑态可以换成任意一种输入意图（纯文本、goal、compact、resumeGoal、选择副会话）；
+      // replacementKind 由客户端按同一份解析给出，旧客户端不传时服务端按原消息 kind 推断。
+      replacementKind: replacementInputKindSchema.optional(),
+      contextAttachmentCount: z.number().int().nonnegative().optional(),
+      genUiContext: genUiModelContextSchema.optional(),
+      context_refs: z.array(sharedContextRefSchema).max(1).optional(),
+      source: conversationInputSourceSchema.optional(),
       conversationQuotes: conversationQuotesSchema.optional(),
       attachments: z.array(attachmentRefSchema).optional(),
       // 编辑重发按新的主动发送处理：只接受本次重新 prepare 得到的卡与执行材料，
@@ -532,6 +542,7 @@ export const commandResultSchema = z.discriminatedUnion("type", [
     // fork 仅保留旧 ACK 解码兼容；新 editUserQuery 不再生成 child session。
     disposition: z.enum(["rewind", "fork", "blocked"]),
     sessionId: z.string().min(1),
+    replacementKind: replacementInputKindSchema.optional(),
     reasonCode: z.string().min(1).optional(),
     preview: v4ConversationFileRewindPreviewResultSchema.optional(),
   }),

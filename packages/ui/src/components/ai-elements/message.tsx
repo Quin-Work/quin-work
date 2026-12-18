@@ -105,6 +105,7 @@ import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 import { useQuinStore } from "@/store/StoreProvider.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useOptionalPlatform, usePlatform } from "@/hooks/usePlatform.js";
+import { useDefaultBrowserPreference } from "@/hooks/useSettingService.js";
 import { FileApplicationChoices, FileSaveAsMenuItem } from "@/file-menu/index.js";
 import { useFileApplications } from "@/file-menu/index.js";
 import { useWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
@@ -113,7 +114,7 @@ import { useWorkspaceOpenInEditorTarget } from "@/hooks/useWorkspaceOpenInEditor
 import { useOptionalServices } from "@/hooks/useServices.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
-import type { Theme } from "@/useTheme.js";
+import { useResolvedTheme, type Theme } from "@/useTheme.js";
 import { createQuinFileCitationRemarkPlugin } from "@/lib/quinFileCitationRemarkPlugin.js";
 import { windowsFileLinkEscapeRemarkPlugin } from "@/lib/windowsFileLinkEscapeRemarkPlugin.js";
 import { projectQuinFileCitations } from "@/lib/quinFileCitation.js";
@@ -1372,24 +1373,28 @@ const messageDefaultRemarkPlugins: PluggableList = Object.entries(defaultRemarkP
   },
 );
 
-function resolveMessageCodeTheme(
-  theme: Theme,
-  codePreviewSettings: { lightTheme: BundledTheme; darkTheme: BundledTheme },
-): BundledTheme {
-  if (theme === "system" && typeof window !== "undefined") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? codePreviewSettings.darkTheme
-      : codePreviewSettings.lightTheme;
-  }
+/**
+ * 消息代码块的生效配色。
+ *
+ * 问题：配色原先只存在于 code renderer 闭包里，只能靠更换整棵 Streamdown 的 key 让已挂载代码块
+ * 拿到新主题；换 key 会销毁其中的 CodeBlock，用户单独切换的换行、已打开的 Mermaid 大图都会被重置。
+ * 跟随系统换肤后这条重建路径还会在用户没操作应用时触发。
+ * 修法：配色经 context 下发，已挂载的 CodeBlock 原地读取新值重新高亮，不再为配色变化重挂载消息子树；
+ * reader、session 等身份变化仍由 streamdownRenderKey 负责重挂载。
+ */
+const MessageCodeThemeContext = createContext<{ codeBlockTheme?: BundledTheme; appTheme: Theme }>({
+  appTheme: "system",
+});
 
-  return theme === "dark" || theme === "zai-dark"
-    ? codePreviewSettings.darkTheme
-    : codePreviewSettings.lightTheme;
+function MessageMarkdownCodeBlock(
+  props: Omit<ComponentProps<typeof CodeBlock>, "theme" | "appTheme">,
+) {
+  const { codeBlockTheme, appTheme } = useContext(MessageCodeThemeContext);
+  return <CodeBlock {...props} theme={codeBlockTheme} appTheme={appTheme} />;
 }
 
 export function buildMessageStreamdownRenderKey(params: {
   attachmentReaderEpoch?: number;
-  codeBlockTheme: BundledTheme;
   fontSizePx: number;
   renderQuinFileCitations?: boolean;
   sessionId?: string;
@@ -1404,7 +1409,6 @@ export function buildMessageStreamdownRenderKey(params: {
   return [
     params.sessionId ?? "",
     params.attachmentReaderEpoch ?? 0,
-    params.codeBlockTheme,
     params.fontSizePx,
     params.wrapLongLines ? "wrap" : "scroll",
     params.renderQuinFileCitations ? "citations" : "plain",
@@ -1548,12 +1552,20 @@ function MessageExternalLink({
 }: MessageExternalLinkProps) {
   const { intl } = useQuinIntl();
   const platform = useOptionalPlatform();
+  // 设置 › 浏览器「默认浏览器」为内置浏览器时，左键单击的公网链接也进右侧面板；
+  // 右键「在浏览器中打开」仍强制系统浏览器（forceExternal 优先）。
+  const defaultBrowser = useDefaultBrowserPreference();
   const handleOpen = useCallback(
     (options: { forceExternal?: boolean; forceInApp?: boolean } = {}) => {
       // 交互语义：本机/私网白名单只决定左键单击的默认目标；右键的两个打开动作各自强制一个目标。
       // 菜单「打开」过去复用左键默认行为，公网链接（如飞书文档）两项都会跳系统浏览器。
-      const target = resolveMessageLinkOpenTarget({ href, ...options });
+      const target = resolveMessageLinkOpenTarget({
+        href,
+        ...options,
+        defaultTarget: defaultBrowser === "iab" ? "app-browser" : undefined,
+      });
       logger.debug("[MessageExternalLink] 打开 Markdown 外链", {
+        defaultBrowser,
         forceExternal: Boolean(options.forceExternal),
         forceInApp: Boolean(options.forceInApp),
         href,
@@ -1569,7 +1581,7 @@ function MessageExternalLink({
 
       platform.openExternal(href);
     },
-    [href, onOpenExternalUrl, platform],
+    [defaultBrowser, href, onOpenExternalUrl, platform],
   );
   const handleClick = useCallback(
     (event: ReactMouseEvent<HTMLButtonElement>) => {
@@ -1837,6 +1849,12 @@ function ScopedMessageFileLink({ className, fileIconSrc, fileLink, onOpen }: Mes
             variant="context"
             applications={sortedEditors}
             loading={loadingEditors}
+            // stat 返回前按链接提示猜文件；目录链接、远端编辑器列表不预测，只占一行。
+            predictedCount={
+              !isRemote && (pathKind ?? fileLink.pathKind ?? "file") === "file"
+                ? fileApplications.predictedCount
+                : undefined
+            }
             onOpenDefault={
               hasDefaultShortcut ? () => void fileApplications.openDefault() : undefined
             }
@@ -2041,9 +2059,15 @@ export const MessageResponse = memo(
       }),
       [renderStreaming, streamdownMode, targetMarkdown.length],
     );
-    const codeBlockTheme = useMemo(
-      () => resolveMessageCodeTheme(theme, codePreviewSettings),
-      [codePreviewSettings, theme],
+    // 跟随系统时 theme 一直是 "system"，原先在渲染期读一次 matchMedia，而本组件被 memo，
+    // 系统切深浅色后 props 不变不会重渲染，已显示的代码块停在旧 shiki 主题（深底浅色 token）。
+    // 改为订阅系统外观的已解析明暗，切换时经 MessageCodeThemeContext 让已挂载代码块原地换色。
+    const resolvedTheme = useResolvedTheme(theme);
+    const codeBlockTheme =
+      resolvedTheme === "dark" ? codePreviewSettings.darkTheme : codePreviewSettings.lightTheme;
+    const codeThemeContextValue = useMemo(
+      () => ({ codeBlockTheme, appTheme: theme }),
+      [codeBlockTheme, theme],
     );
     const shikiTheme = useMemo(
       () =>
@@ -2057,7 +2081,6 @@ export const MessageResponse = memo(
       return (
         buildMessageStreamdownRenderKey({
           attachmentReaderEpoch: getAttachmentReaderEpoch(readAttachment),
-          codeBlockTheme,
           fontSizePx: codePreviewSettings.fontSizePx,
           renderQuinFileCitations,
           sessionId,
@@ -2069,7 +2092,6 @@ export const MessageResponse = memo(
         }) + (forceCodeWrap ? ":wrap-locked" : "")
       );
     }, [
-      codeBlockTheme,
       codePreviewSettings.fontSizePx,
       wrapLongLines,
       forceCodeWrap,
@@ -2218,7 +2240,7 @@ export const MessageResponse = memo(
           const language = getCodeLanguage(codeClassName);
 
           return (
-            <CodeBlock
+            <MessageMarkdownCodeBlock
               className="my-4 border border-border bg-card"
               code={codeText}
               // 流式消息里的代码围栏会被 Streamdown 反复拆分/重挂载。
@@ -2227,8 +2249,6 @@ export const MessageResponse = memo(
               fontSizePx={codePreviewSettings.fontSizePx}
               language={language}
               renderMermaid={!renderStreaming}
-              theme={codeBlockTheme}
-              appTheme={theme}
               wrapLongLines={wrapLongLines}
             >
               <CodeBlockHeader
@@ -2236,7 +2256,7 @@ export const MessageResponse = memo(
                 language={language}
                 showWrapButton={!forceCodeWrap}
               />
-            </CodeBlock>
+            </MessageMarkdownCodeBlock>
           );
         },
         blockquote: MarkdownBlockquote,
@@ -2251,7 +2271,6 @@ export const MessageResponse = memo(
         ul: MarkdownUnorderedList,
       }),
       [
-        codeBlockTheme,
         codePreviewSettings.fontSizePx,
         wrapLongLines,
         forceCodeWrap,
@@ -2261,7 +2280,6 @@ export const MessageResponse = memo(
         readAttachment,
         renderStreaming,
         sessionId,
-        theme,
         workspaceHomePath,
         workspacePath,
         workspaceIdentity,
@@ -2276,8 +2294,9 @@ export const MessageResponse = memo(
         resetKey={boundaryResetKey}
         scope={boundaryScope}
       >
-        <Streamdown
-          key={streamdownRenderKey}
+        <MessageCodeThemeContext.Provider value={codeThemeContextValue}>
+          <Streamdown
+            key={streamdownRenderKey}
           className={responseClassName}
           // Streamdown 自身是 memo，比较函数不看 components。app light/dark 切换时
           // codeBlockTheme 只存在于自定义 code renderer 闭包里，若不改 key，当前 task 已挂载的
@@ -2313,6 +2332,7 @@ export const MessageResponse = memo(
         >
           {targetMarkdown}
         </Streamdown>
+        </MessageCodeThemeContext.Provider>
       </MessageResponseMarkdownBoundary>
     );
   },

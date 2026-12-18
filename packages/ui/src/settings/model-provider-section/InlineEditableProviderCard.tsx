@@ -428,6 +428,12 @@ export function InlineEditableProviderCard({
   );
 
   const cancelIdleDraftSaveRef = useRef<() => void>(() => undefined);
+  /**
+   * 同一份草稿的保存可能还在飞：输入框 blur 先触发保存，紧接着的点击（获取模型列表 /
+   * 测试连接）会再次进入这里。签名去重会让后一次直接返回——但调用方需要的是
+   * 「新配置真的落盘」，所以这里把在飞 promise 交给等待方，不能只做静默短路。
+   */
+  const inFlightDraftSaveRef = useRef<Promise<void> | null>(null);
 
   const commitPendingDraft = useCallback(
     async (reason: string, nameConfirmed = false): Promise<void> => {
@@ -440,13 +446,17 @@ export function InlineEditableProviderCard({
         now: Date.now,
       });
       if (!nextProvider) {
+        await inFlightDraftSaveRef.current;
         return;
       }
       const signature = JSON.stringify({
         ...draftRef.current,
         nameValue: nameConfirmed ? draftRef.current.nameValue : getProviderFormLabel(provider),
       });
-      if (lastSubmittedDraftSignatureRef.current === signature) return;
+      if (lastSubmittedDraftSignatureRef.current === signature) {
+        await inFlightDraftSaveRef.current;
+        return;
+      }
       lastSubmittedDraftSignatureRef.current = signature;
 
       // Linux 下点击左侧供应商切换时，输入框 blur 与 Popover 关闭顺序不稳定，
@@ -456,11 +466,19 @@ export function InlineEditableProviderCard({
         providerId: provider.providerId,
         reason,
       });
-      await saveProviderWithCleanupGuard(nextProvider, () => {
+      const pending = saveProviderWithCleanupGuard(nextProvider, () => {
         if (lastSubmittedDraftSignatureRef.current === signature) {
           lastSubmittedDraftSignatureRef.current = null;
         }
       });
+      inFlightDraftSaveRef.current = pending;
+      try {
+        await pending;
+      } finally {
+        if (inFlightDraftSaveRef.current === pending) {
+          inFlightDraftSaveRef.current = null;
+        }
+      }
     },
     [provider, readOnlyEndpoints, saveProviderWithCleanupGuard],
   );
@@ -940,7 +958,15 @@ export function InlineEditableProviderCard({
           onDeleteModel={handleDeleteModel}
           onAddModel={handleAddModel}
           onDiscoverModels={
-            onDiscoverModels ? async () => await onDiscoverModels(provider.providerId) : undefined
+            onDiscoverModels
+              ? async () => {
+                  // 端点探测在 Host 侧读的是**已保存**的 Provider 配置（baseUrl / headers），
+                  // 卡片里刚输入的地址还停在草稿里时，探测会打到旧端点或直接报"没有配置 API 端点"。
+                  // 与「测试连接」同一纪律：先 flush 本卡片草稿，再让 Host 去问端点。
+                  await commitPendingDraft("model-discovery");
+                  return await onDiscoverModels(provider.providerId);
+                }
+              : undefined
           }
           onImportDiscoveredModel={handleImportDiscoveredModel}
           onReorderModelIds={onReorderModelIds ? handleReorderModelIds : undefined}

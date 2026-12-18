@@ -267,6 +267,10 @@ export default defineConfig(({ mode }) => {
           "desktop-pet": resolve(__dirname, "src/renderer/desktop-pet.html"),
           "task-popup": resolve(__dirname, "src/renderer/task-popup.html"),
           "pet-menu": resolve(__dirname, "src/renderer/pet-menu.html"),
+          // 桌面启动器 / 截图选区 / 贴图管理独立窗口。
+          launcher: resolve(__dirname, "src/renderer/launcher.html"),
+          "capture-surface": resolve(__dirname, "src/renderer/capture-surface.html"),
+          "pin-manager": resolve(__dirname, "src/renderer/pin-manager.html"),
         },
       },
     },

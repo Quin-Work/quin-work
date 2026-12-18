@@ -28,6 +28,7 @@ import {
   type TraceContext,
 } from "@quin/contracts";
 import { createStructuredPatch } from "../diff.js";
+import { performFileMutation } from "../executor/timeout.js";
 import { stampMemoryOriginSessionId } from "../../memory/origin-session.js";
 import {
   findEditMatch,
@@ -542,19 +543,36 @@ async function writeEditResult(input: {
   })
     ? input.context.workingDirectory
     : undefined;
-  const writeResult = await fileSystemPort.writeTextFile(
+  const writeResult = await performFileMutation(
+    input.context,
     {
       path: input.filePath,
-      content: contentToWrite,
-      encoding: input.read?.encoding,
-      lineEndings: input.read?.lineEndings ?? detectLineEndings(input.originalFile),
-      createParents: true,
-      atomic: true,
-      expectedRevision: input.read?.revision,
-      ...(symlinkFreeBase === undefined ? {} : { symlinkFreeBase }),
-      trace: createEditTrace(input.context),
+      beforeContent: input.originalFile,
+      beforeEncoding: input.read?.encoding,
+      beforeLineEndings: input.read?.lineEndings,
+      afterContent: contentToWrite,
+      existedBefore: true,
+      structuredPatch: createStructuredPatch({
+        filePath: input.filePath,
+        oldContent: input.originalFile,
+        newContent: contentToWrite,
+      }),
     },
-    { signal: input.context.abortSignal },
+    () =>
+      fileSystemPort.writeTextFile(
+        {
+          path: input.filePath,
+          content: contentToWrite,
+          encoding: input.read?.encoding,
+          lineEndings: input.read?.lineEndings ?? detectLineEndings(input.originalFile),
+          createParents: true,
+          atomic: true,
+          expectedRevision: input.read?.revision,
+          ...(symlinkFreeBase === undefined ? {} : { symlinkFreeBase }),
+          trace: createEditTrace(input.context),
+        },
+        { signal: input.context.abortSignal },
+      ),
   );
   const fsWriteMs = elapsedMsSince(writeStartedAt);
 

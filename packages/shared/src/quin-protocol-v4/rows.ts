@@ -85,7 +85,12 @@ export const turnHeaderRowSchema = z.object({
   // 当前 query 的命令归因与历史轮次数；optional 兼容旧 transcript/snapshot。
   sourceCommandId: z.string().optional(),
   historyRoundCount: z.number().int().nonnegative().optional(),
-  state: z.enum(["running", "completedSuccess", "completedInterrupted", "failed"]),
+  state: z.enum([
+    "running",
+    "completedSuccess",
+    "completedInterrupted",
+    "failed",
+  ]),
   startedAt: timestampSchema,
   endedAt: timestampSchema.optional(),
   // 权威工时：排除权限等待/用户输入等待/verifier 等待。
@@ -112,6 +117,8 @@ export const turnHeaderRowSchema = z.object({
   workflowLaunch: workflowLaunchMetaSchema.optional(),
   fileChanges: z
     .object({
+      version: z.number().int().nonnegative().optional(),
+      discontinuous: z.boolean().optional(),
       additions: z.number(),
       deletions: z.number(),
       files: z.number(),
@@ -205,7 +212,11 @@ export const reasoningRowSchema = z.object({
 export type ReasoningRow = z.infer<typeof reasoningRowSchema>;
 
 // toolCall 展示层 schema 已拆至 ./toolDisplay.ts（rows.ts 受 max-lines 约束）。
-import { toolCallDisplaySchema, toolOutputSchema, toolProgressSchema } from "./toolDisplay.js";
+import {
+  toolCallDisplaySchema,
+  toolOutputSchema,
+  toolProgressSchema,
+} from "./toolDisplay.js";
 
 export const cuaAppIdentitySchema = z
   .object({
@@ -223,7 +234,14 @@ export const toolCallRowSchema = z.object({
   assistantResponseId: z.string().min(1).optional(),
   toolCallId: z.string(),
   toolName: z.string(),
-  status: z.enum(["inputStreaming", "pendingApproval", "running", "success", "error", "cancelled"]),
+  status: z.enum([
+    "inputStreaming",
+    "pendingApproval",
+    "running",
+    "success",
+    "error",
+    "cancelled",
+  ]),
   inputText: z.string(),
   input: z.unknown().optional(),
   cuaApp: cuaAppIdentitySchema.optional(),
@@ -259,7 +277,9 @@ export const conversationArtifactTypeSchema = z.enum([
   "md",
   "text",
 ]);
-export type ConversationArtifactType = z.infer<typeof conversationArtifactTypeSchema>;
+export type ConversationArtifactType = z.infer<
+  typeof conversationArtifactTypeSchema
+>;
 
 export const artifactRowSchema = z.object({
   ...rowBaseFields,
@@ -310,7 +330,9 @@ export const hookExecutionDescriptorSchema = z
     timeoutMs: z.number().int().positive(),
   })
   .strict();
-export type HookExecutionDescriptor = z.infer<typeof hookExecutionDescriptorSchema>;
+export type HookExecutionDescriptor = z.infer<
+  typeof hookExecutionDescriptorSchema
+>;
 
 export const hookExecutionProjectionSchema = z
   .object({
@@ -319,7 +341,9 @@ export const hookExecutionProjectionSchema = z
     // 同一 runId 已观察到 HookRunStarted 才为 true；admission-only blocked 为 false。
     didExecute: z.boolean(),
     state: z.enum(["running", "completed", "failed"]),
-    outcome: z.enum(["success", "blocked", "failed", "cancelled", "timed_out"]).optional(),
+    outcome: z
+      .enum(["success", "blocked", "failed", "cancelled", "timed_out"])
+      .optional(),
     blockReason: z.string().trim().min(1).optional(),
     startedAt: timestampSchema,
     endedAt: timestampSchema.optional(),
@@ -330,7 +354,9 @@ export const hookExecutionProjectionSchema = z
     toolName: z.string().optional(),
   })
   .strict();
-export type HookExecutionProjection = z.infer<typeof hookExecutionProjectionSchema>;
+export type HookExecutionProjection = z.infer<
+  typeof hookExecutionProjectionSchema
+>;
 
 export const hookInvocationRowSchema = z.object({
   ...rowBaseFields,
@@ -524,13 +550,18 @@ export const unreadableRowSchema = z
  *
  * union 的顺序是语义的一部分：严格成员必须排在前面，否则合法行也会被当成占位行。
  */
-export const displayConversationRowSchema = z.union([conversationRowSchema, unreadableRowSchema]);
+export const displayConversationRowSchema = z.union([
+  conversationRowSchema,
+  unreadableRowSchema,
+]);
 
 /** 消费端能持有的行。比 wire 多一个占位行，所以渲染侧的 switch 必须覆盖 `unreadable`。 */
 export type ConversationRow = WireConversationRow | UnreadableConversationRow;
 export type ConversationRowKind = ConversationRow["kind"];
 
 /** 窄化到 wire 行。分享导出、fork 目标等只能作用于真正读得懂的行。 */
-export function isWireConversationRow(row: ConversationRow): row is WireConversationRow {
+export function isWireConversationRow(
+  row: ConversationRow,
+): row is WireConversationRow {
   return row.kind !== "unreadable";
 }

@@ -73,6 +73,11 @@ interface Stub {
     workspaceId: string,
     legacyTaskIds?: readonly string[],
   ) => Promise<SessionSummary[]> | SessionSummary[];
+  /** 受管 worktree 会话的冷摘要：目录扫描看不到，只按 Host 给的精确 id 补读。 */
+  loadWorktree?: (
+    workspaceId: string,
+    sessionIds: readonly string[],
+  ) => Promise<SessionSummary[]> | SessionSummary[];
 }
 
 function makeGateway(stub: Stub, opts: { withIndexHooks: boolean }) {
@@ -106,6 +111,10 @@ function makeGateway(stub: Stub, opts: { withIndexHooks: boolean }) {
               workspaceId: string,
               legacyTaskIds: readonly string[],
             ) => stub.loadStored?.(workspaceId, legacyTaskIds) ?? stub.stored,
+            getWorktreeSessionSummaries: (
+              workspaceId: string,
+              sessionIds: readonly string[],
+            ) => stub.loadWorktree?.(workspaceId, sessionIds) ?? [],
             isDraftSession: (sessionId: string) => stub.drafts?.has(sessionId) ?? false,
           }
         : {}),
@@ -265,6 +274,62 @@ describe("ConversationV4Gateway sessions-index 集成", () => {
       const ids = res.initialFrame.payload.snapshot.sessions.map((s) => s.sessionId).sort();
       expect(ids).toEqual(["cold-1", "live-1"]);
     }
+  });
+
+  it("worktreeSessionIds：目录扫描之外的会话按精确 id 补进冷列表，且只补缺失项", async () => {
+    const calls: Array<readonly string[]> = [];
+    const stub: Stub = {
+      frames: [],
+      sessions: new Set(),
+      sessionWorkspace: new Map(),
+      stored: [],
+      loadWorktree: (_workspaceId, sessionIds) => {
+        calls.push(sessionIds);
+        return sessionIds.map((id) => ({ ...storedSummary(id), workspaceId: "ws-1" }));
+      },
+    };
+    const gateway = makeGateway(stub, { withIndexHooks: true });
+    const first = await gateway.subscribeSessionsIndex({
+      topic: "sessions-index/ws-1",
+      connectionId: "conn-1",
+      clientMode: "desktop-continuous",
+      worktreeSessionIds: ["wt-1"],
+    });
+    expect(calls).toEqual([["wt-1"]]);
+    if (first.initialFrame?.payload.kind !== "snapshot") {
+      throw new Error("Expected sessions-index snapshot");
+    }
+    expect(first.initialFrame.payload.snapshot.sessions.map((s) => s.sessionId)).toEqual(["wt-1"]);
+
+    const before = indexFrames(stub).length;
+    const second = await gateway.subscribeSessionsIndex({
+      topic: "sessions-index/ws-1",
+      connectionId: "conn-2",
+      clientMode: "desktop-continuous",
+      worktreeSessionIds: ["wt-2"],
+    });
+    // 已存在的 publisher 只做缺失项合并，返回同一份最新快照。
+    expect(calls).toEqual([["wt-1"], ["wt-2"]]);
+    if (second.initialFrame?.payload.kind !== "snapshot") {
+      throw new Error("Expected sessions-index snapshot");
+    }
+    expect(
+      second.initialFrame.payload.snapshot.sessions.map((s) => s.sessionId).sort(),
+    ).toEqual(["wt-1", "wt-2"]);
+    expect(indexFrames(stub).slice(before)).toEqual([
+      expect.objectContaining({
+        subscriptionId: first.ack.subscriptionId,
+        payload: {
+          kind: "deltas",
+          deltas: [
+            expect.objectContaining({
+              op: "session.upserted",
+              session: expect.objectContaining({ sessionId: "wt-2" }),
+            }),
+          ],
+        },
+      }),
+    ]);
   });
 
   it("首次无 allowlist 后可用 allowlist 重订阅：重读 store 并向已有订阅增量补齐", async () => {

@@ -11,6 +11,7 @@ import {
 } from "react";
 import { cn } from "@/components/lib/utils.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { useLocaleFormatters } from "@/i18n/formatters.js";
 import type { TimelineFill } from "./timeline-holes.js";
 import { framePath, legendGaps, type TimelineFrame } from "./timeline-frames.js";
 import { HEAD_ROW, MARK_X, stationX } from "./timeline-geometry.js";
@@ -171,6 +172,8 @@ export function WorkflowTimelineFills({
   onOpenFill?: (fill: TimelineFill) => void;
 }) {
   const { intl } = useQuinIntl();
+  // 补全时间跟随应用语言，不跟随系统区域。
+  const formatters = useLocaleFormatters();
   const maskId = `wf-fill-legend-${useId().replace(/:/gu, "")}`;
   // 模型按 from 升序、同起点外层在前，所以同起点的头按同一顺序排成一行。
   const headRows = new Map<number, TimelineFill[]>();
@@ -189,8 +192,7 @@ export function WorkflowTimelineFills({
   const renderHead = (fill: TimelineFill) => {
     const isFresh = fresh.has(fill.holeId);
     const on = active === fill.holeId;
-    const time =
-      fill.filledAt === undefined ? undefined : new Date(fill.filledAt).toLocaleTimeString();
+    const time = fill.filledAt === undefined ? undefined : formatters.time(fill.filledAt);
     const title = intl.formatMessage(
       {
         id:

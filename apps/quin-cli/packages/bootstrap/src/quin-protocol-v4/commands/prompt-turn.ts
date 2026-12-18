@@ -163,14 +163,16 @@ export function isPromptTurnStartUncertainFailure(_error: unknown): boolean {
 }
 
 /**
- * 入口只做模型/持久化前置校验，然后调用 app -> Core admission。Core 返回 started 时，
- * 后台生命周期等待 completion 清理 turn 归因和广播状态；RPC 本身立即返回 admission receipt。
+ * 一轮 prompt 的模型/持久化前置校验，只判不启动：edit/retry 必须用它把「模型不可用」挡在
+ * 破坏性 branch cut（含 workspace rewind）之前——先把历史截断再拒绝，用户会丢掉整轮。
+ * 判据与 startPromptTurn 完全共用，保证预检通过后真正发送不会被同一条规则拒掉。
  */
-export async function startPromptTurn(
-  host: V4CommandCoreHost,
-  record: V4SessionRecordView,
-  params: StartPromptTurnParams,
-): Promise<PromptTurnStartResult> {
+export function preflightPromptTurn(input: {
+  host: V4CommandCoreHost;
+  record: V4SessionRecordView;
+  params: Pick<StartPromptTurnParams, "intent" | "modelExecution" | "requireQueue">;
+}): void {
+  const { host, record, params } = input;
   const usesExecutionSelection = params.modelExecution?.selectionScope === "execution";
   if (!usesExecutionSelection && record.restoreWarning) {
     // app 重启后冷恢复可能跑在 provider registry 推送
@@ -199,6 +201,18 @@ export async function startPromptTurn(
     requireQueue: params.requireQueue,
   });
   if (unavailable) throw new V4PromptRejectedError(MODEL_UNAVAILABLE_REASON_CODE, unavailable);
+}
+
+/**
+ * 入口只做模型/持久化前置校验，然后调用 app -> Core admission。Core 返回 started 时，
+ * 后台生命周期等待 completion 清理 turn 归因和广播状态；RPC 本身立即返回 admission receipt。
+ */
+export async function startPromptTurn(
+  host: V4CommandCoreHost,
+  record: V4SessionRecordView,
+  params: StartPromptTurnParams,
+): Promise<PromptTurnStartResult> {
+  preflightPromptTurn({ host, record, params });
   if (record.persistence === "deferred") record.persistence = "immediate";
 
   const previousAutomationId = record.activeAutomationId;

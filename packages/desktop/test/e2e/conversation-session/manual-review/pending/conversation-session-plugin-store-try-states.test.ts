@@ -220,9 +220,9 @@ async function seedLifecycleMarketplaceCache(
           {
             addedAt: "2026-07-31T00:00:00.000Z",
             description: "Deterministic offline Quin Work marketplace marker",
-            id: "quin-plugins-official",
+            id: "zcode-plugins-official",
             lastUpdated: "2099-01-01T00:00:00.000Z",
-            name: "quin-plugins-official",
+            name: "zcode-plugins-official",
             pluginCount: 1,
             source: {
               source: "url",

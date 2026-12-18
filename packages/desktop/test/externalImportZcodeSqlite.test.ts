@@ -155,7 +155,7 @@ describe("ZCode SQLite 会话读取", () => {
   });
 
   it("库文件不存在时返回空集，不抛", async () => {
-    const home = await mkdtemp(join(tmpdir(), "zcode-nodb-"));
+    const home = await mkdtemp(join(tmpdir(), "quin-nodb-"));
     tempDirs.push(home);
 
     const { listOwnZcodeSessions, readOwnZcodeSessionMessages } = await loadStore();

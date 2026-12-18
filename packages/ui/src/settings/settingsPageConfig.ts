@@ -28,11 +28,13 @@ import {
   PawPrint,
   ArchiveRestore,
   Folders,
+  FolderGit2,
   Share2,
   FileSearch,
   Import,
   UsersIcon,
   UserRoundPen,
+  Mic,
 } from "lucide-react";
 import { isSettingsSectionEnabled, type SettingsSectionId } from "@/lib/settingsNavigation.js";
 import type { Theme } from "@/useTheme.js";
@@ -103,6 +105,14 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     id: "voice",
     icon: AudioLines,
     titleId: "settings.voice.title",
+    groupId: "basics",
+  },
+  {
+    // 会议助手（P4）：检测提示 / 系统回放 / 保留策略与隐私说明。
+    // 与语音同属「基础」；它依赖语音页下载的本地引擎出字幕。
+    id: "meeting",
+    icon: Mic,
+    titleId: "settings.meeting.title",
     groupId: "basics",
   },
   {
@@ -198,6 +208,13 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     titleId: "settings.shortcuts.title",
     groupId: "basics",
   },
+  // 桌面启动器：桌面工具设置，收在基础设置里快捷键之后。
+  {
+    id: "launcher",
+    icon: Sparkles,
+    titleId: "settings.launcher.title",
+    groupId: "basics",
+  },
   // 移动端（FR-8）：手机扫码 + Bot Channel 两个远控入口都从设置进入；侧栏 footer 不再放重复入口。
   // 桌面宠物：桌宠窗口的持久化显隐开关，收在基础设置尾部、归档之前。
   {
@@ -232,6 +249,13 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     id: "projects",
     icon: Folders,
     titleId: "projectManagement.nav",
+    groupId: "dataAndStats",
+  },
+  // 受管 worktree 按设备统一管理，紧跟项目管理（docs/git/worktree.md §3.10），仅桌面端。
+  {
+    id: "worktrees",
+    icon: FolderGit2,
+    titleId: "git.managedWorktree.manage.nav",
     groupId: "dataAndStats",
   },
   // 归档管理（跨项目）：自动归档偏好 + 已归档会话的批量取消归档/永久删除。
@@ -270,7 +294,10 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
 // 兼容既有只读消费者：默认配置代表不带桌面平台能力的 Web 视图；
 // macOS/Windows/Linux 必须继续通过 createSettingsPageConfig 动态加入 Computer Use。
 export const SETTINGS_SECTIONS = BASE_SETTINGS_SECTIONS.filter(
-  (section) => section.id !== "computerUse" && isSettingsSectionEnabled(section.id),
+  (section) =>
+    section.id !== "computerUse" &&
+    section.id !== "worktrees" &&
+    isSettingsSectionEnabled(section.id),
 );
 
 export interface SettingsPageConfigOptions {
@@ -287,6 +314,8 @@ export function createSettingsPageConfig({
   const showComputerUse = isDesktop || isMacDesktop || isWindowsDesktop;
   const settingsSections = BASE_SETTINGS_SECTIONS.filter((section) => {
     if (section.id === "computerUse" && !showComputerUse) return false;
+    // Worktrees 只属于桌面本机/远端设备；Web 视图没有设备 Scope。
+    if (section.id === "worktrees" && !isDesktop) return false;
     return isSettingsSectionEnabled(section.id);
   });
   const settingsSectionGroups = BASE_SETTINGS_SECTION_GROUPS.map((group) => ({

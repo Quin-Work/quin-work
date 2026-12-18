@@ -89,6 +89,9 @@ export function computeCapabilityCost(input: {
         unit: byMinute !== undefined ? "minute" : "thousand-chars",
       };
     }
+    case "ocr":
+      // OCR 目前没有独立价格表（多走通用视觉/文本模型或本地引擎），按缺价处理。
+      return { ok: false, reason: "missing-price" };
     default: {
       // 穷尽性检查：新增能力时这里会编译报错，而不是静默返回"未知"。
       const exhaustive: never = capability;
@@ -127,6 +130,8 @@ export function capabilityUnitPrice(
       return pricing.stt?.perMinute ?? pricing.stt?.perThousandChars;
     case "tts":
       return pricing.tts?.perMinute ?? pricing.tts?.perThousandChars;
+    case "ocr":
+      return undefined;
     default: {
       const exhaustive: never = capability;
       return exhaustive;

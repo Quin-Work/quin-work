@@ -35,6 +35,11 @@ import type { ConversationSnapshot } from "@quin/shared/quin-protocol-v4";
 import { SessionEventType, isFileSystemPortError } from "@quin/contracts";
 import type { QuinWorkspaceRef } from "@quin/shared";
 import { extractMarkdownArtifactImageRefs } from "@quin/shared";
+import {
+  isOfficePreviewPayload,
+  isTextLikePreviewPayload,
+  resolveAttachmentSidePanePreviewKind,
+} from "@quin/shared";
 import type {
   CommandAck,
   AttachmentRef,
@@ -300,6 +305,14 @@ export interface V4GatewayHost {
    * store 读取是异步的，故允许返回 Promise（gateway 订阅时 await；同步 stub 直接返回数组）。
    */
   getStoredSessionSummaries?(workspaceId: string): Promise<SessionSummary[]> | SessionSummary[];
+  /**
+   * 受管 worktree 会话不在目录扫描结果里；Host 从 tasks-index 精确提供 id，
+   * 这里只补缺失项（docs/git/worktree.md §6.6.2）。
+   */
+  getWorktreeSessionSummaries?(
+    workspaceId: string,
+    sessionIds: readonly string[],
+  ): Promise<SessionSummary[]> | SessionSummary[];
   reconcileSessions?(params: SessionsIndexReconcileParams): Promise<SessionsIndexReconcileResult>;
   /**
    * 3.3.6 远端历史兼容：用精确 task allowlist 幂等认领后返回严格 identity 摘要。
@@ -1287,7 +1300,11 @@ export class ConversationV4Gateway {
     if (workspaceId === null) {
       throw new Error(`Not a sessions-index topic: ${params.topic}`);
     }
-    const publisher = await this.ensureIndexPublisher(workspaceId, params.legacyTaskIds);
+    const publisher = await this.ensureIndexPublisher(
+      workspaceId,
+      params.legacyTaskIds,
+      params.worktreeSessionIds,
+    );
     // ensure 内部可能跨异步 store/claim；dispose 发生在 await 返回前时禁止继续登记订阅。
     this.indexPublishers.ensureActive();
     const result = publisher.subscribeReserved(params.connectionId, params.base);
@@ -1313,14 +1330,17 @@ export class ConversationV4Gateway {
   private async ensureIndexPublisher(
     workspaceId: string,
     legacyTaskIds?: readonly string[],
+    worktreeSessionIds?: readonly string[],
   ): Promise<SessionsIndexPublisher> {
     const existing = this.indexPublishers.get(workspaceId);
     const shouldRefreshLegacy =
       Boolean(legacyTaskIds?.length) && Boolean(this.host.refreshLegacySessionSummaries);
-    if (existing && !shouldRefreshLegacy) return existing;
+    const shouldLoadWorktree =
+      Boolean(worktreeSessionIds?.length) && Boolean(this.host.getWorktreeSessionSummaries);
+    if (existing && !shouldRefreshLegacy && !shouldLoadWorktree) return existing;
 
     return this.indexPublishers.runExclusive(workspaceId, () =>
-      this.ensureIndexPublisherExclusive(workspaceId, legacyTaskIds),
+      this.ensureIndexPublisherExclusive(workspaceId, legacyTaskIds, worktreeSessionIds),
     );
   }
 
@@ -1328,18 +1348,25 @@ export class ConversationV4Gateway {
   private async ensureIndexPublisherExclusive(
     workspaceId: string,
     legacyTaskIds?: readonly string[],
+    worktreeSessionIds?: readonly string[],
   ): Promise<SessionsIndexPublisher> {
     const refreshed =
       legacyTaskIds && legacyTaskIds.length > 0
         ? ((await this.host.refreshLegacySessionSummaries?.(workspaceId, legacyTaskIds)) ?? null)
         : null;
+    // 受管 worktree 会话不在目录扫描结果里；每次带 id 订阅都补读一次（只补缺失项）。
+    const worktreeSummaries =
+      worktreeSessionIds && worktreeSessionIds.length > 0
+        ? ((await this.host.getWorktreeSessionSummaries?.(workspaceId, worktreeSessionIds)) ?? [])
+        : [];
     const existing = this.indexPublishers.get(workspaceId);
     if (existing) {
       // claim 不能绑定到首次构造：空种子一旦进 Map 就永久挡住重试。
       // 重读只补缺失项，避免冷存储默认态覆盖已有 live projection。
-      if (refreshed && existing.mergeMissingStoredSummaries(refreshed)) {
-        this.flushIndex(workspaceId);
-      }
+      const mergedLegacy = refreshed ? existing.mergeMissingStoredSummaries(refreshed) : false;
+      const mergedWorktree =
+        worktreeSummaries.length > 0 && existing.mergeMissingStoredSummaries(worktreeSummaries);
+      if (mergedLegacy || mergedWorktree) this.flushIndex(workspaceId);
       return existing;
     }
     const publisher = new SessionsIndexPublisher(
@@ -1350,6 +1377,7 @@ export class ConversationV4Gateway {
     // 种子 1：store 里全部会话的轻量摘要（未加载的靠它进列表）。
     const stored = refreshed ?? (await this.host.getStoredSessionSummaries?.(workspaceId)) ?? [];
     for (const summary of stored) publisher.seed(summary);
+    for (const summary of worktreeSummaries) publisher.seed(summary);
     // 种子 2：已加载会话用 live 投影覆盖（更准的 phase/preview/backgroundWork）。
     const liveIds = this.host.listWorkspaceSessionIds?.(workspaceId) ?? [...this.publishers.keys()];
     for (const sessionId of liveIds) {
@@ -2335,7 +2363,7 @@ export class ConversationV4Gateway {
     target?: { rowId: number; entityId: string },
     attachmentIndex?: number,
   ): { attachment: AttachmentRef; messageId?: string; attachmentIndex?: number } | null {
-    const isPreviewable = (attachment: AttachmentRef) => {
+    const isPreviewableMaterial = (attachment: AttachmentRef) => {
       const mime = attachment.mime.split(";", 1)[0]?.trim().toLowerCase() ?? "";
       // 根因：原预览仅放行图片、视频和 PDF，文本附件即使归属当前行也被拒绝。
       // 文本只开放既有材料标记，后续仍须通过权威行、附件索引和 ref 的归属校验。
@@ -2347,6 +2375,13 @@ export class ConversationV4Gateway {
           (attachment.sourceKind === "topic-history" || attachment.sourceKind === "clipboard-text"))
       );
     };
+    // 根因：原预览不放行用户上传的 md、json、py、docx、xlsx、pptx 等附件，即使归属当前行
+    // 也被拒，右侧附件预览 tab 只能显示不可用。可预览范围与 App 入口共用
+    // resolveAttachmentSidePanePreviewKind（文本、PDF、视频、Office/PPTX）；只在带 row 身份和
+    // 附件序号的精确授权分支放开，旧的 ref-only 分支保持原范围，不扩大按 ref 猜测读取的面。
+    const isPreviewableInRow = (attachment: AttachmentRef) =>
+      isPreviewableMaterial(attachment) ||
+      resolveAttachmentSidePanePreviewKind(attachment.fileName, attachment.mime) !== null;
     const matchesRef = (attachment: AttachmentRef) =>
       attachment.ref === ref || attachment.previewRef === ref;
     if (target && attachmentIndex !== undefined) {
@@ -2357,7 +2392,7 @@ export class ConversationV4Gateway {
         );
       if (row?.kind !== "userInput") return null;
       const attachment = row.attachments?.[attachmentIndex];
-      if (!attachment || !isPreviewable(attachment) || !matchesRef(attachment)) {
+      if (!attachment || !isPreviewableInRow(attachment) || !matchesRef(attachment)) {
         return null;
       }
       // 热态 renderer 可能还持有 original ref，而 hydrate 后的权威 row 已补
@@ -2375,7 +2410,7 @@ export class ConversationV4Gateway {
     for (const row of publisher.getSnapshot().rows.window) {
       if (row.kind === "userInput") {
         for (const attachment of row.attachments ?? []) {
-          if (!isPreviewable(attachment)) continue;
+          if (!isPreviewableMaterial(attachment)) continue;
           if ((attachment.previewRef ?? attachment.ref) === ref) return { attachment };
         }
       }
@@ -2451,10 +2486,10 @@ export class ConversationV4Gateway {
           !resultMime.startsWith("image/") &&
           !resultMime.startsWith("video/") &&
           resultMime !== "application/pdf" &&
-          !(
-            resultMime === "text/plain" &&
-            mime.split(";", 1)[0]?.trim().toLowerCase() === "text/plain"
-          )
+          // 文本类与 Office 附件（含历史 text/plain 材料）已在 row 授权时按文件名和 mime 放行；
+          // 这里只要求读回的类型仍属同一类，防止换成别的内容。
+          !isTextLikePreviewPayload(resultMime, mime) &&
+          !isOfficePreviewPayload(resultMime, mime)
         ) {
           throw new QuinAttachmentFaultError(QUIN_ATTACHMENT_FAULT_CODES.previewNotMedia);
         }

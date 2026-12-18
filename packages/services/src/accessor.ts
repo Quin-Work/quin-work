@@ -114,8 +114,10 @@ export interface IServiceAccessor {
   readonly projectService?: import("./project/contract.js").IProjectService;
   /** 任务分组：侧栏分组视图的读写入口（与项目/远端入口共用组织态库）。 */
   readonly taskGroupService?: import("./task-groups/contract.js").ITaskGroupService;
-  /** 受管 worktree 管理；仅本地桌面 Host 提供，手机与旧 Host 缺省。 */
+  /** 受管 worktree 的创建编排；只有桌面 base attachment 提供，手机与旧 Host 缺省。 */
   readonly managedWorktreeService?: import("./managed-worktree-tasks/contract.js").IManagedWorktreeService;
+  /** 受管 worktree 的设备级管理（设置页）；本机 base 或远端设备的 source-settings attachment 提供。 */
+  readonly managedWorktreeInventoryService?: import("./managed-worktree-tasks/contract.js").IManagedWorktreeInventoryService;
   /** R3：远端项目（Source 设备）目录与缓存。 */
   readonly remoteProjectService?: import("./remote-projects/contract.js").IRemoteProjectService;
   /** 数据同步：设备配置下发进度（可选，非设备宿主不提供）。 */

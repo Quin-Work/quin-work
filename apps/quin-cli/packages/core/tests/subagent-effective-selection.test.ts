@@ -125,3 +125,80 @@ describe("显式 Subagent 选择使用注入的公共解析", () => {
     );
   });
 });
+
+describe("内置子智能体默认模型规则（同 Provider 的 Flash）", () => {
+  const parent = (modelId: string, providerId = "account:zai-individual-coding-plan") => ({
+    providerId,
+    modelId,
+    options: { reasoningLevel: "high" },
+  });
+
+  it.each([
+    ["GLM-5.4", "account:zai-individual-coding-plan"],
+    ["GLM-5.3", "account:bigmodel-team-coding-plan"],
+    ["glm-5.4", "zai-api"],
+  ])("父模型 %s 时改用同一 Provider 的 GLM-5.3-Flash", (modelId, providerId) => {
+    const calls: Array<{ options?: unknown }> = [];
+    const { selection, hasConcreteModel } = resolveSubagentSelection({
+      parentSelection: parent(modelId, providerId),
+      applyDefaultModelRule: true,
+      resolveSelection: (candidate, options) => {
+        calls.push({ options });
+        return { effectiveSelection: { ...candidate, options: { reasoningLevel: "max" } } };
+      },
+    });
+    expect(hasConcreteModel).toBe(true);
+    expect(selection).toEqual({
+      providerId,
+      modelId: "GLM-5.3-Flash",
+      options: { reasoningLevel: "max" },
+    });
+    // 系统替用户选的模型要请解析器补档位，否则生产解析器一律报缺档位。
+    expect(calls).toEqual([{ options: { completeMissingReasoningLevel: true } }]);
+  });
+
+  it("非 Flash 系父模型或未声明默认规则时回到继承父模型", () => {
+    expect(
+      resolveSubagentSelection({
+        parentSelection: parent("gpt-6.1-sol", "openai"),
+        applyDefaultModelRule: true,
+        resolveSelection: () => ({ effectiveSelection: null }),
+      }),
+    ).toEqual({
+      hasConcreteModel: false,
+      selection: { providerId: "openai", modelId: "gpt-6.1-sol", options: { reasoningLevel: "high" } },
+    });
+    // 用户显式选了「跟随主模型」：不套用默认规则。
+    expect(
+      resolveSubagentSelection({
+        parentSelection: parent("GLM-5.4"),
+        applyDefaultModelRule: false,
+        resolveSelection: () => ({ effectiveSelection: null }),
+      }).selection,
+    ).toEqual(parent("GLM-5.4"));
+  });
+
+  it("Flash 解析失败时退回继承，不让子任务起不来", () => {
+    const { hasConcreteModel, selection } = resolveSubagentSelection({
+      parentSelection: parent("GLM-5.4"),
+      applyDefaultModelRule: true,
+      resolveSelection: () => ({
+        effectiveSelection: { providerId: "account:zai-individual-coding-plan", modelId: "GLM-5.3-Flash" },
+        selectionIssue: "model-not-found",
+      }),
+    });
+    expect(hasConcreteModel).toBe(false);
+    expect(selection).toEqual(parent("GLM-5.4"));
+  });
+
+  it("用户显式设置的子代理模型优先于默认规则", () => {
+    const explicit = { providerId: "openai", modelId: "gpt-6.1-sol" };
+    const { selection } = resolveSubagentSelection({
+      profileSelection: explicit,
+      parentSelection: parent("GLM-5.4"),
+      applyDefaultModelRule: true,
+      resolveSelection: (candidate) => ({ effectiveSelection: candidate }),
+    });
+    expect(selection).toEqual(explicit);
+  });
+});

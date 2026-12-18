@@ -359,8 +359,11 @@ vi.mock("electron", () => ({
 }));
 
 // 动态 import 以确保 mock 生效。
-const { BrowserGuestManager, sanitizeBrowserMetaUrl } =
-  await import("../src/main/browserView/browserGuestManager.js");
+const { BrowserGuestManager } = await import("../src/main/browserView/browserGuestManager.js");
+// 响应 meta 的 URL 脱敏是纯函数，与内置浏览器/扩展 backend 共用同一实现。
+const { sanitizeBrowserMetaUrl } = await import(
+  "../src/main/browserView/browserCommandState.js"
+);
 
 type BrowserGuestManagerInstance = InstanceType<typeof BrowserGuestManager>;
 

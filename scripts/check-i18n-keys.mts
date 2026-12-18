@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- 比较器、声明白名单与自检必须放在一起看，拆开会让「检查什么」分散；行数随待译基线增长。 */
 /**
  * i18n 键对齐校验（PRD-Quin-Work.md FR-9.1，P0）。
  *
@@ -15,6 +16,7 @@
  * ——一旦有人补上内容，检查会因「白名单过期」失败，逼着把它删掉。这样白名单只会变短。
  */
 
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, relative, resolve } from "node:path";
 import { selfTest as workflowSelfTest } from "./i18nWorkflow.mts";
@@ -37,6 +39,13 @@ const CATALOGS: readonly CatalogPair[] = [
       { locale: "ja-JP", modulePath: "packages/ui/src/i18n/locales/ja-JP.ts" },
       { locale: "ko-KR", modulePath: "packages/ui/src/i18n/locales/ko-KR.ts" },
       { locale: "ru-RU", modulePath: "packages/ui/src/i18n/locales/ru-RU.ts" },
+      // 2.9.0：5 种新语言只有上游共享键的译文；Quin 自研键登记在
+      // scripts/i18n-pending-translations.json，运行时按 en-US 回落。
+      { locale: "es-ES", modulePath: "packages/ui/src/i18n/locales/es-ES.ts" },
+      { locale: "pt-BR", modulePath: "packages/ui/src/i18n/locales/pt-BR.ts" },
+      { locale: "id-ID", modulePath: "packages/ui/src/i18n/locales/id-ID.ts" },
+      { locale: "hi-IN", modulePath: "packages/ui/src/i18n/locales/hi-IN.ts" },
+      { locale: "tr-TR", modulePath: "packages/ui/src/i18n/locales/tr-TR.ts" },
     ],
   },
   {
@@ -128,6 +137,60 @@ const DECLARED_EMPTY: Readonly<
       "feedback.submit.bug.supplementalDescription": "与 en-US 同口径：两语皆空且无静态引用",
       "remote.action.none": "无主操作时展示为空，键由 remote.action.${action} 动态构造",
     },
+    // es-ES 的上游译文在这些键上留空，属语言差异，不是漏译。
+    "es-ES": {
+      "appHeader.goToProviderConfigSuffix": "语言差异：该键在 es-ES 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "appHeader.openProviderConfigWithEditorSuffix": "语言差异：该键在 es-ES 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "automations.form.schedule.minuteSuffix": "语言差异：该键在 es-ES 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "chat.empty.description.afterWorkspace": "语言差异：该键在 es-ES 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "feedback.submit.bug.supplementalDescription": "语言差异：该键在 es-ES 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "manualClaimPlan.claim.success.description.prefix": "语言差异：该键在 es-ES 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "manualClaimPlan.claim.success.pending.description.prefix": "语言差异：该键在 es-ES 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "remote.action.none": "语言差异：该键在 es-ES 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "语言差异：该键在 es-ES 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+    },
+    // id-ID 的上游译文在这些键上留空，属语言差异，不是漏译。
+    "id-ID": {
+      "appHeader.goToProviderConfigSuffix": "语言差异：该键在 id-ID 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "appHeader.openProviderConfigWithEditorSuffix": "语言差异：该键在 id-ID 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "automations.form.schedule.minuteSuffix": "语言差异：该键在 id-ID 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "chat.empty.description.afterWorkspace": "语言差异：该键在 id-ID 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "feedback.submit.bug.supplementalDescription": "语言差异：该键在 id-ID 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "manualClaimPlan.claim.success.description.prefix": "语言差异：该键在 id-ID 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "manualClaimPlan.claim.success.pending.description.prefix": "语言差异：该键在 id-ID 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "remote.action.none": "语言差异：该键在 id-ID 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "语言差异：该键在 id-ID 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+    },
+    // hi-IN 的上游译文在这些键上留空，属语言差异，不是漏译。
+    "hi-IN": {
+      "automations.form.schedule.minuteSuffix": "语言差异：该键在 hi-IN 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "chat.empty.description.afterWorkspace": "语言差异：该键在 hi-IN 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "feedback.submit.bug.supplementalDescription": "语言差异：该键在 hi-IN 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "manualClaimPlan.claim.success.description.prefix": "语言差异：该键在 hi-IN 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "manualClaimPlan.claim.success.pending.description.prefix": "语言差异：该键在 hi-IN 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "remote.action.none": "语言差异：该键在 hi-IN 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "语言差异：该键在 hi-IN 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+    },
+    // pt-BR 的上游译文在这些键上留空，属语言差异，不是漏译。
+    "pt-BR": {
+      "automations.form.schedule.minuteSuffix": "语言差异：该键在 pt-BR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "chat.empty.description.afterWorkspace": "语言差异：该键在 pt-BR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "feedback.submit.bug.supplementalDescription": "语言差异：该键在 pt-BR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "manualClaimPlan.claim.success.description.prefix": "语言差异：该键在 pt-BR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "manualClaimPlan.claim.success.pending.description.prefix": "语言差异：该键在 pt-BR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "remote.action.none": "语言差异：该键在 pt-BR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "语言差异：该键在 pt-BR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+    },
+    // tr-TR 的上游译文在这些键上留空，属语言差异，不是漏译。
+    "tr-TR": {
+      "automations.form.schedule.minutePrefix": "语言差异：该键在 tr-TR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "chat.empty.description.afterWorkspace": "语言差异：该键在 tr-TR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "feedback.submit.bug.supplementalDescription": "语言差异：该键在 tr-TR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "manualClaimPlan.claim.success.description.prefix": "语言差异：该键在 tr-TR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "manualClaimPlan.claim.success.pending.description.prefix": "语言差异：该键在 tr-TR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "remote.action.none": "语言差异：该键在 tr-TR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+      "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "语言差异：该键在 tr-TR 里按语序/量词规则留空（与 ja/ko/ru 的同键声明同口径）",
+    },
   },
 };
 
@@ -149,7 +212,13 @@ function placeholdersOf(value: unknown): string[] {
 }
 
 export interface CatalogIssue {
-  code: "missing" | "extra" | "empty" | "placeholder-mismatch" | "stale-declared-empty";
+  code:
+    | "missing"
+    | "extra"
+    | "empty"
+    | "placeholder-mismatch"
+    | "stale-declared-empty"
+    | "stale-pending-translation";
   detail: string;
   key: string;
   locale: string;
@@ -160,6 +229,11 @@ export interface CompareOptions {
   declaredEmpty?: Readonly<Record<string, string>> | undefined;
   /** 参考语言里声明为空的键（例如英文的量词后缀本就为空）。 */
   declaredEmptyReference?: Readonly<Record<string, string>> | undefined;
+  /**
+   * 该语言尚未翻译、允许运行时回落参考语言的键。
+   * 只减不增：键一旦译好就必须从基线里删掉，否则本比较器会报 stale-pending-translation。
+   */
+  pendingTranslations?: ReadonlySet<string> | undefined;
   referenceLocale: string;
 }
 
@@ -178,6 +252,7 @@ export function compareCatalogs(
 
   for (const key of Object.keys(reference)) {
     if (!(key in target)) {
+      if (options.pendingTranslations?.has(key)) continue;
       issues.push({
         code: "missing",
         detail: "目标语言缺少此键",
@@ -241,6 +316,26 @@ export function compareCatalogs(
       });
     }
   }
+  for (const key of options.pendingTranslations ?? []) {
+    if (!(key in reference)) {
+      issues.push({
+        code: "stale-pending-translation",
+        detail: "待译基线里的键已不存在于参考语言，请从基线删除",
+        key,
+        locale: options.referenceLocale,
+      });
+      continue;
+    }
+    if (key in target) {
+      issues.push({
+        code: "stale-pending-translation",
+        detail: "此键已有译文，请从待译基线删除",
+        key,
+        locale: options.referenceLocale,
+      });
+    }
+  }
+
   for (const key of Object.keys(reference)) {
     if (!(key in target)) continue;
     const expected = placeholdersOf(reference[key]).join(",");
@@ -322,7 +417,59 @@ export function selfTest(): string[] {
     failures.push(`按语言声明的空值不该在另一侧误报，实际 ${JSON.stringify(asymmetric)}`);
   }
 
+  // 待译基线：缺键被当作正常回落；基线过期（已译 / 键已删除）必须失败。
+  const pendingAccepted = compareCatalogs(
+    { a: "A {x}", c: "C" },
+    { a: "A {x}" },
+    { pendingTranslations: new Set(["c"]), referenceLocale: "xx-XX" },
+  );
+  if (pendingAccepted.length > 0)
+    failures.push(`待译键不该报缺键，实际 ${JSON.stringify(pendingAccepted)}`);
+
+  const pendingStale = compareCatalogs(
+    { a: "A {x}", c: "C" },
+    { a: "A {x}", c: "C" },
+    { pendingTranslations: new Set(["c"]), referenceLocale: "xx-XX" },
+  );
+  if (!pendingStale.some((issue) => issue.code === "stale-pending-translation")) {
+    failures.push("基线里的键已译好时必须报 stale-pending-translation");
+  }
+
+  const pendingOrphan = compareCatalogs(
+    { a: "A {x}" },
+    { a: "A {x}" },
+    { pendingTranslations: new Set(["gone"]), referenceLocale: "xx-XX" },
+  );
+  if (!pendingOrphan.some((issue) => issue.code === "stale-pending-translation")) {
+    failures.push("基线里的键已从参考语言删除时必须报 stale-pending-translation");
+  }
+
   return failures;
+}
+
+interface PendingTranslationsFile {
+  catalogs: string[];
+  appliesTo: string[];
+  keys: string[];
+}
+
+/** 读取「尚未翻译」基线；语言必须在 catalog 声明里，避免拼错语言键悄悄失效。 */
+function loadPendingTranslations(pair: CatalogPair): Map<string, ReadonlySet<string>> {
+  const path = join(rootDir, "scripts/i18n-pending-translations.json");
+  const parsed = JSON.parse(readFileSync(path, "utf8")) as PendingTranslationsFile;
+  if (!Array.isArray(parsed.appliesTo) || !Array.isArray(parsed.keys)) {
+    throw new Error(`${path} 形状不正确：需要 appliesTo 与 keys 数组`);
+  }
+  if (!(parsed.catalogs ?? []).includes(pair.label)) return new Map();
+  const declared = new Set(pair.locales.map((entry) => entry.locale));
+  const pending = new Map<string, ReadonlySet<string>>();
+  for (const locale of parsed.appliesTo) {
+    if (!declared.has(locale)) {
+      throw new Error(`${path} 记录了 ${pair.label} 未声明的语言：${locale}`);
+    }
+    pending.set(locale, new Set(parsed.keys));
+  }
+  return pending;
 }
 
 async function loadCatalog(pair: CatalogPair, locale: string): Promise<Record<string, unknown>> {
@@ -354,6 +501,7 @@ async function main(): Promise<number> {
   let total = 0;
   for (const pair of CATALOGS) {
     const reference = await loadCatalog(pair, "en-US");
+    const pending = loadPendingTranslations(pair);
     const issues: CatalogIssue[] = [];
     for (const entry of pair.locales) {
       if (entry.locale === "en-US") continue;
@@ -362,6 +510,7 @@ async function main(): Promise<number> {
         ...compareCatalogs(reference, target, {
           declaredEmpty: DECLARED_EMPTY[pair.label]?.[entry.locale] ?? {},
           declaredEmptyReference: DECLARED_EMPTY[pair.label]?.["en-US"] ?? {},
+          pendingTranslations: pending.get(entry.locale),
           referenceLocale: entry.locale,
         }),
       );
@@ -369,7 +518,14 @@ async function main(): Promise<number> {
     total += issues.length;
     const size = Object.keys(reference).length;
     if (issues.length === 0) {
-      console.log(`✓ ${pair.label}：${size} 个键，${pair.locales.length} 个语言完全对齐`);
+      const pendingLocales = [...pending.entries()].filter(([, keys]) => keys.size > 0);
+      const pendingSuffix =
+        pendingLocales.length === 0
+          ? ""
+          : `（${pendingLocales.length} 种语言共 ${pendingLocales[0]![1].size} 个键待译，运行时回落 en-US）`;
+      console.log(
+        `✓ ${pair.label}：${size} 个键，${pair.locales.length} 个语言完全对齐${pendingSuffix}`,
+      );
       continue;
     }
     console.error(`✗ ${pair.label}：${size} 个键，发现 ${issues.length} 个问题`);
@@ -380,7 +536,8 @@ async function main(): Promise<number> {
 
   if (total > 0) {
     console.error(
-      `\n共 ${total} 个问题。修法：补键、删多余键、或（语言差异导致本就该为空时）把键加进本脚本的 DECLARED_EMPTY 并写明原因。`,
+      `\n共 ${total} 个问题。修法：补键、删多余键、或（语言差异导致本就该为空时）把键加进本脚本的 DECLARED_EMPTY 并写明原因；` +
+        `新增语言未译的键登记在 scripts/i18n-pending-translations.json。`,
     );
     return 1;
   }

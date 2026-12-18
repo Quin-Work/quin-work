@@ -164,7 +164,7 @@ function resolveWorkspaceRootForEnvFiles(): string | null {
  * 旧遥测环境变量的前缀清单。
  *
  * 为什么要在 Main -> Host 的子进程边界主动丢弃（而不是只靠上游不注入）：
- * 1. Quin Work 的产品要求是**完全不包含任何监控与遥测**。上游 ZCode / Luan Work 时代的
+ * 1. Quin Work 的产品要求是**完全不包含任何监控与遥测**。上游产品 / Luan Work 时代的
  *    `QUIN_TELEMETRY_*`、`ZCODE_TELEMETRY_*`、`LUAN_TELEMETRY_*` 以及 ARMS / OTLP 连接
  *    变量，仍可能由用户 shell、启动脚本、IDE 或旧版安装残留带进 Main 进程；
  * 2. 只删掉「自己注入」的那几行，并不能阻止**外部环境**把这些变量原样继承给 Agent、

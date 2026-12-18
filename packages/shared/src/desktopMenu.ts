@@ -53,6 +53,11 @@ export const desktopMenuMessageIds = {
   dockShowCurrentWindow: "dock.menu.showCurrentWindow",
   trayTooltip: "tray.tooltip",
   trayOpenQuin: "tray.menu.openQuin",
+  trayScreenshot: "tray.menu.screenshot",
+  trayStartRecording: "tray.menu.startRecording",
+  trayRestorePin: "tray.menu.restorePin",
+  trayTextPin: "tray.menu.textPin",
+  trayPinManager: "tray.menu.pinManager",
   trayQuit: "tray.menu.quit",
 } as const;
 
@@ -116,6 +121,11 @@ export const desktopMenuMessages: Partial<Record<Locale, DesktopMenuLocaleMessag
     "dock.menu.showCurrentWindow": "显示当前窗口",
     "tray.tooltip": "Quin Work",
     "tray.menu.openQuin": "打开 Quin Work",
+    "tray.menu.screenshot": "截图",
+    "tray.menu.startRecording": "开始录屏",
+    "tray.menu.restorePin": "恢复上次关闭的贴图",
+    "tray.menu.textPin": "剪贴板文字贴图",
+    "tray.menu.pinManager": "贴图管理",
     "tray.menu.quit": "退出",
   },
   "en-US": {
@@ -171,6 +181,11 @@ export const desktopMenuMessages: Partial<Record<Locale, DesktopMenuLocaleMessag
     "dock.menu.showCurrentWindow": "Show current window",
     "tray.tooltip": "Quin Work",
     "tray.menu.openQuin": "Open Quin Work",
+    "tray.menu.screenshot": "Screenshot",
+    "tray.menu.startRecording": "Start recording",
+    "tray.menu.restorePin": "Restore last closed pin",
+    "tray.menu.textPin": "Pin clipboard text",
+    "tray.menu.pinManager": "Pin manager",
     "tray.menu.quit": "Quit",
   },
 };

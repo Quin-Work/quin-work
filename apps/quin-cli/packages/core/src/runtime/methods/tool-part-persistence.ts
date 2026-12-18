@@ -1,3 +1,4 @@
+import { providerReplayPartMetadata } from "@quin/contracts";
 import type {
   CompletedToolPartMetadata,
   MessageId,
@@ -65,6 +66,8 @@ export async function persistPendingToolPart(
       metadata: {
         ...projected.metadata,
         ...options.metadata,
+        // Gemini 签名必须随调用保存；tool part 每次写入都整体替换，各写入点都要带上。
+        ...providerReplayPartMetadata(options.toolCall.providerReplay),
       },
       state: {
         status: "pending",

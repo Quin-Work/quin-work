@@ -274,7 +274,7 @@ if (process.platform !== "win32") {
       if (
         scenario === "self-manifest-recovery" &&
         readFileSync(join(recoveryInstallDir, ".quin-install-manifest"), "utf8") !==
-          "Quin.exe\r\nowned-by-quin.txt\r\n.quin-install-manifest\r\n..\\user-data.txt\r\n"
+          "Quin.exe\r\nowned-by-quin.txt\r\n.quin-install-manifest\r\n"
       ) {
         throw new Error("self-manifest-recovery: original manifest bytes changed");
       }

@@ -1,8 +1,8 @@
 // 上游 a4b44451 packages/web/src/web-remote-control/ui/webRemoteControlDeviceListPage.tsx
 //
 // Quin 适配点（相对上游）：
-//   1. `@zcode/ui/*` → `@quin/ui`（Button / DevicePlatformIcon / getDevicePlatformLabel）。
-//   2. 品牌化：文案与版本行的 ZCode → Quin。
+//   1. 上游 `ui` 包 → `@quin/ui`（Button / DevicePlatformIcon / getDevicePlatformLabel）。
+//   2. 品牌化：文案与版本行的上游品牌 → Quin。
 //   3. 账号行的 provider：上游是 OAuth provider 枚举（zai / zai_cn / bigmodel），第 1 批迁入的
 //      `WebRemoteControlDeviceListAccount.provider` 已降级为只读字符串（Quin 不驱动登录），
 //      因此标签表改成「已知值查表、未知值原样展示、缺省不展示后缀」。

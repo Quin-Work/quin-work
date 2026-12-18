@@ -21,6 +21,7 @@ describe("side pane toggle empty state", () => {
 
   it("renders an Open tab launcher aligned with upstream (one files entry)", () => {
     const source = readSource("packages/ui/src/app-shell/AnimatedSidePanePanel.tsx");
+    const launcherSource = readSource("packages/ui/src/new-tab-launcher/NewTabLauncher.tsx");
     const rowSource = readSource("packages/ui/src/app-shell/SidePaneLauncherRow.tsx");
 
     expect(source).toContain('id: "files"');
@@ -29,7 +30,9 @@ describe("side pane toggle empty state", () => {
     expect(source).toContain('id: "review"');
     expect(source).toContain('id: "selection-side-conversation"');
     expect(source).toContain('data-side-pane-add-item="selection-side-conversation"');
-    expect(source).toContain("<SidePaneLauncherRow");
+    // 工具行由起始页模块渲染，壳层只注入入口清单。
+    expect(source).toContain("<NewTabLauncher");
+    expect(launcherSource).toContain("<SidePaneLauncherRow");
     expect(source).toContain('id: "fileManager.title"');
     expect(source).toContain('id: "fileManager.empty"');
     expect(source).toContain('id: "sidePane.openTab"');
@@ -41,10 +44,13 @@ describe("side pane toggle empty state", () => {
     expect(source).toContain("hasRenderedSidePane ? (");
     // 完整视图下面板 tab 栏仍在（对话 tab 固定在第一位），空标签集合改由内容区覆盖层承接启动页。
     expect(source).toContain("visibleTabs.length === 0 && !fullView ? openTabLauncher : null");
+    // 新标签页是真实 tab：内容区按类型渲染同一个启动页（不带面板标题栏）。
+    expect(source).toContain('tab.type === "new-tab" ?');
     // 截图 surface prepare 期间，即使当前对话没有可见 tab，也要保留后台 browser-use
     // 的实际布局，不能回退为 display:none。
-    expect(source).toContain(
-      'visibleTabs.length === 0 && !screenshotSurfaceRequest && !fullView && "hidden"',
+    // 断言跨行无关：prettier 会把长布尔表达式拆行，事实仍是「截图筹备期保留挂载」。
+    expect(source).toMatch(
+      /visibleTabs\.length === 0 &&\s*!screenshotSurfaceRequest &&\s*!fullView &&\s*"hidden"/,
     );
     expect(source).toContain("保留 TabsContent 挂载");
     expect(source).toContain("openTabLauncher");
@@ -53,6 +59,24 @@ describe("side pane toggle empty state", () => {
     expect(rowSource).toContain("data-side-pane-open-tab-item={itemId}");
     expect(rowSource).toContain("size-6 text-foreground-subtle");
     expect(rowSource).toContain("buttonVariants");
+  });
+
+  it("新建起始页标签：展开即补标签，内容打开后就地替换启动页", () => {
+    const source = readSource("packages/ui/src/hooks/useAppPanels.ts");
+
+    // 展开空面板必须有真实标签，否则用户看不到搜索框所在的起始页。
+    expect(source).toContain("ensureSidePaneTab(current, currentSidePaneScope())");
+    expect(source).toContain("commitOpenedSidePaneState(activateNewTabSidePane)");
+
+    // 从起始页打开的工具接管启动页的位置；多个起始页并存时只替换被点击的那个。
+    const openerStart = source.indexOf("const commitOpenedSidePaneState = useCallback");
+    const openerEnd = source.indexOf("const hasVisibleSidePaneTabs", openerStart);
+    const openerSource = source.slice(openerStart, openerEnd);
+    expect(openerSource).toContain('launcher?.type !== "new-tab"');
+    expect(openerSource).toContain('opened.type === "new-tab"');
+
+    // 起始页是入口不是内容，关闭后不进「最近关闭」列表。
+    expect(source).toContain('tab.type !== "new-tab"');
   });
 
   it("collapses the side pane after closing the final tab", () => {

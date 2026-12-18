@@ -308,11 +308,15 @@ export type MessageLinkOpenTarget = "app-browser" | "external-browser";
 /**
  * 交互语义：右键菜单的两项是显式互补的目标选择，只有左键单击才走本机/私网启发式。
  * 之前菜单「打开」复用了左键默认行为，公网链接（如飞书文档）两项都会跳系统浏览器。
+ *
+ * `defaultTarget` 用于「默认浏览器 = 内置浏览器」的设置：左键（无强制）时优先于启发式，
+ * 让公网链接也进右侧浏览器面板；右键的 force* 仍然优先，保留「用系统浏览器打开」的逃生口。
  */
 export function resolveMessageLinkOpenTarget(input: {
   href: string;
   forceExternal?: boolean;
   forceInApp?: boolean;
+  defaultTarget?: MessageLinkOpenTarget;
 }): MessageLinkOpenTarget {
   // 两个 flag 同传时以 forceExternal 为准，避免调用方组合出歧义状态。
   if (input.forceExternal) {
@@ -321,6 +325,10 @@ export function resolveMessageLinkOpenTarget(input: {
 
   if (input.forceInApp) {
     return "app-browser";
+  }
+
+  if (input.defaultTarget) {
+    return input.defaultTarget;
   }
 
   return isLocalDevelopmentBrowserUrl(input.href)

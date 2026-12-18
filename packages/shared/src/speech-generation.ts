@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { mediaUsageSchema } from "./media-usage.js";
+import { resolveVendorMediaEndpoint } from "./media-capability-endpoints.js";
 
 /**
  * 语音合成（TTS）的契约与 provider 载荷映射（PRD-Quin-Work.md FR-14.5 / FR-14.7）。
@@ -35,9 +36,9 @@ export const SPEECH_FORMAT_MIME_TYPES: Readonly<Record<string, string>> = {
 
 export const SPEECH_FORMATS = ["mp3", "opus", "aac", "flac", "wav", "pcm"] as const;
 
-/** 端点拼接：去掉 baseUrl 尾斜杠。 */
+/** 端点拼接：按 Base URL 的厂商与形态自动补齐 `/audio/speech`（见 media-capability-endpoints）。 */
 export function buildAudioSpeechUrl(baseUrl: string): string {
-  return `${baseUrl.replace(/\/+$/u, "")}${AUDIO_SPEECH_PATH}`;
+  return resolveVendorMediaEndpoint(baseUrl, "tts");
 }
 
 /** 请求格式对应的媒体类型；不认识的格式按 `application/octet-stream` 处理。 */

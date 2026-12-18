@@ -35,7 +35,7 @@ export function ApiKeyInput({
         type={visible && !readOnly ? "text" : "password"}
         size="lg"
         data-testid={TID_MODEL_PROVIDER_API_KEY_INPUT}
-        className="pe-10 h-9"
+        className="pe-10 h-auto min-h-9"
         placeholder={intl.formatMessage({
           id: "settings.modelProvider.apiKeyPlaceholder",
         })}

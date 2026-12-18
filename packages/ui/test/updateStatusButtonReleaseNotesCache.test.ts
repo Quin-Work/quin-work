@@ -574,7 +574,7 @@ describe("UpdateStatusButton release notes cache", () => {
     });
   });
 
-  it("releases restart pending when the install IPC rejects", async () => {
+  it("releases restart pending without rethrowing when the install IPC rejects", async () => {
     const { UpdateStatusButton } = await import("@/UpdateStatusButton.js");
     const { QuinIntlProvider } = await import("@/i18n/IntlProvider.js");
     const { PlatformProvider } = await import("@/hooks/usePlatform.js");
@@ -614,16 +614,11 @@ describe("UpdateStatusButton release notes cache", () => {
       );
     });
 
-    let caughtError: unknown;
+    // main 在拒绝安装 IPC 前会广播验签结论；renderer 只释放本次按钮锁，不再把错误抛给上层。
     await act(async () => {
-      try {
-        await (latestDialogProps().onRestartUpdate as () => Promise<void>)();
-      } catch (error) {
-        caughtError = error;
-      }
+      await (latestDialogProps().onRestartUpdate as () => Promise<void>)();
     });
 
-    expect(caughtError).toBe(installError);
     expect(latestDialogProps().isUpdateActionPending).toBe(false);
 
     act(() => {

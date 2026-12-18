@@ -1,5 +1,6 @@
 import {
   CoreErrorType,
+  isFileSystemPortError,
   SessionEventType,
   createCoreError,
   isInputPreemptionAbortReason,
@@ -7,6 +8,7 @@ import {
   type SessionEvent,
 } from "@quin/contracts";
 import type {
+  FileMutationRecord,
   InputPreemptionSlot,
   ToolExecutionContext,
   ToolEntry,
@@ -232,11 +234,67 @@ export function resolveTimeoutMs(
   return Math.max(1, Math.trunc(cappedMs)) + cleanupGraceMs;
 }
 
+/**
+ * 执行一次会改动文件的 IO，并把副作用登记给 runtime。
+ *
+ * 成功、失败与取消都必须留下可回退记录：端口错误可能发生在 rename 之后，
+ * 只能读回并确认预期结果；读回不到就记成不可回退的缺口，不能假装没写过。
+ */
+export function performFileMutation<T>(
+  context: ToolExecutionContext,
+  mutation: FileMutationRecord,
+  operation: () => Promise<T>,
+): Promise<T> {
+  const perform = async () => {
+    // 取消之后不能开始下一笔 IO；已提交的 IO 必须等待确认，不能用超时推断未写入。
+    context.abortSignal?.throwIfAborted();
+    try {
+      const result = await operation();
+      context.recordFileMutation?.(mutation);
+      return result;
+    } catch (error) {
+      // revision 冲突在写盘前拒绝；读回得到的是外部修改，不能登记为本工具的副作用。
+      if (isFileSystemPortError(error) && error.code === "stale_write") throw error;
+      // 其他端口错误可能发生在 rename 之后；读回只确认预期结果，不把外部内容当作撤销材料。
+      let afterContent: string | null;
+      let formatChanged = false;
+      try {
+        if (!context.fileSystemPort) throw error;
+        const read = await context.fileSystemPort.readTextFile({
+          path: mutation.path,
+          trace: context.traceContext,
+        });
+        afterContent = read.content;
+        formatChanged =
+          mutation.beforeContent !== null &&
+          ((mutation.beforeEncoding !== undefined && read.encoding !== mutation.beforeEncoding) ||
+            (mutation.beforeLineEndings !== undefined &&
+              read.lineEndings !== mutation.beforeLineEndings));
+      } catch (readError) {
+        if (isFileSystemPortError(readError) && readError.code === "not_found") afterContent = null;
+        else {
+          context.recordFileMutation?.({ ...mutation, checkpointMissing: true });
+          throw error;
+        }
+      }
+      if (afterContent !== mutation.beforeContent || formatChanged) {
+        context.recordFileMutation?.({
+          ...mutation,
+          ...(afterContent === mutation.afterContent && !formatChanged
+            ? { afterContent }
+            : { checkpointMissing: true }),
+        });
+      }
+      throw error;
+    }
+  };
+  return context.trackFileMutation ? context.trackFileMutation(perform) : perform();
+}
+
 export function linkAbortSignal(
   parentSignal: AbortSignal | undefined,
   childController: AbortController,
-): () => void {
-  if (!parentSignal) {
+): () => void {  if (!parentSignal) {
     return () => {};
   }
 

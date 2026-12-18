@@ -1,6 +1,6 @@
 // 协议侧进程资源采样：60s 节拍上同时做资源上报、驻留会话兜底回收与本地内存诊断日志。
 //
-// Quin 差异（fail-closed）：上游直接从 `@zcode/adapters/memory-diagnostics` 与
+// Quin 差异（fail-closed）：上游直接从上游 adapters 包的 memory-diagnostics 与
 // `../process-resource-sampler.js` 取实现；Quin 还没有这两个模块，`@quin/shared` 也还没收录
 // `process/resourceSample` 通知词。因此这里把两项宿主能力做成可注入依赖：
 // - 注入 `createProcessResourceSampler` 才启动节拍（缺席即整段不启动，不自建定时器）；
@@ -31,7 +31,7 @@ export interface ProcessMemoryUsageSnapshot {
   arrayBuffers: number;
 }
 
-/** 进程资源采样器句柄（上游 `ZCodeProcessResourceSampler`）。 */
+/** 进程资源采样器句柄（上游的 ProcessResourceSampler）。 */
 export interface ProcessResourceSamplerHandle {
   start(): void;
   stop(): void;
@@ -40,7 +40,7 @@ export interface ProcessResourceSamplerHandle {
 /** 资源采样器的宿主注入点；两项都可缺席。 */
 export interface ProtocolResourceSamplerHost {
   /**
-   * 60s 节拍来源（上游 `createZCodeProcessResourceSampler`）。样本本体只被原样转发给连接，
+   * 60s 节拍来源（上游的 createProcessResourceSampler）。样本本体只被原样转发给连接，
    * 因此这里不约束它的字段，第二参数才是本进程需要的内存快照。
    */
   createProcessResourceSampler?(options: {

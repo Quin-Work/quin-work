@@ -1,5 +1,8 @@
 import { basename } from "node:path";
+import { resolveWorkspaceKey } from "@quin/shared";
 import {
+  LIBRARY_AUTO_IMPORT_MAX_FILE_BYTES,
+  LIBRARY_AUTO_IMPORT_MAX_FILES,
   LIBRARY_EDITABLE_EXTENSIONS,
   LibraryError,
   normalizeLibraryExtension,
@@ -9,6 +12,8 @@ import {
   type LibraryTree,
   type ILibraryService,
 } from "./library.js";
+import { collectWorkspaceArtifactFiles } from "./libraryAutoImport.js";
+import type { IToolArtifactsService } from "../session/toolArtifacts.js";
 import { createLibraryStore, type LibraryStoreOptions } from "./libraryStore.js";
 
 /**
@@ -18,6 +23,51 @@ import { createLibraryStore, type LibraryStoreOptions } from "./libraryStore.js"
 
 export interface CreateLibraryServiceOptions {
   readonly storeOptions?: LibraryStoreOptions;
+  /**
+   * 工具产物清单（图像生成 / 视频生成等二进制产物只落 CLI artifact store，不写工作区）。
+   * 可选：纯测试或未装配时跳过工具产物自动收录。
+   */
+  readonly toolArtifactsService?: Pick<IToolArtifactsService, "list" | "read">;
+}
+
+/** 工具产物里值得进资料库的媒体 / 文档 MIME；文本 / JSON（含 checkpoint）不收录。 */
+const TOOL_ARTIFACT_MEDIA_TYPES: Readonly<Record<string, { ext: string; prefix: string }>> = {
+  "image/png": { ext: "png", prefix: "image" },
+  "image/jpeg": { ext: "jpg", prefix: "image" },
+  "image/webp": { ext: "webp", prefix: "image" },
+  "image/gif": { ext: "gif", prefix: "image" },
+  "image/svg+xml": { ext: "svg", prefix: "image" },
+  "image/bmp": { ext: "bmp", prefix: "image" },
+  "image/avif": { ext: "avif", prefix: "image" },
+  "video/mp4": { ext: "mp4", prefix: "video" },
+  "video/webm": { ext: "webm", prefix: "video" },
+  "video/quicktime": { ext: "mov", prefix: "video" },
+  "audio/mpeg": { ext: "mp3", prefix: "audio" },
+  "audio/wav": { ext: "wav", prefix: "audio" },
+  "audio/x-wav": { ext: "wav", prefix: "audio" },
+  "audio/mp4": { ext: "m4a", prefix: "audio" },
+  "audio/ogg": { ext: "ogg", prefix: "audio" },
+  "audio/flac": { ext: "flac", prefix: "audio" },
+  "application/pdf": { ext: "pdf", prefix: "document" },
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
+    ext: "docx",
+    prefix: "document",
+  },
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": {
+    ext: "pptx",
+    prefix: "presentation",
+  },
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+    ext: "xlsx",
+    prefix: "spreadsheet",
+  },
+};
+
+function resolveToolArtifactMedia(
+  contentType: string,
+): { ext: string; prefix: string } | null {
+  const mime = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+  return TOOL_ARTIFACT_MEDIA_TYPES[mime] ?? null;
 }
 
 export function createLibraryService(
@@ -144,6 +194,95 @@ export function createLibraryService(
         }
       }
       return hits;
+    },
+
+    async syncWorkspaceArtifacts(input) {
+      const tree = await store.tree();
+      const candidates = await collectWorkspaceArtifactFiles({
+        workspacePath: input.workspacePath,
+        sinceMs: input.sinceMs,
+      });
+      const workspaceKey = resolveWorkspaceKey({
+        workspacePath: input.workspacePath,
+        ...(input.workspaceIdentity ? { workspaceIdentity: input.workspaceIdentity } : {}),
+      });
+      const imported: LibraryItem[] = [];
+      const updated: LibraryItem[] = [];
+      const failures: ImportFailure[] = [];
+      let changed = 0;
+      for (const candidate of candidates) {
+        if (changed >= LIBRARY_AUTO_IMPORT_MAX_FILES) break;
+        try {
+          const outcome = await store.syncGeneratedFile({
+            parentId: tree.rootFolderId,
+            sourcePath: candidate.path,
+            sourceKey: JSON.stringify([workspaceKey, candidate.relativePath]),
+            mtimeMs: candidate.mtimeMs,
+            size: candidate.size,
+          });
+          if (outcome.status === "imported" && outcome.item) {
+            imported.push(outcome.item);
+            changed += 1;
+          } else if (outcome.status === "updated" && outcome.item) {
+            updated.push(outcome.item);
+            changed += 1;
+          }
+        } catch (error) {
+          failures.push({
+            path: candidate.path,
+            reason: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+
+      const toolArtifacts = options.toolArtifactsService;
+      if (toolArtifacts && changed < LIBRARY_AUTO_IMPORT_MAX_FILES) {
+        try {
+          const artifacts = await toolArtifacts.list({
+            workspacePath: input.workspacePath,
+            ...(input.workspaceIdentity ? { workspaceIdentity: input.workspaceIdentity } : {}),
+          });
+          for (const artifact of artifacts) {
+            if (changed >= LIBRARY_AUTO_IMPORT_MAX_FILES) break;
+            if (artifact.mtimeMs < input.sinceMs) continue;
+            if (artifact.bytes <= 0 || artifact.bytes > LIBRARY_AUTO_IMPORT_MAX_FILE_BYTES) {
+              continue;
+            }
+            const media = resolveToolArtifactMedia(artifact.contentType);
+            if (!media) continue;
+            try {
+              const bytes = await toolArtifacts.read({ item: artifact });
+              if (!bytes || bytes.byteLength === 0) continue;
+              const suffix =
+                artifact.id.slice(-8).replace(/[^A-Za-z0-9]/gu, "") || "artifact";
+              const outcome = await store.syncGeneratedFile({
+                parentId: tree.rootFolderId,
+                sourceKey: JSON.stringify(["tool-artifact", workspaceKey, artifact.uri]),
+                mtimeMs: artifact.mtimeMs,
+                size: bytes.byteLength,
+                sourceBytes: bytes,
+                originalFileName: `${media.prefix}-${suffix}.${media.ext}`,
+              });
+              if (outcome.status === "imported" && outcome.item) {
+                imported.push(outcome.item);
+                changed += 1;
+              } else if (outcome.status === "updated" && outcome.item) {
+                updated.push(outcome.item);
+                changed += 1;
+              }
+            } catch (error) {
+              failures.push({
+                path: artifact.uri,
+                reason: error instanceof Error ? error.message : String(error),
+              });
+            }
+          }
+        } catch {
+          // 清单服务缺席 / 读不到 workspace 任务：跳过工具产物，不影响工作区文件收录。
+        }
+      }
+
+      return { imported, updated, failures };
     },
   };
 }

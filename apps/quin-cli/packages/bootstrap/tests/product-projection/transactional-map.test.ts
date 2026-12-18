@@ -1,7 +1,7 @@
 // TransactionalMap：原子事件事务里共享的大侧表。
 // 回滚后内容与迭代顺序都必须回到事务开始时；提交后保留事务内的写入，与在副本上做同样操作的结果相同。
 //
-// 上游 `apps/zcode-cli/packages/bootstrap/tests/transactional-map.test.ts`（逐条移植）。
+// 上游同名测试（逐条移植）。
 import { describe, expect, it, vi } from "vitest";
 import { TransactionalMap } from "../../src/quin-protocol-v4/product-projection.js";
 

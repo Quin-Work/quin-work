@@ -26,21 +26,19 @@ export interface RuntimeTaskUsageSnapshot {
   totalTokens?: number;
 }
 
-export interface RuntimeTaskPendingMessage {
+/** SendMessage 交给运行中 agent 的消息；只交付 message，summary 只用于 UI 预览，不在这里。 */
+export interface RuntimeTaskMessage {
   id: string;
-  isMeta?: boolean;
   message: string;
-  origin?: {
-    kind: "coordinator";
-    toolCallId?: string;
-  };
-  queuedAt: Date;
-  summary?: string;
   traceContext?: TraceContext;
 }
 
 export interface RuntimeTaskMessageSink {
-  send(message: RuntimeTaskPendingMessage): Promise<"queued" | "steered">;
+  /**
+   * steered：投递进正在跑的一轮；new_turn：agent parked，消息作为新的一轮放进 child 命令队列。
+   * 抛错表示这次运行接不了这条消息，runner 返回失败，不排队（07-subagent.md「SendMessage 当前范围」）。
+   */
+  send(message: RuntimeTaskMessage): Promise<"steered" | "new_turn">;
 }
 
 /** 子代理正在执行的一个工具调用（只在活动快照里，不是任务事实）。 */
@@ -85,7 +83,6 @@ export interface RuntimeTaskSnapshot extends SubagentTaskSnapshot {
   messageSink?: RuntimeTaskMessageSink;
   output?: AgentOutput;
   parentSessionId?: SessionId;
-  pendingMessages?: RuntimeTaskPendingMessage[];
   prompt?: string;
   /**
    * 后台任务自己报的**一行进度**（例如「已提交，轮询中（已等待 12 秒）」）。当前只有视频生成
@@ -111,8 +108,6 @@ export interface RuntimeTaskSnapshot extends SubagentTaskSnapshot {
 export interface RuntimeTaskRegistry {
   all(): Record<string, RuntimeTaskSnapshot>;
   get(id: string): RuntimeTaskSnapshot | undefined;
-  drainMessages(id: string): RuntimeTaskPendingMessage[];
-  queueMessage(id: string, message: RuntimeTaskPendingMessage): RuntimeTaskSnapshot | undefined;
   /** 注册表内容变化（注册/更新/移除）时通知；返回取消订阅。停滞钟据此对齐定时器。 */
   subscribe?(listener: () => void): () => void;
   register(task: RuntimeTaskSnapshot): void;
@@ -240,21 +235,6 @@ export class InMemoryRuntimeTaskRegistry implements RuntimeTaskRegistry {
     return Object.fromEntries(this.tasks);
   }
 
-  queueMessage(id: string, message: RuntimeTaskPendingMessage): RuntimeTaskSnapshot | undefined {
-    return this.update(id, (task) => ({
-      ...task,
-      pendingMessages: [...(task.pendingMessages ?? []), message],
-    }));
-  }
-
-  drainMessages(id: string): RuntimeTaskPendingMessage[] {
-    const task = this.tasks.get(id);
-    if (!task || !task.pendingMessages || task.pendingMessages.length === 0) return [];
-    const messages = task.pendingMessages;
-    this.tasks.set(id, { ...task, pendingMessages: [] });
-    return messages;
-  }
-
   waitForBackgroundRequest(
     id: string,
     options?: { signal?: AbortSignal },
@@ -355,7 +335,14 @@ export function isTerminalRuntimeTask(task: Pick<RuntimeTaskSnapshot, "status">)
 }
 
 export function hasRunningBackgroundRuntimeTask(registry: RuntimeTaskRegistry): boolean {
-  return Object.values(registry.all()).some(
+  return runningBackgroundRuntimeTasks(registry).length > 0;
+}
+
+/** 后台且还在运行的任务；「还有后台工作」只用这一个判据。 */
+export function runningBackgroundRuntimeTasks(
+  registry: RuntimeTaskRegistry,
+): RuntimeTaskSnapshot[] {
+  return Object.values(registry.all()).filter(
     (task) => task.isBackgrounded === true && task.status === "running",
   );
 }

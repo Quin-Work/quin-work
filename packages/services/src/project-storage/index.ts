@@ -25,6 +25,7 @@ import {
   TASK_PROJECT_COLUMNS,
   TASK_PERMANENT_DELETION_SQL,
   TASK_PURGE_TABLE_SQL,
+  TASK_UNARCHIVED_AT_SQL,
   TASK_WORKTREE_ROOT_SQL,
   ensureTaskPurgeGuards,
 } from "#src/project-storage/schema.js";
@@ -126,6 +127,18 @@ export const projectStorage: ProjectStorageContract = {
           apply: (database) => {
             // 空库首次安装时 tasks 可能尚未建表：先建凭据表，守护触发器由 ensureTaskPurgeGuards 补。
             database.exec(TASK_PURGE_TABLE_SQL);
+          },
+        },
+        {
+          // 手动取消归档：记录一次 1→0 用户活动，避免超期任务被下一轮自动归档又写回 archived=1。
+          id: "0013_task_unarchived_at",
+          appVersion: "2.3.0",
+          touchedTables: ["tasks"],
+          sql: TASK_UNARCHIVED_AT_SQL,
+          // 空库首次安装时 tasks 由 session 模块的建表脚本后置创建，此时没有可加的列。
+          apply: (database) => {
+            if (database.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tasks'").get())
+              database.exec(TASK_UNARCHIVED_AT_SQL);
           },
         },
       ],

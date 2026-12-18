@@ -6,7 +6,7 @@ import { resolveOpenTabLauncherItemIds } from "../src/app-shell/animatedSidePane
  * 侧边面板**空态**的「打开标签页」清单。
  *
  * 这是用户在没有标签页时唯一看得见的入口清单，漏掉一项等于该能力"没入口"。
- * 对齐 ZCode v3.18 后的口径：**文件 → 浏览器 → 终端 → 审查 → 画布**；
+ * 对齐 上游 v3.18 后的口径：**文件 → 浏览器 → 终端 → 审查 → 画布**；
  * 文件/浏览器按能力开关出现，画布可按环境（office 模式）关掉。
  *
  * ⚠ 已知缺口：`audit`（安全事件审计）在设计批次里规划过空态入口，但 `canOpenAudit`

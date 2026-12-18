@@ -6,6 +6,7 @@ import {
   isTaskListSessionType,
 } from "../quin-protocol-v4/task-list-session-membership.js";
 import { resolveEffectiveBashShellSelection } from "@quin/adapters/exec";
+import { resolveManagedWorktreeRoots } from "@quin/adapters/config";
 import { inputIntentMetadata } from "../quin-protocol-v4/commands/input-intent.js";
 import { createModelExecutionContext } from "./model-execution.js";
 import type { SendInputOptions } from "../app/types.js";
@@ -1562,14 +1563,20 @@ export async function activateSessionRuntime(
     );
   }
   session = await repairLegacyRemoteSessionWorkspaceForResume(context, session);
-  const workspace = resolveResumeWorkspaceRef(params.workspace, {
-    // V4 历史会话冷订阅只传 sessionId；远端会话若在这里仅用目录
-    // 重建 workspace，identity 会退化成 path key，无法命中按 workspaceID 隔离的
-    // provider registry，最终把可用模型误判为不可用并永久触发 restoreWarning。
-    workspaceID: session.workspaceID,
-    path: session.path,
-    directory: session.directory,
-  });
+  // 受管 worktree 的 cwd 必须回落（本地与远程相同，§3.13）；远程只在持久化目录位于本机受管布局内
+  // 才回落，避免把旧 Bash `cd` 记录当成 worktree。
+  const workspace = resolveResumeWorkspaceRef(
+    params.workspace,
+    {
+      // V4 历史会话冷订阅只传 sessionId；远端会话若在这里仅用目录
+      // 重建 workspace，identity 会退化成 path key，无法命中按 workspaceID 隔离的
+      // provider registry，最终把可用模型误判为不可用并永久触发 restoreWarning。
+      workspaceID: session.workspaceID,
+      path: session.path,
+      directory: session.directory,
+    },
+    { managedRoots: await resolveManagedWorktreeRoots(context.deps.env) },
+  );
   let persistedMessages =
     options.persistedMessages ?? (await readPersistedSessionMessages(context, params.sessionId));
   const mode = derivePersistedSessionMode(persistedMessages);
@@ -3821,7 +3828,7 @@ async function createRecord(
       // off 时 runtime 的默认极性（不注册 ToolSearch/DeferredToolCall）保持不变。
       toolSearch: { mode: startupPreferences.toolSearchMode },
       totalTokensReminder: { enabled: startupPreferences.totalTokensReminderEnabled },
-      // Agent 是否总在后台运行（07-subagent.md「ZCode 当前实现」）；bootstrap 合并 subagents 时保留其余字段。
+      // Agent 是否总在后台运行（07-subagent.md「上游当前实现」）；bootstrap 合并 subagents 时保留其余字段。
       subagents: { alwaysBackground: startupPreferences.agentAlwaysBackgroundEnabled },
       modelContextBudgetStrategy: startupPreferences.modelContextBudgetStrategy,
       // Memory Settings 是现有 CLI features.memory/use 之外的总开关。只在关闭时

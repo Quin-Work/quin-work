@@ -310,6 +310,9 @@ export async function createWatchedEntry<L extends WatchedLoad>(
         ignoreInitial: true,
         usePolling: false,
         followSymlinks: true,
+        // 单个 EACCES/EPERM 条目不该让整个 watcher 关闭（配合 patches/chokidar@4.0.3.patch：
+        // 已关闭或无 error 监听者时，迟到错误不再按 Node 语义抛出）。
+        ignorePermissionErrors: true,
         ignored: (path, stats) => !relevant(path, stats),
       });
       watcher.on("all", (_event, path) => invalidate(path));

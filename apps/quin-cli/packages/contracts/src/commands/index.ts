@@ -129,15 +129,20 @@ const ALL_ARGUMENTS_TOKEN = "$ARGUMENTS";
 const SHELL_BLOCK_PATTERN = /```!\s*([\s\S]*?)```|(?<=^|\s)!`([^`]*)`/gmu;
 // 会话 ID 与工作区目录由 Bash 工具作为环境变量注入（tool/04-bash.md），块里保持原文。
 // 这里只处理 Bash 拿不到的变量：插件变量换成插件的真实值，skill 目录变量命令没有。变量名逐个写全。
-const SHELL_TEXT_VARIABLES = [
-  "CLAUDE_PLUGIN_DATA",
-  "CLAUDE_PLUGIN_ROOT",
-  "CLAUDE_SKILL_DIR",
+// 从上游导入的旧命令文件仍用上游变量名寻址插件；改名会让这些已导入的命令失效，故保留。
+// @brand-check-exempt: 旧命令文件里的插件变量名是上游写法，属兼容字面量
+const LEGACY_PLUGIN_VARIABLES = [
   "ZCODE_PLUGIN_DATA",
   "ZCODE_PLUGIN_ID",
   "ZCODE_PLUGIN_NAME",
   "ZCODE_PLUGIN_ROOT",
   "ZCODE_SKILL_DIR",
+];
+const SHELL_TEXT_VARIABLES = [
+  "CLAUDE_PLUGIN_DATA",
+  "CLAUDE_PLUGIN_ROOT",
+  "CLAUDE_SKILL_DIR",
+  ...LEGACY_PLUGIN_VARIABLES,
 ].join("|");
 // `${...}` 里变量名前的 `#`/`!`（取长度、间接引用）与变量名后除 `}` 以外的部分（`:-x`、`%/` 等）
 // 都是修饰符写法。
@@ -226,7 +231,7 @@ function resolveShellTextVariable(
   let value: string;
   if (name.endsWith("_PLUGIN_ROOT")) value = plugin.rootPath;
   else if (name.endsWith("_PLUGIN_DATA")) value = plugin.dataPath;
-  else if (name === "ZCODE_PLUGIN_ID") value = plugin.id;
+  else if (name.endsWith("_PLUGIN_ID")) value = plugin.id;
   else value = plugin.name;
   // Windows 路径改用正斜杠：值以文本写进命令，由 shell 解析。Git Bash 会去掉引号外的反斜杠，
   // 未加引号的 `bash ${CLAUDE_PLUGIN_ROOT}/x.sh` 会变成 `C:Usersdev...`；原来按环境变量展开没有这个问题。

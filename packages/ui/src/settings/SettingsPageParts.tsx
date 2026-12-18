@@ -117,6 +117,7 @@ export function SettingsRow({
   control,
   detail,
   controlLayout = "default",
+  align = "center",
 }: {
   /** 设置项搜索的稳定 id；登记在 settingsSearchIndex 里的条目必须与这里一一对应。 */
   searchId?: SettingsSearchId;
@@ -125,6 +126,11 @@ export function SettingsRow({
   control: ReactNode;
   detail?: ReactNode;
   controlLayout?: "default" | "wide";
+  /**
+   * 行内垂直对齐。默认居中；右侧控件会**向下展开**变高时（例如多选面板）用 "start"，
+   * 否则展开会把左侧标题与描述挤到行中间、位置跳动。
+   */
+  align?: "center" | "start";
 }) {
   const { ref, highlighted } = useSettingsSearchTarget(searchId);
   return (
@@ -141,7 +147,8 @@ export function SettingsRow({
     >
       <div
         className={cn(
-          "grid items-center gap-4",
+          "grid gap-4",
+          align === "start" ? "items-start" : "items-center",
           controlLayout === "wide"
             ? "grid-cols-1 sm:grid-cols-[minmax(0,1fr)_280px]"
             : "grid-cols-[minmax(0,1fr)_192px]",

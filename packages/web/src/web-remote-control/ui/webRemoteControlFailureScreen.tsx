@@ -1,7 +1,7 @@
 // 上游 a4b44451 packages/web/src/web-remote-control/ui/webRemoteControlFailureScreen.tsx
 //
 // Quin 适配点（相对上游）：
-//   1. `@zcode/ui/button` → `@quin/ui`；`WebRemoteControlFailure` 仍来自 `@quin/shared`。
+//   1. 上游 `ui` 包的 button → `@quin/ui`；`WebRemoteControlFailure` 仍来自 `@quin/shared`。
 //   2. 文案解析改走第 1 批迁入的 `domain/webRemoteControlScreenCopy.ts`（上游这里直接从
 //      同目录的扁平实现 re-export，Quin 的 domain 已独立成文件），本文件把两个解析函数
 //      原样再导出，保持调用方可以只 import 本文件。

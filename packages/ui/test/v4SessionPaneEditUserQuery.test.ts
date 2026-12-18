@@ -1091,6 +1091,51 @@ describe("SessionPane user query editing", () => {
     });
   });
 
+  it("把消息编辑成 /compact 时提交 replacementKind，且不申请加速卡", async () => {
+    projectionState.current = {
+      status: "live",
+      snapshot: makeEditableSnapshot(),
+      subscriptionId: "sub-1",
+      lastError: null,
+      optimisticCommands: [],
+      loadingOlder: false,
+    };
+    const root: Root = createRoot(installMinimalDom());
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QuinIntlProvider,
+          { initialLocale: "zh-CN" },
+          createElement(SessionPane, {
+            paneId: "workspace-main",
+            sessionId: "session-1",
+            workspacePath: "/workspace",
+          }),
+        ),
+      );
+      await flushMicrotasks();
+    });
+
+    await beginComposerEdit();
+    await submitComposerText("/compact");
+
+    expect(sendCommandMock).toHaveBeenCalledTimes(1);
+    expect(sendCommandMock.mock.calls[0]?.[0]).toMatchObject({
+      payload: {
+        newText: "/compact",
+        replacementKind: "compact",
+      },
+      type: "editUserQuery",
+    });
+    // 只有纯文本重发才会准备加速卡；compact 没有本轮执行材料。
+    expect(sendCommandMock.mock.calls[0]?.[0]?.payload).not.toHaveProperty("highspeedMeta");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
   it("重新编辑时重新准备 Highspeed，并随 editUserQuery 提交本次卡和 runtime", async () => {
     const snapshot = makeEditableSnapshot();
     snapshot.config = {

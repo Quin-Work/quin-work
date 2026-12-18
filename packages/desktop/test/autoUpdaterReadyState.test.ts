@@ -664,6 +664,41 @@ describe("autoUpdater ready state sync", () => {
     });
   });
 
+  it("冷启动恢复的待安装版本已从 manifest 下线时清除 pending，不再反复提示", async () => {
+    appMock.getVersion.mockReturnValue("3.5.0");
+    settingServiceMock.get.mockResolvedValue({
+      recentProjects: [],
+      locale: "en-US",
+      autoDownloadAndInstallUpdates: true,
+      pendingPostUpdateReleaseNotes: {
+        version: "3.6.4",
+        title: "Release v3.6.4",
+        markdown: "## Fixes",
+      },
+    });
+    const { getAutoUpdaterState, hydratePendingPostUpdateReleaseNotes, initAutoUpdater } =
+      await import("../src/main/autoUpdater.js");
+
+    await hydratePendingPostUpdateReleaseNotes(settingServiceMock);
+    await initAutoUpdater({ settingService: settingServiceMock });
+    await Promise.resolve();
+    expect(getAutoUpdaterState()).toMatchObject({
+      kind: "update-downloaded",
+      version: "3.6.4",
+    });
+
+    autoUpdaterMock.emit("update-not-available", { version: "3.5.0" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // Bugfix: manifest 已不提供该版本（灰度撤回或回滚）时，从 pending 恢复出来的 ready
+    // 没有可用的安装校验信息。原先这里无条件保留 ready，pending 又没有清除路径，
+    // 每次启动都会重新提示并安装失败。
+    expect(settingServiceMock.update).toHaveBeenCalledWith({
+      pendingPostUpdateReleaseNotes: undefined,
+    });
+    expect(getAutoUpdaterState()).toMatchObject({ kind: "idle", enabled: true });
+  });
+
   it("晚到的旧通道结果不会结束当前通道的检查 generation", async () => {
     const { getAutoUpdaterState, initAutoUpdater, refreshAutoUpdaterReleaseChannel } =
       await import("../src/main/autoUpdater.js");
@@ -1888,15 +1923,13 @@ describe("autoUpdater ready state sync", () => {
     autoUpdaterMock.emit("update-downloaded", { version: "0.1.25" });
     await Promise.resolve();
     quitHandler?.();
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(onBeforeQuitAndInstall).toHaveBeenCalledTimes(1);
+    // 安装前会先异步探测「当前运行的应用是否已签名」；未签名构建直接跳过验签。
+    await vi.waitFor(() => expect(onBeforeQuitAndInstall).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(autoUpdaterMock.quitAndInstall).toHaveBeenCalledTimes(1));
     // Bugfix: 3.3.0 的 detached hidden PowerShell launcher 只证明 powershell.exe
     // 创建成功，不能证明安装器脚本实际执行。Windows 也必须回到 electron-updater 原生入口。
     expect(spawnMock).not.toHaveBeenCalled();
     expect(appMock.exit).not.toHaveBeenCalled();
-    expect(autoUpdaterMock.quitAndInstall).toHaveBeenCalledTimes(1);
   });
 
   it("更新已下载后点击菜单会直接重启安装", async () => {

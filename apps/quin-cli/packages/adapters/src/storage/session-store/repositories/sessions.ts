@@ -30,14 +30,16 @@ export function createSession(
     .prepare(
       `
       insert into session (
-        id, project_id, workspace_id, parent_id, trace_id, task_type, slug, directory, path,
-        title, title_source, title_message_id, version,
+        id, project_id, owner_project_path, workspace_id, parent_id, trace_id, task_type, slug,
+        directory, path, title, title_source, title_message_id, version,
         share_url, summary_additions, summary_deletions, summary_files, summary_diffs,
         revert, permission, time_created, time_updated, time_title_updated,
         time_compacting, time_archived
-      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, null, null, null, null, null, ?, ?, ?, ?, null, null)
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, null, null, null, null, null, ?, ?, ?, ?, null, null)
       on conflict(id) do update set
         project_id = excluded.project_id,
+        -- 首次写入后归属固定；重复 create 不得清掉已有回指路径。
+        owner_project_path = coalesce(session.owner_project_path, excluded.owner_project_path),
         workspace_id = excluded.workspace_id,
         parent_id = excluded.parent_id,
         trace_id = coalesce(session.trace_id, excluded.trace_id),
@@ -58,6 +60,7 @@ export function createSession(
     .run(
       input.id,
       input.projectID,
+      input.ownerProjectPath ?? null,
       input.workspaceID ?? null,
       input.parentID ?? null,
       input.traceID ?? null,

@@ -22,7 +22,7 @@ const h = vi.hoisted(() => {
   const pluginState = {
     plugins: [
       {
-        id: "browser-use@quin-plugins-official",
+        id: "browser-use@zcode-plugins-official",
         name: "browser-use",
         enabled: true,
       },
@@ -219,7 +219,7 @@ describe("BrowserSettingsSection", () => {
 
     await waitFor(() => {
       expect(h.setEnabled).toHaveBeenCalledWith(
-        "browser-use@quin-plugins-official",
+        "browser-use@zcode-plugins-official",
         false,
         expect.anything(),
       );

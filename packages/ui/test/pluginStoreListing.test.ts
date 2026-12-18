@@ -67,7 +67,7 @@ function makeMarketplace(
 describe("pluginStoreListing", () => {
   it("only falls back to a listing when the plugin name is unique", () => {
     const official = makeSummary({
-      id: "computer-use@quin-plugins-official",
+      id: "computer-use@zcode-plugins-official",
       listing: { displayName: "Computer Use" },
     });
     const custom = makeSummary({
@@ -110,7 +110,7 @@ describe("pluginStoreListing", () => {
   });
 
   it.skip("formats marketplace slugs as display names", () => {
-    expect(formatCanonicalMarketplaceName("quin-plugins-official", "en-US")).toBe(
+    expect(formatCanonicalMarketplaceName("zcode-plugins-official", "en-US")).toBe(
       "Quin Work Plugins Official",
     );
     expect(formatCanonicalMarketplaceName("claude-plugins-official", "en-US")).toBe(
@@ -128,45 +128,45 @@ describe("pluginStoreListing", () => {
 
   it("joins catalog, runtime, and installed records into store items", () => {
     const items = buildStoreItems({
-      marketplaces: [makeMarketplace({ id: "quin-plugins-official" })],
+      marketplaces: [makeMarketplace({ id: "zcode-plugins-official" })],
       marketplaceAvailabilityKnown: true,
       availablePlugins: [
-        makeSummary({ id: "a@quin-plugins-official", installed: true }),
-        makeSummary({ id: "b@quin-plugins-official" }),
+        makeSummary({ id: "a@zcode-plugins-official", installed: true }),
+        makeSummary({ id: "b@zcode-plugins-official" }),
       ],
       installedPlugins: [
         {
-          id: "a@quin-plugins-official",
+          id: "a@zcode-plugins-official",
           name: "a",
-          marketplace: "quin-plugins-official",
+          marketplace: "zcode-plugins-official",
           enabled: true,
           scope: "user",
         } as QuinInstalledPluginSummary,
       ],
       plugins: [
-        makeInfo({ id: "a@quin-plugins-official" }),
+        makeInfo({ id: "a@zcode-plugins-official" }),
         // 运行时独有（inline）插件也要出现在条目集合里。
         makeInfo({ id: "c@inline", source: "inline" }),
       ],
-      restorableBuiltins: [makeSummary({ id: "d@quin-plugins-official" })],
+      restorableBuiltins: [makeSummary({ id: "d@zcode-plugins-official" })],
     });
     const byId = new Map(items.map((item) => [item.id, item]));
-    expect(byId.get("a@quin-plugins-official")?.installed).toBe(true);
-    expect(byId.get("a@quin-plugins-official")?.info).toBeDefined();
-    expect(byId.get("a@quin-plugins-official")?.installedMeta).toBeDefined();
-    expect(byId.get("b@quin-plugins-official")?.installed).toBe(false);
+    expect(byId.get("a@zcode-plugins-official")?.installed).toBe(true);
+    expect(byId.get("a@zcode-plugins-official")?.info).toBeDefined();
+    expect(byId.get("a@zcode-plugins-official")?.installedMeta).toBeDefined();
+    expect(byId.get("b@zcode-plugins-official")?.installed).toBe(false);
     expect(byId.get("c@inline")?.installed).toBe(true);
     expect(byId.get("c@inline")?.orphaned).toBe(false);
-    expect(byId.get("d@quin-plugins-official")?.restorable).toBe(true);
+    expect(byId.get("d@zcode-plugins-official")?.restorable).toBe(true);
   });
 
   it("merges a restorable built-in with its catalog entry instead of dropping detail metadata", () => {
     const [item] = buildStoreItems({
-      marketplaces: [makeMarketplace({ id: "quin-plugins-official" })],
+      marketplaces: [makeMarketplace({ id: "zcode-plugins-official" })],
       marketplaceAvailabilityKnown: true,
       availablePlugins: [
         makeSummary({
-          id: "document-skills@quin-plugins-official",
+          id: "document-skills@zcode-plugins-official",
           listing: {
             category: "productivity",
             displayName: "Document Skills",
@@ -176,11 +176,11 @@ describe("pluginStoreListing", () => {
       ],
       installedPlugins: [],
       plugins: [],
-      restorableBuiltins: [makeSummary({ id: "document-skills@quin-plugins-official" })],
+      restorableBuiltins: [makeSummary({ id: "document-skills@zcode-plugins-official" })],
     });
 
     expect(item).toMatchObject({
-      id: "document-skills@quin-plugins-official",
+      id: "document-skills@zcode-plugins-official",
       installed: false,
       restorable: true,
       listing: {
@@ -224,26 +224,26 @@ describe("pluginStoreListing", () => {
 
   it("keeps marketplace ownership when a stale restorable marker overlaps an installed record", () => {
     const [item] = buildStoreItems({
-      marketplaces: [makeMarketplace({ id: "quin-plugins-official" })],
+      marketplaces: [makeMarketplace({ id: "zcode-plugins-official" })],
       marketplaceAvailabilityKnown: true,
       availablePlugins: [
-        makeSummary({ id: "document-skills@quin-plugins-official", installed: true }),
+        makeSummary({ id: "document-skills@zcode-plugins-official", installed: true }),
       ],
       installedPlugins: [
         {
-          id: "document-skills@quin-plugins-official",
+          id: "document-skills@zcode-plugins-official",
           name: "document-skills",
-          marketplace: "quin-plugins-official",
+          marketplace: "zcode-plugins-official",
           enabled: true,
           scope: "user",
         } as QuinInstalledPluginSummary,
       ],
-      plugins: [makeInfo({ id: "document-skills@quin-plugins-official", enabled: true })],
-      restorableBuiltins: [makeSummary({ id: "document-skills@quin-plugins-official" })],
+      plugins: [makeInfo({ id: "document-skills@zcode-plugins-official", enabled: true })],
+      restorableBuiltins: [makeSummary({ id: "document-skills@zcode-plugins-official" })],
     });
 
     expect(item).toMatchObject({
-      id: "document-skills@quin-plugins-official",
+      id: "document-skills@zcode-plugins-official",
       installed: true,
       restorable: false,
       info: { enabled: true },
@@ -302,13 +302,13 @@ describe("pluginStoreListing", () => {
 
   it("does not turn missing configuration into an installable item without a catalog source", () => {
     const missing = makeInfo({
-      id: "document-skills@quin-plugins-official",
+      id: "document-skills@zcode-plugins-official",
       source: "missing",
       packageStatus: "missing",
       rootPath: "",
     });
     const input = {
-      marketplaces: [makeMarketplace({ id: "quin-plugins-official" })],
+      marketplaces: [makeMarketplace({ id: "zcode-plugins-official" })],
       marketplaceAvailabilityKnown: true,
       availablePlugins: [],
       installedPlugins: [],
@@ -333,7 +333,7 @@ describe("pluginStoreListing", () => {
       installedPlugins: [],
       plugins: [
         makeInfo({
-          id: "builtin@quin-plugins-official",
+          id: "builtin@zcode-plugins-official",
           source: "official",
         }),
       ],
@@ -366,22 +366,22 @@ describe("pluginStoreListing", () => {
   it.skip("selects featured items from public marketplaces in catalog order", () => {
     const items = buildStoreItems({
       marketplaces: [
-        makeMarketplace({ id: "quin-plugins-official" }),
+        makeMarketplace({ id: "zcode-plugins-official" }),
         makeMarketplace({ id: "claude-plugins-official" }),
       ],
       marketplaceAvailabilityKnown: true,
       availablePlugins: [
-        makeSummary({ id: "alpha@quin-plugins-official" }),
-        makeSummary({ id: "beta@quin-plugins-official" }),
+        makeSummary({ id: "alpha@zcode-plugins-official" }),
+        makeSummary({ id: "beta@zcode-plugins-official" }),
         makeSummary({ id: "gamma@claude-plugins-official" }),
       ],
       installedPlugins: [],
       plugins: [],
       restorableBuiltins: [],
     });
-    const publicItems = items.filter((item) => item.marketplace === "quin-plugins-official");
+    const publicItems = items.filter((item) => item.marketplace === "zcode-plugins-official");
     const featured = selectFeaturedItems(publicItems, [
-      makeMarketplace({ id: "quin-plugins-official", featured: ["beta", "missing", "alpha"] }),
+      makeMarketplace({ id: "zcode-plugins-official", featured: ["beta", "missing", "alpha"] }),
       // 非公开市场的 featured 名单不参与。
       makeMarketplace({ id: "claude-plugins-official", featured: ["gamma"] }),
     ]);
@@ -390,17 +390,17 @@ describe("pluginStoreListing", () => {
 
   it("orders category groups identically across locales with a fixed product order", () => {
     const items = buildStoreItems({
-      marketplaces: [makeMarketplace({ id: "quin-plugins-official" })],
+      marketplaces: [makeMarketplace({ id: "zcode-plugins-official" })],
       marketplaceAvailabilityKnown: true,
       availablePlugins: [
-        makeSummary({ id: "a@quin-plugins-official", listing: { category: "productivity" } }),
-        makeSummary({ id: "b@quin-plugins-official", listing: { category: "developer-tools" } }),
-        makeSummary({ id: "c@quin-plugins-official", listing: { category: "legal" } }),
-        makeSummary({ id: "d@quin-plugins-official", listing: { category: "template" } }),
-        makeSummary({ id: "e@quin-plugins-official", listing: { category: "utilities" } }),
-        makeSummary({ id: "f@quin-plugins-official", listing: { category: "zebra-unknown" } }),
-        makeSummary({ id: "h@quin-plugins-official", listing: { category: "finance" } }),
-        makeSummary({ id: "g@quin-plugins-official" }),
+        makeSummary({ id: "a@zcode-plugins-official", listing: { category: "productivity" } }),
+        makeSummary({ id: "b@zcode-plugins-official", listing: { category: "developer-tools" } }),
+        makeSummary({ id: "c@zcode-plugins-official", listing: { category: "legal" } }),
+        makeSummary({ id: "d@zcode-plugins-official", listing: { category: "template" } }),
+        makeSummary({ id: "e@zcode-plugins-official", listing: { category: "utilities" } }),
+        makeSummary({ id: "f@zcode-plugins-official", listing: { category: "zebra-unknown" } }),
+        makeSummary({ id: "h@zcode-plugins-official", listing: { category: "finance" } }),
+        makeSummary({ id: "g@zcode-plugins-official" }),
       ],
       installedPlugins: [],
       plugins: [],
@@ -425,11 +425,11 @@ describe("pluginStoreListing", () => {
 
   it("prefers listing display name with locale resolution", () => {
     const [item] = buildStoreItems({
-      marketplaces: [makeMarketplace({ id: "quin-plugins-official" })],
+      marketplaces: [makeMarketplace({ id: "zcode-plugins-official" })],
       marketplaceAvailabilityKnown: true,
       availablePlugins: [
         makeSummary({
-          id: "a@quin-plugins-official",
+          id: "a@zcode-plugins-official",
           listing: { displayName: "Alpha", displayNameI18n: { "zh-CN": "阿尔法" } },
         }),
       ],
@@ -444,11 +444,11 @@ describe("pluginStoreListing", () => {
 
   it.skip("formats a canonical plugin name when no display name is configured", () => {
     const [item] = buildStoreItems({
-      marketplaces: [makeMarketplace({ id: "quin-plugins-official" })],
+      marketplaces: [makeMarketplace({ id: "zcode-plugins-official" })],
       marketplaceAvailabilityKnown: true,
       availablePlugins: [
         makeSummary({
-          id: "cloudbase-skills@quin-plugins-official",
+          id: "cloudbase-skills@zcode-plugins-official",
           name: "cloudbase-skills",
         }),
       ],
@@ -467,7 +467,7 @@ describe("pluginStoreListing", () => {
     const items = buildStoreItems({
       marketplaces: [
         makeMarketplace({ id: "m" }),
-        makeMarketplace({ id: "quin-plugins-official" }),
+        makeMarketplace({ id: "zcode-plugins-official" }),
       ],
       marketplaceAvailabilityKnown: true,
       availablePlugins: [],
@@ -489,9 +489,9 @@ describe("pluginStoreListing", () => {
           installedAt: "2026-07-01T00:00:00Z",
         } as QuinInstalledPluginSummary,
         {
-          id: "builtin@quin-plugins-official",
+          id: "builtin@zcode-plugins-official",
           name: "builtin",
-          marketplace: "quin-plugins-official",
+          marketplace: "zcode-plugins-official",
           enabled: true,
           scope: "user",
           installedAt: "2025-01-01T00:00:00Z",
@@ -501,7 +501,7 @@ describe("pluginStoreListing", () => {
         makeInfo({ id: "old@m" }),
         makeInfo({ id: "new@m" }),
         makeInfo({ id: "inline@inline", source: "inline" }),
-        makeInfo({ id: "builtin@quin-plugins-official", source: "official" }),
+        makeInfo({ id: "builtin@zcode-plugins-official", source: "official" }),
       ],
       restorableBuiltins: [],
     });
@@ -553,8 +553,8 @@ describe("pluginStoreListing", () => {
           lastUpdated: "2026-01-01T00:00:00Z",
         }),
         makeMarketplace({
-          id: "quin-plugins-official",
-          name: "quin-plugins-official",
+          id: "zcode-plugins-official",
+          name: "zcode-plugins-official",
           lastUpdated: "2026-08-20T23:00:00Z",
         }),
         makeMarketplace({
@@ -567,7 +567,7 @@ describe("pluginStoreListing", () => {
     );
 
     expect(sorted.map((marketplace) => marketplace.id)).toEqual([
-      "quin-plugins-official",
+      "zcode-plugins-official",
       "claude-plugins-official",
       "quin-labs",
       "quin-plugins-test",
@@ -578,35 +578,35 @@ describe("pluginStoreListing", () => {
 
 describe("isItemBusy", () => {
   const itemB = {
-    id: "b@quin-plugins-official",
+    id: "b@zcode-plugins-official",
     name: "b",
-    marketplace: "quin-plugins-official",
+    marketplace: "zcode-plugins-official",
   };
   const itemA = {
-    id: "a@quin-plugins-official",
+    id: "a@zcode-plugins-official",
     name: "a",
-    marketplace: "quin-plugins-official",
+    marketplace: "zcode-plugins-official",
   };
 
   it("keeps other plugins operable while one plugin is installing", () => {
     const installingA = {
-      operationId: "plugin:install:a@quin-plugins-official",
+      operationId: "plugin:install:a@zcode-plugins-official",
       togglingPluginId: null,
     };
     expect(isItemBusy(itemA, installingA)).toBe(true);
     expect(isItemBusy(itemB, installingA)).toBe(false);
     expect(
-      isItemBusy(itemB, { operationId: "plugin:update:a@quin-plugins-official", togglingPluginId: null }),
+      isItemBusy(itemB, { operationId: "plugin:update:a@zcode-plugins-official", togglingPluginId: null }),
     ).toBe(false);
   });
 
   it.each([
-    "plugin:install:b@quin-plugins-official",
-    "plugin:restore:b@quin-plugins-official",
-    "plugin:uninstall:b@quin-plugins-official",
-    "plugin:update:b@quin-plugins-official",
-    "plugin:reset-config:b@quin-plugins-official",
-    "plugin:configure:b@quin-plugins-official",
+    "plugin:install:b@zcode-plugins-official",
+    "plugin:restore:b@zcode-plugins-official",
+    "plugin:uninstall:b@zcode-plugins-official",
+    "plugin:update:b@zcode-plugins-official",
+    "plugin:reset-config:b@zcode-plugins-official",
+    "plugin:configure:b@zcode-plugins-official",
   ])("blocks the same plugin's controls while %s runs", (operationId) => {
     expect(isItemBusy(itemB, { operationId, togglingPluginId: null })).toBe(true);
     expect(isItemBusy(itemB, { operationId: null, togglingPluginId: null })).toBe(false);
@@ -620,21 +620,21 @@ describe("isItemBusy", () => {
 
 describe("document plugin default order", () => {
   const names = ["pdf", "presentations", "spreadsheets", "documents"];
-  const ids = names.map((name) => `${name}@quin-plugins-official`);
+  const ids = names.map((name) => `${name}@zcode-plugins-official`);
   const items = buildStoreItems({
     marketplaces: [],
     installedPlugins: [],
     restorableBuiltins: [],
     availablePlugins: ["aaa", ...names.toReversed()].map((name) =>
       makeSummary({
-        id: `${name}@quin-plugins-official`,
+        id: `${name}@zcode-plugins-official`,
         installed: true,
         listing: { category: "productivity" },
       }),
     ),
     plugins: ["aaa", ...names].map((name) =>
       makeInfo({
-        id: `${name}@quin-plugins-official`,
+        id: `${name}@zcode-plugins-official`,
         source: "official",
         enabled: false,
       }),
@@ -661,7 +661,7 @@ describe("document plugin default order", () => {
       items.filter((item) => item.name !== "pdf"),
       "en-US",
       {
-        pluginOrder: { productivity: ["aaa@quin-plugins-official"] },
+        pluginOrder: { productivity: ["aaa@zcode-plugins-official"] },
       },
     );
     expect(groups[0]?.items.map((item) => item.name)).toEqual([

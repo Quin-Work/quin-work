@@ -8,7 +8,7 @@ import {
   createTopicResourcePeers,
 } from "@quin/services/node";
 import { IQuinAgentService } from "@quin/services";
-import { QUIN_APP_VERSION_ENV, QUIN_VERSION } from "@quin/shared";
+import { QUIN_APP_VERSION_ENV, QUIN_VERSION, type SourceServerRunningTask } from "@quin/shared";
 import {
   QUIN_CREDENTIALS_FILE_ENV,
   resolveServerCredentialFile,
@@ -69,14 +69,30 @@ export async function runServerCore(generation: number): Promise<void> {
     );
   }
   const sourceServerId = (await resolveCoreServerId()) ?? hostname() ?? "quin-server";
+  // 正在进行的受管 worktree 操作会被 Core 停止中断（docs/git/worktree.md §6.4）：与运行中的会话列在
+  // 同一份清单里，远端更新、停止与重启前的确认因此会提示。服务先于 tracker 创建，回调晚绑定。
+  let worktreeActivities: readonly SourceServerRunningTask[] = [];
+  let onWorktreeActivity: () => void = () => {};
   const { services, workspaceIdentityMapper, migrationFailedPathCount } =
     await createServerHostServices({
       sourceServerId,
       quinBuiltinProviderConfigFilePath,
       providerProvisioningTargetEnabled: true,
     topicResourceRelayChannel: (request) => topicResourcePeers.getChannel(request),
+      worktreeActivityReporter: {
+        onDidChangeWorktreeActivities: (activities) => {
+          worktreeActivities = activities.map(({ kind, path }) => ({ kind, path }));
+          onWorktreeActivity();
+        },
+      },
     });
   const taskActivityTracker = createTaskActivityTracker(services.getOptional(IQuinAgentService));
+  // 修复原因：曾只把 worktree 操作计入运行中数量、没有列入清单。只有 worktree 操作时，更新被拒却提示
+  // "设备未提供任务清单"，停止与重启的确认显示"没有运行中的任务"（§6.4）。数量取清单长度，两者同源。
+  const readRunningTasks = (): SourceServerRunningTask[] => [
+    ...taskActivityTracker.readRunningTasks(),
+    ...worktreeActivities,
+  ];
   const ingressToken = await createIngressToken(layout);
   const http = await createCoreHttpServer(services, {
     serverId: sourceServerId,
@@ -109,33 +125,28 @@ export async function runServerCore(generation: number): Promise<void> {
     generation,
   });
   let shutdownStarted = false;
-  let lastRunningTaskCount = taskActivityTracker.readRunningTaskCount();
-  const activitySubscription = taskActivityTracker.onDidChangeRunningTaskCount(
-    (runningTaskCount) => {
-      lastRunningTaskCount = runningTaskCount;
-      void send({
-        type: "task-activity",
-        runningTasks: taskActivityTracker.readRunningTasks(),
-        runningTaskCount,
-      });
-    },
-  );
+  let lastRunningTaskCount = readRunningTasks().length;
+  // 会话数量或 worktree 操作清单变化时发送（两处来源都只在变化时触发）。
+  const publishActivity = () => {
+    const runningTasks = readRunningTasks();
+    lastRunningTaskCount = runningTasks.length;
+    void send({ type: "task-activity", runningTasks, runningTaskCount: runningTasks.length });
+  };
+  onWorktreeActivity = publishActivity;
+  const activitySubscription = taskActivityTracker.onDidChangeRunningTaskCount(publishActivity);
   let heartbeatInFlight: Promise<void> | undefined;
   const heartbeat = setInterval(() => {
     if (heartbeatInFlight) return;
-    heartbeatInFlight = Promise.resolve(taskActivityTracker.readRunningTaskCount())
-      .then((runningTaskCount) => {
+    heartbeatInFlight = Promise.resolve(readRunningTasks())
+      .then((runningTasks) => {
+        const runningTaskCount = runningTasks.length;
         if (runningTaskCount !== lastRunningTaskCount) {
           lastRunningTaskCount = runningTaskCount;
-          void send({
-            type: "task-activity",
-            runningTasks: taskActivityTracker.readRunningTasks(),
-            runningTaskCount,
-          });
+          void send({ type: "task-activity", runningTasks, runningTaskCount });
         }
         void send({
           type: "heartbeat",
-          runningTasks: taskActivityTracker.readRunningTasks(),
+          runningTasks,
           at: Date.now(),
           runningTaskCount,
         });
@@ -143,7 +154,7 @@ export async function runServerCore(generation: number): Promise<void> {
       .catch(() => {
         void send({
           type: "heartbeat",
-          runningTasks: taskActivityTracker.readRunningTasks(),
+          runningTasks: readRunningTasks(),
           at: Date.now(),
           runningTaskCount: lastRunningTaskCount,
         });

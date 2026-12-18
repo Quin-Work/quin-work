@@ -136,8 +136,22 @@ export function useAppChromeState({
       "window-maximized",
       isLinuxDesktop && (desktopWindowChromeState?.isMaximized ?? false),
     );
-    return () => rootElement.classList.remove("window-maximized");
-  }, [desktopWindowChromeState?.isMaximized, isDesktop, isMacDesktop, isWindowsDesktop]);
+    // 只在拖动/缩放期间加 clip-path：静止时外壳不能成为层叠上下文，否则 Composer 菜单会被透明层盖住。
+    rootElement.classList.toggle(
+      "window-transforming",
+      isLinuxDesktop && (desktopWindowChromeState?.isTransforming ?? false),
+    );
+    return () => {
+      rootElement.classList.remove("window-maximized");
+      rootElement.classList.remove("window-transforming");
+    };
+  }, [
+    desktopWindowChromeState?.isMaximized,
+    desktopWindowChromeState?.isTransforming,
+    isDesktop,
+    isMacDesktop,
+    isWindowsDesktop,
+  ]);
 
   useEffect(() => {
     if (

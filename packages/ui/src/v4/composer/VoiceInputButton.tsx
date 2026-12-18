@@ -7,26 +7,31 @@
 //
 // 失败用 toast，不占输入框：转写是输入手段，失败了用户还要继续打字。
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect } from "react";
 import { LoaderIcon, MicIcon, SquareIcon } from "lucide-react";
-import { providerSupportsCapability } from "@quin/provider";
 import type { CommandAck } from "@quin/shared/quin-protocol-v4";
-import { TID_V4_VOICE_INPUT_BUTTON } from "@quin/shared";
+import { isDeepSeekAsrBaseUrl, TID_V4_VOICE_INPUT_BUTTON } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { toast } from "@/components/ui/toast.js";
-import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { useSettings } from "@/hooks/useSettingService.js";
-import { resolveVoiceTranscriptionDestination } from "@/voice/voicePrivacy.js";
+import { setPendingSettingsSection } from "@/lib/settingsNavigation.js";
+import { useOptionalTabStore } from "@/store/TabStoreProvider.js";
 import {
   formatVoiceElapsed,
   useVoiceTranscription,
   type VoiceTranscriptionInput,
 } from "@/v4/composer/useVoiceTranscription.js";
+import {
+  findReadyProviderForCapability,
+  resolveVoiceRecordingAvailability,
+} from "@/v4/composer/voiceTranscriptionAvailability.js";
 import { formatVoiceByteLimitKb, voiceFailureMessageId } from "@/v4/composer/voiceRecording.js";
-import { formatShortcutBindingLabel } from "@/shortcuts/label.js";
-import { useVoiceGlobalHotkeyState, useVoiceHotkeyTrigger } from "@/voice/useVoiceGlobalHotkey.js";
+import { prepareVoicePayloadForDeepSeekAsr } from "@/v4/composer/voiceWav.js";
+import { useLauncherHotkeyTrigger, useVoiceHotkeyTrigger } from "@/voice/useVoiceGlobalHotkey.js";
 
 export interface VoiceInputButtonProps {
   disabled?: boolean;
@@ -48,61 +53,57 @@ export function VoiceInputButton({
     },
     [onTranscribed],
   );
+  const { settings } = useSettings();
+  const platform = useOptionalPlatform();
+  const providerSettingsRead = useProviderSettingsView();
+  const providerView =
+    providerSettingsRead.state.status === "ready" ? providerSettingsRead.state.view : null;
+  const openSettingsTab = useOptionalTabStore((state) => state.openSettingsTab);
+  // 本地转写失败时把原因透出再回退 Provider：降级可以，静默不行。
+  const handleLocalFallback = useCallback((message: string) => {
+    toast(message);
+  }, []);
+  const localTranscriptionEnabled = settings?.voice?.localTranscription?.enabled === true;
+  // 录音门禁：本地转写关闭且没有任何勾了「语音识别（ASR）」的可用 provider 时，
+  // 不直接开录，提示用户先去设置页完成配置。
+  const availability = resolveVoiceRecordingAvailability({
+    localEnabled: localTranscriptionEnabled,
+    providerView,
+  });
+  const sttProvider = findReadyProviderForCapability(providerView, "stt");
+  // 目标 ASR provider 是 DeepSeek 时把浏览器录出的 WebM 转成 WAV（官方只收 WAV / Ogg Opus）。
+  const needsDeepSeekWav =
+    sttProvider !== null &&
+    isDeepSeekAsrBaseUrl(sttProvider.effectiveConfig.api?.baseUrl ?? "");
+  const promptVoiceSettings = useCallback(() => {
+    setPendingSettingsSection("voice");
+    openSettingsTab?.();
+  }, [openSettingsTab]);
+  const promptNotConfigured = useCallback(() => {
+    toast(intl.formatMessage({ id: "chat.composer.voice.notConfigured" }), {
+      variant: "warning",
+      durationMs: 6000,
+      dedupeKey: "voice-not-configured",
+      actionLabel: intl.formatMessage({ id: "chat.composer.voice.goSettings" }),
+      onAction: promptVoiceSettings,
+    });
+  }, [intl, promptVoiceSettings]);
   const { status, elapsedMs, failure, start, stop, cancel, clearFailure } = useVoiceTranscription({
     onTranscribed: handleTranscribed,
     transcribe,
+    localTranscription: settings?.voice?.localTranscription,
+    transcribeLocal: platform?.voiceEngineTranscribe,
+    onLocalFallback: handleLocalFallback,
+    ...(needsDeepSeekWav ? { preparePayload: prepareVoicePayloadForDeepSeekAsr } : {}),
   });
-  const hotkey = useVoiceGlobalHotkeyState();
-  const hotkeyAccelerator =
-    hotkey.enabled && hotkey.registration.status === "registered"
-      ? hotkey.registration.accelerator
-      : null;
-
-  /**
-   * 录音数据去向（FR-14.11 / FR-14.30）：tooltip 里明说「发往本机 / 内网端点」还是
-   * 「上传至哪个端点」。这是**界面侧按配置做的预测**（真正路由在 CLI 的转写端口），
-   * 候选多于一个时只列候选名；provider 配置还没加载或没有候选时是 null，不显示这一行。
-   */
-  const { settings } = useSettings();
-  const providerSettings = useProviderSettingsView();
-  const privacyLine = useMemo(() => {
-    if (providerSettings.state.status !== "ready") {
-      return null;
-    }
-    const candidates = providerSettings.state.view.providers
-      .filter((provider) => providerSupportsCapability(provider.effectiveConfig, "stt"))
-      .map((provider) => ({
-        label: provider.providerName ?? provider.providerId,
-        providerId: provider.providerId,
-        baseUrl: provider.effectiveConfig.api?.baseUrl ?? null,
-      }));
-    const destination = resolveVoiceTranscriptionDestination(settings?.voice, candidates);
-    if (destination === null) {
-      return null;
-    }
-    return intl.formatMessage(
-      {
-        id:
-          destination.kind === "providers"
-            ? "chat.composer.voice.privacy.providers"
-            : destination.scope === "machine"
-              ? "chat.composer.voice.privacy.machine"
-              : destination.scope === "lan"
-                ? "chat.composer.voice.privacy.lan"
-                : "chat.composer.voice.privacy.public",
-      },
-      destination.kind === "endpoint"
-        ? { host: destination.host }
-        : { labels: destination.labels.join(" / ") },
-    );
-  }, [intl, providerSettings.state, settings?.voice]);
+  // 产品口径（2026-12-14）：tooltip 不再显示「录音将上传至 …」。
 
   /**
    * 全局热键（FR-14.14 ③）：按钮与热键是同一条录音通路上的两个入口，行为必须一致——
    * 录制中 → 停止；转写中 → 什么都不做（与按钮 disabled 同理）；否则开始。
    * 「开关关着」或「注册没成功」时这条回调根本不会触发（由 runtime 把关）。
    */
-  useVoiceHotkeyTrigger(() => {
+  const toggleVoiceFromHotkey = useCallback(() => {
     if (status === "transcribing") {
       return;
     }
@@ -110,8 +111,36 @@ export function VoiceInputButton({
       stop();
       return;
     }
+    if (!availability.ready) {
+      promptNotConfigured();
+      return;
+    }
     start();
+  }, [availability.ready, promptNotConfigured, status, start, stop]);
+
+  useVoiceHotkeyTrigger(toggleVoiceFromHotkey);
+  // 主窗聚焦时右 Alt 被转发到工作区：按住开始录音、松开结束（按住说话），
+  // 与启动器的长按右 Alt 听写语义保持一致。
+  useLauncherHotkeyTrigger((payload) => {
+    if (payload.type === "down") {
+      if (status === "idle") {
+        if (!availability.ready) {
+          promptNotConfigured();
+          return;
+        }
+        start();
+      }
+      return;
+    }
+    if (status === "recording") {
+      stop();
+    }
   });
+  useEffect(() => {
+    const handler = () => toggleVoiceFromHotkey();
+    window.addEventListener("quin:voice-input-toggle", handler);
+    return () => window.removeEventListener("quin:voice-input-toggle", handler);
+  }, [toggleVoiceFromHotkey]);
 
   useEffect(() => {
     if (!failure) return;
@@ -138,20 +167,8 @@ export function VoiceInputButton({
           { id: "chat.composer.voice.recording" },
           { elapsed: formatVoiceElapsed(elapsedMs) },
         )
-      : intl.formatMessage(
-          { id: "chat.composer.voice.start" },
-          { limit: formatVoiceByteLimitKb() },
-        );
-  // 注册成功才提这组键：设置里没开或没注册成功时，提示用户按一个不会响的键是误导。
-  // 隐私行（PRD FR-14.11）在录前/录中/转写中都显示：ControlHintTooltip 的 title
-  // 按 pre-line 渲染，用换行符接在操作提示下面。
-  const title =
-    (hotkeyAccelerator === null
-      ? baseTitle
-      : `${baseTitle} ${intl.formatMessage(
-          { id: "chat.composer.voice.hotkeyHint" },
-          { hotkey: formatShortcutBindingLabel(hotkeyAccelerator) },
-        )}`) + (privacyLine === null ? "" : `\n${privacyLine}`);
+      : intl.formatMessage({ id: "chat.composer.voice.holdHint" });
+  const title = baseTitle;
 
   return (
     // 提示走统一 ControlHintTooltip：2026-09-22 的更新风暴曾让 composer 整块崩掉，
@@ -160,19 +177,25 @@ export function VoiceInputButton({
       <Button
         type="button"
         variant={recording ? "secondary" : "ghost"}
-        size="icon-md"
+        // 录音态从 28px 图标按钮变成随内容展开的胶囊（上游同款交互）：固定 size=icon-md 会把
+        // 「红点 + 计时 + 停止」挤出按钮盒，再被输入卡 overflow-hidden 裁掉。
+        size={recording ? "default" : "icon-md"}
         disabled={disabled || transcribing}
         data-testid={TID_V4_VOICE_INPUT_BUTTON}
         data-recording={recording ? "true" : undefined}
         aria-label={title}
         aria-pressed={recording}
-        className={recording ? "gap-1 px-2 text-destructive" : undefined}
+        className={recording ? "gap-1.5 rounded-full px-2.5 text-destructive" : undefined}
         onClick={(event) => {
           event.preventDefault();
           if (transcribing) {
             return;
           }
           if (!recording) {
+            if (!availability.ready) {
+              promptNotConfigured();
+              return;
+            }
             start();
             return;
           }
@@ -187,9 +210,14 @@ export function VoiceInputButton({
           <LoaderIcon className="size-4 animate-spin" />
         ) : recording ? (
           <>
-            <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-destructive" />
-            <SquareIcon className="size-3 fill-current" />
-            <span className="text-ui-xs tabular-nums">{formatVoiceElapsed(elapsedMs)}</span>
+            <span
+              aria-hidden="true"
+              className="size-2 shrink-0 animate-pulse rounded-full bg-destructive"
+            />
+            <span className="shrink-0 text-ui-xs tabular-nums">
+              {formatVoiceElapsed(elapsedMs)}
+            </span>
+            <SquareIcon className="size-3 shrink-0 fill-current" />
           </>
         ) : (
           <MicIcon className="size-4" />

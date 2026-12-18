@@ -98,11 +98,11 @@ async function createDiscoveryRequest(): Promise<PluginDiscoverRequest> {
   return {
     config: configFor(
       [alpha, alphaDuplicate, beta, broken, join(workdir, "missing-root")],
-      ["skill-creator@quin-plugins-official"],
+      ["skill-creator@zcode-plugins-official"],
     ),
     env: {},
     officialPluginRoots: [official, suppressedOfficial],
-    officialPluginsEnabledByDefault: new Set(["official-demo@quin-plugins-official"]),
+    officialPluginsEnabledByDefault: new Set(["official-demo@zcode-plugins-official"]),
     storageRoot,
     workingDirectory: workdir,
   };
@@ -125,7 +125,7 @@ describe("discoverNodePlugins（异步）与同步版等价", () => {
     expect(diagnosticCodes).toContain("plugin_manifest_invalid");
     expect(diagnosticCodes).toContain("plugin_root_not_found");
     expect(sync.plugins.map((plugin) => plugin.id)).not.toContain(
-      "skill-creator@quin-plugins-official",
+      "skill-creator@zcode-plugins-official",
     );
   });
 

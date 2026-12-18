@@ -22,6 +22,9 @@ export interface SidePaneTabPresentationLabels {
   workflowActorTitle: string;
   workflowScriptTitle: string;
   workflowArtifactTitle: string;
+  attachmentPreviewTitle: string;
+  /** 起始页标签标题（搜索 + 工具入口 + 最近访问）。 */
+  newTabTitle?: string;
   workspaceFileTreeTitle: string;
   /** 扩展日志标签（docs/plugins/extension-host.md §16.8）。 */
   extensionLogsTitle: string;
@@ -92,6 +95,10 @@ export function getSidePaneTabSearchHint(tab: WorkspaceSidePaneTab): string {
     // 路径也进搜索面：多个文件树 tab 常常只有被浏览的目录不同。
     return `${tab.title ?? ""} ${tab.workspacePath} ${tab.workspaceIdentity ?? ""} workspace files directory tree`;
   }
+  if (tab.type === "attachment-preview") {
+    return `${tab.filename} ${tab.mediaType} attachment preview`;
+  }
+  if (tab.type === "new-tab") return "new tab launcher";
   // 兜底只可能是 code-viewer（其它类型上面都已返回）；写成显式判断，
   // 新增 tab 类型时编译器会在这里提醒，而不是让 `tab.source` 读到 undefined。
   return tab.type === "code-viewer" ? (tab.source.path ?? tab.source.title) : "";
@@ -106,6 +113,9 @@ export function getLocalizedSidePaneTabTitle(
       "browser.title": labels.browserTitle,
       "browser.permission.settings": labels.browserPermissionsTitle,
       "sidePane.review": labels.reviewTitle,
+      // 起始页 tab 的标题由 getSidePaneTabTitle 返回 message id，这里必须显式映射，
+      // 否则总览/搜索面板会直接显示字面量 `sidePane.newTab`（与上游同款兜底）。
+      "sidePane.newTab": labels.newTabTitle ?? "New tab",
       "codeViewer.title": labels.codeViewerTitle,
       "treemapping.title": labels.treemappingTitle,
       "whiteboard.title": labels.whiteboardTitle,
@@ -159,5 +169,7 @@ export function getSidePaneTabTypeLabel(
   if (tab.type === "developer-tools") return labels.developerToolsTitle;
   if (tab.type === "terminal" || tab.type === "bash-output") return labels.terminalTitle;
   if (tab.type === "workspace-file-tree") return labels.workspaceFileTreeTitle;
+  if (tab.type === "attachment-preview") return labels.attachmentPreviewTitle;
+  if (tab.type === "new-tab") return labels.newTabTitle ?? "New tab";
   return labels.codeViewerTitle;
 }

@@ -2,14 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import QRCode from "qrcode";
 import { Bot, Loader2, Plus } from "lucide-react";
-import type {
-  BotConfig,
-  BotProvider,
-  BotServiceStatus,
-  BotState,
-  BotWorkspaceRef,
-  BotsConfigFile,
-} from "@quin/shared";
+import type { BotConfig, BotProvider, BotServiceStatus, BotState, BotWorkspaceRef, BotsConfigFile } from "@quin/shared";
+import type { BotStorageIssue } from "@quin/services";
 import {
   ALL_BOT_WORKSPACES,
   createUuid,
@@ -106,6 +100,10 @@ export function BotsDialog({
   const [selectedBotId, setSelectedBotId] = useState<string | null>(null);
   const [creatingBot, setCreatingBot] = useState(false);
   const [configLoaded, setConfigLoaded] = useState(false);
+  const [storageIssues, setStorageIssues] = useState<BotStorageIssue[]>([]);
+  const [recoveringStorage, setRecoveringStorage] = useState(false);
+  const recoveryConfirmationRef = useRef<AbortController | null>(null);
+  const hasStorageIssue = storageIssues.length > 0;
   const [creatingProvider, setCreatingProvider] = useState<BotProvider | null>(null);
   const [bindCode, setBindCode] = useState<BindCodeState | null>(null);
   const [feishuRegistration, setFeishuRegistration] = useState<FeishuRegistrationState | null>(
@@ -253,6 +251,7 @@ export function BotsDialog({
       setStatus(nextStatus);
       setWorkspaceRefs(nextWorkspaces);
       setBotStates(nextBotStates);
+      setStorageIssues([]);
       setConfigLoaded(true);
       setSelectedBotId((current) =>
         creatingBot ? current : (current ?? nextConfig.bots[0]?.id ?? null),
@@ -260,6 +259,17 @@ export function BotsDialog({
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       logger.error("[BotsDialog] 加载 Bots 配置失败", message);
+      try {
+        // 解析/校验失败是可恢复的存储损坏；先问服务要「可恢复快照」，再决定给不给重建入口。
+        const issues = await botsService.getStorageIssues();
+        setStorageIssues(issues);
+        if (issues.length > 0) {
+          setConfigLoaded(false);
+          return;
+        }
+      } catch (inspectionError) {
+        logger.error("[BotsDialog] 检查机器人存储失败", inspectionError);
+      }
       toast(intl.formatMessage({ id: "bots.loadFailed" }, { error: message }));
     }
   }, [botsService, creatingBot, currentWorkspace, intl]);
@@ -1004,6 +1014,56 @@ export function BotsDialog({
     }
   };
 
+  const handleRecoverStorage = async () => {
+    if (recoveryConfirmationRef.current || storageIssues.length === 0) return;
+    const controller = new AbortController();
+    recoveryConfirmationRef.current = controller;
+    const issues = storageIssues;
+    try {
+      // 影响面按 kind 去重：配置文件损坏会丢机器人配置，状态文件损坏只丢会话绑定。
+      const impacts = [...new Set(issues.map((issue) => issue.kind))].map((kind) =>
+        intl.formatMessage({ id: `bots.storageRecovery.${kind}Impact` }),
+      );
+      const confirmed = await confirmDialog(
+        {
+          title: intl.formatMessage({ id: "bots.storageRecovery.confirmTitle" }),
+          description: [
+            ...impacts,
+            intl.formatMessage({ id: "bots.storageRecovery.backupDescription" }),
+          ].join("\n\n"),
+          confirmVariant: "destructive",
+          confirmLabel: intl.formatMessage({ id: "bots.storageRecovery.confirm" }),
+        },
+        controller.signal,
+      );
+      if (!confirmed || controller.signal.aborted) return;
+      setRecoveringStorage(true);
+      await botsService.recoverStorage(issues);
+      if (controller.signal.aborted) return;
+      setSelectedBotId(null);
+      setCreatingBot(true);
+      setBindCode(null);
+      setCredentialValue("");
+      setFeishuRegistration(null);
+      setWeixinRegistration(null);
+      autoQrStartedBotIdsRef.current.clear();
+      autoBindCreatingBotIdsRef.current.clear();
+      await refresh();
+      toast(intl.formatMessage({ id: "bots.storageRecovery.success" }));
+    } catch (error) {
+      logger.error("[BotsDialog] 备份并恢复机器人存储失败", error);
+      if (!controller.signal.aborted) {
+        toast(intl.formatMessage({ id: "bots.storageRecovery.failed" }));
+        await refresh();
+      }
+    } finally {
+      if (recoveryConfirmationRef.current === controller) {
+        recoveryConfirmationRef.current = null;
+      }
+      setRecoveringStorage(false);
+    }
+  };
+
   const selectedRuntime = selectedBot
     ? status?.botRuntime.find((item) => item.botId === selectedBot.id)
     : undefined;
@@ -1041,6 +1101,35 @@ export function BotsDialog({
             </DialogDescription>
           </div>
         </DialogHeader>
+
+        {hasStorageIssue ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-warning-surface p-3 text-warning-surface-foreground"
+          >
+            <div className="min-w-0 flex-1 text-ui-base">
+              <p className="font-medium">
+                {intl.formatMessage({ id: "bots.storageRecovery.title" })}
+              </p>
+              <p className="mt-1 break-words">
+                {intl.formatMessage(
+                  { id: "bots.storageRecovery.description" },
+                  { files: storageIssues.map((issue) => issue.filename).join(", ") },
+                )}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="bot-storage-recover"
+              disabled={recoveringStorage}
+              onClick={() => void handleRecoverStorage()}
+            >
+              {recoveringStorage ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
+              {intl.formatMessage({ id: "bots.storageRecovery.action" })}
+            </Button>
+          </div>
+        ) : null}
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row">
           <aside className="flex max-h-40 w-full shrink-0 flex-col md:max-h-none md:w-64">

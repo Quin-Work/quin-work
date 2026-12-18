@@ -14,10 +14,13 @@ import {
   createClipboardTextAttachmentFilenameForDate,
   createClipboardTextPathComposerAttachment,
   formatAttachmentSize,
+  isMediaChatComposerAttachment,
+  isPdfChatComposerAttachment,
   revokeChatComposerAttachment,
   serializeChatComposerAttachment,
   shouldCreateClipboardTextAttachment,
   shouldPreferSpreadsheetClipboardText,
+  UnreadableAttachmentError,
   type ChatComposerAttachment,
 } from "@/lib/chatAttachments.js";
 import {
@@ -38,7 +41,7 @@ import type { IPromptAttachmentTransferService } from "@quin/services";
 import type { IPlatformService } from "@quin/shared";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useServices } from "@/hooks/useServices.js";
-import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl, type IntlInstance } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import {
   exposeComposerAttachmentScopeKeyForE2E,
@@ -240,6 +243,9 @@ export function isTransientAttachmentUploadError(error: unknown): boolean {
   if (error instanceof OversizedInlineVideoAttachmentError) return false;
   if (error instanceof OversizedInlinePdfAttachmentError) return false;
   if (error instanceof MissingInlinePdfContentError) return false;
+  // 附件内容本身读不出来，重试只会得到同样结果。原来靠下面正则里的中文 message 识别，
+  // message 改成结构化 code 后必须按类型拦截，否则会多一次无意义重试并被记成 transient。
+  if (error instanceof UnreadableAttachmentError) return false;
   if (
     error instanceof Error &&
     "code" in error &&
@@ -250,9 +256,25 @@ export function isTransientAttachmentUploadError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   // video 超限错误必须在黑名单里，否则会触发一次无意义重试；按错误类型精确拦截，
   // 避免扩大 message 正则后改变 image 超限的既有判定。
-  return !/(?:payloadTooLarge|invalidBase64|invalidServerProgress|frameTooLarge|permission|EACCES|ENOENT|not found|unsupported|附件缺少|缺少可读取内容|远端附件未完成物化)/iu.test(
+  return !/(?:payloadTooLarge|invalidBase64|invalidServerProgress|frameTooLarge|permission|EACCES|ENOENT|not found|unsupported|远端附件未完成物化)/iu.test(
     message,
   );
+}
+
+/** 附件读取失败按原因给本地化文案。 */
+function formatUnreadableAttachmentError(
+  intl: Pick<IntlInstance, "formatMessage">,
+  error: UnreadableAttachmentError,
+): string {
+  const { filename } = error;
+  switch (error.reason) {
+    case "missingContent":
+      return intl.formatMessage({ id: "chat.attachments.unreadable.missingContent" }, { filename });
+    case "malformedData":
+      return intl.formatMessage({ id: "chat.attachments.unreadable.malformedData" }, { filename });
+    case "readFailed":
+      return intl.formatMessage({ id: "chat.attachments.unreadable.readFailed" }, { filename });
+  }
 }
 
 function progressPercent(uploadedBytes: number, totalBytes: number): number {
@@ -475,7 +497,12 @@ export function useComposerAttachments(
             },
           },
         );
-        if (!ref) throw new Error("附件缺少可读取内容");
+        if (!ref) {
+          throw new UnreadableAttachmentError({
+            reason: "missingContent",
+            filename: item.filename,
+          });
+        }
         if (controllersRef.current.get(controllerKey) !== controller) return;
         finishWithReady(targetScopeKey, attachmentId, ref, false);
       } catch (error) {
@@ -511,9 +538,11 @@ export function useComposerAttachments(
                     { id: "chat.attachments.missingInlinePdfContent" },
                     { filename: error.filename },
                   )
-                : error instanceof Error
-                  ? error.message
-                  : String(error);
+                : error instanceof UnreadableAttachmentError
+                  ? formatUnreadableAttachmentError(intl, error)
+                  : error instanceof Error
+                    ? error.message
+                    : String(error);
         const transient = isTransientAttachmentUploadError(error);
         if (transient && current.autoRetryCount < 1) {
           updateItem(targetScopeKey, attachmentId, (item) => ({
@@ -790,6 +819,27 @@ export function useComposerAttachments(
     },
     [addPreparedAttachments],
   );
+
+  useEffect(() => {
+    if (!listenAddToChatEvents || disabled || !platform.onOpenAttachmentPaths) return;
+    // 系统「用 Quin 打开」的文件只进聚焦会话的输入框，按本地路径加成附件、不发送
+    // （docs/desktop/open-file-with-quin.md）。没有聚焦输入框时 preload 先缓存，订阅后回放。
+    return platform.onOpenAttachmentPaths((paths) => {
+      logger.info("[v4-composer-attachments] 收到系统打开的文件", { count: paths.length });
+      addPreparedAttachments(
+        paths.map((path) => {
+          const attachment = createChatComposerPathAttachment(path);
+          // 只有路径没有 objectUrl 时，图片没有缩略图，图片/视频/PDF 点开预览会失败（输入框按 objectUrl 判断能否预览）。
+          // 主进程已授权本地预览协议读这个路径，这里用同一个协议地址补上 objectUrl。
+          const previewable =
+            isMediaChatComposerAttachment(attachment) || isPdfChatComposerAttachment(attachment);
+          return previewable && platform.createLocalMediaPreviewUrl
+            ? { ...attachment, objectUrl: platform.createLocalMediaPreviewUrl(path) }
+            : attachment;
+        }),
+      );
+    });
+  }, [addPreparedAttachments, disabled, listenAddToChatEvents, platform]);
 
   const openAttachmentPicker = useCallback(() => {
     if (readComposerAttachmentScope(scopeKey).length >= MAX_CHAT_ATTACHMENTS) {

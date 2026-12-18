@@ -1,11 +1,13 @@
 /* eslint-disable max-lines -- host process 统一处理 main↔host 生命周期、日志、Quin Agent，拆分前先保持跨进程消息收口。 */
 import {
+  type BrowserBackendDescriptor,
   type HostAgentProcessErrorResponse,
   type HostAgentProcessExceptionResponse,
   type HostAgentProcessExitedResponse,
   type HostAgentProcessReadyResponse,
   type HostAgentProcessSpawnedResponse,
   type HostCuaOperationStateResponse,
+  type HostDataBaseDirUpdateResult,
   type RemoteTarget,
   type TaskRealtimeHostDeliveryKind,
   type WorkspacePurpose,
@@ -72,6 +74,8 @@ export interface WindowBootstrapOptions {
 
 export interface HostInitMessage {
   type: typeof HostMessageTypes.InitLocal;
+  /** 已连接的 Chrome 扩展 backend 快照；Host 重建时带上，之后靠 BrowserExtensionBackendsChanged 增量同步。 */
+  browserExtensionBackends?: BrowserBackendDescriptor[];
   hostId?: string;
   databaseStartupId?: string;
   deliveryKind?: TaskRealtimeHostDeliveryKind;
@@ -165,6 +169,11 @@ export function spawnHostProcess(
     hostRunningTaskCountMap: Map<ElectronUtilityProcess, number>;
     /** 关闭会中断且不可恢复的 Host 事项（例如正在创建的 worktree）。 */
     hostQuitBlockersMap: Map<ElectronUtilityProcess, HostQuitBlocker[]>;
+    /** 发起窗口 Host 回报数据目录迁移结果；只由 Main 的迁移登记表消费。 */
+    onDataBaseDirUpdateResult?: (
+      child: ElectronUtilityProcess,
+      result: HostDataBaseDirUpdateResult,
+    ) => void;
     onWorkspaceRunningTaskCountChanged?: (
       child: ElectronUtilityProcess,
       event: {
@@ -361,6 +370,11 @@ export function spawnHostProcess(
         `[mobile-pairing] 收到 Host relay 就绪消息 port=${result.data.port}`,
       );
       void forwardMobileRelayToServer({ port: result.data.port, token: result.data.token });
+      return;
+    }
+
+    if (result.data.type === HostResponseTypes.DataBaseDirUpdateResult) {
+      dependencies.onDataBaseDirUpdateResult?.(child, result.data);
       return;
     }
 

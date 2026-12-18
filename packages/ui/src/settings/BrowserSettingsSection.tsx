@@ -23,6 +23,7 @@ import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/quinDraftSki
 import { logger } from "@/logger.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 import { FileTreeHtmlOpenSetting } from "@/settings/FileTreeHtmlOpenSetting.js";
+import { DefaultBrowserSettings } from "@/settings/ChromeExtensionBridgeSetting.js";
 import { usePluginManagementStore } from "@/store/pluginManagementStore.js";
 import { useSkillStore } from "@/store/skillStore.js";
 import { formatImportSummary } from "./browserImportSummary.js";
@@ -269,6 +270,7 @@ export function BrowserSettingsSection({
               }
             />
           ) : null}
+          {isDesktop ? <DefaultBrowserSettings /> : null}
         </SettingsGroupCard>
       </section>
 

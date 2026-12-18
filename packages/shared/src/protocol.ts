@@ -7,13 +7,17 @@ import type { QuinProvider } from "./quin-task-types-core.js";
 import type { WorkspacePurpose } from "./workspacePurpose.js";
 import type { DynamicWorkflowMode } from "./dynamic-workflow-feature.js";
 import type { EmbeddedBrowserViewportPreference } from "./browser-use/command-metadata.js";
+import type { BrowserUseDefaultBrowser } from "./browser-use/backend.js";
 import type { UsageBudgetSettings } from "./usage-budget.js";
 import type { UsageRoutingSettings } from "./usage-routing.js";
 import type { ImageSafetySettings } from "./image-safety-settings.js";
 import type { SandboxSettings } from "./sandbox.js";
-import type { VoiceAutoSendMode } from "./voice-settings.js";
+import type { VoiceAutoSendMode, VoiceLocalTranscriptionSettings } from "./voice-settings.js";
+import type { VoiceRemoteAsrSettings } from "./voice-remote-asr.js";
+import type { MeetingSettings } from "./meeting-settings.js";
 import type { BotNotificationSettings } from "./bot-notifications.js";
 import type { AppToolSearchMode } from "./app-runtime-preferences.js";
+import type { LauncherSettingsFields } from "./launcher.js";
 
 // ── Domain types ──
 
@@ -81,7 +85,17 @@ export interface SystemInfo {
 }
 
 /** 支持的语言 */
-export type Locale = "zh-CN" | "en-US" | "ja-JP" | "ru-RU" | "ko-KR";
+export type Locale =
+  | "zh-CN"
+  | "en-US"
+  | "ja-JP"
+  | "ru-RU"
+  | "ko-KR"
+  | "es-ES"
+  | "pt-BR"
+  | "id-ID"
+  | "hi-IN"
+  | "tr-TR";
 
 /** 界面语言偏好；system 表示跟随当前运行端系统语言。 */
 export type LocalePreference = "system" | Locale;
@@ -267,7 +281,7 @@ export interface ResourceUsageSnapshot {
   processes: ResourceUsageProcess[];
 }
 
-export interface AppSettings {
+export interface AppSettings extends LauncherSettingsFields {
   /** 当前 App/Host 不再显示提交前体验套餐推荐；不改变任何入口的模型选择。 */
   startPlanRecommendationDismissed?: boolean;
   recentProjects: string[]; // 最近项目列表，最多保留 10 个
@@ -379,7 +393,19 @@ export interface AppSettings {
     globalHotkeyEnabled?: boolean;
     /** 全局热键 accelerator；键位的规范形式与安全规则见 `voice-global-hotkey.ts`。 */
     globalHotkey?: string;
+    /**
+     * 本地引擎转写（语音输入与会议助手共用）。缺省不启用，用户下载并启用后才生效；
+     * 启用后本地优先，失败回退 Provider。
+     */
+    localTranscription?: VoiceLocalTranscriptionSettings;
+    /** 远程 ASR（语音设置 › 远程 ASR）；API Key 由加密凭据服务单独保存，不在这里。 */
+    remoteAsr?: VoiceRemoteAsrSettings;
   };
+  /**
+   * 会议助手设置（设置 › 会议助手）。文件里可以是部分字段（手改/旧版本），
+   * 读取侧一律经 `normalizeMeetingSettings` 归一，UI 不直接信任原始形状。
+   */
+  meeting?: Partial<MeetingSettings>;
   /**
    * 聊天 Bot 的出站通知（FR-16.5）：完成通知与进度通知的开关与阈值。
    *
@@ -395,6 +421,8 @@ export interface AppSettings {
   embeddedBrowserAllowInsecureCertificates?: boolean;
   /** 文件树单击本地 .html 文件时在内置浏览器打开（默认 false：沿用源码预览）。右键「打开」始终是源码预览。 */
   fileTreeHtmlClickOpensBrowser?: boolean;
+  /** 用户没在对话里指定浏览器时，Browser Use 默认用内置浏览器（iab）还是用户的 Chrome / Edge。只存本机。 */
+  browserUseDefaultBrowser?: BrowserUseDefaultBrowser;
   /** 人类用户主动打开 Browser tab 时的一次性显示偏好；Agent Browser Use 不读写。 */
   embeddedBrowserViewportPreference?: EmbeddedBrowserViewportPreference;
   /**

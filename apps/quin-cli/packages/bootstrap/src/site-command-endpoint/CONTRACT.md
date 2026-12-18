@@ -21,8 +21,8 @@
 `base: "empty"` 的请求不注入；`resolveEnv` 失败时照常执行。`runBashWithBackgroundLifecycle` /
 `waitForBackgroundTask` 不在 `ExecutionPort` 契约里，由 core 按鸭子类型探测，这里按同样规则透传。
 
-## 与上游 ZCode 的差异
+## 与上游产品的差异
 
-上游端点向 host 现取官方身份头并转发到官方 `zcode-server`（Sites 云服务）。Quin 不接官方服务，
+上游端点向 host 现取官方身份头并转发到官方服务端（Sites 云服务）。Quin 不接官方服务，
 因此最后一跳改为「可配置的自建部署服务基址 + 可选 Bearer 凭证」；服务端未就绪时以 `unconfigured` 降级，
 端点本身（监听、令牌、白名单、头过滤、环境净化）逐条保留。

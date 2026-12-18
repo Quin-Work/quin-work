@@ -946,7 +946,9 @@ describe("ConversationRowView user query editing", () => {
     expect(attachmentPropsById.get("42-0")?.onOpen).toBeTypeOf("function");
     expect(attachmentPropsById.get("42-0")?.openLabel).toBe("打开图片预览");
     expect(attachmentPropsById.get("42-1")?.onOpen).toBeTypeOf("function");
-    expect(attachmentPropsById.get("42-2")?.onOpen).toBeUndefined();
+    // 文本附件现在也有打开入口：没有右侧面板时走文本弹窗（与上游一致）。
+    expect(attachmentPropsById.get("42-2")?.onOpen).toBeTypeOf("function");
+    expect(attachmentPropsById.get("42-2")?.openLabel).toBe("打开文本附件");
 
     const openPreview = attachmentPropsById.get("42-1")?.onOpen;
     expect(openPreview).toBeTypeOf("function");
@@ -1027,8 +1029,10 @@ describe("ConversationRowView user query editing", () => {
     expect(attachmentPropsById.get("42-0")?.onOpen).toBeTypeOf("function");
     expect(attachmentPropsById.get("42-0")?.openLabel).toBe("打开图片预览");
     expect(attachmentPropsById.get("42-1")?.onOpen).toBeTypeOf("function");
+    // 文本附件现在也有打开入口：没有右侧面板时走文本弹窗（与上游一致）。
+    expect(attachmentPropsById.get("42-2")?.onOpen).toBeTypeOf("function");
+    expect(attachmentPropsById.get("42-2")?.openLabel).toBe("打开文本附件");
     expect(attachmentPropsById.get("42-1")?.openLabel).toBe("打开视频预览");
-    expect(attachmentPropsById.get("42-2")?.onOpen).toBeUndefined();
 
     const openPreview = attachmentPropsById.get("42-1")?.onOpen;
     expect(openPreview).toBeTypeOf("function");

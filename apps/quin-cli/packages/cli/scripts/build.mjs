@@ -290,6 +290,9 @@ export const resolveBuildAliases = ({
     rootDirectory,
     "../../packages/shared/src/remote-workspace-identity.ts",
   ),
+  // gen-ui 模型上下文：core 的 dist 引用该子路径；漏声明会被通用前缀改写成
+  // `src/index.ts/gen-ui`，Desktop agent 打包直接失败。
+  "@quin/shared/gen-ui": resolve(rootDirectory, "../../packages/shared/src/gen-ui/index.ts"),
   "@quin/shared": resolve(rootDirectory, "../../packages/shared/src/index.ts"),
   "@quin/core": resolve(cliDirectory, "../core/dist/index.js"),
 });

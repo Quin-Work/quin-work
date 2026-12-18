@@ -301,6 +301,9 @@ export class ProviderConfig extends ConfigOverlay<ProviderConfig> {
       logo: this.logo,
       access: this.access,
       api: this.api,
+      // capabilities 不是成员字段：重建时必须保留，否则设置页勾选的 STT/图像/视频能力
+      // 会在下一次保存时被静默丢弃（深拷贝重建是这类丢字段的高发点）。
+      capabilities: this.capabilities,
       builtinModelIds: source?.builtinModelIds,
       personalModelIds: source?.personalModelIds,
       modelOrder: source?.modelOrder,

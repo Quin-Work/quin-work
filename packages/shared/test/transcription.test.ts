@@ -19,6 +19,7 @@ import {
   transcriptionCostSchema,
   transcriptionMimeTypeFor,
 } from "../src/transcription.js";
+import { resolveVendorMediaEndpoint } from "../src/media-capability-endpoints.js";
 
 /**
  * 语音转写（PRD-Quin-Work.md FR-14.1 / FR-14.3）的契约。
@@ -62,6 +63,42 @@ test("URL 拼接：baseUrl 尾部一个或多个斜杠都被去掉", () => {
   );
   // 空 baseUrl 退化成相对路径，不做任何兜底拼接
   assert.equal(buildAudioTranscriptionsUrl(""), "/audio/transcriptions");
+  // 远程 ASR 传入的 DeepSeek 完整端点不能被再次拼上 /audio/transcriptions
+  assert.equal(
+    buildAudioTranscriptionsUrl("https://api.deepseek.com/v1/tools/asr"),
+    "https://api.deepseek.com/v1/tools/asr",
+  );
+  assert.equal(
+    buildAudioTranscriptionsUrl("https://api.deepseek.com/v1/tools/asr/"),
+    "https://api.deepseek.com/v1/tools/asr",
+  );
+});
+
+test("厂商端点自动拼接：DeepSeek 落到 /v1/tools/asr，OpenAI 兼容源站自动补 /v1", () => {
+  assert.equal(
+    buildAudioTranscriptionsUrl("https://api.deepseek.com"),
+    "https://api.deepseek.com/v1/tools/asr",
+  );
+  assert.equal(
+    buildAudioTranscriptionsUrl("https://api.deepseek.com/anthropic"),
+    "https://api.deepseek.com/v1/tools/asr",
+  );
+  assert.equal(
+    buildAudioTranscriptionsUrl("https://api.openai.com"),
+    "https://api.openai.com/v1/audio/transcriptions",
+  );
+  assert.equal(
+    buildAudioTranscriptionsUrl("https://api.groq.com/openai/v1"),
+    "https://api.groq.com/openai/v1/audio/transcriptions",
+  );
+  assert.equal(
+    resolveVendorMediaEndpoint("https://api.openai.com", "tts"),
+    "https://api.openai.com/v1/audio/speech",
+  );
+  assert.equal(
+    resolveVendorMediaEndpoint("https://ark.example.com/api/v3", "ocr"),
+    "https://ark.example.com/api/v3/chat/completions",
+  );
 });
 
 test("读回包：JSON 的 text 字段与纯文本正文都接受，并统一去掉首尾空白", () => {
@@ -163,7 +200,7 @@ test("multipart 正文：boundary、字段顺序、文件部件与终止符逐�
     `Content-Disposition: form-data; name="prompt"${CRLF}${CRLF}专有名词：Quin${CRLF}` +
     `--${BOUNDARY}${CRLF}` +
     `Content-Disposition: form-data; name="file"; filename="meeting.wav"${CRLF}` +
-    `Content-Type: audio/wav${CRLF}`;
+    `Content-Type: audio/wav${CRLF}${CRLF}`;
   const tailText = `${CRLF}--${BOUNDARY}--${CRLF}`;
   const headBytes = encoder.encode(headText);
 
@@ -206,7 +243,7 @@ test("multipart 正文：二进制文件字节原样嵌入，且与调用方数�
     fields: { model: "whisper-1" },
   });
   // 这一段的头部是纯 ASCII，所以字符下标与字节下标重合
-  const contentType = ascii("Content-Type: audio/flac\r\n");
+  const contentType = ascii("Content-Type: audio/flac\r\n\r\n");
   const bodyText = decoder.decode(body);
   const start = bodyText.indexOf(contentType) + contentType.length;
   assert.deepEqual(
@@ -224,7 +261,7 @@ test("multipart 正文边界：没有普通字段且文件 0 字节时，部件�
   const expected =
     `--${BOUNDARY}${CRLF}` +
     `Content-Disposition: form-data; name="file"; filename="empty.wav"${CRLF}` +
-    `Content-Type: audio/wav${CRLF}` +
+    `Content-Type: audio/wav${CRLF}${CRLF}` +
     `${CRLF}--${BOUNDARY}--${CRLF}`;
   const body = buildTranscriptionFormBody({
     boundary: BOUNDARY,

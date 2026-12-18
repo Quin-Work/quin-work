@@ -8,7 +8,7 @@ import type {
 import { buildAssistantWorkRenderItems } from "@/v4/conversationAssistantWorkItems.js";
 
 /**
- * 工作项投影（ZCode v3.18 起）只做「行序 + 可见性 + 子代理配对」，
+ * 工作项投影（上游 v3.18 起）只做「行序 + 可见性 + 子代理配对」，
  * 不再按家族聚合：连续同类工具各自保留原始行，跨类型合并交给
  * `groupConsecutiveAssistantSummaries`（见 assistantSummaryGrouping.test.ts）。
  */

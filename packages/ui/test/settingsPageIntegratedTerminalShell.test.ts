@@ -197,6 +197,8 @@ vi.mock("@/lib/settingsNavigation.js", () => ({
   // 更新提示的「详情 / 立即更新」会带设备目标跳远程设备页：mock 必须与真实模块同名导出。
   consumePendingSettingsSourceServerId: () => undefined,
   consumePendingSettingsSourceServerDetails: () => false,
+  // 项目菜单 › Worktrees 的一次性落点：mock 必须与真实模块同名导出。
+  consumePendingSettingsWorktreesTarget: () => undefined,
   // 受管 worktree 审核意图（D23）：hooks 分区导航时携带会话 cwd。
   consumePendingSettingsHookWorkspacePath: () => undefined,
   clearPendingSettingsHookWorkspacePath: () => undefined,

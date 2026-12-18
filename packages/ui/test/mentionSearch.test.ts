@@ -377,30 +377,30 @@ describe("filterMentionItems", () => {
 describe("filterMentionItems CJK queries", () => {
   const pluginItems: MentionItem[] = [
     {
-      id: "plugin:browser-use@quin-plugins-official",
+      id: "plugin:browser-use@zcode-plugins-official",
       category: "plugins",
       label: "浏览器操作",
-      description: "quin-plugins-official · 2 skills · 1 MCP",
-      value: "browser-use@quin-plugins-official",
-      markdown: "[@browser-use](plugin://browser-use@quin-plugins-official)",
+      description: "zcode-plugins-official · 2 skills · 1 MCP",
+      value: "browser-use@zcode-plugins-official",
+      markdown: "[@browser-use](plugin://browser-use@zcode-plugins-official)",
       keywords: [
         "browser-use",
-        "browser-use@quin-plugins-official",
-        "quin-plugins-official",
+        "browser-use@zcode-plugins-official",
+        "zcode-plugins-official",
         "浏览器操作",
       ],
     },
     {
-      id: "plugin:quin-cua@quin-plugins-official",
+      id: "plugin:quin-cua@zcode-plugins-official",
       category: "plugins",
       label: "电脑控制",
-      description: "quin-plugins-official · 1 skills · 1 MCP",
-      value: "quin-cua@quin-plugins-official",
-      markdown: "[@quin-cua](plugin://quin-cua@quin-plugins-official)",
+      description: "zcode-plugins-official · 1 skills · 1 MCP",
+      value: "quin-cua@zcode-plugins-official",
+      markdown: "[@quin-cua](plugin://quin-cua@zcode-plugins-official)",
       keywords: [
         "quin-cua",
-        "quin-cua@quin-plugins-official",
-        "quin-plugins-official",
+        "quin-cua@zcode-plugins-official",
+        "zcode-plugins-official",
         "电脑控制",
       ],
     },
@@ -408,13 +408,13 @@ describe("filterMentionItems CJK queries", () => {
 
   it("matches Chinese display names by prefix and substring", () => {
     expect(filterMentionItems(pluginItems, "浏览").map((item) => item.id)).toEqual([
-      "plugin:browser-use@quin-plugins-official",
+      "plugin:browser-use@zcode-plugins-official",
     ]);
     expect(filterMentionItems(pluginItems, "览器").map((item) => item.id)).toEqual([
-      "plugin:browser-use@quin-plugins-official",
+      "plugin:browser-use@zcode-plugins-official",
     ]);
     expect(filterMentionItems(pluginItems, "控制").map((item) => item.id)).toEqual([
-      "plugin:quin-cua@quin-plugins-official",
+      "plugin:quin-cua@zcode-plugins-official",
     ]);
   });
 
@@ -425,7 +425,7 @@ describe("filterMentionItems CJK queries", () => {
 
   it("keeps subsequence matching for ASCII queries", () => {
     expect(filterMentionItems(pluginItems, "bru").map((item) => item.id)).toEqual([
-      "plugin:browser-use@quin-plugins-official",
+      "plugin:browser-use@zcode-plugins-official",
     ]);
   });
 });

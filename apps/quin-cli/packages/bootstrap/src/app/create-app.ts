@@ -64,6 +64,7 @@ import {
   HttpClientPort,
 } from "@quin/contracts";
 import { isRemoteWorkspaceIdentity, resolveQuinRuntimeEnv } from "@quin/shared";
+import { isOfficePreviewPayload, isTextLikePreviewPayload } from "@quin/shared";
 import {
   QUIN_ATTACHMENT_FAULT_CODES,
   QuinAttachmentFaultError,
@@ -131,9 +132,9 @@ import {
   resolveEffectivePricing,
 } from "@quin/provider";
 import {
+  buildModelDiscoveryCandidates,
   parseDiscoveredModels,
   parseOllamaModelDetails,
-  resolveModelDiscoveryTarget,
   resolveOllamaShowTarget,
 } from "@quin/shared/provider-model-discovery";
 import { createVideoGenerationPort } from "./video-generation-port.js";
@@ -200,11 +201,11 @@ function decodePromptAttachmentDataUrl(
     !mediaType.startsWith("image/") &&
     !mediaType.startsWith("video/") &&
     mediaType !== "application/pdf" &&
-    // 根因：文本材料复用上传 artifact，但原 data URL 解码器仅接受媒体，合法预览被二次拒绝。
-    !(
-      mediaType === "text/plain" &&
-      fallbackMime.split(";", 1)[0]?.trim().toLowerCase() === "text/plain"
-    )
+    // 根因：文本与 Office 附件复用上传 artifact，但原 data URL 解码器只接受媒体和 text/plain
+    // 材料，md、json、docx 等已通过 gateway row 授权的附件被二次拒绝。这里只要求 data URL
+    // 记录的类型仍是文本类或 Office，类型范围由 gateway 授权决定。
+    !isTextLikePreviewPayload(mediaType, fallbackMime) &&
+    !isOfficePreviewPayload(mediaType, fallbackMime)
   ) {
     throw new Error("fault.attachment.previewNotMedia");
   }
@@ -290,6 +291,12 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       : {}),
     ...(options.env ? { env: options.env } : {}),
   });
+  // 受管 worktree 会话的项目身份（权限 project_id、项目记忆、会话归属）映射回源仓库路径，
+  // 与 Hook Trust 继承同一 resolver（docs/git/worktree.md §6.6.3）。普通会话不写该字段。
+  const projectDirectory =
+    workspaceHookTrustIdentity !== requestedWorkingDirectory
+      ? workspaceHookTrustIdentity
+      : undefined;
   // 会话自身的 workspaceKey：协议入口给出会话所属 workspace 的 key（受管 worktree 会话 = 项目）；
   // 独立 CLI 缺省沿用同一规则（远程 identity 优先，否则工作目录）。
   const sessionWorkspaceKey =
@@ -554,7 +561,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       sessionControl = bindRoot(sessionId);
     }
     const localSettingStore = asLocalSettingStore(sessionStore);
-    const projectID = projectIdFromDirectory(workingDirectory);
+    const projectID = projectIdFromDirectory(projectDirectory ?? workingDirectory);
     const persistedMode = options.runtimeConfig?.mode
       ? undefined
       : readProjectPermissionMode(localSettingStore, projectID);
@@ -620,6 +627,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
         cliStorageRoot,
         configResult,
         options,
+        ...(projectDirectory ? { projectDirectory } : {}),
         persistedMode,
         mcpConfiguration: mcpConfigurationSource.getSnapshot(),
         untrustedProjectMcpServers,
@@ -659,6 +667,8 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
         pluginRuntimeFeatures,
         builtInSubagentModelSelectionOverrides:
           quinSubagentProfileOutcome.builtInModelSelectionOverrides,
+        builtInSubagentModelInheritParent:
+          quinSubagentProfileOutcome.builtInModelInheritParent,
         subagentOutputRootDir: join(cliStorageRoot, "agents"),
         subagentProfiles,
         storageRoot,
@@ -1229,48 +1239,97 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       if (!baseUrl) {
         throw new Error(`provider「${input.providerId}」没有配置 API 端点，无法探测模型。`);
       }
-      const target = resolveModelDiscoveryTarget({
+      const candidates = buildModelDiscoveryCandidates({
         baseUrl,
         ...(input.protocol === undefined ? {} : { protocol: input.protocol }),
       });
-      const response = await httpClientPort.request({
-        headers: provider.config.api?.headers ?? undefined,
-        method: "GET",
-        url: target.url,
-        ...(callOptions?.abortSignal ? { signal: callOptions.abortSignal } : {}),
-      });
-      if (response.status < 200 || response.status >= 300) {
-        throw new Error(
-          `探测失败：${target.url} 返回 ${response.status}。请确认端点在跑、路径正确（本地模型通常是 http://127.0.0.1:<port>/v1）。`,
-        );
+      if (candidates.length === 0) {
+        throw new Error("探测失败：Base URL 为空。请填写模型接口地址。");
       }
-      const payload: unknown = (() => {
-        try {
-          return JSON.parse(new TextDecoder().decode(response.body)) as unknown;
-        } catch {
-          // 形状不认识与"空列表"对用户是同一件事：没探测到模型。
-          return undefined;
+      // 模型列表请求的鉴权头：provider 配置里显式写的 headers 优先；否则由
+      // `access.apiKey` 补 Authorization / x-api-key / x-goog-api-key
+      // （与转写请求同一条口径，否则 Anthropic 类地址会因缺 Key 回 401）。
+      const fetchHeaders = (() => {
+        const merged: Record<string, string> = { ...(provider.config.api?.headers ?? {}) };
+        const hasHeader = (name: string): boolean =>
+          Object.keys(merged).some((key) => key.toLowerCase() === name);
+        const access = provider.config.access;
+        const apiKey = access.type === "api-key" ? access.apiKey?.trim() : undefined;
+        if (apiKey) {
+          if (!hasHeader("authorization")) merged.authorization = `Bearer ${apiKey}`;
+          const apiType = provider.config.api?.type ?? "";
+          if (apiType === "anthropic-messages") {
+            if (!hasHeader("x-api-key")) merged["x-api-key"] = apiKey;
+            if (!hasHeader("anthropic-version")) merged["anthropic-version"] = "2023-06-01";
+          } else if (apiType.startsWith("google")) {
+            if (!hasHeader("x-goog-api-key")) merged["x-goog-api-key"] = apiKey;
+          }
         }
+        return Object.keys(merged).length > 0 ? merged : undefined;
       })();
-      const models = parseDiscoveredModels({ payload, protocol: target.protocol });
-      // 本地模型的能力标注（FR-3.4）：只有 Ollama 有权威述说能力的接口（/api/show）。
-      // 上限与失败策略见 fetchOllamaModelDetails 的注释。
-      const details =
-        target.protocol === "ollama-tags"
-          ? await fetchOllamaModelDetails({
-              api: provider.config.api,
-              baseUrl,
-              httpClient: httpClientPort,
-              models,
-              ...(callOptions?.abortSignal ? { signal: callOptions.abortSignal } : {}),
-            })
-          : undefined;
-      return {
-        ...(details === undefined ? {} : { details }),
-        endpoint: target.url,
-        models,
-        protocol: target.protocol,
+      const finishCandidate = async (
+        candidate: (typeof candidates)[number],
+        models: string[],
+      ) => {
+        // 本地模型的能力标注（FR-3.4）：只有 Ollama 有权威述说能力的接口（/api/show）。
+        const details =
+          candidate.protocol === "ollama-tags"
+            ? await fetchOllamaModelDetails({
+                api: provider.config.api,
+                baseUrl,
+                httpClient: httpClientPort,
+                models,
+                ...(callOptions?.abortSignal ? { signal: callOptions.abortSignal } : {}),
+              })
+            : undefined;
+        return {
+          ...(details === undefined ? {} : { details }),
+          endpoint: candidate.url,
+          models,
+          protocol: candidate.protocol,
+        };
       };
+      let lastFailure = "没有可尝试的端点";
+      let emptySuccess: { candidate: (typeof candidates)[number]; models: string[] } | null = null;
+      for (const candidate of candidates) {
+        let response;
+        try {
+          response = await httpClientPort.request({
+            ...(fetchHeaders === undefined ? {} : { headers: fetchHeaders }),
+            method: "GET",
+            url: candidate.url,
+            ...(callOptions?.abortSignal ? { signal: callOptions.abortSignal } : {}),
+          });
+        } catch (error) {
+          lastFailure = `${candidate.url} 请求失败：${error instanceof Error ? error.message : String(error)}`;
+          continue;
+        }
+        if (response.status < 200 || response.status >= 300) {
+          lastFailure = `${candidate.url} 返回 ${response.status}`;
+          continue;
+        }
+        const payload: unknown = (() => {
+          try {
+            return JSON.parse(new TextDecoder().decode(response.body)) as unknown;
+          } catch {
+            // 形状不认识与"空列表"对用户是同一件事：没探测到模型。
+            return undefined;
+          }
+        })();
+        const models = parseDiscoveredModels({ payload, protocol: candidate.protocol });
+        if (models.length === 0) {
+          emptySuccess ??= { candidate, models };
+          lastFailure = `${candidate.url} 返回了空模型列表`;
+          continue;
+        }
+        return await finishCandidate(candidate, models);
+      }
+      if (emptySuccess) {
+        return await finishCandidate(emptySuccess.candidate, emptySuccess.models);
+      }
+      throw new Error(
+        `探测失败：${lastFailure}。请确认端点在跑、路径正确（本地模型通常是 http://127.0.0.1:<port>/v1）。`,
+      );
     };
 
     // 模型目录：工具层把用户说的模型名解析成 workflow run 的子代理选型（model-catalog-port.ts）。
@@ -1420,6 +1479,10 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
                       ...parsed.builtInModelSelectionOverrides,
                       ...options.runtimeConfig?.subagents?.builtInModelSelectionOverrides,
                     },
+                    builtInModelInheritParent: [
+                      ...parsed.builtInModelInheritParent,
+                      ...(options.runtimeConfig?.subagents?.builtInModelInheritParent ?? []),
+                    ],
                   },
                 ),
               };
