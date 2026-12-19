@@ -68,7 +68,6 @@ import {
 import { rectStyle, type RectExpr } from "@/v4/workbenchLayout.js";
 import type {
   ChatSearchResultHighlightRequest,
-  ChatViewSummaryPanelVariant,
   ConversationFindMatchState,
 } from "@/v4/legacyChatViewTypes.js";
 

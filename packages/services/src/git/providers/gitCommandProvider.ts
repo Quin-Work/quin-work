@@ -2,9 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { DEFAULT_GIT_COMMAND_TIMEOUT_MS, DEFAULT_GIT_OUTPUT_BYTES } from "../config.js";
 import {
   createGitEnvironmentProvider,
-  supportsGitConfigCount,
   type GitEnvironmentProvider,
-  type GitVersion,
 } from "./gitEnvironmentProvider.js";
 import { buildImmediateFailureResult } from "./gitFailureResult.js";
 import type {

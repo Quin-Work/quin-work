@@ -115,7 +115,7 @@ export function glowEffectiveBrightness(
 export function buildGlowCss(
   g: Required<Omit<SkinInputGlowSettings, "userPresets">>,
   /** JS 侧 matchMedia 判定的减动效开关（见 applySkinGlow，绕开 CSS 媒体查询的不一致表现）。 */
-  preferStatic: boolean,
+  _preferStatic: boolean,
 ): string {
   const dir = g.direction;
   const anim =
@@ -170,7 +170,7 @@ export function buildGlowCss(
     `--quin-glow-bt:${g.breathePeriod}s;` +
     "}" +
     // 伪元素圆角不 inherit：内层输入框是 rounded-2xl，光轨 18px 近似贴合
-    `.${GLOW_CLASS}::before,.${GLOW_CLASS}::after{content:\"\";position:absolute;pointer-events:none;border-radius:var(--quin-glow-r)}` +
+    `.${GLOW_CLASS}::before,.${GLOW_CLASS}::after{content:"";position:absolute;pointer-events:none;border-radius:var(--quin-glow-r)}` +
     // 光芯：细环（mask 挖出环形，conic 渐变随角度旋转）
     `.${GLOW_CLASS}::before{` +
     "inset:calc(var(--quin-glow-w) * -1 - 1px);padding:var(--quin-glow-w);" +

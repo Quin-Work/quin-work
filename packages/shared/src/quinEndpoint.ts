@@ -141,15 +141,6 @@ function readRuntimeEnvValue(
   return value ? value : undefined;
 }
 
-function readRuntimeQuinEnvScopedValue(
-  env: Record<string, string | undefined>,
-  quinEnv: QuinEnv,
-  testKey: string,
-  productionKey: string,
-): string | undefined {
-  return readRuntimeEnvValue(env, quinEnv === "production" ? productionKey : testKey);
-}
-
 export function normalizeQuinEndpointOrigin(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) {

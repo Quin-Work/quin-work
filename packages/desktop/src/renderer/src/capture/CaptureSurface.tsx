@@ -15,7 +15,6 @@ import {
   Circle,
   Copy,
   Download,
-  Eraser,
   Grid2x2,
   Highlighter,
   Loader2,

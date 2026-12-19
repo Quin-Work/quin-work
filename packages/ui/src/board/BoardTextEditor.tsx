@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { BoardEditor } from "@/board/engine/editor/Editor.js";
 import {
-  lineBaseline,
   noteLayout,
   textLayout,
 } from "@/board/engine/shapes/textLayout.js";

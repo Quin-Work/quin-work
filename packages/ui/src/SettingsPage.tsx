@@ -180,9 +180,6 @@ export function SettingsPage({
   captionWorkspacePath,
   onBack,
   onCreateTask,
-  onOpenWorkspace,
-  allowOpenWorkspace = true,
-  onOpenRemoteWorkspace,
   onLogin,
   user,
 }: {

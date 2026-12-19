@@ -1,6 +1,6 @@
 import { readFile, rm } from "node:fs/promises";
 import { TID_PREVIEW_PANE } from "@quin/shared";
-import { clearAppData, seedSettings } from "../../../helpers/desktop-app.js";
+import { clearAppData } from "../../../helpers/desktop-app.js";
 import {
   toggleLatestConversationToolGroup,
   waitForConversationToolGroup,

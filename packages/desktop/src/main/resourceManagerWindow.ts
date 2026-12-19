@@ -158,16 +158,6 @@ export function unregisterSchedulerProcess(child: ElectronUtilityProcess): void 
   schedulerProcesses.delete(child);
 }
 
-function collectUtilityProcessPids(children: Iterable<ElectronUtilityProcess>): Set<number> {
-  const pids = new Set<number>();
-  for (const child of children) {
-    if (child.pid != null && child.pid > 0) {
-      pids.add(child.pid);
-    }
-  }
-  return pids;
-}
-
 export function registerHostProcess(label: string, child: ElectronUtilityProcess): void {
   hostProcesses.set(label, child);
   configureNetworkCaptureHost(child);

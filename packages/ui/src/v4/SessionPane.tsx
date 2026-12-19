@@ -3858,7 +3858,7 @@ export function SessionPane({
           ...(submission?.modelSelection ? { modelSelection: submission.modelSelection } : {}),
           ...(submission?.mode === undefined ? {} : { mode: submission.mode }),
           ...(submission?.planEnabled === undefined ? {} : { planEnabled: submission.planEnabled }),
-          ...(highspeed?.override ?? {}),
+          ...highspeed?.override,
         },
         sessionId,
         latest.revision,

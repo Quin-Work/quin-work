@@ -2,7 +2,6 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   clearAppData,
-  seedSettings,
   waitForDefaultWorkspaceReady,
 } from "../../../helpers/desktop-app.js";
 import {

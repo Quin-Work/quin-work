@@ -240,7 +240,7 @@ describe("callPromptPolishModel", () => {
     // 重试后（无 thinking）命中正常流。
     expect(result.polishedPrompt).toBe("ok");
     expect(lastRequest?.body).toBeDefined();
-    expect((lastRequest?.body as Record<string, unknown>).thinking).toBeUndefined();
+    expect((lastRequest!.body as Record<string, unknown>).thinking).toBeUndefined();
   });
 
   it("openai-responses 400 且错误点名 temperature → 剔除 temperature 重试一次", async () => {
@@ -258,7 +258,7 @@ describe("callPromptPolishModel", () => {
       credential: { ...credential(), protocol: "openai-responses" },
     });
     expect(result.polishedPrompt).toBe("ok");
-    expect((lastRequest?.body as Record<string, unknown>).temperature).toBeUndefined();
+    expect((lastRequest!.body as Record<string, unknown>).temperature).toBeUndefined();
   });
 
   it("400 且错误不含已知线索 → 不重试，直接 POLISH_PROMPT_POLISH_FAILED（映射 FAILED）", async () => {

@@ -337,8 +337,6 @@ function runTimedSync(label, fn) {
   }
 }
 
-import { pruneIncompatiblePlatformPackages } from "./scripts/packaged-platform-dependency-prune.mjs";
-
 async function runTimedAsync(label, fn) {
   const startMs = Date.now();
   console.log(`[ci][timer] ${label} start`);
@@ -695,6 +693,11 @@ export default {
   files: [
     "out/**/*",
     "package.json",
+    // 手机扫码远控（mobile pairing）的运行时：@quin/server 入口 bundle 与手机 Web 静态页。
+    // 必须放进 app.asar（不是 extraResources）：入口 bundle 的裸依赖（yaml / undici /
+    // node-pty …）要沿 asar 根 node_modules 解析。sourcemap 不随包（web 的 .map 100MB+）。
+    { from: "../server/dist", to: "server-runtime", filter: ["**/*", "!**/*.map"] },
+    { from: "../web/dist", to: "web-static", filter: ["**/*", "!**/*.map"] },
     // app.asar 会把桌面端运行时 node_modules 一并打进去，依赖包自带的 .map / README
     // 默认也会原样进入安装包。这里统一在主包层做一次裁剪，只移除非运行时文件，LICENSE 继续保留。
     ...PACKAGING_PRUNE_PATTERNS,

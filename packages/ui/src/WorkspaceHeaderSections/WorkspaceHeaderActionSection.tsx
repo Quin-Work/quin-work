@@ -24,7 +24,7 @@ export function WorkspaceHeaderActionSection({
   toggleSidePaneShortcutLabel,
   onSelectedEditorChange,
   simplifyForNarrowRemote = false,
-  hideHelpMenu = false,
+  hideHelpMenu: _hideHelpMenu = false,
   useWindowsCaptionSpacing = false,
 }: WorkspaceHeaderActionSectionProps) {
   return (

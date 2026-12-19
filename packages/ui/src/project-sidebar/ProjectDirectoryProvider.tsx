@@ -167,6 +167,7 @@ function DirectoryOwner({
       onlineHostIds: result.onlineHostIds,
       hostReadErrors: result.hostReadErrors,
       ...(effectiveService ? { service: effectiveService } : {}),
+      ...(result.remoteService ? { remoteService: result.remoteService } : {}),
       refresh: result.refresh,
       commitCreatedTask,
       error: result.error,
@@ -205,6 +206,7 @@ function DirectoryOwner({
       deviceNames,
       error: result.error,
       ...(effectiveService ? { service: effectiveService } : {}),
+      ...(result.remoteService ? { remoteService: result.remoteService } : {}),
       refresh: result.refresh,
     }),
     [

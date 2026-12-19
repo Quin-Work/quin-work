@@ -25,8 +25,6 @@ import {
 const GLOW_STYLE_ID = "quin-skin-glow-style";
 const GLOW_CLASS = "quin-skin-glow-host";
 
-const GLOW_PALETTE_FALLBACK = ["#38D9E8", "#5B8CFF", "#A78BFA"];
-
 let glowHost: HTMLElement | null = null;
 let glowWorkingOn = false;
 let glowLastSendAt = 0;
@@ -272,12 +270,12 @@ function mergeGlow(
 } {
   return {
     ...DEFAULT_SKIN_GLOW_SETTINGS,
-    ...(skin?.glow ?? {}),
+    ...skin?.glow,
     states: {
       ...DEFAULT_SKIN_GLOW_SETTINGS.states,
-      ...(skin?.glow?.states ?? {}),
+      ...skin?.glow?.states,
     },
-    night: { ...DEFAULT_SKIN_GLOW_SETTINGS.night, ...(skin?.glow?.night ?? {}) },
+    night: { ...DEFAULT_SKIN_GLOW_SETTINGS.night, ...skin?.glow?.night },
     userPresets: skin?.glow?.userPresets,
   };
 }

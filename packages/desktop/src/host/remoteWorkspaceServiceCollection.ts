@@ -55,7 +55,6 @@ import {
   createOAuthService,
   createOAuthProviderLogoutHandler,
   createAccountProviderCredentialStore,
-  createAccountProjectTokenClient,
   createSettingsSyncService,
   createBotsService,
   createMediaPreviewService,
@@ -136,12 +135,7 @@ export function createRemoteWorkspaceServiceCollection(params: {
 }): ServiceCollection {
   assertLegacyRemoteWorkspaceRpcContract(params.connectionServices);
   const localSettingService = createSettingService();
-  let fallbackTokenClient: ReturnType<typeof createAccountProjectTokenClient> | undefined;
-  const localCredentialService = createCredentialService({
-    onDidMutate: ({ key }) => {
-      if (key.startsWith("oauth:") || key === QUIN_JWT_TOKEN_KEY) fallbackTokenClient?.clear();
-    },
-  });
+  const localCredentialService = createCredentialService();
   const localAccountProviderCredentialStore = createAccountProviderCredentialStore({
     credentialService: localCredentialService,
   });

@@ -1,10 +1,5 @@
 /* eslint-disable max-lines -- Web 远程控制 manager 承担外部 relay app payload 路由与 workspace bridge 编排。 */
-import {
-  createMobileLogPullCoordinator,
-  type MobileLogPullCoordinator,
-} from "./web-remote-relay/mobileLogPull.js";
 import type { MobileLogSink } from "./web-remote-relay/mobileLogSink.js";
-import type { WebRemoteControlMobileLogPayload } from "@quin/shared";
 import type { MessagePortMain, UtilityProcess as ElectronUtilityProcess } from "electron";
 import { randomUUID } from "node:crypto";
 import { MessagePortProtocol, type MessagePortLike, type MessagePortPayload } from "@quin/rpc";
@@ -341,10 +336,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
   const runtimes = new Map<number, WindowControlRuntime>();
   const startAuthorizations = new Map<string, WebRemoteControlStartAuthorization>();
   const availableWorkspacesByWindowId = new Map<number, WebRemoteControlWorkspaceTarget[]>();
-  const mobileLogPulls: MobileLogPullCoordinator = createMobileLogPullCoordinator({
-    shardTimeoutMs: dependencies.mobileLogPullShardTimeoutMs,
-  });
-
 
   const availableTasksByWindowId = new Map<number, WebRemoteControlTaskTarget[]>();
   const pushedWorkspaceListSignaturesByWindowId = new Map<number, string>();
@@ -1203,46 +1194,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     });
   }
 
-  function resolveMobileLogDeviceLabel(runtime: WindowControlRuntime): string {
-    const info = runtime.mobileDeviceInfo;
-    return info ? [info.name, info.platform].filter(Boolean).join("-") : "";
-  }
-
-  function appendMobileLog(
-    runtime: WindowControlRuntime,
-    payload: WebRemoteControlMobileLogPayload,
-  ): void {
-    if (!dependencies.mobileLogSink) return;
-    const info = runtime.mobileDeviceInfo;
-    dependencies.mobileLogSink.append(
-      {
-        deviceKey: payload.device?.id ?? (resolveMobileLogDeviceLabel(runtime) || "unknown-device"),
-        sessionKey: payload.sessionId ?? runtime.deviceSid,
-        header: {
-          device:
-            payload.device ??
-            (info
-              ? { name: info.name, platform: info.platform, appVersion: info.version }
-              : undefined),
-          mobileSessionId: payload.sessionId,
-          desktopSession: runtime.deviceSid,
-          windowId: runtime.windowId,
-        },
-      },
-      payload.events,
-    );
-  }
-
-  function findMobileLogPullRuntime(
-    windowId: number | undefined,
-  ): WindowControlRuntime | undefined {
-    const isPaired = (runtime: WindowControlRuntime | undefined) =>
-      runtime?.transportState === "paired" && runtime.mobileConnected;
-    const preferred = windowId === undefined ? undefined : runtimes.get(windowId);
-    if (isPaired(preferred)) return preferred;
-    return [...runtimes.values()].find((runtime) => isPaired(runtime));
-  }
-
   function routePayload(runtime: WindowControlRuntime, payload: WebRemoteControlAppPayload): void {
     switch (payload.quin_type) {
       case "bootstrap-request":
@@ -1289,7 +1240,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     runtime: WindowControlRuntime,
     state: WebRemoteControlDeviceTransportState,
   ): void {
-    const previousTransportState = runtime.transportState;
     runtime.transportState = state;
     if (state === "connecting" || state === "registering" || state === "authenticating") {
       if (runtime.mobileConnected) {

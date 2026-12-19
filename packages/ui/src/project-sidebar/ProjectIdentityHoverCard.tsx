@@ -1,18 +1,11 @@
 import { useEffect, useRef, useState, type ReactElement, type PointerEvent } from "react";
-import { HoverCard as HoverCardPrimitive } from "radix-ui";
 import { ChevronRight, Settings } from "lucide-react";
-import { Anchor, createPopperScope } from "@radix-ui/react-popper";
 import { sourceServerConnectionStateSchema } from "@quin/shared";
 import type { RemoteProjectHost } from "@/project-sidebar/contract.js";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card.js";
 import { cn } from "@/components/lib/utils.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
-import {
-  resolveRemoteConnectionPresentation,
-} from "@/lib/remoteConnectionPresentation.js";
-
-const useHoverCardScope = HoverCardPrimitive.createHoverCardScope();
-const usePopperScope = createPopperScope();
+import { resolveRemoteConnectionPresentation } from "@/lib/remoteConnectionPresentation.js";
 
 /**
  * 项目模型迁移曾漏接详情；项目入口只读项目及其可选 Host，悬停结束即关闭，不保存点击锁定状态。
@@ -40,34 +33,33 @@ export function ProjectIdentityHoverCard({
   onOpenDeviceSettings?: () => void;
   children: ReactElement;
 }) {
-  const scope = useHoverCardScope(undefined);
-  const popperScope = usePopperScope(scope.__scopeHoverCard);
+  // 不用自定义 HoverCard/Popper scope：ui/hover-card 包装不转发 scope，Radix Portal
+  // 会退回默认 context 并抛 `HoverCardPortal must be used within HoverCard`。
+  // 菜单行也不能外挂 Radix Anchor：它在 HoverCard 内部 Popper scope 之外，
+  // 改成打开时测量菜单外沿与行的差值作为 sideOffset。
   const trigger = useRef<HTMLAnchorElement>(null);
-  // 固定偏移会把不存在的滚动条也算进去；让定位器直接读取菜单外沿，仍以行高确定纵向位置。
-  const menuAnchor = useRef({
-    get contextElement() {
-      return trigger.current ?? undefined;
-    },
-    getBoundingClientRect() {
-      const row = trigger.current;
-      if (!row) return new DOMRect();
-      const bounds = row.getBoundingClientRect();
-      const menu = row.closest('[role="menu"]')?.getBoundingClientRect();
-      return menu ? new DOMRect(menu.left, bounds.top, menu.width, bounds.height) : bounds;
-    },
-  });
   const [open, setOpen] = useState(false);
+  const [sideOffset, setSideOffset] = useState(4);
   const details = useRef<HTMLDivElement>(null);
   const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const overDetails = useRef(false);
+  // 行右沿在菜单滚动容器内，菜单外沿还隔着内边距/滚动条；固定偏移会在没有滚动条时
+  // 多留空隙，所以在打开时按实际矩形补差。
+  const menuSideOffset = () => {
+    const row = trigger.current;
+    const menu = row?.closest('[role="menu"]')?.getBoundingClientRect();
+    if (!row || !menu) return 4;
+    return Math.max(4, menu.right - row.getBoundingClientRect().right + 4);
+  };
   const changeOpen = (next: boolean) => {
     clearTimeout(openTimer.current);
+    if (next && anchorToMenu) setSideOffset(menuSideOffset());
     setOpen(next);
   };
   const scheduleOpen = () => {
     // 菜单的指针进入会同时触发聚焦；只保留一个打开任务，避免离开后旧任务再次打开浮层。
     clearTimeout(openTimer.current);
-    openTimer.current = setTimeout(() => setOpen(true), 300);
+    openTimer.current = setTimeout(() => changeOpen(true), 300);
   };
   const leave = (event: PointerEvent<HTMLElement>) => {
     event.preventDefault();
@@ -99,9 +91,8 @@ export function ProjectIdentityHoverCard({
       })
     : undefined;
   return (
-    <HoverCard {...scope} open={open} onOpenChange={changeOpen}>
+    <HoverCard open={open} onOpenChange={changeOpen}>
       <HoverCardTrigger
-        {...scope}
         ref={trigger}
         asChild
         onPointerEnter={(event) => {
@@ -126,14 +117,13 @@ export function ProjectIdentityHoverCard({
       >
         {children}
       </HoverCardTrigger>
-      {anchorToMenu && open ? <Anchor {...popperScope} virtualRef={menuAnchor} /> : null}
       <HoverCardContent
-        {...scope}
         ref={details}
         data-testid={host ? "remote-identity-details" : "project-identity-details"}
         role="tooltip"
         side="right"
         align="start"
+        sideOffset={sideOffset}
         onPointerEnter={(event) => {
           event.preventDefault();
           overDetails.current = true;

@@ -149,7 +149,7 @@ test("私钥补零：31 字节的标量要补成 32（约 1/256 的随机密钥�
   const short = Buffer.from([0x01, 0x02, 0x03]);
   const padded = padP256PrivateKey(short);
   assert.equal(padded.length, 32);
-  assert.deepEqual([...padded.subarray(0, 29)], new Array(29).fill(0), "缺的字节补在**高位**");
+  assert.deepEqual([...padded.subarray(0, 29)], Array.from({ length: 29 }, () => 0), "缺的字节补在**高位**");
   assert.deepEqual([...padded.subarray(29)], [...short], "原值不能变形");
 
   const full = Buffer.alloc(32, 0x7f);

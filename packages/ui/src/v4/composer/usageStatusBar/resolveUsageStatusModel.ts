@@ -6,7 +6,7 @@ import type {
 import { computeCacheHitRate, computeContextRemaining, computeTokenRate } from "./computeSpeed.js";
 import { formatDuration, formatPercent, formatTokens } from "./formatUsage.js";
 import type { UsageStatusDetailModel } from "./UsageStatusDetail.js";
-import { speedDetailModel, speedSegments, type SpeedSource } from "./speedTiers.js";
+import { speedDetailModel, speedSegments } from "./speedTiers.js";
 import {
   sessionDetailModel,
   turnDetailModel,
@@ -249,11 +249,6 @@ export function resolveUsageStatusModel(input: {
     lastTurnTps !== null && Number.isFinite(lastTurnTps) && lastTurnTps > 0 ? lastTurnTps : null;
   const recentRate = lastTurnRate;
   const speedKnown = cellRate !== null;
-  const speedSource: SpeedSource = !speedKnown
-    ? null
-    : completedRate !== null
-      ? "completed"
-      : "stream";
   const cumulative = usage?.cumulative ?? null;
   const context = usage?.contextWindow ?? null;
   // 上下文占用只有在 used/max 均为有限值且 max > 0 时才能算出可信百分比。

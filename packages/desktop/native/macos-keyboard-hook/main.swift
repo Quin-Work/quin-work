@@ -52,7 +52,9 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
     return Unmanaged.passUnretained(event)
 }
 
-let options: CGEventTapOptions = [.defaultTap]
+// 单值写法：新版 SDK 的 CGEventTapOptions 不一定支持数组字面量（[.defaultTap] 会报
+// 「cannot convert value of type '[Any]'」），`.defaultTap` 在 OptionSet / 普通静态成员两种形态下都能用。
+let options: CGEventTapOptions = .defaultTap
 guard let tap = CGEvent.tapCreate(
     tap: .cgSessionEventTap,
     place: .headInsertEventTap,

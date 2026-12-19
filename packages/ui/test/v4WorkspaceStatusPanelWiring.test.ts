@@ -65,7 +65,6 @@ describe("v4 workspace status panel wiring", () => {
     } as unknown as QuinTaskChangeSummary;
     const onRefreshGit = vi.fn();
     const onOpenGitReview = vi.fn();
-    const onSummaryPanelVariantOverrideChange = vi.fn();
     const shell = {
       workspacePath: "/repo",
       workspaceIdentity: "local:/repo",

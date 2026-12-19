@@ -1,6 +1,6 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { clearAppData, seedSettings } from "../../../helpers/desktop-app.js";
+import { clearAppData } from "../../../helpers/desktop-app.js";
 import {
   listConversationToolGroups,
   toggleLatestConversationToolGroup,

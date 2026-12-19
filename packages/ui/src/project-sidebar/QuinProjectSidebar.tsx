@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- 项目侧栏承载项目/任务分区、分组视图、创建项目弹窗与 reveal 定位；与上游同形保持单文件。 */
 import { useCallback, useMemo, useState } from "react";
 import type {
   IProjectService,
@@ -12,6 +13,7 @@ import type {
   VirtualProject,
 } from "@/project-sidebar/contract.js";
 import { ProjectSections } from "@/project-sidebar/ProjectSections.js";
+import { ProjectCreation } from "@/project-sidebar/ProjectCreation.js";
 import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
 import { SortableProjects } from "@/project-sidebar/SortableProjects.js";
 import { TaskGroupedView } from "@/project-sidebar/TaskGroupedView.js";
@@ -120,6 +122,8 @@ export function QuinProjectSidebar({
   const [groupedToolbar, setGroupedToolbar] = useState<HTMLElement | null>(
     null,
   );
+  // 「新项目」入口（项目分区 + 按钮）打开与 composer 项目菜单同一个「创建项目」弹窗。
+  const [creatingProject, setCreatingProject] = useState(false);
   const projects = useMemo(() => selectSortedProjects(tree), [tree]);
   const availability = useMemo(() => {
     const owner = directoryState?.availability;
@@ -398,7 +402,11 @@ export function QuinProjectSidebar({
                       // 任务分区的「新建」没有单一项目语境：显式不传 request，
                       // 由调用方沿用当前草稿归属；不能把 DOM 事件当 request 透传。
                       onCreate={() => onCreateTask()}
-                      onAddProject={onAddProject}
+                      onAddProject={() =>
+                        service && remoteService
+                          ? setCreatingProject(true)
+                          : onAddProject()
+                      }
                       hasExpandedProjects={hasExpandedProjects}
                       canToggleProjects={expandableProjects.length > 0}
                       onToggleProjects={() =>
@@ -428,6 +436,19 @@ export function QuinProjectSidebar({
           {/* 数据同步弹窗：没有窗口级 owner 时由这里内联托管，随侧栏卸载一起释放。 */}
           {remoteSync.dialog}
         </aside>
+        {creatingProject && service && remoteService ? (
+          <ProjectCreation
+            workspacePath={hostProps.workspacePath}
+            workspaceIdentity={hostProps.workspaceIdentity}
+            onCreateTask={onCreateTask}
+            projects={tree.projects}
+            directory={directory}
+            service={service}
+            remoteService={remoteService}
+            onClose={() => setCreatingProject(false)}
+            onSaved={refresh}
+          />
+        ) : null}
       </SidebarTooltipProvider>
     </ProjectTaskListContext.Provider>
   );

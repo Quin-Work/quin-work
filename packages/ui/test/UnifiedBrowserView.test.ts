@@ -802,7 +802,6 @@ describe("UnifiedBrowserView (<webview>)", () => {
       sessionId: "task-a",
       workspaceKey: "remote:ssh:dev:/repo",
     });
-    const loadURL = h.loadBrowserUrl;
     expect(loadedUrls()).toContain(restoreUrl);
   });
 
@@ -1001,7 +1000,6 @@ describe("UnifiedBrowserView (<webview>)", () => {
         webContentsId: 43,
       }),
     );
-    const loadURL = h.loadBrowserUrl;
     expect(loadedUrls()).toContain(restoreUrl);
   });
 
@@ -1026,7 +1024,6 @@ describe("UnifiedBrowserView (<webview>)", () => {
 
     stubWebview(replacementWebview, { getWebContentsId: vi.fn(() => 44) });
     fireDomReady(replacementWebview);
-    const loadURL = h.loadBrowserUrl;
     expect(loadedUrls()).toContain("https://example.com/after-failure");
   });
 

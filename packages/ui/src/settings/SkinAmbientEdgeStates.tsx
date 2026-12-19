@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import type { SkinInputGlowSettings } from "@quin/shared";
 import { previewGlowState } from "@/skin/skinGlowEngine.js";
-import { Checkbox } from "@/components/ui/checkbox.js";
 import { Input } from "@/components/ui/input.js";
 import { Label } from "@/components/ui/label.js";
 import {
@@ -53,7 +52,7 @@ export function SkinAmbientEdgeStates({
     const name = presetName.trim();
     if (!name || presets.length >= 5) return;
     patchGlow({
-      userPresets: { ...(glow.userPresets ?? {}), [name]: { ...glow, userPresets: undefined } },
+      userPresets: { ...glow.userPresets, [name]: { ...glow, userPresets: undefined } },
     });
     setPresetName("");
   }, [glow, presetName, presets.length]);
@@ -175,7 +174,7 @@ export function SkinAmbientEdgeStates({
               variant="ghost"
               size="sm"
               onClick={() => {
-                const next = { ...(glow.userPresets ?? {}) };
+                const next = { ...glow.userPresets };
                 delete next[name];
                 patchGlow({ userPresets: next });
               }}

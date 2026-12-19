@@ -30,11 +30,14 @@ const shouldPrepareMacosWindowBounds = target.os === "darwin";
 // 不经 shell），因此 win32 构建无条件产出；脚本自身在非 Windows 上跳过。
 const shouldPrepareWindowsEntryShim = target.os === "win32";
 // CLI 进程组的 Job 宿主（C++ / CMake）是**可选**增强：electron-builder 在缺它时只跳过
-// 该条 extraResources 映射，运行时退化为 taskkill /T，不阻塞打包。CI 的 Windows runner
-// 没有 MSVC（node-gyp 同样报 "Could not find any Visual Studio"），故 CI 不现编、直接用入库
-// 的预编译产物；仅本地开发时按需现编（--ensure：产物就绪即跳过）。
+// 该条 extraResources 映射，运行时退化为 taskkill /T，不阻塞打包。win-x64 的 CI runner
+// 没有 MSVC（node-gyp 同样报 "Could not find any Visual Studio"），故 x64 在 CI 不现编、
+// 直接用入库的预编译产物；仅本地开发时按需现编（--ensure：产物就绪即跳过）。
+// win-arm64 的 windows-11-arm runner 自带 VS C++（ARM64）与 CMake，且仓库没有 arm64 预编译
+// 产物（afterPack 的验签器断言需要 quin-update-signature.exe），因此 arm64 在 CI 现场编译。
 const shouldBuildWindowsRuntimeHost =
-  target.os === "win32" && process.env.GITHUB_ACTIONS !== "true";
+  target.os === "win32" &&
+  (process.env.GITHUB_ACTIONS !== "true" || target.arch === "arm64");
 
 // 本机桌面包内置 agent 的 JS bundle（prepare:agent-bundle），运行时由 app 的 Electron Node runtime 执行。
 // 远端跨平台原生二进制仍由上面的 prepare:remote-assets 提供。
@@ -49,8 +52,9 @@ const localRuntimeScripts = [
   // 安装器进程 helper：C# / AnyCPU（build-windows-installer-helper.mjs），CI 与本地都能编，
   // x64/arm64 共用一份源码；afterPack 会校验它的存在，缺失即整包失败。
   ...(target.os === "win32" ? ["prepare:installer-helper"] : []),
-  // Job 宿主（C++ / CMake，预编译入库）：CI 无法现编（runner 无 MSVC），缺它不阻塞打包
-  // （electron-builder 会跳过该条映射、运行时退化为 taskkill /T），因此只在本地现编。
+  // Job 宿主（C++ / CMake）：x64 只用预编译入库产物（CI x64 runner 无 MSVC）；
+  // win-arm64 在 CI 现场编译（runner 自带 VS ARM64 工具链），缺它不阻塞打包
+  // （electron-builder 会跳过该条映射、运行时退化为 taskkill /T）。
   ...(shouldBuildWindowsRuntimeHost ? ["prepare:windows-runtime-host"] : []),
   ...(shouldPrepareMacosWindowBounds ? ["prepare:macos-window-bounds"] : []),
   // 本地离线 OCR helper：可选增强，缺工具链时脚本自行跳过（运行时回退可读提示/远程 OCR）。

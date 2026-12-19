@@ -157,8 +157,7 @@ import {
   isWorkspaceFilePathInside,
 } from "@/workspace-file-tree/model.js";
 import type { WorkspaceShellLayoutProps } from "@/app-shell/types.js";
-import { useTabStore, useTabStoreApi } from "@/store/TabStoreProvider.js";
-import { isSettingsTab } from "@/store/tabStore.js";
+import { useTabStoreApi } from "@/store/TabStoreProvider.js";
 import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import type { QuinSessionStoreState } from "@/store/quinSessionStoreTypes.js";
 import type { DraftPluginUiOpenRequest } from "@/plugin-ui/index.js";
@@ -383,7 +382,6 @@ export const WorkspaceShellLayout = memo(
     onOpenWorkspace,
     onOpenFolderFromWorkspaceMenu,
     onOpenRemoteWorkspace,
-    onCreateScratchWorkspace,
     allowOpenWorkspace = true,
     webRemoteControlWorkspaceSwitcher,
     initialWebRemoteControlMobileNavigationIntent,
@@ -402,19 +400,14 @@ export const WorkspaceShellLayout = memo(
     theme,
     isMacFullscreen,
     desktopWindowChromeState,
-    macWindowControlsLeftPaddingPx,
-    windowsWindowControlsRightPaddingPx = 136,
     updateReadyVersion,
     updateState,
     sidebarContainerRef,
     toggleSidebarShortcutLabel,
-    newTaskShortcutLabel,
     goBackShortcutLabel,
     goForwardShortcutLabel,
     toggleSidePaneShortcutLabel,
     toggleSidePaneFullViewShortcutLabel,
-    canGoBack,
-    canGoForward,
     canTaskNavBack,
     settingsTabActive,
     canTaskNavForward,
@@ -445,7 +438,6 @@ export const WorkspaceShellLayout = memo(
     providerConfigFile,
     taskNativeSessionLogFile,
     taskSessionFile,
-    testMessages,
   conversationFindActiveIndex,
   conversationFindNavigationRequestId,
     conversationFindQuery,
@@ -478,7 +470,6 @@ export const WorkspaceShellLayout = memo(
     handleOpenAudit: _handleOpenAudit,
     handleOpenLibrary,
     handleOpenMeeting,
-    handleOpenTreemapping,
     handleOpenWhiteboard,
     handleOpenDeveloperTools,
     handleOpenNewSidePaneTab,

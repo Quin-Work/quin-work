@@ -41,7 +41,6 @@ import {
   Maximize,
   Palette,
   Settings,
-  Smartphone,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";

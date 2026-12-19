@@ -15,7 +15,6 @@ import { SKIN_ZONES, isSkinVideoPath } from "@/skin/skinEngine.js";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent } from "@/components/ui/card.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
-import { Input } from "@/components/ui/input.js";
 import { Label } from "@/components/ui/label.js";
 import { Slider } from "@/components/ui/slider.js";
 import {
@@ -61,7 +60,7 @@ export function SkinSettingsSection() {
   const { settings, update } = useSettings();
 
   const merged = useMemo<Required<SkinSettings>>(
-    () => ({ ...DEFAULT_SKIN_SETTINGS, ...(settings?.skin ?? {}) }),
+    () => ({ ...DEFAULT_SKIN_SETTINGS, ...settings?.skin }),
     [settings?.skin],
   );
 
@@ -77,14 +76,14 @@ export function SkinSettingsSection() {
   const mergedGlow = useMemo<Required<Omit<SkinInputGlowSettings, "userPresets">>>(
     () => ({
       ...DEFAULT_SKIN_GLOW_SETTINGS,
-      ...(merged.glow ?? {}),
-      states: { ...DEFAULT_SKIN_GLOW_SETTINGS.states, ...(merged.glow?.states ?? {}) },
-      night: { ...DEFAULT_SKIN_GLOW_SETTINGS.night, ...(merged.glow?.night ?? {}) },
+      ...merged.glow,
+      states: { ...DEFAULT_SKIN_GLOW_SETTINGS.states, ...merged.glow?.states },
+      night: { ...DEFAULT_SKIN_GLOW_SETTINGS.night, ...merged.glow?.night },
     }),
     [merged.glow],
   );
   const mergedStatus = useMemo<Required<SkinStatusColorSettings>>(
-    () => ({ ...DEFAULT_SKIN_STATUS_COLORS, ...(merged.statusColors ?? {}) }),
+    () => ({ ...DEFAULT_SKIN_STATUS_COLORS, ...merged.statusColors }),
     [merged.statusColors],
   );
   const patchGlow = useCallback(

@@ -226,7 +226,6 @@ function TaskRowIdentityDetailsBody({
   pathNode: ReactNode;
   branchLabel: string | null;
 }) {
-  const { intl } = useQuinIntl();
   const changeSummary = getTaskChangeSummary(task);
   const changeParts = changeSummary ? formatChangeParts(changeSummary) : CHANGE_PARTS_EMPTY;
   return (

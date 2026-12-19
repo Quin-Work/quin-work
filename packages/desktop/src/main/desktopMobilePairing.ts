@@ -333,8 +333,10 @@ async function startPairing(
       message: "server runtime assets not found",
     });
   }
-  await writePairingWrapper(assets.repoRoot);
-  warnIfWebStaticBuildIsStale(assets, logger);
+  if (!assets.packaged) {
+    await writePairingWrapper(assets.repoRoot);
+    warnIfWebStaticBuildIsStale(assets, logger);
+  }
 
   const port = await findFreePort();
   const token = createUuid().replace(/-/gu, "");
@@ -343,36 +345,45 @@ async function startPairing(
   // 配对服务只托管静态页与 relay，不再自己 spawn agent —— 双 runtime 会让手机与桌面
   // 各写一套会话状态，表现为「手机在聊、桌面看不到」。
 
-  // Bugfix: main 进程里 process.execPath 是 Electron.exe，直接拿它跑 server 子进程
-  // 会以 GUI 应用模式启动而不是 node。server 需要 node 运行时，走 PATH 上的 node
-  // （与 scripts/dev.mjs 等 dev 工具链同一前提）。
-  const child = spawn(
-    "node",
-    [
-      // Bugfix: Windows 下 --import 传盘符路径会被 ESM loader 当成 `d:` 协议
-      // （ERR_UNSUPPORTED_ESM_URL_SCHEME），必须传 file:// URL。
-      "--import",
-      pathToFileURL(assets.tsxLoader).href,
-      // Bugfix: 入口脚本不能传绝对路径/file URL——tsx 的 resolver 会把 Windows 盘符
-      // URL 当相对路径再拼上 cwd（且 8.3 短目录名会被二次编码）。改成 cwd=tmpdir +
-      // 相对文件名，wrapper 内部全部用 ROOT 绝对路径自解析。
-      "quin-mobile-pairing-server.mjs",
-    ],
-    {
-      cwd: tmpdir(),
-      env: {
-        ...process.env,
-        PORT: String(port),
-        QUIN_SERVER_HOST: "0.0.0.0",
-        QUIN_WEB_STATIC_ROOT: assets.webStaticRoot,
-        QUIN_SERVER_AUTH_TOKEN: token,
-        QUIN_SERVER_WORKSPACE: workspacePath,
-        QUIN_REPO_ROOT: assets.repoRoot,
-      },
-      stdio: ["ignore", "ignore", "pipe"],
-      windowsHide: true,
-    },
-  );
+  const serverEnv = {
+    ...process.env,
+    PORT: String(port),
+    QUIN_SERVER_HOST: "0.0.0.0",
+    QUIN_WEB_STATIC_ROOT: assets.webStaticRoot,
+    QUIN_SERVER_AUTH_TOKEN: token,
+    QUIN_SERVER_WORKSPACE: workspacePath,
+  };
+
+  // 打包态：app.asar 里已有编译好的 entry-http.js（define 已注入 version/env/provider config），
+  // 不需要 tsx 与 wrapper——直接用 Electron 自带的 Node 运行时（ELECTRON_RUN_AS_NODE=1）
+  // 跑它，不依赖用户机器 PATH 上的 node（安装版机器通常没有 node）。
+  // 开发态：PATH 上的 node + tsx loader + wrapper（wrapper 内用 tsx 读源码版 provider 配置）。
+  const child = assets.packaged
+    ? spawn(process.execPath, [assets.serverEntry], {
+        cwd: tmpdir(),
+        env: { ...serverEnv, ELECTRON_RUN_AS_NODE: "1" },
+        stdio: ["ignore", "ignore", "pipe"],
+        windowsHide: true,
+      })
+    : spawn(
+        "node",
+        [
+          // Bugfix: Windows 下 --import 传盘符路径会被 ESM loader 当成 `d:` 协议
+          // （ERR_UNSUPPORTED_ESM_URL_SCHEME），必须传 file:// URL。
+          "--import",
+          pathToFileURL(assets.tsxLoader).href,
+          // Bugfix: 入口脚本不能传绝对路径/file URL——tsx 的 resolver 会把 Windows 盘符
+          // URL 当相对路径再拼上 cwd（且 8.3 短目录名会被二次编码）。改成 cwd=tmpdir +
+          // 相对文件名，wrapper 内部全部用 ROOT 绝对路径自解析。
+          "quin-mobile-pairing-server.mjs",
+        ],
+        {
+          cwd: tmpdir(),
+          env: { ...serverEnv, QUIN_REPO_ROOT: assets.repoRoot },
+          stdio: ["ignore", "ignore", "pipe"],
+          windowsHide: true,
+        },
+      );
   pairingChild = child;
   child.on("error", (error) => {
     logger.warn(`[mobile-pairing] server 子进程启动失败: ${error.message}`);

@@ -5,7 +5,6 @@ import type { Server } from "node:http";
 import { basename, extname, relative, resolve, sep } from "node:path";
 import { hostname } from "node:os";
 import { Hono, type Context } from "hono";
-import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { buildAppContentSecurityPolicy, cspHeaderName, resolveCspEnforcement } from "@quin/shared";
 import { createCollabRoute, type CollabRouteHandle } from "./collab/collabRoute.js";
 import { registerPushRoutes } from "./push.js";

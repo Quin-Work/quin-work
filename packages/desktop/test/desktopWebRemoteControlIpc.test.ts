@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PlatformChannels, type WebRemoteControlContext } from "@quin/shared";
+import { PlatformChannels } from "@quin/shared";
 import type { WebRemoteControlStartAuthorization } from "../src/main/webRemoteControlManager.js";
 
 type IpcHandler = (...args: unknown[]) => unknown;
@@ -9,40 +9,6 @@ const h = vi.hoisted(() => ({
   fromWebContents: vi.fn(),
   showMessageBox: vi.fn(async () => ({ response: 1 })),
 }));
-
-function withStartAuthorization(manager: {
-  start(windowId: number, context: WebRemoteControlContext): Promise<unknown>;
-  resetPairing(windowId: number, context: WebRemoteControlContext): Promise<unknown>;
-  stop(windowId: number): Promise<void>;
-  getStatus(windowId: number): unknown;
-}) {
-  return {
-    ...manager,
-    authorizeStart: vi.fn(
-      (windowId: number, context: WebRemoteControlContext): WebRemoteControlStartAuthorization => ({
-        token: `ticket-${windowId}`,
-        expiresAt: Date.now() + 30_000,
-        windowId,
-        workspaceKey: context.workspaceIdentity?.trim() || context.workspacePath,
-        ...(context.remoteSessionId ? { remoteSessionId: context.remoteSessionId } : {}),
-      }),
-    ),
-    startAuthorized: vi.fn(
-      (
-        windowId: number,
-        context: WebRemoteControlContext,
-        _authorization: WebRemoteControlStartAuthorization,
-      ) => manager.start(windowId, context),
-    ),
-    resetPairingAuthorized: vi.fn(
-      (
-        windowId: number,
-        context: WebRemoteControlContext,
-        _authorization: WebRemoteControlStartAuthorization,
-      ) => manager.resetPairing(windowId, context),
-    ),
-  };
-}
 
 vi.mock("electron", () => ({
   app: {

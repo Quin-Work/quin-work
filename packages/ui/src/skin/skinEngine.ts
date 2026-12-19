@@ -68,7 +68,7 @@ function buildSkinCss(s: Required<SkinSettings>): string {
  * 统一改色；未读/空闲用精确 data 锚点。失败红点可叠加呼吸光晕。
  */
 function buildStatusColorsCss(s: Required<SkinSettings>): string {
-  const status: Required<SkinStatusColorSettings2> = { ...DEFAULT_SKIN_STATUS_COLORS, ...(s.statusColors ?? {}) };
+  const status: Required<SkinStatusColorSettings2> = { ...DEFAULT_SKIN_STATUS_COLORS, ...s.statusColors };
   const css: string[] = [];
   if (status.error) css.push(`.theme-zai-dark,.theme-zai-light{--color-destructive:${status.error}}`);
   if (status.unread) {
@@ -270,9 +270,16 @@ export async function applySkinSettings(
   resolveMediaUrl: (path: string) => Promise<string>,
 ): Promise<void> {
   const s = {
-    ...{ enabled: false, wallpaper: "", wallpaperBlur: 0, videoSpeed: 1, videoPaused: false, tint: "22,22,22", opacities: {}, blurPanel: 0, effect: "none" as const },
+    enabled: false,
+    wallpaper: "",
+    wallpaperBlur: 0,
+    videoSpeed: 1,
+    videoPaused: false,
+    tint: "22,22,22",
+    blurPanel: 0,
+    effect: "none" as const,
     ...settings,
-    opacities: { ...(settings.opacities ?? {}) },
+    opacities: { ...settings.opacities },
   } as Required<SkinSettings>;
 
   if (!s.enabled) {

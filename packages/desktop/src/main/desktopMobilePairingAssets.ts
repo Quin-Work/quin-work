@@ -1,19 +1,45 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-/** 手机配对服务启动所需的 repo 内产物位置。 */
-export interface ServerRuntimeAssets {
-  repoRoot: string;
-  serverEntry: string;
-  webStaticRoot: string;
-  tsxLoader: string;
-}
+/** 手机配对服务启动所需的运行时产物位置。 */
+export type ServerRuntimeAssets =
+  | {
+      /** 打包态：产物在 app.asar 内（electron-builder files 的 server-runtime/web-static）。 */
+      packaged: true;
+      repoRoot: string;
+      serverEntry: string;
+      webStaticRoot: string;
+    }
+  | {
+      /** 开发态：仓库内产物 + tsx loader（wrapper 经 tsx 跑源码版 provider 配置）。 */
+      packaged?: false;
+      repoRoot: string;
+      serverEntry: string;
+      webStaticRoot: string;
+      tsxLoader: string;
+    };
 
 /**
- * 解析 server 发行产物、web 静态目录与 tsx loader。开发态在仓库内；打包后三者都应随
- * resources 下发（当前桌面发行未包含 server 包，缺失时如实报错，不静默退化）。
+ * 解析 server 发行产物与 web 静态目录。
+ *
+ * - 打包态：electron-builder 把 `packages/server/dist` 与 `packages/web/dist` 以 FileSet 打进
+ *   `app.asar/server-runtime`、`app.asar/web-static`（见 electron-builder.config.js 的 files）。
+ *   必须放在 asar 内：入口 bundle 的裸依赖（yaml / undici / node-pty …）要沿 asar 根
+ *   node_modules 解析，放到 extraResources 会解析不到。
+ * - 开发态：仍是仓库布局（`packages/server/dist`、`packages/web/dist`、`node_modules/tsx`）。
+ *
+ * 都找不到时返回 null（调用方如实报 `server runtime assets not found`，不静默退化）。
  */
 export function resolveServerAssets(): ServerRuntimeAssets | null {
+  const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
+  if (resourcesPath) {
+    const appRoot = join(resourcesPath, "app.asar");
+    const serverEntry = join(appRoot, "server-runtime", "entry-http.js");
+    const webStaticRoot = join(appRoot, "web-static");
+    if (existsSync(serverEntry) && existsSync(webStaticRoot)) {
+      return { packaged: true, repoRoot: appRoot, serverEntry, webStaticRoot };
+    }
+  }
   const candidates: Array<{ root: string }> = [
     { root: process.cwd() },
     { root: join(process.cwd(), "..", "..") },

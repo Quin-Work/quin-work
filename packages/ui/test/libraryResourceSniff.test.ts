@@ -2,7 +2,7 @@
 import { createElement } from "react";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { IServiceAccessor, LibraryItem } from "@quin/services";
+import type { LibraryItem } from "@quin/services";
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 /**

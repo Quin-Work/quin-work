@@ -22,8 +22,10 @@ name: Release
 #   - 安装器进程 helper 与预装入口 shim 都是 **C# / AnyCPU**（csc.exe 构建），CI 的
 #     Windows runner 可直接现编，一份源码同时覆盖 x64 与 arm64；
 #   - CLI Job 宿主（quin-runtime-host.exe）是 C++ / CMake，仅在 x64 上预编译入库
-#     （packages/desktop/bundled-tools/win32-x64/runtime-host/）；win-arm64 缺这一份时
-#     electron-builder 会跳过该条映射、运行时退化为 taskkill /T，不影响打包与 Release。
+#     （packages/desktop/bundled-tools/win32-x64/runtime-host/）；win-arm64 的
+#     windows-11-arm runner 自带 VS C++（ARM64）与 CMake，由 prepare 阶段现场编译出
+#     quin-runtime-host.exe 与验签器 quin-update-signature.exe（afterPack 会断言它存在且
+#     架构正确）。
 # mac-arm64 无此类依赖，native-search 的 arm64 归档已齐。
 # 外加一份 SHA256SUMS，供下载后校验。
 #

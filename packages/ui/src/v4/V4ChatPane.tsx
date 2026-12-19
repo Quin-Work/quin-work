@@ -30,7 +30,6 @@ import {
 import { SessionPane } from "@/v4/SessionPane.js";
 import type {
   ChatSearchResultHighlightRequest,
-  ChatViewSummaryPanelVariant,
   ConversationFindMatchState,
 } from "@/v4/legacyChatViewTypes.js";
 

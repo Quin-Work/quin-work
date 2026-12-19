@@ -1,5 +1,5 @@
 import { readFile, rm } from "node:fs/promises";
-import { clearAppData, seedSettings } from "../../../helpers/desktop-app.js";
+import { clearAppData } from "../../../helpers/desktop-app.js";
 import {
   toggleLatestConversationToolGroup,
   waitForConversationToolGroup,

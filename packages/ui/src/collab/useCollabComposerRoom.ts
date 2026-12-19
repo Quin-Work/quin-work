@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from "react";
-import type { UserInfo } from "@quin/shared";
 import { isCollabEnabledForUser } from "@/collab/collabAccessGate.js";
 import { useQuinStore } from "@/store/StoreProvider.js";
 import type { CollabSocketFactory } from "@quin/collab";

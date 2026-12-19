@@ -35,11 +35,6 @@ const MODEL_SELECTION_VIEW_WITH_MODELS: ModelSelectionView = {
   revision: 7,
 } as unknown as ModelSelectionView;
 
-const EMPTY_MODEL_SELECTION_VIEW: ModelSelectionView = {
-  providers: [],
-  revision: 0,
-} as unknown as ModelSelectionView;
-
 interface CreateServiceOptions {
   /** 用户设置里的动态工作流选择；undefined 表示未注入读取端口。 */
   userWorkflowMode?: DynamicWorkflowMode;

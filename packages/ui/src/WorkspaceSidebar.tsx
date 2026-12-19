@@ -54,7 +54,7 @@ import type {
   UserInfo,
   QuinTaskMeta,
 } from "@quin/shared";
-import { BUILTIN_MODEL_PROVIDER_IDS, isSupportedLocale } from "@quin/shared";
+import { isSupportedLocale } from "@quin/shared";
 import {
   TID_CONVERSATION_NEW_TASK,
   TID_CONVERSATION_SECTION,
@@ -106,7 +106,6 @@ import {
   reorderSidebarPurposeSections,
 } from "@/lib/sidebarPurposeSectionPreferences.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
-import { setPendingSettingsSectionIntent } from "@/lib/settingsNavigation.js";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import {
   increaseWorkspaceTaskVisibleLimit,

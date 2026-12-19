@@ -2,7 +2,6 @@ import type {
   QuinPersistedFileChange,
   QuinTaskChangeSummary,
   QuinTaskChangedFileSummary,
-  QuinTaskMeta,
 } from "@quin/shared";
 import { computeLineChangeStat } from "@quin/shared";
 

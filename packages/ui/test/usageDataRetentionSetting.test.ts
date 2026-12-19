@@ -94,10 +94,10 @@ describe("UsageDataRetentionSetting", () => {
     await renderSetting(30, onChange);
 
     expect(capturedSelects[0]?.value).toBe("30");
-    (capturedSelects[0]?.onValueChange as (value: string) => void)("90");
+    (capturedSelects[0]!.onValueChange as (value: string) => void)("90");
     expect(onChange).toHaveBeenCalledWith(90);
 
-    (capturedSelects[0]?.onValueChange as (value: string) => void)("forever");
+    (capturedSelects[0]!.onValueChange as (value: string) => void)("forever");
     expect(onChange).toHaveBeenCalledWith(null);
   });
 

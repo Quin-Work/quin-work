@@ -59,7 +59,7 @@ function createHarness(options?: {
     },
   });
   const fireTimers = () => {
-    for (const timer of [...timers]) {
+    for (const timer of Array.from(timers)) {
       if (timer.cleared) continue;
       timer.cleared = true;
       timer.cb();

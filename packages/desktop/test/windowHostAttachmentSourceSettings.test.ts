@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createWindowHostAttachmentRegistry } from "../src/host/windowHostAttachmentRegistry.js";
 
 /** 构造一个最小 port：只记录 close 监听，便于模拟物理连接断开。 */

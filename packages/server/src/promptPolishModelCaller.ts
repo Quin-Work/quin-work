@@ -140,7 +140,7 @@ export async function callPromptPolishModel(
       if (chunkUsage) {
         // OpenAI 的 usage 单块全量；Anthropic 分两块（message_start 给 input、
         // message_delta 给 output）——必须合并而不是覆盖，否则 input 被冲掉。
-        usage = { ...(usage ?? {}), ...chunkUsage };
+        usage = { ...usage, ...chunkUsage };
       }
       if (text !== undefined) {
         deltaCount += 1;

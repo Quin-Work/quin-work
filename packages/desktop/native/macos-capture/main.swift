@@ -55,7 +55,7 @@ case "capture":
         }
     }
     guard w > 0, h > 0, !outPath.isEmpty,
-          let image = CGDisplayCreateImage(CGMainDisplayID(), CGRect(x: x, y: y, width: w, height: h)) else {
+          let image = CGDisplayCreateImage(CGMainDisplayID(), rect: CGRect(x: x, y: y, width: w, height: h)) else {
         emit(["ok": false, "error": "capture failed"])
         exit(1)
     }
