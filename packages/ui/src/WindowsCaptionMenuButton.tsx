@@ -262,9 +262,6 @@ export function WindowsCaptionMenuButton({
           {intl.formatMessage({ id: "titleBar.menu.help.resourceManager" })}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={helpMenuActions.openIssueReport}>
-          {intl.formatMessage({ id: "titleBar.menu.help.feedback" })}
-        </DropdownMenuItem>
         <DropdownMenuItem onSelect={openFeatureRequest}>
           {intl.formatMessage({ id: "workspaceHeader.help.productRequest" })}
         </DropdownMenuItem>

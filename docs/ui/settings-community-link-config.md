@@ -40,10 +40,11 @@
 
 ## 当前默认入口
 
-- `zh-CN` 默认入口使用飞书加好友链接：`https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=47ag983c-8fcb-4d6d-814b-5395193a712c&qr_code=true`
-- `en-US` 默认入口使用 Discord 邀请链接：`https://discord.gg/z9aBcQXZQ3`
+内置 `config/default.json` 已清空上游飞书 / Discord 链接（`community_urls: {}`），
+不再随包携带任何上游默认入口：未配置远端 `client/configs` 时中文/英文社群入口均不显示。
 
-因此，中文界面的用户进入飞书社群，英文界面的用户进入 Discord；对应语言未配置时不显示入口。
+`feedback_url` 外部表单链接只允许与当前 Quin endpoint 同源的地址（域名白名单），
+`zhipu-ai.feishu.cn`、`z.ai`、`bigmodel.cn` 等上游域名会被拒绝并回落到应用内反馈表单。
 
 ## 实现位置
 

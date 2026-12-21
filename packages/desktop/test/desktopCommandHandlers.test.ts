@@ -195,6 +195,34 @@ describe("desktopCommandHandlers resolveFeedbackUrl", () => {
     expect(feedbackUrl).toBeUndefined();
   });
 
+  it("外部反馈链接白名单：只允许当前 Quin endpoint 同源，拦截上游反馈表单域名", async () => {
+    const { resolveTrustedFeedbackUrl } =
+      await import("../src/main/desktopCommandHandlers.js");
+
+    expect(
+      resolveTrustedFeedbackUrl("https://www.quinwork.com/feedback", "https://www.quinwork.com"),
+    ).toBe("https://www.quinwork.com/feedback");
+    // 上游 Zhipu/ZCode 的飞书反馈表单必须在白名单外。
+    expect(
+      resolveTrustedFeedbackUrl(
+        "https://zhipu-ai.feishu.cn/share/base/form/shrcnrXlh93cJIUFYBFndnnL7pe",
+        "https://www.quinwork.com",
+      ),
+    ).toBeUndefined();
+    expect(
+      resolveTrustedFeedbackUrl("https://chat.z.ai/feedback", "https://www.quinwork.com"),
+    ).toBeUndefined();
+    expect(
+      resolveTrustedFeedbackUrl("https://www.bigmodel.cn/feedback", "https://www.quinwork.com"),
+    ).toBeUndefined();
+    // 不同源（同主域不同子域）也不算可信；非法 URL 返回 undefined。
+    expect(
+      resolveTrustedFeedbackUrl("https://evil.quinwork.com/feedback", "https://www.quinwork.com"),
+    ).toBeUndefined();
+    expect(resolveTrustedFeedbackUrl("not-a-url", "https://www.quinwork.com")).toBeUndefined();
+    expect(resolveTrustedFeedbackUrl("https://www.quinwork.com/feedback", undefined)).toBeUndefined();
+  });
+
   it("中文界面只打开中文社群入口，缺失时不跨语言回退", async () => {
     const logger = {
       warn: vi.fn(),

@@ -312,15 +312,22 @@ describe("WorkspaceSidebarFooter web remote control tooltip", () => {
     expect(settingsSource).not.toContain("handleOpenUsageSettings");
   });
 
-  it("keeps duplicated help actions out of the profile menu", () => {
+  it("adds the desktop help submenu below usage stats instead of duplicating non-help actions", () => {
     const source = readFileSync(
       resolve(process.cwd(), "packages/ui/src/WorkspaceSidebarFooter.tsx"),
       "utf8",
     );
 
-    expect(source).not.toContain('id: "titleBar.menu.help.feedback"');
+    // macOS 没有可见的系统帮助菜单栏：左下角头像菜单在「使用统计」下方提供等价帮助子菜单。
+    const usageIndex = source.indexOf("<WorkspaceSidebarFooterUsageSummary");
+    const helpIndex = source.indexOf('id: "titleBar.menu.help"');
+    expect(helpIndex).toBeGreaterThan(usageIndex);
+    expect(source).not.toContain("helpMenuActions.openIssueReport");
+    expect(source).toContain("helpMenuActions.exportLogs");
+    expect(source).toContain("DesktopCommandIds.OpenResourceManager");
+    expect(source).toContain("DesktopCommandIds.ShowAbout");
+    // 其它重复入口仍不放进头像菜单。
     expect(source).not.toContain('id: "sidebar.menu.community"');
-    expect(source).not.toContain('id: "titleBar.menu.help.exportLogs"');
     expect(source).not.toContain("<DropdownMenuItem onSelect={onSettingsButtonClick}>");
     expect(source).not.toContain("runExportLogsAction");
   });

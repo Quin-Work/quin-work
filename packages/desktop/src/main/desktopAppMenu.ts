@@ -149,10 +149,6 @@ export function popupDesktopAppMenu({
         click: () => void executeDesktopCommand(DesktopCommandIds.CheckForUpdates),
       },
       {
-        label: label("helpFeedback"),
-        click: () => void executeDesktopCommand(DesktopCommandIds.OpenFeedback),
-      },
-      {
         label: label("helpExportLogs"),
         click: () => void executeDesktopCommand(DesktopCommandIds.ExportLogs),
       },

@@ -12,7 +12,6 @@ import {
   DownloadIcon,
   LightbulbIcon,
   InfoIcon,
-  MessageSquareIcon,
   UsersIcon,
   RefreshCwIcon,
   ShieldAlertIcon,
@@ -121,10 +120,6 @@ export function WorkspaceHelpMenuButton({
         <DropdownMenuItem onSelect={handleOpenCommunity}>
           <UsersIcon className="size-4" />
           {intl.formatMessage({ id: "workspaceHeader.help.community" })}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={helpMenuActions.openIssueReport}>
-          <MessageSquareIcon className="size-4" />
-          {intl.formatMessage({ id: "workspaceHeader.help.issueReport" })}
         </DropdownMenuItem>
         {vulnerabilityReportLoading || vulnerabilityReportUrl ? (
           <DropdownMenuItem

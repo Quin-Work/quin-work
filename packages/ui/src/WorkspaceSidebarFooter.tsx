@@ -31,7 +31,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
 import {
+  ActivityIcon,
+  CircleHelpIcon,
   Copy,
+  DownloadIcon,
+  InfoIcon,
   PencilRuler,
   Globe,
   Gift,
@@ -40,11 +44,15 @@ import {
   LogOut,
   Maximize,
   Palette,
+  RefreshCwIcon,
   Settings,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import { usePlatform } from "@/hooks/usePlatform.js";
+import { useDesktopUpdateMenu } from "@/hooks/useDesktopUpdateMenu.js";
+import { useFeedbackStore } from "@/feedback/feedbackStore.js";
+import { createHelpMenuActionHandlers } from "@/lib/helpMenuActions.js";
 import { useOpenRewards } from "@/rewards/RewardsProvider.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
@@ -148,6 +156,16 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
       toast(intl.formatMessage({ id: "sidebar.profile.userIdCopyFailed" }));
     }
   };
+  // 「帮助」子菜单：macOS 没有可见的帮助菜单栏，把原生「帮助」里的桌面临时项
+  // （检查更新 / 问题上报 / 导出日志 / 资源管理器 / 关于）放进左下角头像菜单，
+  // 方便导出日志、打开问题上报等排障入口。
+  const updateMenu = useDesktopUpdateMenu(isDesktop);
+  const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
+  const helpMenuActions = createHelpMenuActionHandlers({
+    platform,
+    intl,
+    openSubmit: openFeedbackSubmit,
+  });
   const profileContent = (
     <>
       <Avatar key={avatarKey} size="default">
@@ -420,6 +438,61 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
             ) : null}
             {/* Bugfix: 升级入口状态不再以菜单开关为生命周期边界。 */}
             <WorkspaceSidebarFooterUsageSummaryContent onUsageClick={usageButtonClick} />
+            {isDesktop ? (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger data-testid="sidebar-help-menu-trigger">
+                  <CircleHelpIcon className="size-4" />
+                  {intl.formatMessage({ id: "titleBar.menu.help" })}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-max min-w-44">
+                  {updateMenu.visible ? (
+                    <DropdownMenuItem
+                      disabled={updateMenu.disabled}
+                      onSelect={updateMenu.checkForUpdates}
+                    >
+                      <RefreshCwIcon className="size-4" />
+                      {updateMenu.labelId === "desktopMenu.help.restartToUpdate" ? (
+                        <>
+                          <span className="whitespace-nowrap">
+                            {intl.formatMessage({ id: "desktopMenu.help.restartUpdateAction" })}
+                          </span>
+                          <Badge
+                            variant="secondary"
+                            className="h-4 px-1.5 py-0 bg-success/10 text-success"
+                          >
+                            {updateMenu.labelValues?.version}
+                          </Badge>
+                        </>
+                      ) : (
+                        intl.formatMessage({ id: updateMenu.labelId }, updateMenu.labelValues)
+                      )}
+                    </DropdownMenuItem>
+                  ) : null}
+                  <DropdownMenuItem onSelect={helpMenuActions.exportLogs}>
+                    <DownloadIcon className="size-4" />
+                    {intl.formatMessage({ id: "titleBar.menu.help.exportLogs" })}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      void platform.executeDesktopCommand(DesktopCommandIds.OpenResourceManager);
+                    }}
+                  >
+                    <ActivityIcon className="size-4" />
+                    {intl.formatMessage({ id: "titleBar.menu.help.resourceManager" })}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      void platform.executeDesktopCommand(DesktopCommandIds.ShowAbout);
+                    }}
+                  >
+                    <InfoIcon className="size-4" />
+                    {intl.formatMessage({ id: "titleBar.menu.help.about" })}
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            ) : null}
             {user ? (
               <DropdownMenuItem onSelect={() => openRewards?.()} data-testid="rewards-menu-item">
                 <Gift className="size-4" />

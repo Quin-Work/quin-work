@@ -354,6 +354,29 @@ async function resolveRemoteAppConfigValue(options: {
   return undefined;
 }
 
+/**
+ * 反馈外链域名白名单：只允许与当前 Quin endpoint 同源的地址。
+ *
+ * 本地配置曾残留上游 Zhipu/ZCode 的飞书反馈表单地址（zhipu-ai.feishu.cn 等）；
+ * 即便远端/本地配置误把 external form 打开，也不能把用户带到上游反馈渠道。
+ */
+export function resolveTrustedFeedbackUrl(
+  feedbackUrl: string | undefined,
+  endpointOrigin: string | undefined,
+): string | undefined {
+  const candidateUrl = feedbackUrl?.trim();
+  const originValue = endpointOrigin?.trim();
+  if (!candidateUrl || !originValue) return undefined;
+  try {
+    const candidate = new URL(candidateUrl);
+    const endpoint = new URL(originValue);
+    if (candidate.protocol !== "https:" && candidate.protocol !== "http:") return undefined;
+    return candidate.origin === endpoint.origin ? candidate.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function resolveFeedbackUrl(options: {
   fetchRemoteConfig?: () => Promise<unknown>;
   readLocalConfig?: () => unknown;
@@ -397,6 +420,7 @@ async function openFeedback(
   logger: { warn: (...args: unknown[]) => void; error: (...args: unknown[]) => void },
   targetWindow?: BrowserWindow | null,
   fetchRemoteConfig?: () => Promise<unknown>,
+  resolveEndpointOrigin?: () => Promise<string>,
 ) {
   let remoteConfig: unknown;
   let localConfig: unknown;
@@ -411,11 +435,25 @@ async function openFeedback(
     logger.warn("[feedback] failed to read local config:", error);
   }
   const config = resolveHelpAppConfig(remoteConfig, localConfig);
-  if (!config.feedback_use_external_form) {
-    resolveTargetWindow(targetWindow)?.webContents.send(PlatformChannels.OpenFeedbackDialog);
-    return;
+  if (config.feedback_use_external_form && config.feedback_url) {
+    let endpointOrigin: string | undefined;
+    try {
+      endpointOrigin = await resolveEndpointOrigin?.();
+    } catch (error) {
+      logger.warn("[feedback] failed to resolve endpoint origin:", error);
+    }
+    const trustedUrl = resolveTrustedFeedbackUrl(config.feedback_url, endpointOrigin);
+    if (trustedUrl) {
+      await shell.openExternal(trustedUrl);
+      return;
+    }
+    logger.warn("[feedback] blocked untrusted external feedback url", {
+      feedbackUrl: config.feedback_url,
+      endpointOrigin,
+    });
   }
-  if (config.feedback_url) await shell.openExternal(config.feedback_url);
+  // 未配置、非外链模式或被域名白名单拦下时一律回落到应用内反馈表单。
+  resolveTargetWindow(targetWindow)?.webContents.send(PlatformChannels.OpenFeedbackDialog);
 }
 
 async function openCommunity(
@@ -750,7 +788,12 @@ export async function executeDesktopCommand(options: {
       restartAppAfterCrash(options.logger);
       return;
     case DesktopCommandIds.OpenFeedback:
-      await openFeedback(options.logger, targetWindow, options.fetchHelpConfig);
+      await openFeedback(options.logger, targetWindow, options.fetchHelpConfig, () =>
+        resolveCurrentQuinEndpointOrigin({
+          get: () => options.settingService.get(),
+          envBaseOrigin: options.quinEndpointEnvBaseOrigin,
+        }),
+      );
       return;
     case DesktopCommandIds.OpenCommunity:
       await openCommunity(
