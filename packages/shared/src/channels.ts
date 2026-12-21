@@ -17,6 +17,7 @@ import type { OAuthStateRegistration } from "./oauth.js";
 import type {
   LauncherRelocatePayload,
   LauncherRuntimeState,
+  LauncherHotkeyStatus,
   LauncherHotkeyForwardPayload,
   LauncherAttachPayload,
   LauncherListSlashCommandsPayload,
@@ -731,6 +732,14 @@ export const PlatformChannels = {
   LauncherAttach: "quin:launcher-attach",
   /** Main → 主窗工作区：主窗聚焦时把启动器热键 down/up 转发给工作区。 */
   LauncherHotkeyForwarded: "quin:launcher-hotkey-forwarded",
+  /** Renderer → Main：读取启动器热键的真实注册状态（设置页提示未授权/失败）。 */
+  GetLauncherHotkeyStatus: "quin:get-launcher-hotkey-status",
+  /** Renderer → Main：强制重新注册启动器热键（授权后或「重新检测」按钮）。 */
+  RetryLauncherHotkey: "quin:retry-launcher-hotkey",
+  /** Renderer → Main：打开 macOS「辅助功能」系统设置页。 */
+  OpenLauncherAccessibilitySettings: "quin:open-launcher-accessibility-settings",
+  /** Main → Renderer：启动器热键状态变化（授权后自动恢复等）。 */
+  LauncherHotkeyStatusChanged: "quin:launcher-hotkey-status-changed",
   // ---- 截图（Screenshot） ----
   ScreenshotRendererReady: "quin:screenshot-renderer-ready",
   /** Main → 截图渲染层：开始一次截图（启动器入口或独立入口）。 */
@@ -1734,6 +1743,22 @@ export interface PlatformChannelMap {
   [PlatformChannels.LauncherAttach]: { request: LauncherAttachPayload; response: void };
   [PlatformChannels.LauncherHotkeyForwarded]: {
     request: LauncherHotkeyForwardPayload;
+    response: void;
+  };
+  [PlatformChannels.GetLauncherHotkeyStatus]: {
+    request: void;
+    response: LauncherHotkeyStatus;
+  };
+  [PlatformChannels.RetryLauncherHotkey]: {
+    request: void;
+    response: LauncherHotkeyStatus;
+  };
+  [PlatformChannels.OpenLauncherAccessibilitySettings]: {
+    request: void;
+    response: void;
+  };
+  [PlatformChannels.LauncherHotkeyStatusChanged]: {
+    request: LauncherHotkeyStatus;
     response: void;
   };
   // ---- 截图（Screenshot） ----

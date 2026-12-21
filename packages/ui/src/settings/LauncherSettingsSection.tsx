@@ -3,6 +3,7 @@ import { Switch } from "@/components/ui/switch.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
+import { LauncherHotkeyStatusNotice } from "@/settings/LauncherHotkeyStatusNotice.js";
 
 /** 设置页「启动器」：总开关、提示音总开关、拖动截图开关（唤起快捷键已移至快捷键设置页）。 */
 export function LauncherSettingsSection() {
@@ -18,6 +19,7 @@ export function LauncherSettingsSection() {
 
   return (
     <SettingsGroupCard>
+      <LauncherHotkeyStatusNotice className="border-b border-border px-4 py-3" />
       <SettingsRow
         label={label("settings.launcher.enabled")}
         description={label("settings.launcher.enabledHint")}

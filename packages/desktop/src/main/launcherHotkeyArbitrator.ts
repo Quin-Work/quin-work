@@ -8,10 +8,20 @@
  * - 后端注册失败（系统占用/不支持的 accelerator）返回 unavailable；
  * - owner 释放时只回收该 owner 自己的键，不误伤其他窗口。
  */
+/** 热键后端异步失败原因的细分（helper 退出、权限缺失等发生在 register 返回之后）。 */
+export type HotkeyStatusUnavailableReason = "accessibility" | "unavailable";
+
+/** 热键后端的真实运行状态：注册成功 / 异步失败（如 macOS 辅助功能未授权）。 */
+export type HotkeyBackendStatus =
+  | { state: "registered" }
+  | { state: "unavailable"; reason: HotkeyStatusUnavailableReason };
+
 export interface HotkeyHandlers {
   down?: () => void;
   up?: () => void;
   trigger?: () => void;
+  /** 后端在注册返回之后发现的真实状态变化（如 helper 报告未授权、授权后自动恢复）。 */
+  onStatusChange?: (status: HotkeyBackendStatus) => void;
 }
 
 export interface HotkeyBackend {

@@ -4,7 +4,7 @@ import type {
   VoiceEngineProgressPayload,
   VoiceEngineStatusPayload,
 } from "./voice-engine.js";
-import type { LauncherHotkeyForwardPayload } from "./launcher.js";
+import type { LauncherHotkeyForwardPayload, LauncherHotkeyStatus } from "./launcher.js";
 import type {
   VoiceRemoteAsrTestRequest,
   VoiceRemoteAsrTestResult,
@@ -1530,6 +1530,20 @@ export interface IPlatformService {
    * 没有订阅者时 preload 先缓存，第一个订阅者注册时回放，冷启动不丢文件。
    */
   onOpenAttachmentPaths?(handler: (paths: string[]) => void): () => void;
+
+  /** 读取启动器热键的真实注册状态；Web / 旧宿主缺席时界面不渲染状态引导。 */
+  getLauncherHotkeyStatus?(): Promise<LauncherHotkeyStatus>;
+
+  /** 强制重新注册启动器热键（授权后「重新检测」），返回注册后的最新状态。 */
+  retryLauncherHotkey?(): Promise<LauncherHotkeyStatus>;
+
+  /** 订阅启动器热键状态变化（授权后自动恢复、冲突等），返回 disposer。 */
+  onLauncherHotkeyStatusChanged?(
+    handler: (status: LauncherHotkeyStatus) => void,
+  ): () => void;
+
+  /** 打开 macOS「辅助功能」系统设置页（仅桌面 macOS 可用）。 */
+  openLauncherAccessibilitySettings?(): void;
 
   /** 注册窗口全屏状态变化回调，返回 disposer */
   onWindowFullscreenChanged(handler: (isFullscreen: boolean) => void): () => void;

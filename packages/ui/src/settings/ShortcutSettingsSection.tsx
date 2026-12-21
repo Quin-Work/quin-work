@@ -28,6 +28,7 @@ import {
   setShortcutRecordingActive,
 } from "@/shortcuts/bindings.js";
 import { ShortcutBindingRow, type RecordingState } from "./ShortcutBindingRow.js";
+import { LauncherHotkeyStatusNotice } from "./LauncherHotkeyStatusNotice.js";
 import { ShortcutSearchBar } from "./ShortcutSearchBar.js";
 import { useShortcutKeySearch } from "./useShortcutKeySearch.js";
 import { useShortcutRecording } from "./useShortcutRecording.js";
@@ -450,6 +451,9 @@ export function ShortcutSettingsSection({ isDesktop = false }: { isDesktop?: boo
             <Trash2 className="size-4" />
           </Button>
         </div>
+        {launcherShortcut.length > 0 ? (
+          <LauncherHotkeyStatusNotice className="border-t border-border px-4 py-3" />
+        ) : null}
         {visibleCommands.length === 0 ? (
           <div
             className="border-t border-border px-4 py-8 text-center text-ui-sm text-foreground-subtle"

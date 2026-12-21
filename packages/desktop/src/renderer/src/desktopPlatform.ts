@@ -173,6 +173,21 @@ export function createDesktopPlatform(options: {
     onLauncherHotkeyForwarded: window.quin.onLauncherHotkeyForwarded
       ? (handler) => window.quin.onLauncherHotkeyForwarded!(handler)
       : undefined,
+    // 启动器热键真实状态与授权引导：旧 preload 缺席时设置页不渲染状态提示。
+    getLauncherHotkeyStatus: window.quin.getLauncherHotkeyStatus
+      ? () => window.quin.getLauncherHotkeyStatus!()
+      : undefined,
+    retryLauncherHotkey: window.quin.retryLauncherHotkey
+      ? () => window.quin.retryLauncherHotkey!()
+      : undefined,
+    onLauncherHotkeyStatusChanged: window.quin.onLauncherHotkeyStatusChanged
+      ? (handler) => window.quin.onLauncherHotkeyStatusChanged!(handler)
+      : undefined,
+    openLauncherAccessibilitySettings: window.quin.openLauncherAccessibilitySettings
+      ? () => {
+          void window.quin.openLauncherAccessibilitySettings?.();
+        }
+      : undefined,
     // 预装工具管理：旧 preload（升级窗口）没有这三个成员，缺席即视为 Web/旧版，入口隐藏。
     getPreinstalledToolsState: window.quin.getPreinstalledToolsState
       ? () => window.quin.getPreinstalledToolsState!()

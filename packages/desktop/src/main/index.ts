@@ -2991,6 +2991,12 @@ app.whenReady().then(async () => {
     },
     setShortcutRecordingActive,
     hotkeyArbitrator: desktopHotkeyArbitrator,
+    getLauncherHotkeyStatus: () =>
+      desktopLauncherService?.getHotkeyStatus() ?? ({ state: "disabled" } as const),
+    retryLauncherHotkey: async () => {
+      if (!desktopLauncherService) return { state: "disabled" } as const;
+      return desktopLauncherService.retryHotkey();
+    },
   });
 
   registerRemoteIpcHandlers({
@@ -3077,6 +3083,14 @@ app.whenReady().then(async () => {
     getSettings: () => mainSettingService.get(),
     getMainWindow: () => getMainApplicationWindows()[0] ?? null,
     getHotkeyArbitrator: () => desktopHotkeyArbitrator,
+    // 启动器热键真实状态变化（如 macOS 授权后自动恢复、未授权降级）：广播给主窗设置页更新引导。
+    onHotkeyStatusChanged: (status) => {
+      for (const win of getApplicationWindowsExcludingCuaIndicator()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send(PlatformChannels.LauncherHotkeyStatusChanged, status);
+        }
+      }
+    },
     submitTask: (payload) => desktopLauncherBridge.submitTask(payload),
     onPrewarmCapture: () => desktopScreenshotService?.prewarmFreeze(),
     listSlashCommands: (payload) => desktopLauncherBridge.listSlashCommands(payload),

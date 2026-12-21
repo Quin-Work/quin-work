@@ -2,7 +2,7 @@ import { decorateRequestSecurityLogArgs } from "./request-security-edition/index
 /* eslint-disable max-lines -- 桌面平台 IPC 集中装配，拆散会让权限边界更难审计；行数随平台能力增长。 */
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
-import { BrowserWindow, clipboard, dialog, ipcMain, nativeTheme } from "electron";
+import { BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from "electron";
 import { readQuinStdioTapDevState } from "@quin/services/node";
 import {
   DesktopCommandIds,
@@ -20,6 +20,7 @@ import {
   webRemoteControlWorkspaceTargetsSchema,
   type DesktopCommandId,
   type ApplicationIconRequest,
+  type LauncherHotkeyStatus,
   type Locale,
   type LoadCliMcpFromUserDirectoryRequest,
   type MigrateLegacyCommonMcpRequest,
@@ -75,6 +76,7 @@ import { registerDesktopSaveFileIpcHandler } from "./desktopSaveFile.js";
 import { registerDesktopMobilePairingIpc } from "./desktopMobilePairing.js";
 import { registerDesktopExternalImportIpc } from "./desktopExternalImport.js";
 import { registerDesktopVoiceGlobalHotkeyIpc } from "./desktopVoiceGlobalHotkey.js";
+import { MACOS_ACCESSIBILITY_SETTINGS_URL } from "./cuaAccessibilitySettings.js";
 import { registerDesktopCollabHub } from "./desktopCollabHub.js";
 import { registerDesktopPrintToPdfIpcHandler } from "./desktopPrintToPdf.js";
 import { registerCuaPipActiveSessionIpc } from "./desktopCuaPipIpc.js";
@@ -150,6 +152,10 @@ export function registerPlatformIpcHandlers(options: {
   authorizeSkinMediaPath?: (path: string) => Promise<string>;
   /** 全局热键统一仲裁器（启动器/截图/录屏/语音共用）。 */
   hotkeyArbitrator?: import("./launcherHotkeyArbitrator.js").GlobalHotkeyArbitrator;
+  /** 启动器热键真实状态读取（设置页显示未授权/失败引导）。 */
+  getLauncherHotkeyStatus?: () => LauncherHotkeyStatus;
+  /** 强制重注册启动器热键（授权后「重新检测」），返回最新状态。 */
+  retryLauncherHotkey?: () => Promise<LauncherHotkeyStatus>;
 }) {
   ipcMain.handle(PlatformChannels.UpdateDataBaseDir, (event, payload: unknown) => {
     const win = BrowserWindow.fromWebContents(event.sender);
@@ -239,6 +245,25 @@ export function registerPlatformIpcHandlers(options: {
   });
   options.onShutdown?.(async () => {
     voiceGlobalHotkey.dispose();
+  });
+  // 启动器热键真实状态：设置页据此显示「需要辅助功能授权」引导并提供打开系统设置/重新检测。
+  ipcMain.handle(
+    PlatformChannels.GetLauncherHotkeyStatus,
+    () => options.getLauncherHotkeyStatus?.() ?? ({ state: "disabled" } as LauncherHotkeyStatus),
+  );
+  ipcMain.handle(PlatformChannels.RetryLauncherHotkey, async () => {
+    if (!options.retryLauncherHotkey) {
+      return options.getLauncherHotkeyStatus?.() ?? ({ state: "disabled" } as LauncherHotkeyStatus);
+    }
+    return options.retryLauncherHotkey();
+  });
+  ipcMain.handle(PlatformChannels.OpenLauncherAccessibilitySettings, async () => {
+    if (process.platform !== "darwin") return;
+    try {
+      await shell.openExternal(MACOS_ACCESSIBILITY_SETTINGS_URL);
+    } catch (error) {
+      options.logger.warn("[launcher] 打开 macOS 辅助功能设置失败", error);
+    }
   });
   // 协同房间 hub（FR-5）：桌面端由主进程当本机房间服务，渲染层通过 IPC 收发帧。
   const collabHub = registerDesktopCollabHub({

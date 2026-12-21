@@ -63,6 +63,7 @@ import type {
   EmbeddedBrowserSitePermissionsSnapshot,
   FileApplicationTarget,
   Locale,
+  LauncherHotkeyStatus,
   OAuthStateRegistration,
   OpenInEditorOptions,
   RemoteTarget,
@@ -554,6 +555,23 @@ const quinBridge = {
     const handler = (_event: unknown, payload: { type: "down" | "up" }) => callback(payload);
     ipcRenderer.on(PlatformChannels.LauncherHotkeyForwarded, handler);
     return () => ipcRenderer.removeListener(PlatformChannels.LauncherHotkeyForwarded, handler);
+  },
+  /** 读取启动器热键真实注册状态（设置页据此显示未授权/失败引导）。 */
+  getLauncherHotkeyStatus: (): Promise<LauncherHotkeyStatus> =>
+    ipcRenderer.invoke(PlatformChannels.GetLauncherHotkeyStatus),
+  /** 强制重新注册启动器热键（授权后「重新检测」），返回最新状态。 */
+  retryLauncherHotkey: (): Promise<LauncherHotkeyStatus> =>
+    ipcRenderer.invoke(PlatformChannels.RetryLauncherHotkey),
+  /** 打开 macOS「辅助功能」系统设置页。 */
+  openLauncherAccessibilitySettings: () =>
+    ipcRenderer.invoke(PlatformChannels.OpenLauncherAccessibilitySettings),
+  /** 订阅启动器热键真实状态变化（授权后自动恢复等），返回 disposer。 */
+  onLauncherHotkeyStatusChanged: (
+    callback: (status: LauncherHotkeyStatus) => void,
+  ): (() => void) => {
+    const handler = (_event: unknown, status: LauncherHotkeyStatus) => callback(status);
+    ipcRenderer.on(PlatformChannels.LauncherHotkeyStatusChanged, handler);
+    return () => ipcRenderer.removeListener(PlatformChannels.LauncherHotkeyStatusChanged, handler);
   },
   /** 注册 main 进程要求聚焦指定 workspace tab 的回调，返回 disposer */
   onFocusTab: (callback: (path: string) => void): (() => void) => {

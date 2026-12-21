@@ -744,10 +744,25 @@ export interface LauncherProjectOption {
   workspaceIdentity?: string;
 }
 
+/** 启动器热键注册失败的细分原因：accessibility = macOS 缺少辅助功能授权。 */
+export type LauncherHotkeyUnavailableReason =
+  | "accessibility"
+  | "conflict"
+  | "invalid"
+  | "unavailable";
+
+/** 启动器热键在系统层面的真实状态（给设置页/启动器展示引导与重试入口，不能把失败吞成成功）。 */
+export type LauncherHotkeyStatus =
+  | { state: "registered"; accelerator: string }
+  | { state: "disabled" }
+  | { state: "unavailable"; accelerator: string; reason: LauncherHotkeyUnavailableReason };
+
 /** 启动器窗口初始化状态（快捷键、平台、能力、可选项目）。 */
 export interface LauncherRuntimeState {
   shortcut: string;
   platform: string;
+  /** 启动器热键的真实注册状态；缺省表示旧宿主未上报。 */
+  hotkeyStatus?: LauncherHotkeyStatus;
   launcherEnabled: boolean;
   screenshotEnabled: boolean;
   screenshotShortcut: string;

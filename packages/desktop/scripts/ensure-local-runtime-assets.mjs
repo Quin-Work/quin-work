@@ -36,6 +36,9 @@ const shouldRequireWindowsBrowserImportHelper =
 // ENOENT 后 fail-open：浮窗照常显示、只是不再跟随系统设置窗口，且全程无报错，问题只能靠翻日志发现。
 // 缺 Xcode CLT 时 build 脚本自身 warn 后 exit 0，这里仍保持 not ready，至多每次 dev 多跑一次秒级脚本。
 const shouldRequireMacosWindowBounds = target.os === "darwin";
+// 启动器右 Alt 热键依赖 macOS 键盘钩子 helper（CGEventTap，down/up 两相）。产物同样被 .gitignore
+// 排除，dev 链自检缺失后跑 prepare:macos-keyboard-hook，避免开发态静默回退成「快捷键不可用」。
+const shouldRequireMacosKeyboardHook = target.os === "darwin";
 // 预装工具的 Windows 入口是 shim exe；开发态装预装工具时就地写入口，缺了会静默退化成
 // 「入口未同步」。构建链已无条件产出它，dev 链同样自检。
 const shouldRequireWindowsPreinstalledEntryShim = target.os === "win32";
@@ -99,6 +102,16 @@ const REQUIRED_LOCAL_RUNTIME_ASSETS = [
           script: "prepare:macos-window-bounds",
           isReady: () =>
             existsSync(join(desktopRoot, "resources", "macos-window-bounds", "quin-window-bounds")),
+        },
+      ]
+    : []),
+  ...(shouldRequireMacosKeyboardHook
+    ? [
+        {
+          label: "macOS keyboard hook helper",
+          script: "prepare:macos-keyboard-hook",
+          isReady: () =>
+            existsSync(join(desktopRoot, "resources", "keyboard-hook", "quin-keyboard-hook")),
         },
       ]
     : []),

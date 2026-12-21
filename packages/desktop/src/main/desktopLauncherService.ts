@@ -20,6 +20,7 @@ import {
   SCREENSHOT_FREEZE_HIDE_MS,
   type AppSettings,
   type LauncherDictationPayload,
+  type LauncherHotkeyStatus,
   type LauncherListSlashCommandsPayload,
   type LauncherListSlashCommandsResult,
   type LauncherRelocatePayload,
@@ -100,11 +101,18 @@ export interface DesktopLauncherServiceOptions {
   markOnboardingSeen?: () => Promise<void>;
   /** 启动器唤起、窗口尚未显示前触发（用于预热冻结帧截图）。 */
   onPrewarmCapture?: () => void;
+  /** 启动器热键真实状态变化（授权后自动恢复、冲突、未授权等），主进程可据此广播给各窗口。 */
+  onHotkeyStatusChanged?: (status: LauncherHotkeyStatus) => void;
 }
 
 export interface DesktopLauncherService {
   start: () => Promise<void>;
-  refreshHotkey: () => Promise<void>;
+  /** 刷新启动器热键；force=true 时忽略「同键位已注册」的幂等短路强制重注册（重新检测/授权后重试）。 */
+  refreshHotkey: (options?: { force?: boolean }) => Promise<void>;
+  /** 读取启动器热键的真实注册状态（含 macOS 辅助功能未授权）。 */
+  getHotkeyStatus: () => LauncherHotkeyStatus;
+  /** 强制重注册启动器热键并返回最新状态。 */
+  retryHotkey: () => Promise<LauncherHotkeyStatus>;
   /** 当前启动器窗口（可能尚未创建或已销毁）；供截图等服务共享授权。 */
   getWindow: () => BrowserWindow | null;
   /** 唤起启动器并把一张外部附件（如独立截图「回到启动器」）回填进输入框。 */
@@ -139,6 +147,21 @@ export function createDesktopLauncherService(
   // 每次窗口重建时带上当前主题/语言作为查询参数。
   let settingsTheme = "system";
   let settingsLocale = "zh-CN";
+  /** 启动器热键真实状态：不能把「helper 已退出/未授权」吞成注册成功。 */
+  let hotkeyStatus: LauncherHotkeyStatus = { state: "disabled" };
+
+  const setHotkeyStatus = (next: LauncherHotkeyStatus): void => {
+    if (JSON.stringify(hotkeyStatus) === JSON.stringify(next)) {
+      hotkeyStatus = next;
+      return;
+    }
+    hotkeyStatus = next;
+    try {
+      options.onHotkeyStatusChanged?.(next);
+    } catch (error) {
+      logger.warn("[launcher] hotkey status listener failed", error);
+    }
+  };
 
   const getArbitrator = (): GlobalHotkeyArbitrator => {
     if (registrar) return registrar;
@@ -198,6 +221,7 @@ export function createDesktopLauncherService(
     return {
       shortcut: launcher.shortcut,
       platform: process.platform,
+      hotkeyStatus,
       launcherEnabled: launcher.enabled,
       screenshotEnabled: screenshot.enabled,
       screenshotShortcut: screenshot.shortcut,
@@ -502,7 +526,7 @@ export function createDesktopLauncherService(
 
   let lastRuntimeState: LauncherRuntimeState | null = null;
 
-  const refreshHotkey = async (): Promise<void> => {
+  const refreshHotkey = async (refreshOptions?: { force?: boolean }): Promise<void> => {
     const settings = await options.getSettings();
     settingsTheme = "system";
     settingsLocale = settings.locale || settingsLocale;
@@ -513,6 +537,12 @@ export function createDesktopLauncherService(
         : launcher.shortcut;
     const arbitrator = getArbitrator();
     const ownerId = "launcher";
+    if (refreshOptions?.force && registeredShortcut) {
+      // 「重新检测 / 授权后重试」：先放开旧的再重注册，不能走下面的幂等短路。
+      arbitrator.unregister(ownerId, registeredShortcut);
+      registeredShortcut = null;
+      pressController.cancelPress();
+    }
     if (registeredShortcut && registeredShortcut !== desired) {
       arbitrator.unregister(ownerId, registeredShortcut);
       registeredShortcut = null;
@@ -523,6 +553,7 @@ export function createDesktopLauncherService(
         arbitrator.unregister(ownerId, registeredShortcut);
         registeredShortcut = null;
       }
+      setHotkeyStatus({ state: "disabled" });
       lastRuntimeState = await buildRuntimeState();
       return;
     }
@@ -537,11 +568,22 @@ export function createDesktopLauncherService(
         pressController.press();
         setTimeout(() => pressController.release(), 0);
       },
+      // helper 的失败（如 macOS 辅助功能未授权）发生在 register 返回之后：如实更新状态。
+      onStatusChange: (status) => {
+        if (registeredShortcut !== desired) return;
+        if (status.state === "registered") {
+          setHotkeyStatus({ state: "registered", accelerator: desired });
+        } else {
+          setHotkeyStatus({ state: "unavailable", accelerator: desired, reason: status.reason });
+        }
+      },
     });
     if (result.ok) {
       registeredShortcut = desired;
+      setHotkeyStatus({ state: "registered", accelerator: desired });
     } else {
       logger.warn("[launcher] hotkey registration failed", result);
+      setHotkeyStatus({ state: "unavailable", accelerator: desired, reason: result.reason });
     }
     lastRuntimeState = await buildRuntimeState();
     if (settingsLocale) {
@@ -687,6 +729,11 @@ export function createDesktopLauncherService(
       }
     },
     refreshHotkey,
+    getHotkeyStatus: () => hotkeyStatus,
+    async retryHotkey() {
+      await refreshHotkey({ force: true });
+      return hotkeyStatus;
+    },
     getWindow: () => (win && !win.isDestroyed() ? win : null),
     presentWithAttachment(attachment) {
       pendingAttach = attachment;
