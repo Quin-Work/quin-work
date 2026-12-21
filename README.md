@@ -194,10 +194,10 @@ pnpm bundle:desktop -- --help
 
 默认目标为 macOS arm64，默认输出目录为 `packages/desktop/dist/`。`--os` 支持 `mac`、`win`、`linux`，`--arch` 支持 `x64`、`arm64`；实际打包与签名需要目标平台对应的工具和配置。
 
-安装：双击打开产物 DMG，将 Quin Work 拖入"应用程序"。本地构建未签名，首次打开若被 macOS 拦截，执行：
+安装：双击打开产物 DMG，将 Quin Work 拖入“应用程序”。未配置 Developer ID 证书时 macOS 产物使用 ad-hoc 签名（本地和 CI 发布一致），首次打开会提示“无法验证开发者”：到“系统设置 > 隐私与安全性”点“仍要打开”（macOS 15 起右键“打开”不再生效），或执行：
 
 ```bash
-sudo xattr -rd com.apple.quarantine /Applications/Quin Work.app
+xattr -dr com.apple.quarantine "/Applications/Quin Work.app"
 ```
 
 ### Quin Work 命令行版

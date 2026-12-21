@@ -65,6 +65,11 @@ const macSigningIdentity =
   rawMacSigningIdentity?.replace(/^Developer ID Application:\s*/, "") ?? null;
 const shouldEnableMacSigning =
   process.env.QUIN_ENABLE_MAC_SIGN === "1" && Boolean(macSigningIdentity);
+// 没有 Developer ID 证书时不能跳过签名（identity: null）：Apple Silicon 只允许执行带有效
+// 签名的 arm64 二进制，未签名的 .app 经 Gatekeeper 评估会直接报「已损坏，无法打开」。
+// 这里用 ad-hoc 签名（"-"）兜底，用户下载后首次打开会提示「无法验证开发者」，
+// 可在「系统设置 > 隐私与安全性」点「仍要打开」；拿到 Developer ID 后再打开 QUIN_ENABLE_MAC_SIGN。
+const macCodeSignIdentity = shouldEnableMacSigning ? macSigningIdentity : "-";
 const workspaceRoot = resolve(import.meta.dirname, "../..");
 const desktopPackageRoot = import.meta.dirname;
 // Computer Use Helper（macOS .app、Windows runtime）只随真实 producer 打包；开源占位包下跳过随包资源与校验。
@@ -1039,7 +1044,8 @@ export default {
     // z-code 之前只有本地未签名打包配置，CI 即使注入了证书变量，
     // electron-builder 也不会自动切到 hardened runtime / entitlement 这套发布参数。
     // 这里显式收拢到环境开关，保证本地开发不被签名配置绑死，CI 发布时再按需打开。
-    identity: shouldEnableMacSigning ? macSigningIdentity : null,
+    // 未打开开关（无 Developer ID 证书）时仍走 ad-hoc 签名 "-"，保证 arm64 产物可执行。
+    identity: macCodeSignIdentity,
     // macOS 产物采用“build 阶段签名 + 独立公证阶段”的两段式流水线。
     // 如果这里不显式关闭 electron-builder 内置 notarize，它会在 build 阶段读取 Apple 凭据后直接尝试公证，
     // 并强制要求 APPLE_APP_SPECIFIC_PASSWORD，导致 build 还没产出 DMG 就提前失败。
@@ -1054,11 +1060,18 @@ export default {
     // 命中后可跳过已预签名目录的重复签名/遍历，同时保留主 app 与框架签名。
     // CUA Helper 在独立 job 中已完成 Developer ID 签名和 notarization staple；
     // electron-builder 若再次签名嵌套 Helper 会改变 CDHash，使最终用户包中的 staple 失效。
-    signIgnore: [
-      "[/\\\\]Contents[/\\\\]Resources[/\\\\]cua-helper([/\\\\]|$)",
-      "[/\\\\]Contents[/\\\\]Resources[/\\\\]glm([/\\\\]|$)",
-      "[/\\\\]Contents[/\\\\]Resources[/\\\\]tools([/\\\\]|$)",
-    ],
+    // 以下目录只在 Developer ID 真签名链路（存在独立预签名+公证 job）下可以跳过：
+    // ad-hoc 签名没有外部预签名兜底，必须让 electron-builder 深度签完包内全部 Mach-O
+    // （tools/ripgrep、native-search、window-bounds 等），否则 arm64 上二进制无法执行。
+    ...(shouldEnableMacSigning
+      ? {
+          signIgnore: [
+            "[/\\\\]Contents[/\\\\]Resources[/\\\\]cua-helper([/\\\\]|$)",
+            "[/\\\\]Contents[/\\\\]Resources[/\\\\]glm([/\\\\]|$)",
+            "[/\\\\]Contents[/\\\\]Resources[/\\\\]tools([/\\\\]|$)",
+          ],
+        }
+      : {}),
   },
   win: {
     target: ["nsis"],

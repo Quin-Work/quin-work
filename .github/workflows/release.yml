@@ -27,13 +27,27 @@ name: Release
 #     quin-runtime-host.exe 与验签器 quin-update-signature.exe（afterPack 会断言它存在且
 #     架构正确）。
 # mac-arm64 无此类依赖，native-search 的 arm64 归档已齐。
-# 外加一份 SHA256SUMS，供下载后校验。
+# 外加每个平台/架构的 electron-updater 更新清单与一份 SHA256SUMS，供下载后校验。
 #
-# 与上游一致，本流水线**不产出**：Linux 安装包、CLI SEA 单文件、electron-updater 更新清单
-#（latest*.yml）与 COS 镜像上传。COS 镜像仍可手工触发 upload-release-cos.yml 补传。
+# 自动更新：构建期烘焙 QUIN_AUTO_UPDATE=1 与 QUIN_UPDATE_GITHUB_REPO=<github.repository>，
+# 客户端走 electron-updater 的 GitHub Releases provider（公开仓库无需 token）检查新版本。
+# 清单必须按架构命名（macOS latest-<arch>-mac.yml、Windows latest-<arch>.yml），
+# 否则同 Release 的多架构文件会互相覆盖；见 packages/desktop/scripts/prepare-github-update-metadata.mjs。
+# 不走上游 ZCode 的任何更新接口，也不依赖 quinwork.com 服务端 manifest。
+#
+# 与上游一致，本流水线**不产出**：Linux 安装包、CLI SEA 单文件与 COS 镜像上传。
+# COS 镜像仍可手工触发 upload-release-cos.yml 补传。
+#
+# macOS 签名：没有 Apple 证书时 electron-builder 默认走 ad-hoc 签名（identity "-"），
+# 无需任何 secret 即可出可执行的 arm64 包；同事首次打开需在
+# 「系统设置 > 隐私与安全性」点一次「仍要打开」。日后接入 Developer ID 后，在 package
+# job 注入 QUIN_ENABLE_MAC_SIGN=1、APPLE_SIGNING_IDENTITY 与 CSC_LINK/CSC_KEY_PASSWORD
+# 即可切到真签名（并需补公证，见 docs/desktop/macos-dmg-signing-notarization.md）。
 #
 # 触发：push v* tag 自动全量；或手动 dispatch（可只选部分平台、可指定 Release tag）。
 # 版本号唯一来源是根 package.json 的 version；tag 与它不一致时直接失败，避免发错版本。
+# 更新说明：每次发版前新增 release-notes/<version>.md，发布时原样作为 GitHub Release 正文
+#（客户端更新弹窗与更新入口提示读取这份内容）；缺失时 release 阶段直接失败。
 
 on:
   push:
@@ -69,6 +83,9 @@ concurrency:
 env:
   # 不设 production 会产出 Preview 测试包（productName 带 Preview、文件名带 _TEST、连测试后端）。
   QUIN_ENV: production
+  # 发布包启用客户端自动更新，并把对应的 GitHub 仓库烘焙进 build-meta.json 供 GitHub Releases provider 读取。
+  QUIN_AUTO_UPDATE: "1"
+  QUIN_UPDATE_GITHUB_REPO: ${{ github.repository }}
   PNPM_CONFIG_CONFIRM_MODULES_PURGE: "false"
   # macOS 托管 runner 仅约 7GB RAM，串行构建 workspace 包防 OOM。
   PNPM_CONFIG_WORKSPACE_CONCURRENCY: "1"
@@ -217,8 +234,20 @@ jobs:
           QUIN_SKIP_PREPARE: "1"
           QUIN_SKIP_BUILD: "1"
 
-      # 只收集上游同款安装包：mac 的 dmg/zip、win 的 exe。
-      # 更新清单（latest*.yml）与 blockmap 不上传，和上游产物集保持一致。
+      # electron-builder 只按平台产出 latest-mac.yml / latest.yml，多架构同 Release 会冲突；
+      # 这里按架构改名（latest-<arch>-mac.yml / latest-<arch>.yml），并与 GitHub 资产名对齐。
+      - name: Prepare GitHub update metadata
+        env:
+          QUIN_OS: ${{ matrix.quinOs }}
+          QUIN_ARCH: ${{ matrix.quinArch }}
+        run: |
+          set -euo pipefail
+          node packages/desktop/scripts/prepare-github-update-metadata.mjs \
+            --output-dir packages/desktop/dist \
+            --os "$QUIN_OS" \
+            --arch "$QUIN_ARCH"
+
+      # 收集上游同款安装包：mac 的 dmg/zip、win 的 exe，外加按架构命名的更新清单。
       - name: Collect desktop installer artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -227,6 +256,7 @@ jobs:
             packages/desktop/dist/*.dmg
             packages/desktop/dist/*.zip
             packages/desktop/dist/*.exe
+            packages/desktop/dist/latest-*.yml
           if-no-files-found: error
           retention-days: 14
 
@@ -271,7 +301,7 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      # 产物集必须与上游一致：六个安装包，一个不多一个不少。
+      # 产物集必须与预期一致：各平台安装包 + 按架构命名的 electron-updater 清单，一个不多一个不少。
       # 只选了部分平台手动发版时，这里按实际平台校验，避免误把半个版本挂上 Release。
       - name: Verify expected artifacts
         env:
@@ -291,12 +321,13 @@ jobs:
           fi
           IFS=',' read -ra parts <<< "$wanted"
           for plat in "${parts[@]}"; do
+            arch="${plat##*-}"
             case "$plat" in
               mac-arm64|mac-x64)
-                expected+=("Quin Work-${version}-${plat}.dmg" "Quin Work-${version}-${plat}.zip")
+                expected+=("Quin Work-${version}-${plat}.dmg" "Quin Work-${version}-${plat}.zip" "latest-${arch}-mac.yml")
                 ;;
               win-arm64|win-x64)
-                expected+=("Quin Work-${version}-${plat}.exe")
+                expected+=("Quin Work-${version}-${plat}.exe" "latest-${arch}.yml")
                 ;;
             esac
           done
@@ -326,18 +357,23 @@ jobs:
           mv SHA256SUMS release-assets/SHA256SUMS
           cat release-assets/SHA256SUMS
 
+      # 更新内容（客户端更新弹窗/入口提示读取 GitHub Release 正文）来自 release-notes/<version>.md。
+      - name: Verify release notes file
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          notes="release-notes/${VERSION}.md"
+          if [ ! -s "$notes" ]; then
+            echo "::error::missing or empty release notes file: ${notes}（发版前请新增该版本的更新说明）" >&2
+            exit 1
+          fi
+
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.rel.outputs.tag }}
           name: ${{ steps.rel.outputs.tag }}
-          body: |
-            Quin Work ${{ needs.prepare.outputs.version }}
-
-            macOS arm64 · macOS x64 · Windows arm64 · Windows x64
-
-            Build source: `${{ github.sha }}`
-
-            使用随附的 `SHA256SUMS` 校验下载文件。
+          body_path: release-notes/${{ needs.prepare.outputs.version }}.md
           files: release-assets/*
           fail_on_unmatched_files: true

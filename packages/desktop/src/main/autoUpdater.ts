@@ -1022,6 +1022,14 @@ function resolveGitHubUpdateRepo(): string | null {
   return readBuildMetadata()?.updateGitHubRepo?.trim() || null;
 }
 
+// GitHub Releases 更新清单必须按架构分文件：同一个 Release 同时挂 mac-arm64 与 mac-x64
+// 时只生成一份 latest-mac.yml，后上传的会覆盖先上传的，客户端还可能下到另一架构的包。
+// CI 会把清单重命名为 latest-<arch>-mac.yml（macOS）/ latest-<arch>.yml（Windows），
+// 与本函数的 channel（配合 electron-updater 的 channel + 平台后缀拼文件名规则）保持一致。
+export function resolveGitHubUpdateChannel(arch: string = process.arch): string {
+  return `latest-${arch}`;
+}
+
 function applyGitHubUpdateProvider(
   githubUpdateRepo: string,
   options: InitAutoUpdaterOptions,
@@ -1037,9 +1045,16 @@ function applyGitHubUpdateProvider(
     return;
   }
   // electron-updater 内置 GitHub provider：从 <owner>/<repo> 的最新 Release
-  // 拉取 latest-mac.yml / latest.yml / latest-linux.yml 并解析更新（仓库需公开可读）。
-  autoUpdater.setFeedURL({ provider: "github", owner, repo });
-  logger.info(`[auto-update] github releases provider applied owner=${owner} repo=${repo}`);
+  // 拉取 latest-<arch>-mac.yml / latest-<arch>.yml 并解析更新（仓库需公开可读）。
+  autoUpdater.setFeedURL({
+    provider: "github",
+    owner,
+    repo,
+    channel: resolveGitHubUpdateChannel(),
+  });
+  logger.info(
+    `[auto-update] github releases provider applied owner=${owner} repo=${repo} channel=${resolveGitHubUpdateChannel()}`,
+  );
 }
 
 function applyManifestUpdateProvider(options: InitAutoUpdaterOptions): void {

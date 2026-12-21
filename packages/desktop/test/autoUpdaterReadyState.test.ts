@@ -241,6 +241,7 @@ describe("autoUpdater ready state sync", () => {
     });
     delete process.env["TEST_UPDATER_ARCH"];
     delete process.env["QUIN_UPDATE_FEED_URL"];
+    delete process.env["QUIN_UPDATE_GITHUB_REPO"];
     delete process.env["QUIN_AUTO_UPDATE_DEV"];
     delete process.env["QUIN_AUTO_UPDATE_DEV_VERSION"];
     readFileMock.mockReset();
@@ -299,6 +300,28 @@ describe("autoUpdater ready state sync", () => {
       expect.objectContaining({
         provider: "custom",
         releasePlatform: "linux-aarch64",
+      }),
+    );
+    expect(autoUpdaterMock.checkForUpdates).toHaveBeenCalledTimes(1);
+  });
+
+  it("配置 QUIN_UPDATE_GITHUB_REPO 后走 GitHub Releases provider，并按架构选择更新清单", async () => {
+    mockProcessPlatform("darwin");
+    process.env["TEST_UPDATER_ARCH"] = "arm64";
+    process.env["QUIN_UPDATE_GITHUB_REPO"] = "Quin-Work/quin-work";
+
+    const { initAutoUpdater, resolveGitHubUpdateChannel } = await import(
+      "../src/main/autoUpdater.js"
+    );
+    initAutoUpdater();
+
+    expect(resolveGitHubUpdateChannel("arm64")).toBe("latest-arm64");
+    expect(autoUpdaterMock.setFeedURL).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: "github",
+        owner: "Quin-Work",
+        repo: "quin-work",
+        channel: `latest-${process.arch}`,
       }),
     );
     expect(autoUpdaterMock.checkForUpdates).toHaveBeenCalledTimes(1);
