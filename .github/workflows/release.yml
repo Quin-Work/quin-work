@@ -103,7 +103,7 @@ jobs:
       matrix: ${{ steps.set.outputs.matrix }}
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Read root package version
         id: version
@@ -171,18 +171,20 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # 刻意不配 setup-node 的 cache: pnpm——它执行时 pnpm 尚未由 corepack 提供，会直接失败。
-      - uses: actions/setup-node@v4
+      # setup-node v5 会按 packageManager 字段自动启用包管理器缓存，必须显式关闭保持原行为。
+      - uses: actions/setup-node@v5
         with:
           node-version: "24"
+          package-manager-cache: false
 
       - name: Enable pinned pnpm
         run: corepack enable
 
       - name: Cache Electron runtime and electron-builder binaries
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ${{ github.workspace }}/.electron-cache
@@ -226,6 +228,12 @@ jobs:
       - name: Build workspace
         run: pnpm run build:bootstrap
 
+      # 托管 macOS runner 的 Spotlight 可能索引刚挂载的 DMG 卷，导致 dmgbuild 卸载卷时
+      # 偶发 hdiutil "Resource busy"；bundle.mjs 会整步骤重试，这里先关闭索引降低复发概率。
+      - name: Disable Spotlight indexing before DMG packaging
+        if: matrix.quinOs == 'mac'
+        run: sudo mdutil -a -i off || true
+
       # 只执行 electron-builder + 运行时依赖校验 + 产物体积审计。
       # 目标平台显式传参：bundle.mjs 的缺省值是 mac/arm64，Windows runner 上不传会打错平台。
       - name: Package desktop app
@@ -249,7 +257,7 @@ jobs:
 
       # 收集上游同款安装包：mac 的 dmg/zip、win 的 exe，外加按架构命名的更新清单。
       - name: Collect desktop installer artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: desktop-${{ matrix.plat }}
           path: |
@@ -272,7 +280,7 @@ jobs:
        (github.event_name == 'workflow_dispatch' && inputs.attach_release == true))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Resolve release tag
         id: rel
@@ -295,7 +303,7 @@ jobs:
           esac
 
       - name: Download artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           pattern: desktop-*
           path: release-assets
@@ -370,7 +378,7 @@ jobs:
           fi
 
       - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.rel.outputs.tag }}
           name: ${{ steps.rel.outputs.tag }}

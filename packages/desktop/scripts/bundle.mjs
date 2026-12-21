@@ -116,6 +116,9 @@ const requiredRuntimeModules = [
 ];
 const electronBuilderRetryCount = 3;
 const electronBuilderRetryDelayMs = 5_000;
+// hdiutil detach 偶发 Resource busy（托管 runner 上 Spotlight/Finder 短时占用新挂载卷），
+// 重试整个 electron-builder 前多等一会儿，避免立刻再次撞上同一占用。
+const electronBuilderDmgDetachRetryDelayMs = 30_000;
 const electronBuilderHeartbeatIntervalMs = 30_000;
 export const DEFAULT_ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/";
 export const NPMMIRROR_ELECTRON_BUILDER_BINARIES_MIRROR =
@@ -476,7 +479,17 @@ async function runTimedAsync(label, fn) {
   }
 }
 
+export function isMacDmgDetachBusyFailure(output) {
+  const normalizedOutput = output.toLowerCase();
+  return (
+    normalizedOutput.includes("unable to detach device cleanly") ||
+    normalizedOutput.includes("hdiutil: couldn't eject")
+  );
+}
+
 function shouldRetryElectronBuilderFailure(output) {
+  if (isMacDmgDetachBusyFailure(output)) return true;
+
   const normalizedOutput = output.toLowerCase();
   const transientSignals = [
     "github.com/electron-userland/electron-builder-binaries/releases/download",
@@ -616,13 +629,20 @@ async function runElectronBuilderWithRetry(args, envPatch) {
       );
     }
 
+    const dmgDetachBusy = isMacDmgDetachBusyFailure(failureOutput);
+    const retryDelayMs = dmgDetachBusy
+      ? electronBuilderDmgDetachRetryDelayMs
+      : electronBuilderRetryDelayMs;
     // Windows 打包机偶发在下载 NSIS 资源时被 GitHub 连接中断，electron-builder 会把这类瞬时网络错误
     // 统一折叠成 ERR_ELECTRON_BUILDER_CANNOT_EXECUTE，导致流水线把可恢复抖动误判成配置失败。
-    // 这里仅对下载类信号做有限次重试，既提高首轮 cache miss 时的稳定性，也避免把真实构建错误无限吞掉。
+    // macOS DMG 的 hdiutil detach 也会偶发 Resource busy（dmgbuild 内部重试耗尽后退回这里）。
+    // 这里仅对这类瞬时失败做有限次重试，既提高稳定性，也避免把真实构建错误无限吞掉。
     console.warn(
-      `[bundle] electron-builder 下载资源失败，${electronBuilderRetryDelayMs}ms 后重试 (${attempt}/${electronBuilderRetryCount})`,
+      dmgDetachBusy
+        ? `[bundle] macOS DMG 卸载卷 Resource busy，${retryDelayMs}ms 后重试 (${attempt}/${electronBuilderRetryCount})`
+        : `[bundle] electron-builder 下载资源失败，${retryDelayMs}ms 后重试 (${attempt}/${electronBuilderRetryCount})`,
     );
-    await sleep(electronBuilderRetryDelayMs);
+    await sleep(retryDelayMs);
   }
 }
 

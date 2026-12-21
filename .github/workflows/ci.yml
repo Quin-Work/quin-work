@@ -23,10 +23,12 @@ jobs:
     name: Brand residual gate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "24"
+          # 显式关闭 v5 自动缓存探测：此时 corepack/pnpm 尚未启用。
+          package-manager-cache: false
       - name: Reject legacy brand references
         run: node scripts/check-brand-residuals.mjs
 
@@ -34,10 +36,12 @@ jobs:
     name: Typecheck, lint, unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "24"
+          # 显式关闭 v5 自动缓存探测：此时 corepack/pnpm 尚未启用。
+          package-manager-cache: false
 
       # 仓库通过 packageManager 字段锁定 pnpm 版本；corepack 保证 CI 与本地一致。
       - name: Enable pinned pnpm
