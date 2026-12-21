@@ -12,6 +12,7 @@ const electronMocks = vi.hoisted(() => {
     on: vi.fn(),
     once: vi.fn(),
     setWindowButtonPosition: vi.fn(),
+    setWindowButtonVisibility: vi.fn(),
     setTitleBarOverlay: vi.fn(),
     webContents: {
       id: 17,
@@ -92,12 +93,14 @@ describe("desktopWindowChrome", () => {
     stubProcessPlatform(originalPlatform);
     electronMocks.browserWindowConstructor.mockReset();
     electronMocks.browserWindowInstance.isDestroyed.mockClear();
-    electronMocks.browserWindowInstance.isFullScreen.mockClear();
+    electronMocks.browserWindowInstance.isFullScreen.mockReset();
+    electronMocks.browserWindowInstance.isFullScreen.mockReturnValue(false);
     electronMocks.browserWindowInstance.isMaximized.mockReset();
     electronMocks.browserWindowInstance.isMaximized.mockReturnValue(false);
     electronMocks.browserWindowInstance.on.mockClear();
     electronMocks.browserWindowInstance.maximize.mockClear();
     electronMocks.browserWindowInstance.setWindowButtonPosition.mockClear();
+    electronMocks.browserWindowInstance.setWindowButtonVisibility.mockClear();
     electronMocks.browserWindowInstance.setTitleBarOverlay.mockClear();
     electronMocks.browserWindowInstance.webContents.getURL.mockReset();
     electronMocks.browserWindowInstance.webContents.getURL.mockReturnValue("");
@@ -222,6 +225,56 @@ describe("desktopWindowChrome", () => {
     expect(electronMocks.browserWindowInstance.webContents.send).toHaveBeenLastCalledWith(
       PlatformChannels.DesktopWindowChromeStateChanged,
       expect.objectContaining({ isMaximized: false }),
+    );
+  });
+
+  it("restores the macOS traffic lights when the window enters fullscreen", async () => {
+    stubProcessPlatform("darwin");
+    const { createBrowserWindow } = await import("../src/main/desktopWindowChrome.js");
+
+    createBrowserWindow({
+      iconPath: "icon.png",
+      preloadPath: "preload.js",
+      logger: { warn: vi.fn() },
+    });
+
+    const enterFullScreenHandler = electronMocks.browserWindowInstance.on.mock.calls.find(
+      ([event]) => event === "enter-full-screen",
+    )?.[1] as (() => void) | undefined;
+    expect(enterFullScreenHandler).toBeTypeOf("function");
+
+    // 回归：macOS 全屏会隐藏标题栏容器，红绿灯需要显式重新显示，否则 88px 安全区只剩空白。
+    enterFullScreenHandler?.();
+    expect(electronMocks.browserWindowInstance.setWindowButtonVisibility).toHaveBeenCalledWith(
+      true,
+    );
+    expect(electronMocks.browserWindowInstance.webContents.send).toHaveBeenCalledWith(
+      PlatformChannels.WindowFullscreenChanged,
+      false,
+    );
+
+    // 非 macOS 不应调用仅 macOS 可用的 API。
+    electronMocks.browserWindowInstance.setWindowButtonVisibility.mockClear();
+    stubProcessPlatform("win32");
+    enterFullScreenHandler?.();
+    expect(electronMocks.browserWindowInstance.setWindowButtonVisibility).not.toHaveBeenCalled();
+  });
+
+  it("restores the macOS traffic lights when the window loads already fullscreen", async () => {
+    stubProcessPlatform("darwin");
+    const { createBrowserWindow } = await import("../src/main/desktopWindowChrome.js");
+
+    createBrowserWindow({
+      iconPath: "icon.png",
+      preloadPath: "preload.js",
+      logger: { warn: vi.fn() },
+    });
+
+    electronMocks.browserWindowInstance.isFullScreen.mockReturnValue(true);
+    getWebContentsOnceHandler("did-finish-load")();
+
+    expect(electronMocks.browserWindowInstance.setWindowButtonVisibility).toHaveBeenCalledWith(
+      true,
     );
   });
 

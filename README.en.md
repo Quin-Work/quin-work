@@ -36,16 +36,6 @@ Quin Work is an AI coding workspace with desktop, browser, and terminal interfac
 > are in place, while the enterprise server login (`/api/auth/login`, HTTPS and cross-origin setup) is still to
 > come; the web share-management page ships together with the enterprise team work.
 
-For a feature-level comparison with the upstream product — what Quin added, what is not migrated yet, and
-which defaults are stricter — see [docs/quin-vs-zcode.md](docs/quin-vs-zcode.md).
-
-## Updates
-
-- 2026-12-11: Quin Work v2.1.2 · upstream v4.1.2 + v4.2.0
-- 2026-11-14: Quin Work v1.0.0 · upstream v3.17.2
-- 2026-10-10: Quin Work v3.15.1 · upstream v3.15.1 (that release reused the upstream version number)
-- 2026-9-23: Quin Work v3.14.3 · upstream v3.14.3 (that release reused the upstream version number)
-
 ## Setup
 
 Install Git, Node.js **24.14.0**, and pnpm **10.33.2**. [mise.toml](mise.toml) is the source of truth for tool versions. Run all development and packaging commands below from the repository root.

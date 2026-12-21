@@ -194,6 +194,20 @@ export function applyAppIcon(iconPath: string) {
   }
 }
 
+/**
+ * macOS 进入原生全屏后重新显示红绿灯。
+ *
+ * 根因：titleBarStyle: "hidden" 的红绿灯挂在系统标题栏容器里，macOS 进入全屏时
+ * AppKit 会隐藏该容器；Electron 只在离开全屏时恢复它（NotifyWindowLeaveFullScreen），
+ * 所以全屏下窗口左上角只剩标题栏预留的 88px 空白安全区。调用
+ * setWindowButtonVisibility(true) 会让 Electron 重新显示标题栏容器，并把按钮
+ * 保持在 trafficLightPosition 指定的位置。
+ */
+function restoreMacOSFullscreenTrafficLights(targetWindow: BrowserWindow) {
+  if (process.platform !== "darwin" || targetWindow.isDestroyed()) return;
+  targetWindow.setWindowButtonVisibility(true);
+}
+
 function syncWindowFullscreenState(targetWindow: BrowserWindow) {
   if (targetWindow.isDestroyed()) {
     return;
@@ -708,6 +722,7 @@ export function createBrowserWindow(options: {
   }
 
   win.on("enter-full-screen", () => {
+    restoreMacOSFullscreenTrafficLights(win);
     syncWindowFullscreenState(win);
   });
   win.on("leave-full-screen", () => {
@@ -730,6 +745,10 @@ export function createBrowserWindow(options: {
     // did-finish-load 后再按 setting.json 的档位重放一次，确保生产包和开发态 localhost 行为一致。
     win.webContents.setZoomFactor(initialDesktopZoomFactor);
     syncWindowControlsOverlayForZoomLevel(win, initialDesktopZoomLevel);
+    // 应用以全屏状态启动时不会再触发 enter-full-screen，需要在首屏加载后补一次。
+    if (win.isFullScreen()) {
+      restoreMacOSFullscreenTrafficLights(win);
+    }
     syncWindowFullscreenState(win);
   });
   win.webContents.on(
