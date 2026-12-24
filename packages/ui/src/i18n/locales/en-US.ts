@@ -3016,6 +3016,7 @@ const enUS: Record<string, string> = {
   "updateDialog.later": "Later",
   "update.toast.upToDate": "You're on the latest version (v{version})",
   "update.toast.available": "New version v{version} is available",
+  "update.toast.availableAction": "View update",
   "update.toast.downloading": "Downloading new version v{version}",
   "update.toast.alreadyDownloading": "Downloading new version ({progress}%)",
   "update.toast.ready": "v{version} downloaded, restart to install",

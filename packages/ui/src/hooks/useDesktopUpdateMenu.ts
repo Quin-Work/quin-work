@@ -40,6 +40,12 @@ export function useDesktopUpdateMenu(isDesktop: boolean) {
     labelId: getUpdateMenuLabelId(state),
     labelValues: getUpdateMenuLabelValues(state),
     checkForUpdates: () => {
+      // 已经发现新版本时，菜单项应直达更新窗口（展示更新内容/下载/重启），
+      // 不能只再做一次检查再弹 toast，否则用户点「发现新版本」没有任何后续动作。
+      if (state?.kind === "update-available" && platform.openUpdateStatusWindow) {
+        void platform.openUpdateStatusWindow();
+        return;
+      }
       void platform.executeDesktopCommand(DesktopCommandIds.CheckForUpdates);
     },
   };

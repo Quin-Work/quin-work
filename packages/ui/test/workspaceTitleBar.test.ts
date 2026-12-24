@@ -4,13 +4,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceTitleBar } from "@/app-shell/WorkspaceTitleBar.js";
 
-const { executeDesktopCommand, popupAppMenu } = vi.hoisted(() => ({
+const { executeDesktopCommand, popupAppMenu, openUpdateStatusWindow } = vi.hoisted(() => ({
   executeDesktopCommand: vi.fn().mockResolvedValue(undefined),
   popupAppMenu: vi.fn().mockResolvedValue(undefined),
+  openUpdateStatusWindow: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/hooks/usePlatform.js", () => ({
-  usePlatform: () => ({ executeDesktopCommand, popupAppMenu }),
+  usePlatform: () => ({ executeDesktopCommand, popupAppMenu, openUpdateStatusWindow }),
 }));
 vi.mock("@/ControlHintTooltip.js", () => ({
   ControlHintTooltip: ({ children }: { children: unknown }) => children,
@@ -68,6 +69,25 @@ describe("WorkspaceTitleBar", () => {
       x: expect.any(Number),
       y: expect.any(Number),
     });
+  });
+
+  it("Windows 标题栏渲染更新入口，点击打开独立更新窗口", () => {
+    render(
+      createElement(WorkspaceTitleBar, {
+        ...baseProps,
+        isWindowsDesktop: true,
+        updateState: {
+          kind: "update-available",
+          enabled: true,
+          version: "2.2.3",
+          channel: "stable",
+        },
+      }),
+    );
+    const entry = screen.getByTestId("desktop-update-entry");
+    expect(entry.textContent).toContain("updateReady.shortTitle");
+    fireEvent.click(entry);
+    expect(openUpdateStatusWindow).toHaveBeenCalledTimes(1);
   });
 
   it("后退可用、前进禁用，并回传侧栏切换", () => {

@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
     getUpdateState: vi.fn(),
     onUpdateStateChanged: vi.fn(),
     executeDesktopCommand: vi.fn(),
+    openUpdateStatusWindow: vi.fn(),
   },
 }));
 vi.mock("@/hooks/usePlatform.js", () => ({ usePlatform: () => mocks.platform }));
@@ -134,6 +135,23 @@ describe("帮助菜单更新状态", () => {
     expect(latest.visible).toBe(false);
     expect(mocks.platform.getUpdateState).not.toHaveBeenCalled();
     expect(mocks.platform.onUpdateStateChanged).not.toHaveBeenCalled();
+  });
+
+  it("发现新版本后点击帮助菜单直接打开更新窗口，不再重复检查只给 toast", async () => {
+    mocks.platform.getUpdateState.mockResolvedValue({
+      kind: "update-available",
+      enabled: true,
+      version: "2.2.3",
+    });
+    mocks.platform.onUpdateStateChanged.mockReturnValue(vi.fn());
+    mount();
+    await act(async () => {});
+    expect(latest.labelId).toBe("desktopMenu.help.updateAvailableVersion");
+    expect(latest.labelValues).toEqual({ version: "2.2.3" });
+
+    latest.checkForUpdates();
+    expect(mocks.platform.openUpdateStatusWindow).toHaveBeenCalledTimes(1);
+    expect(mocks.platform.executeDesktopCommand).not.toHaveBeenCalled();
   });
 
   it("可用版本和下载进度沿用原有菜单文案参数", () => {

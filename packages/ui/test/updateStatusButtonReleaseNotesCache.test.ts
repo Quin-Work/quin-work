@@ -184,7 +184,7 @@ describe("UpdateStatusButton release notes cache", () => {
 
     expect(latestDialogProps().open).toBe(false);
     const updateEntryButton = buttonPropsCalls.find(
-      (props) => typeof props.className === "string" && props.className.includes("bg-brand"),
+      (props) => props["data-testid"] === "desktop-update-entry",
     );
     expect(typeof updateEntryButton?.onClick).toBe("function");
 
@@ -237,7 +237,7 @@ describe("UpdateStatusButton release notes cache", () => {
     });
 
     const updateEntryButton = buttonPropsCalls.find(
-      (props) => typeof props.className === "string" && props.className.includes("bg-brand"),
+      (props) => props["data-testid"] === "desktop-update-entry",
     );
     expect(typeof updateEntryButton?.onClick).toBe("function");
 
@@ -376,7 +376,7 @@ describe("UpdateStatusButton release notes cache", () => {
     });
 
     const updateEntryButton = buttonPropsCalls.find(
-      (props) => typeof props.className === "string" && props.className.includes("bg-brand"),
+      (props) => props["data-testid"] === "desktop-update-entry",
     );
     await act(async () => {
       (updateEntryButton!.onClick as () => void)();

@@ -199,8 +199,9 @@ export function useAppChromeState({
       });
       setUpdateReadyVersion(version);
 
-      // Windows 桌面端收到更新时显示轻提示，不阻塞主界面
-      if (isWindowsDesktop && !hasShownUpdateToastRef.current) {
+      // 所有桌面端收到更新就绪后都在左下角显示轻提示，不阻塞主界面。
+      // 上游只在 Windows 展示；Quin 按产品要求对齐 macOS / Linux，统一使用同一 toast 与 4 秒时长。
+      if (isDesktop && !hasShownUpdateToastRef.current) {
         hasShownUpdateToastRef.current = true;
         toast(intl.formatMessage({ id: "update.toast.ready" }, { version }), {
           durationMs: 4000,
@@ -209,7 +210,7 @@ export function useAppChromeState({
         });
       }
     });
-  }, [platform, workspaceAbsPath, isWindowsDesktop, intl]);
+  }, [platform, workspaceAbsPath, isDesktop, intl]);
 
   useEffect(() => {
     let cancelled = false;

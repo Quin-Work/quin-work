@@ -11941,6 +11941,7 @@ const esES: Record<string, string> = {
   "update.toast.alreadyDownloading":
     "Descargando la nueva versión ({progress}%)",
   "update.toast.available": "Hay una nueva versión v{version} disponible",
+  "update.toast.availableAction": "Ver actualización",
   "update.toast.devSkipped":
     "Las actualizaciones están desactivadas en las compilaciones de desarrollo",
   "update.toast.downloading": "Descargando la nueva versión v{version}",

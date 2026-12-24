@@ -11687,6 +11687,7 @@ const idID: Record<string, string> = {
   "treemapping.title": "Treemapping",
   "update.toast.alreadyDownloading": "Mengunduh versi baru ({progress}%)",
   "update.toast.available": "Versi baru v{version} tersedia",
+  "update.toast.availableAction": "Lihat pembaruan",
   "update.toast.devSkipped": "Pembaruan dinonaktifkan pada versi pengembangan",
   "update.toast.downloading": "Mengunduh versi baru v{version}",
   "update.toast.error": "Gagal memeriksa pembaruan: {error}",

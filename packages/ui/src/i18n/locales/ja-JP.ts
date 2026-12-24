@@ -8776,6 +8776,7 @@ const jaJP: Record<string, string> = {
   "updateDialog.later": "後で",
   "update.toast.upToDate": "最新バージョン (v{version}) を使用しています",
   "update.toast.available": "新しいバージョン v{version}が利用可能です",
+  "update.toast.availableAction": "更新を表示",
   "update.toast.downloading": "新しいバージョン v{version}をダウンロード中",
   "update.toast.alreadyDownloading":
     "新しいバージョンをダウンロード中 ({progress}%)",

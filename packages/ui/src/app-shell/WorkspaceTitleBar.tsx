@@ -1,10 +1,12 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
-import { TID_WORKSPACE_TITLE_BAR } from "@quin/shared";
+import { TID_WORKSPACE_TITLE_BAR, type UpdateStatePayload } from "@quin/shared";
 import { ArrowLeftIcon, ArrowRightIcon, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { DesktopWindowControls } from "@/DesktopWindowControls.js";
+import { UpdateStatusButton } from "@/UpdateStatusButton.js";
 import { TitleBarMenuBar } from "@/app-shell/TitleBarMenuBar.js";
+import { usePlatform } from "@/hooks/usePlatform.js";
 import {
   resolveTitleBarLeftInsetPx,
   shouldCollapseTitleBarMenu,
@@ -33,6 +35,8 @@ export interface WorkspaceTitleBarProps {
   onGoForward: () => void;
   goBackShortcutLabel?: string;
   goForwardShortcutLabel?: string;
+  updateReadyVersion?: string | null;
+  updateState?: UpdateStatePayload | null;
 }
 
 /**
@@ -58,8 +62,11 @@ export const WorkspaceTitleBar = memo(function WorkspaceTitleBarComponent({
   onGoForward,
   goBackShortcutLabel,
   goForwardShortcutLabel,
+  updateReadyVersion = null,
+  updateState = null,
 }: WorkspaceTitleBarProps) {
   const { intl } = useQuinIntl();
+  const platform = usePlatform();
   const containerRef = useRef<HTMLElement | null>(null);
   const [contentWidthPx, setContentWidthPx] = useState(Number.POSITIVE_INFINITY);
 
@@ -154,6 +161,22 @@ export const WorkspaceTitleBar = memo(function WorkspaceTitleBarComponent({
           <ArrowRightIcon className="size-4" />
         </Button>
       </ControlHintTooltip>
+
+      {/* 标题栏更新入口：与上游一致放在导航按钮之后；始终显示「更新」文字。
+          Quin 不再挂载旧的左上浮层，这里直接接入当前全宽标题栏，沿用同一套 no-drag 与平台外观。 */}
+      <div
+        className="flex shrink-0 items-center [app-region:no-drag]"
+        style={TITLE_BAR_INTERACTION_STYLE}
+      >
+        <UpdateStatusButton
+          platform={platform}
+          version={updateReadyVersion}
+          updateState={updateState}
+          isMacDesktop={isMacDesktop}
+          isWindowsDesktop={isWindowsDesktop}
+          alwaysShowLabel
+        />
+      </div>
 
       {renderMenu ? (
         <TitleBarMenuBar collapsed={isMenuCollapsed} style={TITLE_BAR_INTERACTION_STYLE} />

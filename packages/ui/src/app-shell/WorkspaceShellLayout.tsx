@@ -2860,6 +2860,8 @@ export const WorkspaceShellLayout = memo(
               onGoForward={handleTaskNavForward}
               goBackShortcutLabel={goBackShortcutLabel}
               goForwardShortcutLabel={goForwardShortcutLabel}
+              updateReadyVersion={updateReadyVersion}
+              updateState={updateState}
             />
           ) : null}
           <div

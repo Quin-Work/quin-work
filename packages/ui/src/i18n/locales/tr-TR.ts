@@ -11687,6 +11687,7 @@ const trTR: Record<string, string> = {
   "treemapping.title": "Ağaç haritası",
   "update.toast.alreadyDownloading": "Yeni sürüm indiriliyor (%{progress})",
   "update.toast.available": "Yeni sürüm v{version} mevcut",
+  "update.toast.availableAction": "Güncellemeyi görüntüle",
   "update.toast.devSkipped":
     "Geliştirme derlemelerinde güncellemeler devre dışı",
   "update.toast.downloading": "Yeni sürüm v{version} indiriliyor",

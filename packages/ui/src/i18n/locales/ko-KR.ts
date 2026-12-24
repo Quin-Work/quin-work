@@ -8533,6 +8533,7 @@ const koKR: Record<string, string> = {
   "updateDialog.later": "나중에",
   "update.toast.upToDate": "최신 버전(v{version})을 사용 중입니다",
   "update.toast.available": "새 버전 v{version}을(를) 사용할 수 있습니다",
+  "update.toast.availableAction": "업데이트 보기",
   "update.toast.downloading": "새 버전 v{version} 다운로드 중",
   "update.toast.alreadyDownloading": "새 버전 다운로드 중({progress}%)",
   "update.toast.ready": "v{version} 다운로드 완료, 다시 시작하여 설치하세요",

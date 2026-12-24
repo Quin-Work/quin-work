@@ -11642,6 +11642,7 @@ const hiIN: Record<string, string> = {
   "update.toast.alreadyDownloading":
     "नया वर्शन डाउनलोड हो रहा है ({progress}%)",
   "update.toast.available": "नया वर्शन v{version} उपलब्ध है",
+  "update.toast.availableAction": "अपडेट देखें",
   "update.toast.devSkipped": "डेवलपमेंट बिल्ड में अपडेट बंद हैं",
   "update.toast.downloading": "नया वर्शन v{version} डाउनलोड हो रहा है",
   "update.toast.error": "अपडेट की जाँच विफल रही: {error}",

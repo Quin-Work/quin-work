@@ -41,6 +41,7 @@ const noopServices = {
 function renderUpdateStatusButton(
   updateState: UpdateStatePayload | null,
   version: string | null = null,
+  extraProps: Record<string, unknown> = {},
 ) {
   return renderToStaticMarkup(
     createElement(
@@ -59,6 +60,7 @@ function renderUpdateStatusButton(
               platform: noopPlatform,
               version,
               updateState,
+              ...extraProps,
             }),
           ),
         ),
@@ -644,8 +646,8 @@ describe("UpdateStatusButton release notes", () => {
       channel: "stable",
     } as UpdateStatePayload);
 
-    expect(availableHtml).toContain("bg-brand");
-    expect(availableHtml).toContain("text-foreground-inverse");
+    expect(availableHtml).toContain("bg-[#2743D9]");
+    expect(availableHtml).toContain("text-white");
     expect(availableHtml).toContain("topoverlayer:w-auto");
     expect(availableHtml).toContain("h-auto");
     expect(availableHtml).toContain("min-h-5");
@@ -654,15 +656,15 @@ describe("UpdateStatusButton release notes", () => {
     expect(availableHtml).toContain("text-ui-xs");
     expect(availableHtml).not.toContain("text-ui-sm");
     expect(availableHtml).not.toContain("text-ui-base");
-    expect(downloadingHtml).toContain("bg-brand");
-    expect(downloadingHtml).toContain("text-foreground-inverse");
+    expect(downloadingHtml).toContain("bg-[#2743D9]");
+    expect(downloadingHtml).toContain("text-white");
     expect(downloadingHtml).toContain("animate-spin");
     expect(downloadingHtml).not.toContain('disabled=""');
     expect(downloadingHtml).not.toContain("下载中");
     expect(downloadingHtml).not.toContain("topoverlayer:w-auto");
     expect(downloadingHtml).not.toContain("topoverlayer:hidden");
-    expect(downloadedHtml).toContain("bg-brand");
-    expect(downloadedHtml).toContain("text-foreground-inverse");
+    expect(downloadedHtml).toContain("bg-[#2743D9]");
+    expect(downloadedHtml).toContain("text-white");
     expect(downloadedHtml).toContain("topoverlayer:w-auto");
   });
 
@@ -675,7 +677,7 @@ describe("UpdateStatusButton release notes", () => {
 
     // Bugfix: download-progress.version 是协议可选字段。不能因为某一帧缺少版本号
     // 就把更新入口卸载，否则用户打开的下载弹窗会跟着消失。
-    expect(html).toContain("bg-brand");
+    expect(html).toContain("bg-[#2743D9]");
     expect(html).toContain("animate-spin");
     expect(html).not.toContain("topoverlayer:w-auto");
   });
@@ -724,7 +726,7 @@ describe("UpdateStatusButton release notes", () => {
 
     // Bugfix: main 侧 staging error 后会广播 idle，但旧 UpdateReady 缓存仍可能残留。
     // UI 此时不能继续展示“重启以更新”，否则点击只会命中一个已失效的安装上下文。
-    expect(html).not.toContain("bg-brand");
+    expect(html).not.toContain("bg-[#2743D9]");
     expect(html).not.toContain("updateReady.shortTitle");
   });
 
@@ -733,7 +735,27 @@ describe("UpdateStatusButton release notes", () => {
 
     // 平滑迁移：旧包只会发 UpdateReady，不一定有持续状态流。
     // 只有新状态明确同步成 idle/error/checking 后，才清掉 legacy ready。
-    expect(html).toContain("bg-brand");
+    expect(html).toContain("bg-[#2743D9]");
     expect(html).toContain("topoverlayer:w-auto");
+  });
+
+  it("alwaysShowLabel 在标题栏入口固定展示「更新」文字", () => {
+    const html = renderUpdateStatusButton(
+      {
+        kind: "update-available",
+        version: "2.2.3",
+        channel: "stable",
+      } as UpdateStatePayload,
+      null,
+      { alwaysShowLabel: true, isMacDesktop: true },
+    );
+
+    expect(html).toContain('data-testid="desktop-update-entry"');
+    // 固定文案不依赖容器查询阈值，macOS 默认宽度也能显示「更新」两字。
+    expect(html).not.toContain("topoverlayer:w-auto");
+    expect(html).not.toContain("opacity-0");
+    // 标题栏入口复用上游「仅文字」样式：不显示下载图标。
+    expect(html).not.toContain("size-3 shrink-0 inline");
+    expect(html).toContain("更新");
   });
 });

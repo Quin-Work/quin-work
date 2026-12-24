@@ -8781,6 +8781,7 @@ const ruRU: Record<string, string> = {
   "updateDialog.later": "Позже",
   "update.toast.upToDate": "У вас последняя версия (v{version})",
   "update.toast.available": "Доступна новая версия v{version}",
+  "update.toast.availableAction": "Просмотреть обновление",
   "update.toast.downloading": "Загрузка новой версии v{version}",
   "update.toast.alreadyDownloading": "Загрузка новой версии ({progress}%)",
   "update.toast.ready": "v{version} загружена, перезапустите для установки",

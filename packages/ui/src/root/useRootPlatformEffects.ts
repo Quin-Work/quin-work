@@ -278,6 +278,12 @@ export function useRootPlatformEffects({
             case "available":
               toast(
                 intl.formatMessage({ id: "update.toast.available" }, { version: payload.version }),
+                {
+                  actionLabel: intl.formatMessage({ id: "update.toast.availableAction" }),
+                  onAction: () => {
+                    void platform.openUpdateStatusWindow?.();
+                  },
+                },
               );
               return;
             case "already-downloading":

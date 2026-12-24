@@ -17,6 +17,7 @@ export function UpdateStatusButton({
   updateState,
   isMacDesktop = false,
   isWindowsDesktop = false,
+  alwaysShowLabel = false,
   className,
 }: {
   platform: IPlatformService;
@@ -24,6 +25,8 @@ export function UpdateStatusButton({
   updateState: UpdateStatePayload | null;
   isMacDesktop?: boolean;
   isWindowsDesktop?: boolean;
+  /** 全宽标题栏等始终有空间的入口使用：不依赖容器查询，一直显示「更新」文字。 */
+  alwaysShowLabel?: boolean;
   className?: string;
 }) {
   const { intl, locale } = useQuinIntl();
@@ -127,14 +130,16 @@ export function UpdateStatusButton({
       size={"xs"}
       variant={"secondary"}
       aria-label={tooltipTitle}
+      data-testid="desktop-update-entry"
       onClick={handleUpdateEntryClick}
       className={cn(
-        // 只把更新弹窗改成中性视觉，主页面更新入口用品牌蓝色块，避免顶部状态提示变弱。
-        // 自动下载不会主动打开更新窗口；下载态入口必须保持可点，用户才能进入窗口取消下载。
+        // 标题栏更新入口用 Quin Work Logo 群青（quin-mark 尾段 #2743D9）圆角胶囊，
+        // 文字沿用主题反色；下载态保持可点，用户才能进入窗口取消下载。
         // xs button 的固定 h-5 和展开态固定宽度只适配默认字号，UI 字号调大后会裁切文案。
         // 改用最小高度配合内容宽度，默认仍保持紧凑，较大字号则由文字自然撑开按钮。
-        "h-auto min-h-5 gap-1 rounded-full py-0.5 font-medium leading-none text-ui-xs w-6 border-transparent bg-brand text-foreground-inverse hover:bg-brand/80 transition-all",
-        dialogPhase !== "downloading" && expandWidthClass,
+        "h-auto min-h-5 gap-1 rounded-full py-0.5 font-medium leading-none text-ui-xs border-transparent bg-[#2743D9] text-white hover:bg-[#2743D9]/80 transition-all",
+        !alwaysShowLabel && "w-6",
+        dialogPhase !== "downloading" && !alwaysShowLabel && expandWidthClass,
         className,
       )}
     >
@@ -143,15 +148,18 @@ export function UpdateStatusButton({
           // 下载态本身要靠 spinner 表达 loading，不能复用普通更新图标的展开隐藏规则。
           className="size-3 shrink-0 animate-spin"
         />
-      ) : (
-        <ArrowDownToLine className={cn("size-3 shrink-0 inline", hideIconClass)} />
+      ) : alwaysShowLabel ? null : (
+        <ArrowDownToLine
+          className={cn("size-3 shrink-0 inline", !alwaysShowLabel && hideIconClass)}
+        />
       )}
       {dialogPhase !== "downloading" ? (
         <span
-          className={cn(
-            "w-0 overflow-hidden absolute opacity-0 transition-all",
-            ...revealTextClass,
-          )}
+          className={
+            alwaysShowLabel
+              ? "inline"
+              : cn("w-0 overflow-hidden absolute opacity-0 transition-all", ...revealTextClass)
+          }
         >
           {intl.formatMessage({ id: "updateReady.shortTitle" })}
         </span>

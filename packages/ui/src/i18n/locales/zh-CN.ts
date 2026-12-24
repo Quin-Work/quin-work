@@ -2837,6 +2837,7 @@ const zhCN: Record<string, string> = {
   "updateDialog.later": "稍后",
   "update.toast.upToDate": "已是最新版本 v{version}",
   "update.toast.available": "发现新版本 v{version}",
+  "update.toast.availableAction": "查看更新",
   "update.toast.downloading": "正在下载新版本 v{version}",
   "update.toast.alreadyDownloading": "正在下载新版本（{progress}%）",
   "update.toast.ready": "v{version} 已下载，重启即可安装",

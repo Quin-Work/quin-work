@@ -100,6 +100,55 @@ describe("useAppChromeState auto update state", () => {
     delete (globalThis as { document?: unknown }).document;
     delete (globalThis as { window?: unknown }).window;
     delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: unknown }).IS_REACT_ACT_ENVIRONMENT;
+    vi.clearAllMocks();
+  });
+
+  it("所有桌面端收到可安装更新时都在左下角显示 4 秒提示", async () => {
+    const { toast } = await import("@/components/ui/toast.js");
+    const { useAppChromeState } = await import("@/app-shell/useAppChromeState.js");
+    let readyCallback: ((version: string) => void) | null = null;
+    const platform = {
+      getUpdateState: vi.fn(async () => ({ kind: "idle", enabled: true })),
+      onWindowFullscreenChanged: vi.fn(() => () => {}),
+      onUpdateReady: vi.fn((callback: (version: string) => void) => {
+        readyCallback = callback;
+        return () => {};
+      }),
+      onUpdateStateChanged: vi.fn(() => () => {}),
+    } as unknown as IPlatformService;
+    const root: Root = createRoot(installMinimalDom());
+    const Harness = ({
+      isMacDesktop = false,
+      isWindowsDesktop = false,
+    }: {
+      isMacDesktop?: boolean;
+      isWindowsDesktop?: boolean;
+    }) => {
+      useAppChromeState({
+        isDesktop: true,
+        isMacDesktop,
+        isWindowsDesktop,
+        platform,
+        workspaceAbsPath: "/repo/demo",
+      });
+      return null;
+    };
+
+    await act(async () => {
+      root.render(createElement(Harness, { isMacDesktop: true }));
+    });
+    act(() => {
+      readyCallback?.("2.2.3");
+    });
+    expect(toast).toHaveBeenCalledWith("update.toast.ready", {
+      durationMs: 4000,
+      position: "bottom-left",
+      variant: "update",
+    });
+
+    act(() => {
+      root.unmount();
+    });
   });
 
   it("clears legacy ready version when update state leaves downloaded", async () => {

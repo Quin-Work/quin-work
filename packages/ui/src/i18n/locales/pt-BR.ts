@@ -11827,6 +11827,7 @@ const ptBR: Record<string, string> = {
   "treemapping.title": "Treemapping",
   "update.toast.alreadyDownloading": "Baixando a nova versão ({progress}%)",
   "update.toast.available": "Nova versão v{version} disponível",
+  "update.toast.availableAction": "Ver atualização",
   "update.toast.devSkipped":
     "Atualizações desativadas em builds de desenvolvimento",
   "update.toast.downloading": "Baixando a nova versão v{version}",
