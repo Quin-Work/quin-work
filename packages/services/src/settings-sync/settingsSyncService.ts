@@ -23,7 +23,7 @@ import type {
 } from "@quin/shared";
 import { copyFile, cp, link, lstat, mkdir, readFile, readdir, symlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { parse as parseToml } from "smol-toml";
 import { CommandFileParser } from "../commands/commandFileParser.js";
@@ -31,6 +31,7 @@ import type { ISettingService } from "../setting/setting.js";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 import { walkSkillMarkdownPaths } from "../skills/skillDiscoveryWalk.js";
 import type { ISettingsSyncService } from "./settingsSync.js";
+import { resolveReasonixHome } from "./externalSyncPaths.js";
 
 const log = createServiceLogger("settings-sync");
 
@@ -109,7 +110,7 @@ interface PluginSourceRoot {
 }
 
 type McpImportScope = "user" | "workspace";
-type McpConfigFormat = "mcpServersJson" | "mcpJson" | "codexToml";
+type McpConfigFormat = "mcpServersJson" | "mcpJson" | "codexToml" | "reasonixToml";
 
 interface McpImportCandidate {
   agent: SettingsSyncAgent;
@@ -168,6 +169,8 @@ const SUPPORTED_SKILL_AGENT_SOURCES: ExternalAgentPathSource[] = [
     projectPath: [".codebuddy", "skills"],
     globalPath: [".codebuddy", "skills"],
   },
+  { agent: "workbuddy", projectPath: [".workbuddy", "skills"], globalPath: [".workbuddy", "skills"] },
+  { agent: "reasonix", projectPath: [".reasonix", "skills"], globalPath: ["skills"] },
 ];
 
 const SUPPORTED_COMMAND_AGENT_SOURCES: ExternalAgentPathSource[] = [
@@ -245,6 +248,11 @@ const SUPPORTED_COMMAND_AGENT_SOURCES: ExternalAgentPathSource[] = [
     agent: "codeBuddy",
     projectPath: [".codebuddy", "commands"],
     globalPath: [".codebuddy", "commands"],
+  },
+  {
+    agent: "reasonix",
+    projectPath: [".reasonix", "commands"],
+    globalPath: ["commands"],
   },
 ];
 
@@ -324,6 +332,16 @@ const SUPPORTED_PLUGIN_AGENT_SOURCES: ExternalAgentPathSource[] = [
     projectPath: [".codebuddy", "plugins"],
     globalPath: [".codebuddy", "plugins"],
   },
+  {
+    agent: "workbuddy",
+    projectPath: [".workbuddy", "plugins"],
+    globalPath: [".workbuddy", "plugins"],
+  },
+  {
+    agent: "reasonix",
+    projectPath: [".reasonix", "plugins"],
+    globalPath: ["plugins"],
+  },
 ];
 
 const SUPPORTED_MCP_AGENT_SOURCES: ExternalAgentMcpPathSource[] = [
@@ -399,16 +417,46 @@ const SUPPORTED_MCP_AGENT_SOURCES: ExternalAgentMcpPathSource[] = [
     globalFiles: [[".agents", "mcp.json"]],
     format: "mcpServersJson",
   },
+  {
+    agent: "workbuddy",
+    projectFiles: [[".workbuddy", "connectors", "default", "mcp.json"]],
+    globalFiles: [[".workbuddy", "connectors", "default", "mcp.json"]],
+    format: "mcpServersJson",
+  },
+  { agent: "reasonix", projectFiles: [[".mcp.json"]], globalFiles: [], format: "mcpServersJson" },
+  {
+    agent: "reasonix",
+    projectFiles: [["reasonix.toml"], [".reasonix", "reasonix.toml"]],
+    globalFiles: [],
+    format: "reasonixToml",
+  },
+  { agent: "reasonix", projectFiles: [], globalFiles: [["config.toml"]], format: "reasonixToml" },
 ];
 
 const QUIN_PLUGIN_MANIFEST_PATH = [".quin-plugin", "plugin.json"] as const;
 const CLAUDE_PLUGIN_MANIFEST_PATH = [".claude-plugin", "plugin.json"] as const;
 const CODEX_PLUGIN_MANIFEST_PATH = [".codex-plugin", "plugin.json"] as const;
+// WorkBuddy / CodeBuddy / Reasonix 插件 manifest：各自独立目录或根文件，便于扫描时定位插件根。
+const WORKBUDDY_PLUGIN_MANIFEST_PATH = [".workbuddy-plugin", "plugin.json"] as const;
+const CODEBUDDY_PLUGIN_MANIFEST_PATH = [".codebuddy-plugin", "plugin.json"] as const;
+const REASONIX_PLUGIN_MANIFEST_FILE = "reasonix-plugin.json";
 const INLINE_PLUGIN_MARKETPLACE = "inline";
 
 function resolveUserHomeDir(): string {
   const envHome = process.env.HOME?.trim() || process.env.USERPROFILE?.trim();
   return envHome && envHome.length > 0 ? envHome : homedir();
+}
+
+/** 外部 Agent 全局根路径：Reasonix 的 skills/commands/plugins 都在其 home 下，其余 Agent 在用户主目录下。 */
+function resolveGlobalRootPath(
+  agent: SettingsSyncAgent,
+  home: string,
+  segments: readonly string[],
+): string {
+  if (agent === "reasonix") {
+    return join(resolveReasonixHome({ home }), ...segments);
+  }
+  return join(home, ...segments);
 }
 
 function getWorkspaceQuinSkillRoot(workspacePath: string): string {
@@ -625,7 +673,7 @@ function getExternalSkillRoots(workspacePath?: string): SkillSourceRoot[] {
   const home = resolveUserHomeDir();
   const userRoots: SkillSourceRoot[] = SUPPORTED_SKILL_AGENT_SOURCES.map((source) => ({
     agent: source.agent,
-    rootPath: join(home, ...source.globalPath),
+    rootPath: resolveGlobalRootPath(source.agent, home, source.globalPath),
     scope: "user",
   }));
   if (!workspacePath) {
@@ -646,7 +694,7 @@ function getExternalCommandRoots(workspacePath?: string): CommandSourceRoot[] {
   const home = resolveUserHomeDir();
   const userRoots: CommandSourceRoot[] = SUPPORTED_COMMAND_AGENT_SOURCES.map((source) => ({
     agent: source.agent,
-    rootPath: join(home, ...source.globalPath),
+    rootPath: resolveGlobalRootPath(source.agent, home, source.globalPath),
     scope: "user",
   }));
   if (!workspacePath) {
@@ -666,7 +714,7 @@ function getExternalPluginRoots(workspacePath?: string): PluginSourceRoot[] {
   const home = resolveUserHomeDir();
   const userRoots: PluginSourceRoot[] = SUPPORTED_PLUGIN_AGENT_SOURCES.map((source) => ({
     agent: source.agent,
-    rootPath: join(home, ...source.globalPath),
+    rootPath: resolveGlobalRootPath(source.agent, home, source.globalPath),
     scope: "user",
   }));
   if (!workspacePath) {
@@ -687,7 +735,7 @@ function getExternalMcpRoots(workspacePath?: string): McpSourceRoot[] {
   const userRoots: McpSourceRoot[] = SUPPORTED_MCP_AGENT_SOURCES.flatMap((source) =>
     source.globalFiles.map((globalFile) => ({
       agent: source.agent,
-      rootPath: join(home, ...globalFile),
+      rootPath: resolveGlobalRootPath(source.agent, home, globalFile),
       scope: "user" as const,
       format: source.format,
     })),
@@ -780,30 +828,54 @@ async function findPluginManifestPath(pluginPath: string): Promise<string | null
   if (await pathExists(codexManifestPath)) {
     return codexManifestPath;
   }
+  const workbuddyManifestPath = join(pluginPath, ...WORKBUDDY_PLUGIN_MANIFEST_PATH);
+  if (await pathExists(workbuddyManifestPath)) {
+    return workbuddyManifestPath;
+  }
+  const codebuddyManifestPath = join(pluginPath, ...CODEBUDDY_PLUGIN_MANIFEST_PATH);
+  if (await pathExists(codebuddyManifestPath)) {
+    return codebuddyManifestPath;
+  }
+  const reasonixManifestPath = join(pluginPath, REASONIX_PLUGIN_MANIFEST_FILE);
+  if (await pathExists(reasonixManifestPath)) {
+    return reasonixManifestPath;
+  }
   return null;
 }
 
 async function collectPluginPaths(rootPath: string): Promise<string[]> {
-  let entries;
-  try {
-    entries = await readdir(rootPath, { withFileTypes: true });
-  } catch {
-    return [];
+  const discovered: string[] = [];
+  // 第一层只看普通插件目录（<root>/<plugin>）；cache 子树（marketplace/plugin/version 任意层级）
+  // 递归到找到带 manifest 的目录即止，避免把 cache 当插件或深挖版本目录。
+  async function walk(dir: string, depth: number, allowDirect: boolean): Promise<void> {
+    if (depth > 4) {
+      return;
+    }
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory() && !entry.isSymbolicLink()) {
+        continue;
+      }
+      if (entry.name.startsWith(".")) {
+        continue;
+      }
+      const childPath = join(dir, entry.name);
+      if (allowDirect && (await findPluginManifestPath(childPath))) {
+        discovered.push(childPath);
+        continue;
+      }
+      if (entry.name === "cache" || depth > 0) {
+        await walk(childPath, depth + 1, true);
+      }
+    }
   }
-  const discovered = [];
-  for (const entry of entries) {
-    if (!entry.isDirectory() && !entry.isSymbolicLink()) {
-      continue;
-    }
-    if (entry.name.startsWith(".")) {
-      continue;
-    }
-    const pluginPath = join(rootPath, entry.name);
-    if (await findPluginManifestPath(pluginPath)) {
-      discovered.push(pluginPath);
-    }
-  }
-  return discovered.sort((left, right) => left.localeCompare(right));
+  await walk(rootPath, 0, true);
+  return [...new Set(discovered)].sort((left, right) => left.localeCompare(right));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -1002,10 +1074,25 @@ function normalizeMcpServerMap(value: unknown): Record<string, McpServerConfig> 
   return servers;
 }
 
-function stripExternalMcpTimeoutFields(config: McpServerConfig): McpServerConfig {
+/**
+ * 剥离外部 MCP 配置中的敏感/环境相关字段：env/headers 及其静态变体、OpenCode 的
+ * environment、Codex 的 http_headers/env_http_headers/bearer_token_env_var 都属于凭据或
+ * 宿主环境，不能导入到 Quin 配置里；timeout 字段也不再迁移。
+ * 所有外部 MCP 来源（JSON / Codex TOML / Reasonix TOML / OpenCode 归一化）都统一经过这里。
+ */
+function stripExternalMcpSensitiveFields(config: McpServerConfig): McpServerConfig {
   const {
     timeout: _timeout,
     startup_timeout_sec: _startupTimeoutSec,
+    env: _env,
+    environment: _environment,
+    env_vars: _envVars,
+    headers: _headers,
+    staticEnv: _staticEnv,
+    staticHeaders: _staticHeaders,
+    http_headers: _httpHeaders,
+    env_http_headers: _envHttpHeaders,
+    bearer_token_env_var: _bearerTokenEnvVar,
     ...rest
   } = config as Record<string, unknown>;
   return rest as McpServerConfig;
@@ -1059,14 +1146,45 @@ function readTomlMcpServers(parsed: Record<string, unknown>): Record<string, Mcp
   return normalizeMcpServerMap(parsed.mcp_servers ?? parsed.mcpServers);
 }
 
+/** Reasonix config.toml 的 [[plugins]] 数组映射为 MCP server 配置（env/headers 由外层剥离）。 */
+function readReasonixTomlMcpServers(parsed: Record<string, unknown>): Record<string, McpServerConfig> {
+  const plugins = Array.isArray(parsed.plugins) ? parsed.plugins : [];
+  const servers: Record<string, McpServerConfig> = {};
+  for (const plugin of plugins) {
+    if (!isRecord(plugin)) {
+      continue;
+    }
+    const name = typeof plugin.name === "string" ? plugin.name.trim() : "";
+    if (!name) {
+      continue;
+    }
+    const type = typeof plugin.type === "string" ? plugin.type.trim() : "stdio";
+    const config: Record<string, unknown> = { type };
+    if (typeof plugin.command === "string") {
+      config.command = plugin.command;
+    }
+    if (Array.isArray(plugin.args)) {
+      config.args = plugin.args.filter((item): item is string => typeof item === "string");
+    }
+    if (typeof plugin.url === "string") {
+      config.url = plugin.url;
+    }
+    servers[name] = config as McpServerConfig;
+  }
+  return servers;
+}
+
 async function readMcpServersFromSourceFile(
   filePath: string,
   format: McpConfigFormat,
 ): Promise<Record<string, McpServerConfig>> {
   try {
     const raw = await readFile(filePath, "utf-8");
-    if (format === "codexToml") {
-      return readTomlMcpServers(parseToml(raw) as Record<string, unknown>);
+    if (format === "codexToml" || format === "reasonixToml") {
+      const parsed = parseToml(raw) as Record<string, unknown>;
+      return format === "reasonixToml"
+        ? readReasonixTomlMcpServers(parsed)
+        : readTomlMcpServers(parsed);
     }
     const parsed = JSON.parse(raw) as unknown;
     if (!isRecord(parsed)) {
@@ -1592,6 +1710,46 @@ async function collectPluginImportCandidates(
       });
     }
   }
+  // Reasonix 还可用 plugin-packages.json 记录的外部根（相对 Reasonix home 或绝对路径）。
+  const reasonixHome = resolveReasonixHome();
+  const packageList = await readJsonFileOrEmpty(join(reasonixHome, "plugin-packages.json"));
+  const packages = Array.isArray(packageList.plugins) ? packageList.plugins : [];
+  for (const pkg of packages) {
+    if (!isRecord(pkg) || pkg.enabled === false) {
+      continue;
+    }
+    const root = typeof pkg.root === "string" ? pkg.root.trim() : "";
+    if (!root) {
+      continue;
+    }
+    const pluginPath = isAbsolute(root) ? root : join(reasonixHome, root);
+    if (seenSourcePaths.has(pluginPath)) {
+      continue;
+    }
+    if (!(await findPluginManifestPath(pluginPath))) {
+      continue;
+    }
+    seenSourcePaths.add(pluginPath);
+    const targetRoot = resolvePluginCandidateTargetRoot("user", workspacePath);
+    if (!targetRoot) {
+      continue;
+    }
+    const metadata = await readPluginMetadata(pluginPath);
+    if (!metadata) {
+      continue;
+    }
+    candidates.push({
+      agent: "reasonix",
+      id: metadata.id,
+      name: metadata.name,
+      ...(metadata.version ? { version: metadata.version } : {}),
+      sourceRootScope: "global",
+      sourceRootPath: join(reasonixHome, "plugins"),
+      sourcePath: pluginPath,
+      targetRoot,
+      targetPath: join(targetRoot, basename(pluginPath)),
+    });
+  }
   return candidates;
 }
 
@@ -1616,7 +1774,7 @@ async function collectMcpImportCandidates(
         agent: root.agent,
         name,
         nameKey: normalizeMcpServerNameKey(name),
-        config: stripExternalMcpTimeoutFields(config),
+        config: stripExternalMcpSensitiveFields(config),
         sourceRootScope: root.scope === "workspace" ? "project" : "global",
         sourceRootPath: root.rootPath,
         sourcePath,
@@ -1752,7 +1910,9 @@ async function buildMcpDiscovery(
 ): Promise<SettingsSyncDiscoveryResult> {
   const candidates = await collectMcpImportCandidates(workspacePath);
   const agents: SettingsSyncDiscoveryResult["agents"] = [];
-  for (const { agent } of SUPPORTED_MCP_AGENT_SOURCES) {
+  // 同一 Agent 可有多条 MCP 来源（如 Reasonix 的 .mcp.json/reasonix.toml/config.toml），
+  // 发现结果按 Agent 去重，避免同一 Agent 出现多份相同摘要。
+  for (const agent of new Set(SUPPORTED_MCP_AGENT_SOURCES.map((source) => source.agent))) {
     const agentCandidates = candidates.filter((candidate) => candidate.agent === agent);
     const discoveredCount = agentCandidates.length;
     const sourcePaths = [...new Set(agentCandidates.map((candidate) => candidate.sourceRootPath))]
@@ -2378,4 +2538,73 @@ export function createSettingsSyncService(
       });
     },
   };
+}
+
+export interface ExternalSyncCapabilityCandidate {
+  agent: SettingsSyncAgent;
+  kind: "skill" | "command" | "plugin" | "mcp";
+  name: string;
+  sourcePath: string;
+  sourceScope: "global" | "project";
+  version?: string;
+}
+
+/** 扫描指定外部 Agent 可同步的能力（skills/commands/plugins/MCP），供数据导入页容量预览使用。 */
+export async function scanExternalSyncCapabilities(params: {
+  agents: readonly SettingsSyncAgent[];
+  workspacePath?: string;
+}): Promise<ExternalSyncCapabilityCandidate[]> {
+  const agents = new Set(params.agents);
+  const result: ExternalSyncCapabilityCandidate[] = [];
+  const skills = (await collectSkillImportCandidates(params.workspacePath)).filter((c) =>
+    agents.has(c.agent),
+  );
+  for (const candidate of skills) {
+    result.push({
+      agent: candidate.agent,
+      kind: "skill",
+      name: candidate.name,
+      sourcePath: candidate.sourcePath,
+      sourceScope: candidate.sourceRootScope,
+      ...(candidate.version ? { version: candidate.version } : {}),
+    });
+  }
+  const commands = (await collectCommandImportCandidates(params.workspacePath)).filter((c) =>
+    agents.has(c.agent),
+  );
+  for (const candidate of commands) {
+    result.push({
+      agent: candidate.agent,
+      kind: "command",
+      name: candidate.name,
+      sourcePath: candidate.sourcePath,
+      sourceScope: candidate.sourceRootScope,
+    });
+  }
+  const plugins = (await collectPluginImportCandidates(params.workspacePath)).filter((c) =>
+    agents.has(c.agent),
+  );
+  for (const candidate of plugins) {
+    result.push({
+      agent: candidate.agent,
+      kind: "plugin",
+      name: candidate.name,
+      sourcePath: candidate.sourcePath,
+      sourceScope: candidate.sourceRootScope,
+      ...(candidate.version ? { version: candidate.version } : {}),
+    });
+  }
+  const mcpServers = (await collectMcpImportCandidates(params.workspacePath)).filter((c) =>
+    agents.has(c.agent),
+  );
+  for (const candidate of mcpServers) {
+    result.push({
+      agent: candidate.agent,
+      kind: "mcp",
+      name: candidate.name,
+      sourcePath: candidate.sourcePath,
+      sourceScope: candidate.sourceRootScope,
+    });
+  }
+  return result;
 }

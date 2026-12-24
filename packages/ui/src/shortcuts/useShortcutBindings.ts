@@ -5,16 +5,28 @@
  * 后所有消费方自动重算；不引入独立的 store/广播通道。
  */
 import { useMemo } from "react";
-import { type ShortcutCommandId } from "@quin/shared";
+import {
+  detectShortcutPlatform,
+  resolveShortcutBindingsOverrides,
+  type ShortcutCommandId,
+} from "@quin/shared";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { resolveEffectiveShortcutBindings, type EffectiveShortcutBindings } from "./bindings.js";
 import { formatShortcutBindingLabel } from "./label.js";
 
-/** 当前生效的快捷键表（默认 + 用户覆盖合并后的只读视图）。 */
+/** 当前生效的快捷键表（默认 + 用户覆盖合并后的只读视图；旧 launcherShortcut 折算为 openLauncher 覆盖）。 */
 export function useEffectiveShortcutBindings(): EffectiveShortcutBindings {
   const { settings } = useSettings();
-  const overrides = settings?.shortcutBindings;
-  return useMemo(() => resolveEffectiveShortcutBindings(overrides), [overrides]);
+  const shortcutBindings = settings?.shortcutBindings;
+  const launcherShortcut = settings?.launcherShortcut;
+  return useMemo(() => {
+    const platform = detectShortcutPlatform();
+    const overrides = resolveShortcutBindingsOverrides(
+      { shortcutBindings, launcherShortcut },
+      platform,
+    );
+    return resolveEffectiveShortcutBindings(overrides, platform);
+  }, [shortcutBindings, launcherShortcut]);
 }
 
 /**

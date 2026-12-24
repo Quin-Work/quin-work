@@ -3,8 +3,10 @@ import { mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import {
   VOICE_ENGINE_MODELS,
+  VOICE_ENGINE_SPEAKER_ASSET,
   VOICE_ENGINE_VAD_ASSET,
   buildHuggingFaceCandidates,
+  buildSpeakerModelCandidates,
   type VoiceEngineModel,
 } from "./voiceEngineAssets.js";
 import {
@@ -35,8 +37,10 @@ import {
 
 export {
   VOICE_ENGINE_MODELS,
+  VOICE_ENGINE_SPEAKER_ASSET,
   VOICE_ENGINE_VAD_ASSET,
   buildHuggingFaceCandidates,
+  buildSpeakerModelCandidates,
   type VoiceEngineModel,
   type VoiceEngineModelAsset,
   type VoiceEngineModelFile,
@@ -55,6 +59,8 @@ export {
 export interface VoiceEngineStatus {
   /** 运行库与所选模型的全部文件（含 VAD）都就绪才为 true。 */
   ready: boolean;
+  /** 声纹模型（CAM++）是否就绪；与 ASR `ready` 相互独立（旧用户升级后 ASR 仍可用）。 */
+  speakerReady: boolean;
   engineVersion: string;
   model: VoiceEngineModel;
   /** 引擎根目录（供高级用户手动放置时参考）。 */
@@ -72,7 +78,7 @@ export interface EngineManagerOptions {
 
 /**
  * 下载 / 检查 / 删除本地语音引擎与模型。
- * `download()` 的顺序：node 薄包 → 平台原生库 → 模型文件 → VAD；
+ * `download()` 的顺序：node 薄包 → 平台原生库 → 模型文件 → VAD → 声纹模型；
  * 模型走 HF 散文件（官方 → hf-mirror），逐文件校验 SHA-256，任一失败即清理该文件并抛错。
  */
 export class VoiceEngineManager {
@@ -88,11 +94,72 @@ export class VoiceEngineManager {
     );
     return {
       ready: hasPlatform && (await this.isModelReady(model)),
+      speakerReady: await this.speakerReady(),
       engineVersion: SHERPA_ONNX_NODE_VERSION,
       model,
       rootDir: this.rootDir,
       sizeBytes: await directorySize(this.rootDir),
     };
+  }
+
+  /** 声纹模型是否就绪（与 ASR `ready` 相互独立：旧用户升级后 ASR 仍可用）。 */
+  async speakerReady(): Promise<boolean> {
+    return isFileReady(
+      join(this.rootDir, VOICE_ENGINE_SPEAKER_ASSET.relativePath),
+      VOICE_ENGINE_SPEAKER_ASSET,
+    );
+  }
+
+  /** 抽取句级声纹（16 kHz 单声道 float32 → L2 归一化向量）；太短/未就绪/失败返回 null 由调用方降级。 */
+  async embedSpeaker(samples: Float32Array, sampleRate = 16_000): Promise<Float32Array | null> {
+    if (sampleRate !== 16_000) throw new Error(`声纹抽取只接受 16 kHz 音频（收到 ${sampleRate}）`);
+    if (samples.length < 8_000) return null; // < 0.5 s 不足以认声音
+    if (!(await this.speakerReady())) return null; // 模型未下载：静默降级（调用方负责提示一次）
+    const clipped = samples.length > 320_000 ? samples.subarray(0, 320_000) : samples;
+    const { createRequire } = await import("node:module");
+    const requireFromRoot = createRequire(join(this.rootDir, "index.js"));
+    const sherpa = requireFromRoot("sherpa-onnx-node") as SherpaModule;
+    if (!this.speakerExtractor) {
+      this.speakerExtractor = new sherpa.SpeakerEmbeddingExtractor({
+        model: join(this.rootDir, VOICE_ENGINE_SPEAKER_ASSET.relativePath),
+        numThreads: 2,
+        provider: "cpu",
+        debug: 0,
+      });
+    }
+    const stream = this.speakerExtractor.createStream();
+    stream.acceptWaveform({ sampleRate: 16_000, samples: clipped });
+    stream.inputFinished();
+    if (!this.speakerExtractor.isReady(stream)) return null;
+    const raw = this.speakerExtractor.compute(stream);
+    let norm = 0;
+    for (const value of raw) norm += value * value;
+    if (norm <= 0) return null;
+    const scale = 1 / Math.sqrt(norm);
+    const out = new Float32Array(raw.length);
+    for (let index = 0; index < raw.length; index += 1) out[index] = raw[index]! * scale;
+    return out;
+  }
+
+  /**
+   * 只补下载声纹模型（CAM++）：老用户升级后 ASR 引擎已就绪、但缺声纹模型时使用。
+   * 已就绪的文件由 downloadVerifiedFile 校验通过后直接跳过，不会重下引擎与 ASR 模型。
+   */
+  async ensureSpeakerModel(
+    onProgress: (progress: VoiceEngineProgress) => void,
+  ): Promise<VoiceEngineStatus> {
+    await mkdir(this.rootDir, { recursive: true });
+    const progress = (item: VoiceEngineProgress, source: string) =>
+      onProgress({ ...item, source });
+    await this.downloadVerifiedFile(
+      buildSpeakerModelCandidates(VOICE_ENGINE_SPEAKER_ASSET.name),
+      join(this.rootDir, VOICE_ENGINE_SPEAKER_ASSET.relativePath),
+      VOICE_ENGINE_SPEAKER_ASSET,
+      progress,
+      "speaker",
+      undefined,
+    );
+    return this.status();
   }
 
   /** 所选模型与 VAD 的每个文件都通过校验才算就绪。 */
@@ -108,10 +175,12 @@ export class VoiceEngineManager {
     await rm(this.rootDir, { force: true, recursive: true });
     this.recognizer = undefined;
     this.recognizerKey = undefined;
+    this.speakerExtractor = undefined;
   }
 
   private recognizer: SherpaRecognizer | undefined;
   private recognizerKey: string | undefined;
+  private speakerExtractor: SherpaSpeakerExtractor | undefined;
 
   /**
    * 本地识别（SenseVoice 或 Whisper-small）。音频必须是 16 kHz 单声道 float32（-1..1）。
@@ -268,6 +337,15 @@ export class VoiceEngineManager {
       "vad",
       options.signal,
     );
+    // 5) 声纹模型（CAM++，会议说话人聚类用）。
+    await this.downloadVerifiedFile(
+      buildSpeakerModelCandidates(VOICE_ENGINE_SPEAKER_ASSET.name),
+      join(this.rootDir, VOICE_ENGINE_SPEAKER_ASSET.relativePath),
+      VOICE_ENGINE_SPEAKER_ASSET,
+      progress,
+      "speaker",
+      options.signal,
+    );
 
     await rm(tempDir, { force: true, recursive: true });
     return this.status(model);
@@ -312,6 +390,18 @@ interface SherpaStream {
   acceptWaveform(input: { sampleRate: number; samples: Float32Array }): void;
 }
 
+interface SherpaSpeakerStream {
+  acceptWaveform(input: { sampleRate: number; samples: Float32Array }): void;
+  inputFinished(): void;
+}
+
+interface SherpaSpeakerExtractor {
+  createStream(): SherpaSpeakerStream;
+  isReady(stream: SherpaSpeakerStream): boolean;
+  compute(stream: SherpaSpeakerStream): Float32Array;
+}
+
 interface SherpaModule {
   OfflineRecognizer: new (config: Record<string, unknown>) => SherpaRecognizer;
+  SpeakerEmbeddingExtractor: new (config: Record<string, unknown>) => SherpaSpeakerExtractor;
 }

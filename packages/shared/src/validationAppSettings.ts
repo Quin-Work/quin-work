@@ -30,7 +30,10 @@ import {
   MEETING_DETECT_COOLDOWN_MINUTES_MAX,
   MEETING_RETENTION_DAYS_MAX,
 } from "./meeting-settings.js";
-import { MEETING_SUMMARY_TEMPLATE_IDS } from "./meeting.js";
+import {
+  MEETING_SPEAKER_DISPLAY_MODES,
+  MEETING_SUMMARY_TEMPLATE_IDS,
+} from "./meeting.js";
 import { usageBudgetSettingsSchema } from "./usage-budget.js";
 import { usageRoutingSettingsSchema } from "./usage-routing.js";
 import { imageSafetySettingsSchema } from "./image-safety-settings.js";
@@ -628,6 +631,18 @@ const meetingSettingsSchema = z
     keepAudio: z.boolean().optional(),
     retentionDays: z.number().int().min(0).max(MEETING_RETENTION_DAYS_MAX).optional(),
     summaryTemplate: z.enum(MEETING_SUMMARY_TEMPLATE_IDS).optional(),
+    /** 是否用主模型猜远端说话人姓名（默认开）。 */
+    speakerGuessEnabled: z.boolean().optional(),
+    /** 说话人显示模式（默认 name）；非法值使整个 meeting 回落缺省（见下方 catch）。 */
+    speakerDisplayMode: z.enum(MEETING_SPEAKER_DISPLAY_MODES).optional(),
+    /** 麦克风路回声去重（默认开）。 */
+    echoDedupeEnabled: z.boolean().optional(),
+    /** 录制中定时刷新纪要（默认关）。 */
+    incrementalSummaryEnabled: z.boolean().optional(),
+    /** 会议应用挂断后自动结束（默认开）。 */
+    autoEndEnabled: z.boolean().optional(),
+    /** 识别语言提示；缺省自动。口径同 voice.sttLanguage（2..16）。 */
+    language: z.string().trim().min(2).max(16).optional(),
     micDeviceId: nonEmptyStringSchema.optional(),
   })
   .strict()

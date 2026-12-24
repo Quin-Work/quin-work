@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { Dispatch, SetStateAction } from "react";
-import type { ShortcutCommandId } from "@quin/shared";
+import { SHORTCUT_COMMANDS, type ShortcutCommandId } from "@quin/shared";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { checkShortcutBindingConflict, isSamePhysicalBinding } from "@/shortcuts/conflicts.js";
 import { formatShortcutBindingLabel } from "@/shortcuts/label.js";
@@ -58,7 +58,10 @@ export function useShortcutRecording({
           return null;
         }
 
-        const result = recordShortcutBinding(event);
+        const commandEntry = SHORTCUT_COMMANDS.find((entry) => entry.id === current.commandId);
+        const result = recordShortcutBinding(event, undefined, {
+          allowModifierOnlyKey: commandEntry?.allowsModifierOnlyKey === true,
+        });
         if (result.kind === "pending") {
           // 残留的冲突/无效提示会让人以为录制器没在听新按键 —— 修饰键按下即刻清空，
           // 保证「冲突后直接重按第二组组合」在视觉上是活的（实际本来就一直监听着）。

@@ -357,6 +357,8 @@ const everyAgent: readonly SettingsSyncAgent[] = [
   "kiroCli",
   "roo",
   "codeBuddy",
+  "workbuddy",
+  "reasonix",
   "agents",
 ];
 const everyCategory: readonly SettingsSyncCategory[] = [
@@ -454,6 +456,8 @@ const AGENTS = [
   "kiroCli",
   "roo",
   "codeBuddy",
+  "workbuddy",
+  "reasonix",
   "agents",
 ] as const;
 const CATEGORIES = ["providers", "skills", "commands", "plugins", "mcpServers"] as const;

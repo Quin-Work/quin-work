@@ -21,6 +21,8 @@ export interface MeetingDetectorOptions {
   listMicApps?: () => Promise<string[]>;
   /** 测试注入：列出「窗口标题像会议」的应用（Windows 回退信号）。 */
   listMeetingWindowApps?: () => Promise<string[]>;
+  /** 测试注入：带窗口标题的窗口条目（Windows 回退信号；用于验证 windowTitle 透传）。 */
+  listMeetingWindowEntries?: () => Promise<MeetingWindowEntry[]>;
   /** 测试注入：列出正在运行的应用名（macOS/Linux 语义）。 */
   listRunningApps?: () => Promise<string[]>;
 }
@@ -121,18 +123,37 @@ export function parseTasklistWindows(output: string): string[] {
   return [...names];
 }
 
-/** 解析 PowerShell 输出（`进程名|窗口标题` 每行一条）。 */
-export function parseMeetingWindowLines(output: string): string[] {
-  const names = new Set<string>();
+export interface MeetingWindowEntry {
+  /** 进程名（如 `Feishu.exe`，由 PowerShell `ProcessName` 给出）。 */
+  processName: string;
+  /** 窗口标题原文（用于会议默认标题）。 */
+  windowTitle: string;
+}
+
+/**
+ * 解析 PowerShell 输出（`进程名|窗口标题` 每行一条），返回命中会议关键词的窗口条目。
+ * 同一进程只保留第一条命中的标题，保持与旧解析一致的去重语义。
+ */
+export function parseMeetingWindowEntries(output: string): MeetingWindowEntry[] {
+  const entries: MeetingWindowEntry[] = [];
+  const seen = new Set<string>();
   for (const line of output.split(/\r?\n/u)) {
     const separator = line.indexOf("|");
     if (separator <= 0) continue;
     const processName = line.slice(0, separator).trim();
     const title = line.slice(separator + 1).trim();
     if (!processName || !title) continue;
-    if (MEETING_WINDOW_TITLE_PATTERN.test(title)) names.add(processName);
+    if (!MEETING_WINDOW_TITLE_PATTERN.test(title)) continue;
+    if (seen.has(processName)) continue;
+    seen.add(processName);
+    entries.push({ processName, windowTitle: title });
   }
-  return [...names];
+  return entries;
+}
+
+/** 兼容旧调用：只返回命中会议关键词的进程名（按出现顺序去重）。 */
+export function parseMeetingWindowLines(output: string): string[] {
+  return parseMeetingWindowEntries(output).map((entry) => entry.processName);
 }
 
 /**
@@ -141,7 +162,7 @@ export function parseMeetingWindowLines(output: string): string[] {
  * 用 PowerShell 而不是 `tasklist`：系统默认用 GBK 输出，窗口标题（中文「飞书会议」）
  * 在 UTF-8 解码下会变乱码，按关键词匹配永远失败。这里强制 PowerShell 以 UTF-8 输出。
  */
-async function listMeetingWindows(): Promise<string[]> {
+async function listMeetingWindows(): Promise<MeetingWindowEntry[]> {
   const script =
     "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; " +
     "Get-Process | Where-Object { $_.MainWindowTitle } | " +
@@ -151,7 +172,7 @@ async function listMeetingWindows(): Promise<string[]> {
     ["-NoProfile", "-NonInteractive", "-Command", script],
     { windowsHide: true, timeout: COMMAND_TIMEOUT_MS, maxBuffer: 8 * 1024 * 1024 },
   );
-  return parseMeetingWindowLines(stdout);
+  return parseMeetingWindowEntries(stdout);
 }
 
 async function listRunningApps(): Promise<string[]> {
@@ -172,6 +193,8 @@ export interface MeetingDetectionHit {
   appName: string;
   /** 命中信号：麦克风占用（精确）/ 会议窗口标题（回退）/ 进程存在（macOS/Linux）。 */
   signal: "mic" | "window" | "process";
+  /** 窗口标题命中时带上匹配窗口的标题（用于会议默认标题；其它信号不带）。 */
+  windowTitle?: string;
 }
 
 export class MeetingDetector {
@@ -181,20 +204,40 @@ export class MeetingDetector {
     this.options = options;
   }
 
-  /** 返回第一个命中白名单的会议应用；没有命中返回 null。 */
-  async detect(): Promise<MeetingDetectionHit | null> {
+  /**
+   * 返回第一个命中白名单的会议应用；没有命中返回 null。
+   *
+   * `ignoreEnabled: true` 时忽略提示开关 `detectEnabled`（仍按白名单过滤）：
+   * 自动结束循环需要独立于「是否提示」判断会议应用是否仍在运行/占用麦克风。
+   */
+  async detect(options?: { ignoreEnabled?: boolean }): Promise<MeetingDetectionHit | null> {
     const settings = await this.options.readSettings();
-    if (!settings.detectEnabled) return null;
+    if (!options?.ignoreEnabled && !settings.detectEnabled) return null;
     const firstKnown = (candidates: readonly string[]): string | undefined =>
       candidates.find((candidate) => isKnownMeetingApp(candidate, settings));
+    const firstKnownEntry = (
+      entries: readonly MeetingWindowEntry[],
+    ): MeetingWindowEntry | undefined =>
+      entries.find((entry) => isKnownMeetingApp(entry.processName, settings));
     try {
       const injectedMic = this.options.listMicApps;
       const injectedRunning = this.options.listRunningApps;
       const injectedWindows = this.options.listMeetingWindowApps;
-      if (injectedMic || injectedRunning || injectedWindows) {
+      const injectedWindowEntries = this.options.listMeetingWindowEntries;
+      if (injectedMic || injectedRunning || injectedWindows || injectedWindowEntries) {
         if (injectedMic) {
           const micHit = firstKnown(await injectedMic());
           if (micHit) return { appName: micHit, signal: "mic" };
+        }
+        if (injectedWindowEntries) {
+          const entry = firstKnownEntry(await injectedWindowEntries());
+          if (entry) {
+            return {
+              appName: entry.processName,
+              signal: "window",
+              ...(entry.windowTitle ? { windowTitle: entry.windowTitle } : {}),
+            };
+          }
         }
         if (injectedWindows) {
           const windowHit = firstKnown(await injectedWindows());
@@ -213,11 +256,14 @@ export class MeetingDetector {
         // 但会议窗口标题会带「会议/通话」。只用它做提示，仍然不采集。
         // 回退命令失败（缺 PowerShell/超时）不能把「麦克风检测没命中」升级成整体失败。
         try {
-          const windowApps = this.options.listMeetingWindowApps
-            ? await this.options.listMeetingWindowApps()
-            : await listMeetingWindows();
-          const windowHit = firstKnown(windowApps);
-          return windowHit ? { appName: windowHit, signal: "window" } : null;
+          const windowEntry = firstKnownEntry(await listMeetingWindows());
+          return windowEntry
+            ? {
+                appName: windowEntry.processName,
+                signal: "window",
+                ...(windowEntry.windowTitle ? { windowTitle: windowEntry.windowTitle } : {}),
+              }
+            : null;
         } catch (error) {
           logger.warn("[meeting] 会议窗口检测失败", {
             error: error instanceof Error ? error.message : String(error),

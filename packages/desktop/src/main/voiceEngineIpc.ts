@@ -70,6 +70,16 @@ export function registerVoiceEngineIpc(options: {
     });
   });
 
+  ipcMain.handle(PlatformChannels.VoiceEngineEnsureSpeakerModel, async (event) => {
+    const win = senderWindow(event);
+    const engine = await managerFor();
+    return engine.ensureSpeakerModel((progress) => {
+      if (!win.isDestroyed()) {
+        win.webContents.send(PlatformChannels.VoiceEngineProgress, progress);
+      }
+    });
+  });
+
   ipcMain.handle(PlatformChannels.VoiceEngineRemove, async (event) => {
     senderWindow(event);
     return (await managerFor()).remove();

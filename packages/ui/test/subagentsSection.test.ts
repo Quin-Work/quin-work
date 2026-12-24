@@ -163,6 +163,7 @@ vi.mock("react", async () => {
 
 vi.mock("lucide-react", () => ({
   ArrowLeft: (props: Record<string, unknown>) => createElement("svg", props),
+  BarChart3: (props: Record<string, unknown>) => createElement("svg", props),
   Bot: (props: Record<string, unknown>) => createElement("svg", props),
   Check: (props: Record<string, unknown>) => createElement("svg", props),
   ChevronDown: (props: Record<string, unknown>) => createElement("svg", props),
@@ -180,6 +181,7 @@ vi.mock("lucide-react", () => ({
   RefreshCw: (props: Record<string, unknown>) => createElement("svg", props),
   RefreshCcw: (props: Record<string, unknown>) => createElement("svg", props),
   Search: (props: Record<string, unknown>) => createElement("svg", props),
+  Terminal: (props: Record<string, unknown>) => createElement("svg", props),
   Trash2: (props: Record<string, unknown>) => createElement("svg", props),
   X: (props: Record<string, unknown>) => createElement("svg", props),
 }));

@@ -9,6 +9,8 @@ export const PROJECT_MEMORY_FILE_CHANGED_ERROR_CODE = "PROJECT_MEMORY_FILE_CHANG
 export const PROJECT_MEMORY_INDEX_PROTECTED_ERROR_CODE = "PROJECT_MEMORY_INDEX_PROTECTED";
 /** 用户取消或版本冲突之外的写失败（权限、磁盘、并发消失）统一带上它。 */
 export const PROJECT_MEMORY_WRITE_FAILED_ERROR_CODE = "PROJECT_MEMORY_WRITE_FAILED";
+/** 导入记忆时目标文件已存在：独占创建（`wx`）失败，原文件保持不变。 */
+export const PROJECT_MEMORY_FILE_EXISTS_ERROR_CODE = "PROJECT_MEMORY_FILE_EXISTS";
 
 /** 记忆条目类型，与 core 侧 `MEMORY_RECALL_TYPES` 同集合（跨进程边界用字符串约束）。 */
 export const PROJECT_MEMORY_TYPES = ["user", "feedback", "project", "reference"] as const;
@@ -112,6 +114,20 @@ export interface IMemoryService {
     content: string;
     expectedUpdatedAt?: number;
   }): Promise<{ updatedAt: number }>;
+
+  /**
+   * 导入一条外部记忆：**独占新建**项目记忆条目文件（数据导入页用）。
+   *
+   * 与 {@link writeProjectMemoryFile} 的差别只在「能不能新建」：编辑入口要求文件已经存在，
+   * 而外部导入经常是该工作区的第一条记忆。这里允许自动创建 `<projects>/<workspaceId>/memory`
+   * 目录，但文件本身用 `wx` 独占创建——同名已存在时抛 {@link PROJECT_MEMORY_FILE_EXISTS_ERROR_CODE}，
+   * 绝不覆盖既有内容。`content` 原样落盘（调用方负责带上合法 frontmatter 与正文）。
+   */
+  importProjectMemoryFile(params: {
+    workspaceId: string;
+    fileName: string;
+    content: string;
+  }): Promise<{ created: true; updatedAt: number }>;
 
   /** 删除一个记忆条目（FR-18.M4「删除」）。索引 `MEMORY.md` 不在可删范围。 */
   deleteProjectMemoryFile(params: { workspaceId: string; fileName: string }): Promise<void>;

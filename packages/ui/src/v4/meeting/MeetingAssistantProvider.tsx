@@ -21,6 +21,7 @@ import { toast } from "@/components/ui/toast.js";
 import { logger } from "@/logger.js";
 import { setPendingSettingsSection } from "@/lib/settingsNavigation.js";
 import { useOptionalTabStore } from "@/store/TabStoreProvider.js";
+import { createMeetingAutoEndNoticeHandler } from "./meetingAutoEndNotice.js";
 import { MeetingPcmTap } from "./meetingPcmTap.js";
 import { useMeetingTranscriptionReadiness } from "./useMeetingTranscriptionReadiness.js";
 
@@ -48,7 +49,7 @@ export interface MeetingAssistantState {
   systemAudioDegraded: boolean;
   /** 语音转写是否就绪（null = 正在检查）；未就绪时会议可录但不出字幕。 */
   engineReady: boolean | null;
-  start: (options?: { title?: string; sourceApp?: string }) => Promise<void>;
+  start: (options?: { title?: string; sourceApp?: string; language?: string }) => Promise<void>;
   pause: () => Promise<void>;
   resume: () => Promise<void>;
   end: () => Promise<void>;
@@ -149,20 +150,33 @@ function useMeetingAssistantState(): MeetingAssistantState {
   const { localTranscriptionEnabled, providerView, remoteAsrReady, recordingReady } =
     useMeetingTranscriptionReadiness(settings);
 
+  const releaseLocalAudio = useCallback(() => {
+    micTapRef.current?.stop();
+    remoteTapRef.current?.stop();
+    micTapRef.current = null;
+    remoteTapRef.current = null;
+  }, []);
+
+  useEffect(() => releaseLocalAudio, [releaseLocalAudio]);
+
   // 实时事件：状态、片段、错误。
   useEffect(() => {
     if (!platform?.onMeetingEvent) return;
+    const handleAutoEnd = createMeetingAutoEndNoticeHandler(intl, platform, meetingIdRef);
     const unsubscribe = platform.onMeetingEvent((event: MeetingCaptureEvent) => {
       if (event.kind === "status") {
         setCapture(event.status);
-        // main 侧收敛为 ended（例如退出/重启恢复）时同步本地状态。
-        if (event.status.status === "ended") {
-          setMeeting((current) =>
-            current && current.id === event.status.meetingId
-              ? { ...current, status: "ended" }
-              : current,
-          );
+        if (event.status.status !== "ended") return;
+        // main 侧收敛为 ended（自动结束/退出/重启恢复）：对齐 end()，释放本地音频并清掉当前会议引用。
+        if (meetingIdRef.current === event.status.meetingId) {
+          releaseLocalAudio();
+          meetingIdRef.current = null;
         }
+        // 音频已释放：活跃标志置 false，保留 durationMs 等展示字段。
+        setCapture({ ...event.status, localAudioActive: false, remoteAudioActive: false });
+        setMeeting((current) =>
+          current?.id === event.status.meetingId ? { ...current, status: "ended" } : current,
+        );
         return;
       }
       if (event.kind === "segment") {
@@ -173,22 +187,14 @@ function useMeetingAssistantState(): MeetingAssistantState {
         );
         return;
       }
+      if (handleAutoEnd(event)) return;
       setError(event.message);
     });
     return unsubscribe;
-  }, [platform]);
-
-  const releaseLocalAudio = useCallback(() => {
-    micTapRef.current?.stop();
-    remoteTapRef.current?.stop();
-    micTapRef.current = null;
-    remoteTapRef.current = null;
-  }, []);
-
-  useEffect(() => releaseLocalAudio, [releaseLocalAudio]);
+  }, [intl, platform, releaseLocalAudio]);
 
   const start = useCallback(
-    async (options?: { title?: string; sourceApp?: string }) => {
+    async (options?: { title?: string; sourceApp?: string; language?: string }) => {
       if (!platform?.meetingStart || !platform.meetingFeedAudio) {
         setError("meeting.error.unsupported");
         return;
@@ -213,15 +219,22 @@ function useMeetingAssistantState(): MeetingAssistantState {
       setSystemAudioDegraded(false);
       let created: MeetingRecord | null = null;
       try {
-        created = await platform.meetingStart(options ?? {});
+        // 先取会议设置：启动时需要把识别语言提示带给 main；后面的麦克风/系统回放也复用同一份。
+        const meetingSettings = platform.meetingSettings
+          ? await platform.meetingSettings().catch(() => null)
+          : null;
+        const requestedLanguage = options?.language ?? meetingSettings?.language;
+        created = await platform.meetingStart({
+          ...options,
+          ...(requestedLanguage ? { language: requestedLanguage } : {}),
+        });
         meetingIdRef.current = created.id;
         setMeeting(created);
         setSegments([]);
 
-        const settings = platform.meetingSettings
-          ? await platform.meetingSettings().catch(() => null)
-          : null;
-        const micStream = await openMicrophone(resolveMeetingMicDeviceId(settings?.micDeviceId));
+        const micStream = await openMicrophone(
+          resolveMeetingMicDeviceId(meetingSettings?.micDeviceId),
+        );
         const micTap = new MeetingPcmTap({
           stream: micStream,
           source: "local",
@@ -240,7 +253,7 @@ function useMeetingAssistantState(): MeetingAssistantState {
         micTap.start();
         micTapRef.current = micTap;
 
-        if (settings?.captureSystemAudio !== false) {
+        if (meetingSettings?.captureSystemAudio !== false) {
           const remoteStream = await openSystemAudio();
           if (!remoteStream) {
             setSystemAudioDegraded(true);
@@ -292,6 +305,7 @@ function useMeetingAssistantState(): MeetingAssistantState {
   const resume = useCallback(async () => {
     const meetingId = meetingIdRef.current;
     if (!meetingId || !platform?.meetingSetStatus || !platform.meetingFeedAudio) return;
+    // resume 不重传 language：main 端的会议记录在 start 时已经保存了语言提示。
     await platform.meetingSetStatus({ meetingId, action: "resume" });
     setMeeting((current) => (current ? { ...current, status: "recording" } : current));
     setSystemAudioDegraded(false);
@@ -405,7 +419,8 @@ function useMeetingAssistantState(): MeetingAssistantState {
       if (meetingIdRef.current) return;
       toast(intl.formatMessage({ id: "meeting.detect.prompt" }, { app: payload.appName }), {
         actionLabel: intl.formatMessage({ id: "meeting.detect.start" }),
-        onAction: () => void start({ sourceApp: payload.appName }),
+        // 窗口标题命中时直接作为会议标题（main 侧无 title 才生成默认标题）。
+        onAction: () => void start({ sourceApp: payload.appName, ...(payload.windowTitle ? { title: payload.windowTitle } : {}) }),
         dedupeKey: `meeting-detect:${payload.appName}`,
         durationMs: 12_000,
       });

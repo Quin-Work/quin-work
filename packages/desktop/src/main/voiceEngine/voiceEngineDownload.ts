@@ -79,7 +79,7 @@ export function archiveRelativePath(rootDir: string, path: string): string {
 }
 
 export interface VoiceEngineProgress {
-  phase: "engine" | "model" | "vad";
+  phase: "engine" | "model" | "vad" | "speaker";
   receivedBytes: number;
   totalBytes: number;
   /** 当前尝试的源（用户可在设置页看到「正在用镜像」）。 */

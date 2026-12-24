@@ -89,8 +89,11 @@ import type {
   WebRemoteControlWorkspaceTarget,
   RemoteConnectionRuntimeLog,
   MobilePairingStatus,
+  ExternalImportInspectRequest,
   ExternalImportRunRequest,
   ExternalImportScanSessionsRequest,
+  ExternalImportCategoryScanRequest,
+  ExternalImportCategoryCommitRequest,
   WindowControlsOverlayMetrics,
   WindowControlsOverlayReadyPayload,
   CreateTempTextAttachmentRequest,
@@ -453,11 +456,16 @@ const quinBridge = {
     ipcRenderer.invoke(PlatformChannels.AuthorizeSkinMedia, { path }),
   /** 外部编码工具数据导入：main 读家目录做检测与解析 */
   externalImport: {
-    inspect: () => ipcRenderer.invoke(PlatformChannels.ExternalImportInspect),
+    inspect: (request?: ExternalImportInspectRequest) =>
+      ipcRenderer.invoke(PlatformChannels.ExternalImportInspect, request),
     scanSessions: (request: ExternalImportScanSessionsRequest) =>
       ipcRenderer.invoke(PlatformChannels.ExternalImportScanSessions, request),
     run: (request: ExternalImportRunRequest) =>
       ipcRenderer.invoke(PlatformChannels.ExternalImportRun, request),
+    scanCategory: (request: ExternalImportCategoryScanRequest) =>
+      ipcRenderer.invoke(PlatformChannels.ExternalImportScanCategory, request),
+    commitCategory: (request: ExternalImportCategoryCommitRequest) =>
+      ipcRenderer.invoke(PlatformChannels.ExternalImportCommitCategory, request),
   },
   /** 检查目录是否已在其他窗口打开 */
   activateOrSetWorkspace: (path: string): Promise<{ activated: boolean }> =>
@@ -965,6 +973,9 @@ const quinBridge = {
     ipcRenderer.invoke(PlatformChannels.VoiceEngineStatus, model),
   voiceEngineDownload: (model: string): Promise<unknown> =>
     ipcRenderer.invoke(PlatformChannels.VoiceEngineDownload, model),
+  // 只补下载声纹模型（CAM++）：老用户升级后缺声纹模型时用，已就绪直接跳过。
+  voiceEngineEnsureSpeakerModel: (): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.VoiceEngineEnsureSpeakerModel),
   voiceEngineRemove: (): Promise<void> =>
     ipcRenderer.invoke(PlatformChannels.VoiceEngineRemove),
   voiceEngineTranscribe: (request: {
@@ -1012,9 +1023,13 @@ const quinBridge = {
     ipcRenderer.on(PlatformChannels.MeetingEvent, listener);
     return () => ipcRenderer.removeListener(PlatformChannels.MeetingEvent, listener);
   },
-  onMeetingDetected: (handler: (payload: { appName: string }) => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, payload: { appName: string }) =>
-      handler(payload);
+  onMeetingDetected: (
+    handler: (payload: { appName: string; windowTitle?: string }) => void,
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      payload: { appName: string; windowTitle?: string },
+    ) => handler(payload);
     ipcRenderer.on(PlatformChannels.MeetingDetected, listener);
     return () => ipcRenderer.removeListener(PlatformChannels.MeetingDetected, listener);
   },
@@ -1027,6 +1042,35 @@ const quinBridge = {
     ipcRenderer.invoke(PlatformChannels.MeetingSaveTodos, request),
   meetingExport: (request: unknown): Promise<unknown> =>
     ipcRenderer.invoke(PlatformChannels.MeetingExport, request),
+  // 会议说话人 / 逐字稿 / 声纹库：参数与返回值由 shared 契约约束，preload 只做透传。
+  meetingSpeakerRename: (request: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSpeakerRename, request),
+  meetingSpeakerMerge: (request: unknown): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSpeakerMerge, request),
+  meetingSpeakerAssignSegment: (request: unknown): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSpeakerAssignSegment, request),
+  meetingSpeakerUndo: (request: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSpeakerUndo, request),
+  meetingSpeakerSaveGuess: (request: unknown): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSpeakerSaveGuess, request),
+  meetingSpeakerRejectGuess: (request: unknown): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSpeakerRejectGuess, request),
+  meetingSpeakerRegisterVoice: (request: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSpeakerRegisterVoice, request),
+  meetingSpeakerUseSuggestion: (request: unknown): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSpeakerUseSuggestion, request),
+  meetingVoiceLibraryList: (): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingVoiceLibraryList),
+  meetingVoiceLibraryRename: (request: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingVoiceLibraryRename, request),
+  meetingVoiceLibraryRemove: (request: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingVoiceLibraryRemove, request),
+  meetingSegmentEdit: (request: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSegmentEdit, request),
+  meetingSegmentRemove: (request: unknown): Promise<unknown> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingSegmentRemove, request),
+  meetingAutoEndCancel: (request: unknown): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.MeetingAutoEndCancel, request),
   browserViewAttachGuest: (payload: {
     key: string;
     webContentsId: number;

@@ -20,6 +20,8 @@ export const externalSessionImportSourceSchema = z.enum([
   "trae",
   "deepseekHarness",
   "pi",
+  "reasonix",
+  "cursor",
 ]);
 
 export type ExternalSessionImportSource = z.infer<typeof externalSessionImportSourceSchema>;
@@ -46,4 +48,6 @@ export const EXTERNAL_IMPORT_SESSION_SOURCE: Record<
   trae: "trae",
   "deepseek-harness": "deepseekHarness",
   pi: "pi",
+  reasonix: "reasonix",
+  cursor: "cursor",
 };

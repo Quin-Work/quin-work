@@ -1,4 +1,8 @@
 import type { MeetingDetail, MeetingSegment } from "./meeting.js";
+import {
+  formatMeetingSegmentSpeaker,
+  type MeetingSpeakerLabelOptions,
+} from "./meeting-speakers.js";
 
 /**
  * 会议导出（P3）：Markdown / Word（HTML `.doc`）/ PDF。
@@ -34,6 +38,59 @@ export function meetingExportFileName(detail: MeetingDetail, extension: string):
   return `${safe}-${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}.${extension}`;
 }
 
+/** 导出用说话人标签选项：姓名模式，匿名只看会议级开关。 */
+function speakerOptionsOf(detail: MeetingDetail): MeetingSpeakerLabelOptions {
+  return {
+    speakers: detail.speakers,
+    displayMode: "name",
+    anonymous: detail.meeting.speakerAnonymous === true,
+  };
+}
+
+/** SRT 时间戳：`HH:MM:SS,mmm`（负数按 0 处理）。 */
+export function formatSrtClock(ms: number): string {
+  const totalMs = Math.max(0, Math.floor(ms));
+  const totalSeconds = Math.floor(totalMs / 1_000);
+  const hours = Math.floor(totalSeconds / 3_600);
+  const minutes = Math.floor((totalSeconds % 3_600) / 60);
+  const seconds = totalSeconds % 60;
+  const millis = totalMs % 1_000;
+  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)},${String(millis).padStart(3, "0")}`;
+}
+
+/** 生成一条字幕 cue 的公共行（时间戳分隔符由格式决定）。 */
+function buildCueBlock(
+  segment: MeetingSegment,
+  options: MeetingSpeakerLabelOptions,
+  index: number,
+  separator: "," | ".",
+): string {
+  const start = formatSrtClock(segment.startMs).replace(",", separator);
+  const end = formatSrtClock(segment.endMs).replace(",", separator);
+  return [
+    String(index + 1),
+    `${start} --> ${end}`,
+    `[${formatMeetingSegmentSpeaker(segment, options)}] ${segment.text}`,
+  ].join("\n");
+}
+
+/** SRT 字幕：`序号\nHH:MM:SS,mmm --> HH:MM:SS,mmm\n[标签] 文本`，块间空行。 */
+export function buildMeetingSrt(detail: MeetingDetail): string {
+  const options = speakerOptionsOf(detail);
+  return detail.segments
+    .map((segment, index) => buildCueBlock(segment, options, index, ","))
+    .join("\n\n");
+}
+
+/** WebVTT 字幕：首行 `WEBVTT`，空行后与 SRT 相同的 cue（时间用点号毫秒）。 */
+export function buildMeetingVtt(detail: MeetingDetail): string {
+  const options = speakerOptionsOf(detail);
+  const cues = detail.segments
+    .map((segment, index) => buildCueBlock(segment, options, index, "."))
+    .join("\n\n");
+  return cues.length > 0 ? `WEBVTT\n\n${cues}` : "WEBVTT\n";
+}
+
 export function buildMeetingExportMarkdown(detail: MeetingDetail): string {
   const { meeting, segments, summary, todos } = detail;
   const lines: string[] = [`# ${meeting.title}`, ""];
@@ -63,8 +120,11 @@ export function buildMeetingExportMarkdown(detail: MeetingDetail): string {
     lines.push("");
   }
   lines.push("## 字幕", "");
+  const options = speakerOptionsOf(detail);
   for (const segment of segments) {
-    lines.push(`[${formatClock(segment.startMs)}][${segment.source === "local" ? "本机" : "远端"}] ${segment.text}`);
+    lines.push(
+      `[${formatClock(segment.startMs)}][${formatMeetingSegmentSpeaker(segment, options)}] ${segment.text}`,
+    );
   }
   return lines.join("\n");
 }
@@ -77,11 +137,14 @@ function escapeHtml(value: string): string {
     .replace(/"/gu, "&quot;");
 }
 
-function segmentsToHtml(segments: readonly MeetingSegment[]): string {
+function segmentsToHtml(
+  segments: readonly MeetingSegment[],
+  options: MeetingSpeakerLabelOptions,
+): string {
   return segments
     .map(
       (segment) =>
-        `<p class="segment"><span class="ts">${escapeHtml(formatClock(segment.startMs))}</span> <span class="src">${segment.source === "local" ? "本机" : "远端"}</span> ${escapeHtml(segment.text)}</p>`,
+        `<p class="segment"><span class="ts">${escapeHtml(formatClock(segment.startMs))}</span> <span class="src">${escapeHtml(formatMeetingSegmentSpeaker(segment, options))}</span> ${escapeHtml(segment.text)}</p>`,
     )
     .join("\n");
 }
@@ -120,6 +183,6 @@ h1{font-size:24px;margin:0 0 12px}h2{font-size:18px;margin:24px 0 8px}
 ${summaryHtml}
 ${todosHtml}
 <h2>字幕</h2>
-${segmentsToHtml(detail.segments)}
+${segmentsToHtml(detail.segments, speakerOptionsOf(detail))}
 </body></html>`;
 }

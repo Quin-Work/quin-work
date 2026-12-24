@@ -1984,6 +1984,10 @@ export const WorkspaceShellLayout = memo(
         targetWorkspacePath,
         undefined,
         "conversation",
+        // 显式「不在项目中工作」必须清空归属：会话工作区路径的导航作用域里可能残留
+        // 上一次在该路径上选过的项目，缺省沿用会把项目归属又带回来，表现为点 X /
+        // 「不在项目中工作」后项目 chip 仍是原项目。
+        { projectId: null },
       );
     }, [
       handleStartDraftInWorkspaceInChat,

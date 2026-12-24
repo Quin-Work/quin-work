@@ -428,10 +428,10 @@ export function SettingsPage({
   const onboardingRecordService = services.onboardingRecordService;
   const localHostServices = useBaseWorkspaceServices();
 
-  // 数据同步分区需要设备管理快照：只在进入该分区时拉取，避免设置页一打开就打满 RPC。
+  // 数据导入分区同时承载「同步本机配置到远端」，进入该分区时拉取设备管理快照，避免设置页一打开就打满 RPC。
   const dataSyncManagementSnapshot = useSourceServerManagementSnapshot(
     localHostServices.sourceServerManagementService,
-    { enabled: activeSection === "dataSync" },
+    { enabled: activeSection === "dataImport" },
   );
   // 可选的插件人设（FR-19.18）：hook 里会初始化插件清单（只读启用中的插件）。
   const availableOutputStyles = usePluginOutputStyles({ enabled: activeSection === "general" });
@@ -1167,23 +1167,6 @@ export function SettingsPage({
                         ) : null}
                         {activeSection === "meeting" ? <MeetingSettingsSection /> : null}
                         {activeSection === "general" ? <HostFactsSection /> : null}
-                        {activeSection === "dataSync" &&
-                        localHostServices.sourceServerManagementService ? (
-                          <DataSyncSection
-                            snapshot={dataSyncManagementSnapshot.snapshot}
-                            sourceServices={localHostServices}
-                            deviceSyncStateService={localHostServices.deviceSyncStateService}
-                            requestSourceSettingsAttachment={
-                              platform.requestSourceSettingsAttachment
-                            }
-                            onOpenRemoteConnection={() =>
-                              useRemoteConnectionDialogStore
-                                .getState()
-                                .requestOpen("device-management")
-                            }
-                            onOpenMigration={() => setActiveSection("migration")}
-                          />
-                        ) : null}
                         {activeSection === "remoteDevices" && localHostServices.sourceServerManagementService ? (
                           <SourceServerManagementPanel
                             management={localHostServices.sourceServerManagementService}
@@ -1467,10 +1450,30 @@ export function SettingsPage({
                             isDesktop={isDesktop}
                           />
                         ) : activeSection === "dataImport" ? (
-                          <ExternalImportSection
-                            workspacePath={activeWorkspacePath}
-                            workspaceIdentity={activeWorkspaceIdentity}
-                          />
+                          <>
+                            <ExternalImportSection
+                              workspacePath={activeWorkspacePath}
+                              workspaceIdentity={activeWorkspaceIdentity}
+                            />
+                            {/* 「同步本机配置到远端」区块并入数据导入页，紧跟应用面板下方。 */}
+                            {localHostServices.sourceServerManagementService ? (
+                              <div className="mt-6">
+                                <DataSyncSection
+                                  snapshot={dataSyncManagementSnapshot.snapshot}
+                                  sourceServices={localHostServices}
+                                  deviceSyncStateService={localHostServices.deviceSyncStateService}
+                                  requestSourceSettingsAttachment={
+                                    platform.requestSourceSettingsAttachment
+                                  }
+                                  onOpenRemoteConnection={() =>
+                                    useRemoteConnectionDialogStore
+                                      .getState()
+                                      .requestOpen("device-management")
+                                  }
+                                />
+                              </div>
+                            ) : null}
+                          </>
                         ) : activeSection === "usage" ? (
                           <UsageStatsSection />
                         ) : activeSection === "selfHostedEntitlement" ? (

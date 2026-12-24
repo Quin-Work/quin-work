@@ -6,6 +6,7 @@ import {
 } from "@quin/shared";
 
 import { desktopBrowserPlatformBridge } from "./desktopBrowserPlatformBridge.js";
+import { createDesktopMeetingPlatform } from "./desktopMeetingPlatform.js";
 import { registerAppControlNavigationHandler } from "#src/app-control-navigation/renderer.js";
 import { createDesktopPluginSandboxPlatform } from "./plugin-sandbox/desktopPluginSandboxPlatform.js";
 
@@ -73,9 +74,11 @@ export function createDesktopPlatform(options: {
       : undefined,
     externalImport: window.quin.externalImport
       ? {
-          inspect: () => window.quin.externalImport.inspect(),
+          inspect: (request) => window.quin.externalImport.inspect(request),
           scanSessions: (request) => window.quin.externalImport.scanSessions(request),
           run: (request) => window.quin.externalImport.run(request),
+          scanCategory: (request) => window.quin.externalImport.scanCategory(request),
+          commitCategory: (request) => window.quin.externalImport.commitCategory(request),
         }
       : undefined,
     activateOrSetWorkspace: (path) =>
@@ -229,6 +232,9 @@ export function createDesktopPlatform(options: {
     voiceEngineDownload: window.quin.voiceEngineDownload
       ? (model) => window.quin.voiceEngineDownload!(model) as never
       : undefined,
+    voiceEngineEnsureSpeakerModel: window.quin.voiceEngineEnsureSpeakerModel
+      ? () => window.quin.voiceEngineEnsureSpeakerModel!() as never
+      : undefined,
     voiceEngineRemove: window.quin.voiceEngineRemove
       ? () => window.quin.voiceEngineRemove!()
       : undefined,
@@ -241,58 +247,8 @@ export function createDesktopPlatform(options: {
     voiceRemoteAsrTest: window.quin.voiceRemoteAsrTest
       ? (request) => window.quin.voiceRemoteAsrTest!(request) as never
       : undefined,
-    // 会议助手：旧 preload 没有这些方法，UI 用能力检测隐藏入口。
-    meetingList: window.quin.meetingList
-      ? (query) => window.quin.meetingList!(query) as never
-      : undefined,
-    meetingDetail: window.quin.meetingDetail
-      ? (meetingId) => window.quin.meetingDetail!(meetingId) as never
-      : undefined,
-    meetingStart: window.quin.meetingStart
-      ? (request) => window.quin.meetingStart!(request) as never
-      : undefined,
-    meetingSetStatus: window.quin.meetingSetStatus
-      ? (request) => window.quin.meetingSetStatus!(request) as never
-      : undefined,
-    meetingRename: window.quin.meetingRename
-      ? (request) => window.quin.meetingRename!(request) as never
-      : undefined,
-    meetingListGroups: window.quin.meetingListGroups
-      ? () => window.quin.meetingListGroups!() as never
-      : undefined,
-    meetingCreateGroup: window.quin.meetingCreateGroup
-      ? (request) => window.quin.meetingCreateGroup!(request) as never
-      : undefined,
-    meetingUpdate: window.quin.meetingUpdate
-      ? (request) => window.quin.meetingUpdate!(request) as never
-      : undefined,
-    meetingDelete: window.quin.meetingDelete
-      ? (meetingId) => window.quin.meetingDelete!(meetingId) as never
-      : undefined,
-    meetingFeedAudio: window.quin.meetingFeedAudio
-      ? (request) => window.quin.meetingFeedAudio!(request) as never
-      : undefined,
-    onMeetingEvent: window.quin.onMeetingEvent
-      ? (handler) => window.quin.onMeetingEvent!(handler as never)
-      : undefined,
-    onMeetingDetected: window.quin.onMeetingDetected
-      ? (handler) => window.quin.onMeetingDetected!(handler as never)
-      : undefined,
-    meetingSettings: window.quin.meetingSettings
-      ? () => window.quin.meetingSettings!() as never
-      : undefined,
-    meetingUpdateSettings: window.quin.meetingUpdateSettings
-      ? (patch) => window.quin.meetingUpdateSettings!(patch) as never
-      : undefined,
-    meetingSaveSummary: window.quin.meetingSaveSummary
-      ? (request) => window.quin.meetingSaveSummary!(request) as never
-      : undefined,
-    meetingSaveTodos: window.quin.meetingSaveTodos
-      ? (request) => window.quin.meetingSaveTodos!(request) as never
-      : undefined,
-    meetingExport: window.quin.meetingExport
-      ? (request) => window.quin.meetingExport!(request) as never
-      : undefined,
+    // 会议助手（采集/说话人/逐字稿/声纹库）：拆在同目录 desktopMeetingPlatform，旧 preload 缺方法时为 undefined。
+    ...createDesktopMeetingPlatform(),
     onNewTask: (handler) => window.quin.onNewTask(handler),
     onOpenWorkspace: (handler) => {
       // 开发态或升级后的旧窗口可能仍运行未暴露 onOpenWorkspace 的 preload，

@@ -225,6 +225,10 @@ function formatAgentName(
       return intl.formatMessage({ id: "settingsSync.agent.roo" });
     case "codeBuddy":
       return intl.formatMessage({ id: "settingsSync.agent.codeBuddy" });
+    case "workbuddy":
+      return intl.formatMessage({ id: "settingsSync.agent.workbuddy" });
+    case "reasonix":
+      return intl.formatMessage({ id: "settingsSync.agent.reasonix" });
     case "agents":
       return intl.formatMessage({ id: "settingsSync.agent.agents" });
     case "quin":

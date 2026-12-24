@@ -33,9 +33,14 @@ export function startMeetingDetectionLoop(options: MeetingDetectionLoopOptions):
         return;
       }
       lastDetectedAt.set(hit.appName, now);
+      // 广播载荷：带上窗口标题（仅窗口标题命中时有值），renderer 用它做会议默认标题。
+      const payload = {
+        appName: hit.appName,
+        ...(hit.windowTitle ? { windowTitle: hit.windowTitle } : {}),
+      };
       for (const win of BrowserWindow.getAllWindows()) {
         if (!win.isDestroyed()) {
-          win.webContents.send(PlatformChannels.MeetingDetected, { appName: hit.appName });
+          win.webContents.send(PlatformChannels.MeetingDetected, payload);
         }
       }
       // 系统级通知：飞书会议通常全屏/置顶，应用内 toast 被挡住时用户根本看不到提示。
@@ -54,7 +59,7 @@ export function startMeetingDetectionLoop(options: MeetingDetectionLoopOptions):
           if (win.isMinimized()) win.restore();
           win.show();
           win.focus();
-          win.webContents.send(PlatformChannels.MeetingDetected, { appName: hit.appName });
+          win.webContents.send(PlatformChannels.MeetingDetected, payload);
         });
         notification.show();
       }

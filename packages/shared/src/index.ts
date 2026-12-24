@@ -75,15 +75,19 @@ export type {
   ShortcutChannel,
   ShortcutCommandEntry,
   ShortcutCommandId,
+  ShortcutPlatform,
   ParsedShortcutBinding,
 } from "./shortcutCommands.js";
 export {
+  LAUNCHER_SHORTCUT_COMMAND_ID,
   SHORTCUT_COMMANDS,
+  detectShortcutPlatform,
   getDefaultShortcutBindings,
   isValidShortcutBinding,
   normalizeShortcutKey,
   parseShortcutBinding,
   serializeShortcutBinding,
+  toElectronAccelerator,
 } from "./shortcutCommands.js";
 export {
   QUIN_ENV,
@@ -257,6 +261,7 @@ export type {
   ExternalImportSessionStatus,
   ExternalImportSessionBlockReason,
   ExternalImportSourceStatus,
+  ExternalImportInspectRequest,
   ExternalImportInspectResult,
   ExternalImportedSessionMessage,
   ExternalImportedSessionCandidate,
@@ -266,6 +271,20 @@ export type {
   ExternalImportRunRequest,
   ExternalImportRunResult,
   ExternalImportPlatformCapability,
+  ExternalImportCategoryId,
+  ExternalImportCategoryStatus,
+  ExternalImportCategoryItem,
+  ExternalImportProjectItem,
+  ExternalImportAutomationItem,
+  ExternalImportAutomationTrigger,
+  ExternalImportMemoryItem,
+  ExternalImportMemoryType,
+  ExternalImportCapabilityItem,
+  ExternalImportCapabilityKind,
+  ExternalImportCategoryScanRequest,
+  ExternalImportCategoryScanResult,
+  ExternalImportCategoryCommitRequest,
+  ExternalImportCategoryCommitResult,
   ExternalImportSessionReport,
   /** 显式 App 导航契约（桌面桥与 ui 导航 owner 共用）。 */
   AppNavigationTarget,
@@ -424,6 +443,7 @@ export * from "./voice-global-hotkey.js";
 export * from "./voice-remote-asr.js";
 export * from "./voice-text.js";
 export * from "./meeting.js";
+export * from "./meeting-speakers.js";
 export * from "./meeting-settings.js";
 export * from "./meeting-summary.js";
 export * from "./meeting-export.js";

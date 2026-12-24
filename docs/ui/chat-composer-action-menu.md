@@ -8,7 +8,7 @@
 
 | 顺序 | 分类 | 内容与选择行为                                                                           |
 | ---- | ---- | ---------------------------------------------------------------------------------------- |
-| 1    | 添加 | 附件调用既有 attachmentAction；目标仅在新会话空输入时出现，插入与 `/goal` 相同的命令标签；工作流紧随目标之后，任意会话空输入且 CLI slash catalog 含 `workflow` 时出现，插入与 `/workflow` 相同的命令标签 |
+| 1    | 添加 | 附件调用既有 attachmentAction；目标在任意会话空输入且未被排除时出现（禁用态保留 reasons），插入与 `/goal` 相同的命令标签；工作流紧随目标之后，任意会话空输入且 CLI slash catalog 含 `workflow` 时出现，插入与 `/workflow` 相同的命令标签 |
 | 2    | 插件 | 与空 `@` 使用同一 catalog、排序和 enabled 过滤；冲突项仍禁选                             |
 | 3    | 文件 | 当前 workspace，文件优先、同类按相对路径排序，空查询最多 10 项                           |
 | 4    | 会话 | 当前 workspace，updatedAt 降序、createdAt 降序、标题排序；不扩展到 `#` 的跨项目范围      |
@@ -18,8 +18,9 @@
 
 ## 交互和布局
 
-- `/goal` 目前只在消息开头按命令解析；既有会话或非空草稿隐藏目标，避免中间插入无效命令。
+- `/goal` 目前只在消息开头按命令解析；非空草稿隐藏目标，避免中间插入无效命令；已有会话空草稿同样提供（可替换当前目标），只有会话级排除（如侧聊/副屏 `excludedSlashCommandNames` 含 `goal`）时才隐藏。
 - `/workflow` 是 quin-guide 内置插件的自定义命令，同样只在消息开头展开（`custom-command-prompt.ts` 的 `^\/` 模式）；非空草稿隐藏工作流。它不绑定会话级状态，所以新草稿与既有会话都提供；catalog 缺少 `workflow`（插件被禁用）时隐藏，避免把 CLI 不会展开的裸文本发给模型。
+- `+` 按钮悬停提示使用 Quin 统一的 `ControlHintTooltip`（与上游一致，不再用原生 `title`）：可用时显示「添加上下文」（`chat.composer.actionMenu`），禁用时优先显示 `disabledReason`（无原因时回退到同一文案）。
 - 点击候选关闭菜单，在打开前的光标处插入标签；保留光标两侧草稿，选中文本时替换选区。随后回到编辑器。
 - 附件使用既有平台选择链路；手机远控未提供 attachmentAction 时隐藏附件项。
 - 上下键循环并跳过禁选项，Enter/Tab/Space 选择，Escape/点击外部关闭。
@@ -42,7 +43,7 @@
 ## 验收覆盖
 
 - PLUS01：添加/插件/文件/会话分组、候选顺序，禁用菜单和平台附件边界。
-- PLUS02：目标仅新会话空输入可见；插件/文件/会话选择保留光标两侧文字，canonical markdown 与原入口一致。
+- PLUS02：目标在任意会话空输入可见、非空草稿隐藏；插件/文件/会话选择保留光标两侧文字，canonical markdown 与原入口一致。
 - PLUS03：键盘跳过禁选项、Escape 关闭、附件回调只执行一次。
 - PLUS04：桌面横排 footer、增加列表高度、窄屏不横向溢出。
 - PLUS05：工作流位于目标之后；空草稿可见、非空草稿隐藏；选择后插入 `/workflow` 并保持在消息开头。
@@ -93,7 +94,7 @@ CLI listProtocolSlashCommands
   → 固定顺序 [goal, workflow, compact, init, plan, ...custom]        （唯一排序点；灰度关闭时 builtins 里没有 workflow）
   → available_commands_update → store.slashCommands
         ├─ `/` 面板：按 catalog 顺序展示（不变）
-        └─ `+` 菜单「添加」：附件 → 目标(新会话空草稿) → 工作流(空草稿 ∧ catalog 含 workflow)
+        └─ `+` 菜单「添加」：附件 → 目标(任意会话空草稿) → 工作流(空草稿 ∧ catalog 含 workflow)
 选择工作流 → 插入 `/workflow` 命令标签（与 `/` 面板 canonical 相同）→ 编辑器聚焦
 ```
 
@@ -104,4 +105,13 @@ CLI listProtocolSlashCommands
 插入 `/workflow`）；`promptMentionNode.test.ts`（图标节点）；
 `apps/quin-cli/packages/bootstrap/tests/protocol-slash-commands.test.ts`（catalog 顺序）；
 Electron pending 用例 PLUS05。
+
+2026-12-23 真机修复：`quinAgentService.ts` 的 `getReadOnlyClient(params, "existing-only")` 提升
+processManager 已登记的 client 时，曾绕过就绪屏障（交互偏好 + 动态工作流策略同步），导致 CLI
+`appRuntimePreferences.dynamicWorkflowEnabled` 保持缺省 `false`，slash 目录剔除了 `workflow`，
+`+` 菜单「工作流」项消失（真机日志 `slashCommandCount` 恒为 4）。现在提升路径复用
+`getOrStartReadOnlyClient(params, existingClient)` 同一准备屏障，和 `start-if-needed` 路径一样
+下发 `workspace/updateDynamicWorkflowPolicy`；`quinAgentService.dynamicWorkflowPolicy.test.ts`
+新增「existing-only 提升已有 client 时也走准备屏障并下发动态工作流策略」回归用例。
+
 

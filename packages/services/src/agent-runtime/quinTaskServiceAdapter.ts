@@ -10,7 +10,7 @@ import { uploadBotGroupAttachments } from "./groupAttachmentUpload.js";
 import { createQuinAgentConnectionScope } from "#src/agent-runtime/quinAgentConnectionScope.js";
 
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, normalize, resolve } from "node:path";
 import {
   Emitter,
   Event,
@@ -1521,6 +1521,26 @@ export function createQuinTaskServiceAdapter(
   async function syncTaskIndexMeta(meta: QuinTaskMeta): Promise<QuinTaskMeta> {
     const indexedMeta = await taskIndexRepo.syncTaskMeta({ meta });
     return rememberIndexedTaskMeta(indexedMeta);
+  }
+
+  /** 导入会话时按目标工作目录找到唯一归属项目（与项目 root 匹配，不做模糊猜测）。 */
+  async function resolveImportedSessionProjectId(workspacePath: string): Promise<string | null> {
+    const repository = await taskIndexRepo.getProjectRepository();
+    const tree = repository.readTree({ includeTasks: false });
+    const key =
+      process.platform === "win32"
+        ? normalize(resolve(workspacePath)).toLowerCase()
+        : normalize(resolve(workspacePath));
+    const matched = tree.projects.filter((project) =>
+      project.roots.some((root) => {
+        const rootPath =
+          process.platform === "win32"
+            ? normalize(resolve(root.rootPath)).toLowerCase()
+            : normalize(resolve(root.rootPath));
+        return rootPath === key;
+      }),
+    );
+    return matched.length === 1 ? matched[0]!.id : null;
   }
 
   async function syncTaskIndexSnapshot(snapshot: QuinSessionStateSnapshot): Promise<QuinTaskMeta> {
@@ -3173,9 +3193,12 @@ export function createQuinTaskServiceAdapter(
         workspaceIdentity: params.workspaceIdentity,
         createImportedSession: async (session, workspaceIdentity) => {
           const migrationSource = EXTERNAL_IMPORT_SESSION_SOURCE[session.sourceId];
+          // 归属必须随创建预留落地：prepareSessionCreation 以 projectId 写任务行，否则项目树看不到任务。
+          const projectId = await resolveImportedSessionProjectId(session.workspacePath);
           const snapshot = await options.quinAgentService.createSession({
             workspacePath: session.workspacePath,
             workspaceIdentity,
+            ...(projectId ? { projectId } : {}),
             sessionId: buildImportedExternalTaskId(
               session.sourceId,
               session.workspacePath,

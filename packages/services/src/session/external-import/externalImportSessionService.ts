@@ -157,6 +157,21 @@ export async function importExternalSessions(params: {
           workspaceIdentity,
         });
       }
+      // CLI 事实是任务出现在项目树（cli_created_at 非空）的唯一依据。导入没有后续运行态事件
+      // 驱动 syncer，按 syncer 同款口径补一次；applyCliFacts 同时完成首次 host/project 归属。
+      meta = await params.taskIndexRepo.applyCliFacts({
+        // 项目树的排序/展示读 cli_* 列：必须用来源会话的真实时间，不能用本次导入的当前时间。
+        meta: {
+          ...meta,
+          createdAt: session.createdAt,
+          updatedAt: Math.max(session.createdAt, session.updatedAt),
+        },
+        ...(meta.status === "completed"
+          ? { lastOutcome: "completed" as const }
+          : meta.status === "error"
+            ? { lastOutcome: "error" as const }
+            : {}),
+      });
       params.onTaskImported(meta);
       report.imported.push({
         sourceId: session.sourceId,

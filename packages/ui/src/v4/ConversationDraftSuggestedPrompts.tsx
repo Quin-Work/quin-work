@@ -44,6 +44,27 @@ function DraftSuggestedPromptIcon({ name }: { name?: string }) {
   );
 }
 
+/** 列表布局的图标：无 iconUrl 或图片载入失败时回退通用图标，避免出现破图占位。 */
+function DraftSuggestedPromptListIcon({ item }: { item: DraftSuggestedPromptItem }) {
+  const [failed, setFailed] = useState(false);
+  if (!item.iconUrl || failed) {
+    return <SquareCode aria-hidden="true" className="size-4" strokeWidth={2} />;
+  }
+  return (
+    <img
+      src={item.iconUrl}
+      alt=""
+      draggable={false}
+      onError={() => setFailed(true)}
+      className={cn(
+        "shrink-0 rounded-sm object-contain",
+        // GitHub 素材自带白色方形底，再缩小一圈以露出与其他图标一致的外层留白。
+        item.iconUrl.includes("github") ? "size-4.5" : "size-full",
+      )}
+    />
+  );
+}
+
 interface ConversationDraftSuggestedPromptsProps {
   className?: string;
   layout?: "chips" | "list";
@@ -258,16 +279,7 @@ export function ConversationDraftSuggestedPrompts({
                     className="flex w-full items-center gap-3 rounded-xl p-3 text-start text-ui-base text-foreground hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused disabled:opacity-50"
                   >
                     <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface p-px">
-                      <img
-                        src={item.iconUrl}
-                        alt=""
-                        draggable={false}
-                        className={cn(
-                          "shrink-0 rounded-sm object-contain",
-                          // GitHub 素材自带白色方形底，再缩小一圈以露出与其他图标一致的外层留白。
-                          item.iconUrl?.includes("/github/icon.png") ? "size-4.5" : "size-full",
-                        )}
-                      />
+                      <DraftSuggestedPromptListIcon item={item} />
                     </span>
                     <span className="min-w-0 flex-1 break-words">
                       {resolveDraftSuggestedPromptText(item.label, locale)}

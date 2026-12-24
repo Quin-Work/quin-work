@@ -108,3 +108,23 @@ export const VOICE_ENGINE_VAD_ASSET: VoiceEngineModelFile & { repo: string } = {
   size: 1_807_522,
   sha256: "a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28",
 };
+
+const HF_SPEAKER_MIRROR = "csukuangfj/speaker-embedding-models/resolve/main";
+const SPEAKER_GITHUB_RELEASE =
+  "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models";
+
+/**
+ * 3D-Speaker CAM++ 声纹模型（Apache-2.0，约 28 MB），会议远端说话人聚类用。
+ * 官方源是 k2-fsa GitHub release（文件名牵涉登记时的笔误 recongition，不得「修正」），
+ * 镜像用 hf-mirror 上的同文件；大小与 SHA-256 取自 huiyi ModelStore（2026-11 重导出后的当前文件）。
+ */
+export const VOICE_ENGINE_SPEAKER_ASSET: VoiceEngineModelFile = {
+  relativePath: "models/speaker/campplus.onnx",
+  name: "3dspeaker_speech_campplus_sv_zh-cn_16k-common.onnx",
+  size: 28_281_139,
+  sha256: "e6af4d4c444f3dab01d991bb9b7d5af98eb979e329f6c8880a19d5553561ed25",
+};
+
+export function buildSpeakerModelCandidates(file: string): string[] {
+  return [`${SPEAKER_GITHUB_RELEASE}/${file}`, `https://hf-mirror.com/${HF_SPEAKER_MIRROR}/${file}`];
+}

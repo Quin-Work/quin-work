@@ -4,6 +4,10 @@ import { normalizeMeetingSettings, type MeetingSettings } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import { MeetingAppsMultiSelect } from "@/settings/MeetingAppsMultiSelect.js";
+import {
+  MeetingAudioSettingsRows,
+  MeetingSpeakerSettingsRows,
+} from "@/settings/MeetingSpeakerSettingsRows.js";
 import { cn } from "@/components/lib/utils.js";
 import {
   Select,
@@ -37,6 +41,10 @@ export function MeetingSettingsSection() {
   const current = useMemo(() => normalizeMeetingSettings(settings?.meeting), [settings?.meeting]);
   const [extraAppsDraft, setExtraAppsDraft] = useState(current.extraApps.join(", "));
   const [engineReady, setEngineReady] = useState<boolean | null>(null);
+  /** 声纹模型是否就绪；null = 未知（平台/旧 preload 未返回 speakerReady）。 */
+  const [speakerReady, setSpeakerReady] = useState<boolean | null>(null);
+  const [speakerDownloading, setSpeakerDownloading] = useState(false);
+  const [speakerError, setSpeakerError] = useState<string | null>(null);
 
   const label = useCallback(
     (id: string, values?: Record<string, string>) => intl.formatMessage({ id }, values),
@@ -58,20 +66,46 @@ export function MeetingSettingsSection() {
     // 会议转写跟随配置：本地转写开启看本地引擎；否则看是否有可用的 ASR 能力 provider。
     if (!localTranscriptionEnabled) {
       setEngineReady(remoteAsrReady);
+      setSpeakerReady(null);
       return;
     }
     if (!voiceEngineStatus) {
       setEngineReady(false);
+      setSpeakerReady(null);
       return;
     }
     void voiceEngineStatus()
-      .then((status) => setEngineReady(status.ready))
-      .catch(() => setEngineReady(false));
+      .then((status) => {
+        setEngineReady(status.ready);
+        // 旧 preload 的 status 不含 speakerReady：按未知处理，不误报模型缺失。
+        setSpeakerReady(typeof status.speakerReady === "boolean" ? status.speakerReady : null);
+      })
+      .catch(() => {
+        setEngineReady(false);
+        setSpeakerReady(null);
+      });
   }, [localTranscriptionEnabled, remoteAsrReady, voiceEngineStatus]);
 
   useEffect(() => {
     refreshEngine();
   }, [refreshEngine]);
+
+  /** 老用户升级后 ASR 已就绪但缺 CAM++ 声纹模型：只补下载声纹模型并刷新状态。 */
+  const handleEnsureSpeakerModel = useCallback(async (): Promise<void> => {
+    const ensure = platform?.voiceEngineEnsureSpeakerModel;
+    if (!ensure) return;
+    setSpeakerDownloading(true);
+    setSpeakerError(null);
+    try {
+      const status = await ensure();
+      setEngineReady(status.ready);
+      setSpeakerReady(typeof status.speakerReady === "boolean" ? status.speakerReady : null);
+    } catch (cause) {
+      setSpeakerError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setSpeakerDownloading(false);
+    }
+  }, [platform]);
 
   const save = useCallback(
     (patch: Partial<MeetingSettings>) => {
@@ -191,6 +225,8 @@ export function MeetingSettingsSection() {
           />
         }
       />
+      {/* 麦克风与识别语言 */}
+      <MeetingAudioSettingsRows current={current} save={save} label={label} />
       <SettingsRow
         label={label("settings.meeting.engine")}
         description={label("settings.meeting.engineHint")}
@@ -239,6 +275,37 @@ export function MeetingSettingsSection() {
           </div>
         }
       />
+      {/* 老用户升级后 ASR 引擎已就绪但缺 CAM++ 声纹模型：提示并可只补下载声纹模型 */}
+      {engineReady === true && speakerReady === false ? (
+        <SettingsRow
+          label={label("settings.meeting.speakerModel")}
+          description={
+            speakerError
+              ? `${label("settings.meeting.speakerModelMissing")} ${label(
+                  "settings.meeting.speakerModelFailed",
+                  { error: speakerError },
+                )}`
+              : label("settings.meeting.speakerModelMissing")
+          }
+          control={
+            platform?.voiceEngineEnsureSpeakerModel ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={speakerDownloading}
+                onClick={() => void handleEnsureSpeakerModel()}
+              >
+                {speakerDownloading
+                  ? label("settings.meeting.speakerModelDownloading")
+                  : label("settings.meeting.speakerModelDownload")}
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : null}
+      {/* 说话人显示 / 猜名 / 回声去重 / 挂断自动结束 / 实时增量纪要 */}
+      <MeetingSpeakerSettingsRows current={current} save={save} label={label} />
       <p className="m-0 max-w-2xl text-ui-sm text-foreground-subtle">
         {label("settings.meeting.privacy")}
       </p>

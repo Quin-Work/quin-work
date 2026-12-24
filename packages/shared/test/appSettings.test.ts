@@ -329,4 +329,45 @@ describe("toolSearchMode 设置（D1）", () => {
   it("文件里的非法值不通过校验", () => {
     expect(appSettingsSchema.safeParse({ toolSearchMode: "native" }).success).toBe(false);
   });
+
+  it("会议设置保留说话人/去重/增量纪要/自动结束/语言 6 个字段（读取与补丁同口径）", () => {
+    const meeting = {
+      detectEnabled: true,
+      detectCooldownMinutes: 30,
+      extraApps: [],
+      enabledApps: ["zoom"],
+      captureSystemAudio: true,
+      keepAudio: false,
+      retentionDays: 0,
+      summaryTemplate: "general",
+      speakerGuessEnabled: false,
+      speakerDisplayMode: "number" as const,
+      echoDedupeEnabled: false,
+      incrementalSummaryEnabled: true,
+      autoEndEnabled: false,
+      language: "zh-CN",
+      micDeviceId: "mic-1",
+    };
+
+    // 读取侧与写入侧共用 meetingSettingsSchema：两边都必须完整保留 6 个新字段
+    expect(appSettingsSchema.parse({ meeting }).meeting).toEqual(meeting);
+    expect(appSettingsPatchSchema.parse({ meeting }).meeting).toEqual(meeting);
+  });
+
+  it("会议设置的 speakerDisplayMode 非法时整个 meeting 回落缺省（不拖垮其它设置）", () => {
+    // 既有口径：meetingSettingsSchema 整体 .catch(undefined)，非法字段只丢弃 meeting 本身
+    const parsed = appSettingsSchema.parse({
+      locale: "zh-CN",
+      meeting: { speakerDisplayMode: "bogus" },
+    });
+    expect(parsed.meeting).toBeUndefined();
+    expect(parsed.locale).toBe("zh-CN");
+  });
+
+  it("会议设置的 language 过短被拒（2..16，同 voice.sttLanguage 口径）", () => {
+    expect(appSettingsPatchSchema.parse({ meeting: { language: "z" } }).meeting).toBeUndefined();
+    expect(
+      appSettingsPatchSchema.parse({ meeting: { language: "zh-CN" } }).meeting?.language,
+    ).toBe("zh-CN");
+  });
 });

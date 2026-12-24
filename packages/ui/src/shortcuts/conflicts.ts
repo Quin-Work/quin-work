@@ -4,7 +4,12 @@
  * 从 bindings.ts 拆出（内核 vs 冲突策略分层，且 bindings.ts 有 max-lines 门禁）：
  * 键位匹配/录制/生效表仍在 bindings.ts，本模块只回答"这个绑定能不能落"。
  */
-import { parseShortcutBinding, SHORTCUT_COMMANDS, type ShortcutCommandId } from "@quin/shared";
+import {
+  detectShortcutPlatform,
+  parseShortcutBinding,
+  SHORTCUT_COMMANDS,
+  type ShortcutCommandId,
+} from "@quin/shared";
 
 import {
   isAppleKeyboardPlatform,
@@ -16,8 +21,8 @@ import { resolveEffectiveShortcutBindings } from "./bindings.js";
  * 保留键黑名单：浏览器/编辑原生行为、刷新与开发工具、功能键整段、
  * 组件固定交互单键。比较发生在规范化之后（canonical 键，见 checkShortcutBindingConflict）；
  * 命令表默认绑定不得与之相交（单测断言，仅限 global 作用域）。
- * 注：Escape/Enter/Tab/Space/Backspace 中 Enter 已入键名白名单（composer 作用域需要），
- * 显式列在黑名单里挡住 global 作用域；Escape/Tab/Space/Backspace 仍不在键名白名单内。
+ * 注：Enter 与 Space 已入键名白名单（Enter 供 composer、Space 供 openLauncher 组合键需要），
+ * 显式列在黑名单里挡住 global 作用域裸键；Escape/Tab/Backspace 仍不在键名白名单内。
  */
 export const RESERVED_BINDINGS: ReadonlySet<string> = new Set([
   // 编辑类原生行为（主修饰键组合）
@@ -42,9 +47,18 @@ export const RESERVED_BINDINGS: ReadonlySet<string> = new Set([
   "ArrowDown",
   "ArrowLeft",
   "ArrowRight",
-  // Enter：键名白名单放开后 global 作用域必须显式挡住
-  // （对话框确认键全局化会毁掉所有确认交互）；composer 作用域不受此限。
+  // Enter / Space：键名白名单放开后 global 作用域必须显式挡住
+  // （对话框确认键 / 空格全局化会毁掉所有确认与输入交互）；composer 作用域不受此限。
   "Enter",
+  "Space",
+  // 命名功能键单键（Home/End/PageUp/PageDown/Delete/Insert）：global 命令录到裸键会被注册成
+  // 全局吞键（openLauncher 会直通主进程注册），显式列黑名单；composer 作用域不受此限。
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+  "Delete",
+  "Insert",
 ]);
 
 /**
@@ -163,7 +177,10 @@ export function checkShortcutBindingConflict(
       return { kind: "reserved", binding: newBinding };
     }
   }
-  const effective = resolveEffectiveShortcutBindings(overrides);
+  const effective = resolveEffectiveShortcutBindings(
+    overrides,
+    detectShortcutPlatform(options?.platformInfo),
+  );
   for (const entry of SHORTCUT_COMMANDS) {
     if (entry.id === commandId) {
       continue;
@@ -217,7 +234,10 @@ export function checkGlobalHotkeyConflict(
   if (getReservedCanonicalKeys()[isApple ? "apple" : "nonApple"].has(newKey)) {
     return { kind: "reserved" };
   }
-  const effective = resolveEffectiveShortcutBindings(overrides);
+  const effective = resolveEffectiveShortcutBindings(
+    overrides,
+    detectShortcutPlatform(options?.platformInfo),
+  );
   for (const entry of SHORTCUT_COMMANDS) {
     for (const binding of effective[entry.id] ?? []) {
       if (canonicalBindingKey(binding, isApple) === newKey) {
@@ -251,7 +271,10 @@ export function buildShortcutOverridesAfterSteal(
 ): Record<string, string[]> {
   const isApple = isAppleKeyboardPlatform(options?.platformInfo);
   const newKey = canonicalBindingKey(newBinding, isApple);
-  const effective = resolveEffectiveShortcutBindings(overrides);
+  const effective = resolveEffectiveShortcutBindings(
+    overrides,
+    detectShortcutPlatform(options?.platformInfo),
+  );
   const commandEntry = SHORTCUT_COMMANDS.find((entry) => entry.id === commandId);
   const commandScope = commandEntry?.scope ?? "global";
   const next: Record<string, string[]> = {};

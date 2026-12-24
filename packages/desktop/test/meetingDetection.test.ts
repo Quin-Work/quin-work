@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defaultMeetingSettings, normalizeMeetingSettings } from "@quin/shared";
 import {
   MeetingDetector,
+  parseMeetingWindowEntries,
   parseMeetingWindowLines,
   parseTasklistWindows,
   parseWindowsMicrophoneConsumers,
@@ -58,6 +59,22 @@ describe("会议应用检测", () => {
       listMicApps: async () => ["Zoom.exe"],
     });
     await expect(detector.detect()).resolves.toBeNull();
+  });
+
+  it("ignoreEnabled 绕过提示开关但仍按白名单过滤", async () => {
+    const detector = new MeetingDetector({
+      readSettings: async () => ({ ...defaultMeetingSettings(), detectEnabled: false }),
+      listMicApps: async () => ["notepad.exe", "Zoom.exe"],
+    });
+    await expect(detector.detect({ ignoreEnabled: true })).resolves.toEqual({
+      appName: "Zoom.exe",
+      signal: "mic",
+    });
+    const notKnown = new MeetingDetector({
+      readSettings: async () => ({ ...defaultMeetingSettings(), detectEnabled: false }),
+      listMicApps: async () => ["notepad.exe"],
+    });
+    await expect(notKnown.detect({ ignoreEnabled: true })).resolves.toBeNull();
   });
 
   it("检测命令失败时按未检测到处理", async () => {
@@ -126,5 +143,42 @@ describe("会议应用检测", () => {
       "notepad|无标题 - 记事本",
     ].join("\n");
     expect(parseMeetingWindowLines(output).sort()).toEqual(["Feishu", "chrome"]);
+  });
+
+  it("解析窗口条目：返回进程名与窗口标题并过滤空行/无效行、按进程去重", () => {
+    const output = [
+      "Feishu|飞书会议",
+      "Feishu|飞书",
+      "",
+      "broken-line",
+      "|无进程名",
+      "noTitle|",
+      "notepad|无标题 - 记事本",
+      "zoom|Zoom 会议|10:00",
+      "chrome|Google Meet - Chrome",
+    ].join("\r\n");
+    expect(parseMeetingWindowEntries(output)).toEqual([
+      { processName: "Feishu", windowTitle: "飞书会议" },
+      // 标题本身含 `|` 时只按第一个分隔符切分，其余保留在标题里。
+      { processName: "zoom", windowTitle: "Zoom 会议|10:00" },
+      { processName: "chrome", windowTitle: "Google Meet - Chrome" },
+    ]);
+    // 旧导出行为不变：只返回去重后的进程名。
+    expect(parseMeetingWindowLines(output)).toEqual(["Feishu", "zoom", "chrome"]);
+  });
+
+  it("窗口标题命中时带上匹配窗口的 windowTitle", async () => {
+    const detector = new MeetingDetector({
+      readSettings: async () => defaultMeetingSettings(),
+      listMeetingWindowEntries: async () => [
+        { processName: "notepad.exe", windowTitle: "无标题 - 记事本" },
+        { processName: "Feishu.exe", windowTitle: "飞书会议" },
+      ],
+    });
+    await expect(detector.detect()).resolves.toEqual({
+      appName: "Feishu.exe",
+      signal: "window",
+      windowTitle: "飞书会议",
+    });
   });
 });

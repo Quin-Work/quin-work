@@ -1,4 +1,8 @@
-import type { MeetingRecord, MeetingSegment, MeetingSummaryTemplate } from "./meeting.js";
+import type { MeetingRecord, MeetingSegment, MeetingSummary, MeetingSummaryTemplate } from "./meeting.js";
+import {
+  formatMeetingSegmentSpeaker,
+  type MeetingSpeakerLabelOptions,
+} from "./meeting-speakers.js";
 
 /**
  * 会议纪要/待办的提示词与输出解析（P3）。
@@ -50,26 +54,23 @@ function formatOffset(ms: number): string {
   return `${pad(minutes)}:${pad(seconds)}`;
 }
 
-/** 转写正文：每行 `[mm:ss][本机|远端] 文本`。 */
-export function buildMeetingTranscript(segments: readonly MeetingSegment[]): string {
+/** 转写正文：每行 `[mm:ss][标签] 文本`；标签由说话人选项解析（无选项时退化为 本机/远端）。 */
+export function buildMeetingTranscript(
+  segments: readonly MeetingSegment[],
+  options?: MeetingSpeakerLabelOptions,
+): string {
   return segments
     .map(
       (segment) =>
-        `[${formatOffset(segment.startMs)}][${segment.source === "local" ? "本机" : "远端"}] ${segment.text}`,
+        `[${formatOffset(segment.startMs)}][${formatMeetingSegmentSpeaker(segment, options)}] ${segment.text}`,
     )
     .join("\n");
 }
 
-export function buildMeetingSummaryPrompt(input: {
-  meeting: MeetingRecord;
-  segments: readonly MeetingSegment[];
-  template: MeetingSummaryTemplate;
-}): string {
-  const transcript = buildMeetingTranscript(input.segments);
+/** 纪要模板名与输出格式要求（全量/增量提示词共用，解析器只认这一种形状）。 */
+function buildSummaryFormatLines(template: MeetingSummaryTemplate): string[] {
   return [
-    "你是一名专业的会议记录助手。请根据下面的会议转写生成会议纪要。",
-    "",
-    `纪要模板：${TEMPLATE_LABELS[input.template]}。`,
+    `纪要模板：${TEMPLATE_LABELS[template]}。`,
     "",
     "输出格式（严格遵守，使用 Markdown）：",
     "## 会议信息",
@@ -80,14 +81,66 @@ export function buildMeetingSummaryPrompt(input: {
     "- 结论（尽量带 [mm:ss] 来源时间）",
     "## 待办",
     "- [ ] 待办内容（负责人：X；截止：Y）[mm:ss]",
-    "",
+  ];
+}
+
+/** 纪要内容纪律（全量/增量提示词共用）。 */
+function buildSummaryRuleLines(): string[] {
+  return [
     "要求：",
     "- 只使用转写里出现的信息，不要编造；不确定的负责人/截止写「未指定」。",
     "- 待办一行一条，以 `- [ ]` 开头，并在行尾用 [mm:ss] 标注出处时间。",
     "- 时间使用转写行首的 [mm:ss]，不要自创时间。",
     "- 只输出纪要正文，不要输出任何解释或前后缀。",
+  ];
+}
+
+export function buildMeetingSummaryPrompt(input: {
+  meeting: MeetingRecord;
+  segments: readonly MeetingSegment[];
+  template: MeetingSummaryTemplate;
+  speakerOptions?: MeetingSpeakerLabelOptions;
+}): string {
+  const transcript = buildMeetingTranscript(input.segments, input.speakerOptions);
+  return [
+    "你是一名专业的会议记录助手。请根据下面的会议转写生成会议纪要。",
+    "",
+    ...buildSummaryFormatLines(input.template),
+    "",
+    ...buildSummaryRuleLines(),
     "",
     "转写：",
+    transcript,
+  ].join("\n");
+}
+
+/**
+ * 增量纪要提示词（录制中定时刷新）：已有纪要 + 自上次生成以来的新增转写，
+ * 要求输出「更新后的完整纪要」（与 `parseMeetingSummaryOutput` 兼容），而不是增量片段。
+ * `meeting` 与全量 `buildMeetingSummaryPrompt` 保持同构签名（当前均未拼入 prompt）。
+ */
+export function buildMeetingIncrementalSummaryPrompt(input: {
+  meeting: MeetingRecord;
+  summary: Pick<MeetingSummary, "content">;
+  newSegments: readonly MeetingSegment[];
+  template: MeetingSummaryTemplate;
+  speakerOptions?: MeetingSpeakerLabelOptions;
+}): string {
+  const transcript = buildMeetingTranscript(input.newSegments, input.speakerOptions);
+  const previous = input.summary.content.trim();
+  return [
+    "你是一名专业的会议记录助手。会议仍在进行中，请根据「已有纪要」与「新增转写」更新会议纪要。",
+    "",
+    ...buildSummaryFormatLines(input.template),
+    "",
+    ...buildSummaryRuleLines(),
+    "- 在已有纪要的基础上整合新增转写：补充新出现的议题、结论与待办，保留仍然有效的原有内容，不要丢失已有信息。",
+    "- 输出更新后的完整纪要（不是增量片段），结构仍严格遵循上面的输出格式。",
+    "",
+    "已有纪要：",
+    previous.length > 0 ? previous : "（暂无已有纪要，请根据新增转写生成完整纪要）",
+    "",
+    "新增转写：",
     transcript,
   ].join("\n");
 }

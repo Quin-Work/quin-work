@@ -6,8 +6,10 @@
  * - IME 组合中（isComposing / Process / Dead / keyCode 229）与长按 repeat 一律不匹配、不录制。
  */
 import {
+  getDefaultShortcutBindings,
   type ParsedShortcutBinding,
   type ShortcutCommandId,
+  type ShortcutPlatform,
   parseShortcutBinding,
   serializeShortcutBinding,
   SHORTCUT_COMMANDS,
@@ -83,6 +85,8 @@ const CODE_TO_KEY: Readonly<Record<string, string>> = {
   ArrowRight: "ArrowRight",
   // Enter 供 composer 作用域命令录制/匹配；NumpadEnter 不映射（保持未定义行为）
   Enter: "Enter",
+  // Space：openLauncher 的 Linux 默认绑定（CmdOrCtrl+Shift+Space）与普通录制需要
+  Space: "Space",
   Home: "Home",
   End: "End",
   PageUp: "PageUp",
@@ -236,6 +240,12 @@ function isModifierOnlyKey(key: string): boolean {
   );
 }
 
+/** recordShortcutBinding 的可选行为开关。 */
+export interface RecordShortcutBindingOptions {
+  /** 允许裸 AltLeft/AltRight 作为绑定（OS 级全局热键命令专用，见 entry.allowsModifierOnlyKey）。 */
+  allowModifierOnlyKey?: boolean;
+}
+
 /**
  * 录制键盘事件为规范绑定串。
  *
@@ -252,8 +262,22 @@ function isModifierOnlyKey(key: string): boolean {
 export function recordShortcutBinding(
   event: ShortcutBindingEvent,
   platformInfo?: KeyboardShortcutPlatformInfo,
+  options?: RecordShortcutBindingOptions,
 ): ShortcutRecordResult {
-  if (event.repeat === true || isModifierOnlyKey(event.key)) {
+  if (event.repeat === true) {
+    return { kind: "pending" };
+  }
+  if (
+    options?.allowModifierOnlyKey === true &&
+    (event.code === "AltRight" || event.code === "AltLeft") &&
+    event.altKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.metaKey
+  ) {
+    return { kind: "binding", binding: event.code };
+  }
+  if (isModifierOnlyKey(event.key)) {
     return { kind: "pending" };
   }
 
@@ -356,21 +380,23 @@ export type EffectiveShortcutBindings = Readonly<Record<ShortcutCommandId, reado
  */
 export function resolveEffectiveShortcutBindings(
   overrides?: Record<string, readonly string[]>,
+  platform?: ShortcutPlatform,
 ): EffectiveShortcutBindings {
   const effective: Record<ShortcutCommandId, readonly string[]> = {} as Record<
     ShortcutCommandId,
     readonly string[]
   >;
   for (const entry of SHORTCUT_COMMANDS) {
+    const defaults = getDefaultShortcutBindings(entry.id, platform);
     const override = overrides?.[entry.id];
     if (override === undefined) {
-      effective[entry.id] = entry.defaultBindings;
+      effective[entry.id] = defaults;
       continue;
     }
     const valid = override.filter((binding) => parseShortcutBinding(binding) !== null);
     if (override.length > 0 && valid.length === 0) {
       logger.warn("[shortcuts] 覆盖绑定全部非法，回退默认", { commandId: entry.id, override });
-      effective[entry.id] = entry.defaultBindings;
+      effective[entry.id] = defaults;
       continue;
     }
     if (valid.length !== override.length) {

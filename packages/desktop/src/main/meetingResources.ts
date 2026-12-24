@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { normalizeMeetingSettings, type AppSettings, type VoiceEngineModel } from "@quin/shared";
 import { VoiceEngineManager } from "./voiceEngine/engineManager.js";
 import { createMeetingStore, type MeetingStore } from "./meeting/meetingStore.js";
+import { MeetingVoiceLibrary } from "./meeting/meetingVoiceLibrary.js";
 import { logger } from "./logger.js";
 
 /**
@@ -16,6 +17,8 @@ export interface MeetingResources {
   storeFor(): MeetingStore;
   engineFor(): Promise<VoiceEngineManager>;
   readModel(): Promise<VoiceEngineModel>;
+  /** 跨会议声纹库（`<数据目录>/meeting-voice-library.json`，只落本地）。 */
+  voiceLibraryFor(): MeetingVoiceLibrary;
 }
 
 export function createMeetingResources(options: {
@@ -27,6 +30,8 @@ export function createMeetingResources(options: {
   let storeRoot: string | undefined;
   let engine: VoiceEngineManager | undefined;
   let engineRoot: string | undefined;
+  let voiceLibrary: MeetingVoiceLibrary | undefined;
+  let voiceLibraryRoot: string | undefined;
 
   const storeFor = (): MeetingStore => {
     const root = options.resolveDataBaseDir();
@@ -72,5 +77,15 @@ export function createMeetingResources(options: {
     return model ?? "sensevoice";
   };
 
-  return { storeFor, engineFor, readModel };
+  const voiceLibraryFor = (): MeetingVoiceLibrary => {
+    const root = options.resolveDataBaseDir();
+    if (!voiceLibrary || voiceLibraryRoot !== root) {
+      // 数据目录被用户改动后重建，声纹库文件随数据目录走（绝不进云同步）
+      voiceLibrary = new MeetingVoiceLibrary({ filePath: join(root, "meeting-voice-library.json") });
+      voiceLibraryRoot = root;
+    }
+    return voiceLibrary;
+  };
+
+  return { storeFor, engineFor, readModel, voiceLibraryFor };
 }

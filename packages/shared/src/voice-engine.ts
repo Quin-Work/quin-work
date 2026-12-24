@@ -10,6 +10,8 @@ export type VoiceEngineModel = (typeof VOICE_ENGINE_MODELS)[number];
 
 export interface VoiceEngineStatusPayload {
   ready: boolean;
+  /** 声纹模型（CAM++）是否就绪；与 ASR 的 `ready` 相互独立。 */
+  speakerReady: boolean;
   engineVersion: string;
   model: VoiceEngineModel;
   /** 引擎根目录；设置页展示，便于高级用户排查。 */
@@ -21,7 +23,7 @@ export interface VoiceEngineStatusPayload {
 }
 
 export interface VoiceEngineProgressPayload {
-  phase: "engine" | "model" | "vad";
+  phase: "engine" | "model" | "vad" | "speaker";
   receivedBytes: number;
   totalBytes: number;
   /** 当前尝试的下载源。 */

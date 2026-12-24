@@ -6,6 +6,13 @@
  * 共用同一份设置默认值、文件名模板、坐标换算与载荷类型，避免三处各写一套。
  */
 import { z } from "zod";
+import {
+  getDefaultShortcutBindings,
+  LAUNCHER_SHORTCUT_COMMAND_ID,
+  parseShortcutBinding,
+  serializeShortcutBinding,
+  type ShortcutPlatform,
+} from "./shortcutCommands.js";
 
 // ---------------------------------------------------------------------------
 // 行为常量
@@ -191,6 +198,124 @@ export function resolveLauncherShortcut(
   return platform === "linux"
     ? LAUNCHER_DEFAULT_SHORTCUT_LINUX
     : LAUNCHER_DEFAULT_SHORTCUT_DESKTOP;
+}
+
+/** 设置里与「唤起 / 按住听写」快捷键相关的字段视图（AppSettings 子集）。 */
+export interface LauncherShortcutSettingsView {
+  shortcutBindings?: Readonly<Record<string, readonly string[]>>;
+  launcherShortcut?: string;
+}
+
+/** 旧 launcherShortcut 的修饰键 token → 内核修饰键名（按平台）。非 mac 的 Super 不可表达 → 无映射。 */
+const LEGACY_LAUNCHER_MODIFIER_TOKENS: Readonly<
+  Record<"darwin" | "other", Readonly<Record<string, string>>>
+> = {
+  darwin: { Control: "Ctrl", Super: "CmdOrCtrl", Alt: "Alt", Shift: "Shift" },
+  other: { Control: "CmdOrCtrl", Alt: "Alt", Shift: "Shift" },
+};
+
+/**
+ * 旧 `launcherShortcut`（Electron 加速键风格：Control/Alt/Shift/Super/Space/大写字母）→
+ * 快捷键内核规范串。无法表达（非 mac 的 Super、内核白名单外的命名键等）返回 null，
+ * 调用方回退平台默认。
+ */
+export function migrateLegacyLauncherAccelerator(
+  value: string,
+  platform: ShortcutPlatform,
+): string | null {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+  const tokens = trimmed.split("+");
+  const rawKey = tokens.pop();
+  if (rawKey === undefined || rawKey.length === 0) {
+    return null;
+  }
+  const modifierMap =
+    platform === "darwin"
+      ? LEGACY_LAUNCHER_MODIFIER_TOKENS.darwin
+      : LEGACY_LAUNCHER_MODIFIER_TOKENS.other;
+  const modifiers: string[] = [];
+  for (const token of tokens) {
+    const mapped = modifierMap[token];
+    if (mapped === undefined) {
+      return null;
+    }
+    if (!modifiers.includes(mapped)) {
+      modifiers.push(mapped);
+    }
+  }
+  let key = rawKey;
+  if (key === "Plus") {
+    key = "=";
+  } else if (key.length === 1) {
+    key = key.toLowerCase();
+  }
+  const parsed = parseShortcutBinding([...modifiers, key].join("+"));
+  return parsed === null ? null : serializeShortcutBinding(parsed);
+}
+
+/**
+ * 「唤起 / 按住听写」生效绑定解析（主进程与渲染层共用的唯一优先级）：
+ * shortcutBindings.openLauncher 覆盖 > 旧 settings.launcherShortcut 兼容 > 平台默认。
+ * 覆盖语义与内核一致：显式空数组 = 未设置/禁用；全部非法回退平台默认；
+ * 旧字段空串 = 用户显式禁用（[]）；旧值无法迁移回退平台默认。
+ */
+export function resolveLauncherShortcutBindings(
+  settings: LauncherShortcutSettingsView | undefined,
+  platform: ShortcutPlatform,
+): readonly string[] {
+  const defaultBindings = getDefaultShortcutBindings(LAUNCHER_SHORTCUT_COMMAND_ID, platform);
+  const override = settings?.shortcutBindings?.[LAUNCHER_SHORTCUT_COMMAND_ID];
+  if (override !== undefined) {
+    if (override.length === 0) {
+      return [];
+    }
+    const valid = override.filter((binding) => parseShortcutBinding(binding) !== null);
+    return valid.length > 0 ? valid : defaultBindings;
+  }
+  if (typeof settings?.launcherShortcut === "string") {
+    const legacy = settings.launcherShortcut.trim();
+    if (legacy.length === 0) {
+      return [];
+    }
+    const migrated = migrateLegacyLauncherAccelerator(legacy, platform);
+    return migrated === null ? defaultBindings : [migrated];
+  }
+  return defaultBindings;
+}
+
+/**
+ * 供快捷键内核使用的 overrides 视图：旧 `launcherShortcut` 存在且
+ * `shortcutBindings.openLauncher` 未定义时，把迁移后的绑定折算成 openLauncher 覆盖，
+ * 让设置页 / 冲突检测 / 生效表看到同一份真实绑定（不写盘、不改旧字段）。
+ */
+export function resolveShortcutBindingsOverrides(
+  settings: LauncherShortcutSettingsView | undefined,
+  platform: ShortcutPlatform,
+): Record<string, string[]> | undefined {
+  const base = settings?.shortcutBindings;
+  const legacy = settings?.launcherShortcut;
+  if (base === undefined && typeof legacy !== "string") {
+    return undefined;
+  }
+  const merged: Record<string, string[]> = {};
+  for (const [key, value] of Object.entries(base ?? {})) {
+    merged[key] = [...value];
+  }
+  if (merged[LAUNCHER_SHORTCUT_COMMAND_ID] === undefined && typeof legacy === "string") {
+    const trimmed = legacy.trim();
+    if (trimmed.length === 0) {
+      merged[LAUNCHER_SHORTCUT_COMMAND_ID] = [];
+    } else {
+      const migrated = migrateLegacyLauncherAccelerator(trimmed, platform);
+      if (migrated !== null) {
+        merged[LAUNCHER_SHORTCUT_COMMAND_ID] = [migrated];
+      }
+    }
+  }
+  return Object.keys(merged).length > 0 ? merged : undefined;
 }
 
 export interface ResolvedLauncherSettings {

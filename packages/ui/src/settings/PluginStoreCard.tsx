@@ -74,8 +74,8 @@ export interface PluginStoreActions {
  * 表达的是「需要付费套餐才好用」这个使用条件，不是「插件是收费商品」——不做安装门禁。
  * 商店卡片与详情页标题共用同一渐变徽标。
  * 徽标使用短文案，完整条件由 Tooltip 和 aria-label 表达；缺字段时整个标记不渲染。
- * hover 提示走 ControlHintTooltip（Root Provider 的 delayDuration=0，即时弹出），
- * 不用原生 title——后者有约 1s 系统延迟。
+ * hover 提示走 ControlHintTooltip（继承 Root Provider 的统一延迟，稳定停留后才弹出），
+ * 不用原生 title——后者有约 1s 系统延迟且不可控。
  */
 export function PluginStorePaidPlanBadge({
   item,

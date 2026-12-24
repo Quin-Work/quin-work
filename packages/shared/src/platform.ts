@@ -43,8 +43,11 @@ import type {
   MeetingListEntry,
   MeetingListQuery,
   MeetingRecord,
+  MeetingSegment,
+  MeetingSpeaker,
   MeetingSummaryTemplate,
   MeetingTodo,
+  MeetingVoiceProfile,
 } from "./meeting.js";
 import type { MeetingSettings } from "./meeting-settings.js";
 import type {
@@ -82,6 +85,7 @@ import type {
   DesktopPetTheme,
   PetTask,
 } from "./desktop-pet.js";
+import type { SettingsSyncAgent } from "./settings-sync.js";
 export type {
   PostUpdateReleaseNotesPayload,
   UpdateCheckResultPayload,
@@ -704,7 +708,9 @@ export type ExternalImportSourceId =
   | "minimax-code"
   | "trae"
   | "deepseek-harness"
-  | "pi";
+  | "pi"
+  | "reasonix"
+  | "cursor";
 
 /**
  * 会话不可导入的机器可读原因。
@@ -726,11 +732,125 @@ export type ExternalImportSessionStatus =
   | { supported: true; found: boolean; count: number }
   | { supported: false; found: boolean; count: number; reason: ExternalImportSessionBlockReason };
 
+export type ExternalImportCategoryId =
+  | "sessions"
+  | "projects"
+  | "automations"
+  | "memory"
+  | "capabilities";
+
+export interface ExternalImportCategoryStatus {
+  supported: boolean;
+  /** 不支持/禁用/失败原因（如 notSupported / workspacePathUnavailable / memorySummaryOnly / scanFailed）。 */
+  reason?: string;
+  /** 未记账的新增数量。 */
+  total: number;
+  /** 台账里已提交的数量。 */
+  imported?: number;
+  /** 无法映射而被跳过的数量。 */
+  skipped?: number;
+  /** 类目细分（如定时任务 runs、能力的 skills/mcp/plugins）。 */
+  breakdown?: Record<string, number>;
+}
+
 export interface ExternalImportSourceStatus {
   id: ExternalImportSourceId;
   detected: boolean;
   sourceDir: string;
+  /** 旧字段保留（= categories.sessions 的旧形状投影），供既有调用方过渡。 */
   sessions: ExternalImportSessionStatus;
+  categories: Record<ExternalImportCategoryId, ExternalImportCategoryStatus>;
+}
+
+export type ExternalImportAutomationTrigger =
+  | { kind: "once"; atMs: number }
+  | { kind: "interval"; intervalMinutes: number }
+  | { kind: "daily"; hour: number; minute: number }
+  | { kind: "weekly"; weekdays: number[]; hour: number; minute: number };
+
+export interface ExternalImportProjectItem {
+  kind: "project";
+  key: string;
+  path: string;
+  name: string;
+  exists: boolean;
+}
+
+export interface ExternalImportAutomationItem {
+  kind: "automation";
+  key: string;
+  title: string;
+  prompt: string;
+  trigger: ExternalImportAutomationTrigger;
+  workspacePath?: string;
+}
+
+export type ExternalImportMemoryType = "user" | "feedback" | "project" | "reference" | "constraint";
+
+export interface ExternalImportMemoryItem {
+  kind: "memory";
+  key: string;
+  title: string;
+  description?: string;
+  memoryType?: ExternalImportMemoryType;
+  scope: "global" | "project";
+  workspacePath?: string;
+  /** 项目记忆的 Quin workspaceId（由 main 计算，renderer 直接用于写入）。 */
+  workspaceId?: string;
+  fileName: string;
+  content: string;
+}
+
+export type ExternalImportCapabilityKind = "skill" | "command" | "plugin" | "mcp";
+
+export interface ExternalImportCapabilityItem {
+  kind: "capability";
+  key: string;
+  capabilityKind: ExternalImportCapabilityKind;
+  name: string;
+  sourcePath: string;
+  sourceScope: "global" | "project";
+  syncAgent: SettingsSyncAgent;
+  targetScope: "global" | "project";
+  version?: string;
+}
+
+export type ExternalImportCategoryItem =
+  | ExternalImportProjectItem
+  | ExternalImportAutomationItem
+  | ExternalImportMemoryItem
+  | ExternalImportCapabilityItem;
+
+export interface ExternalImportCategoryScanRequest {
+  sourceId: ExternalImportSourceId;
+  category: ExternalImportCategoryId;
+  /** 当前 workspace；用于附带扫描工作区级能力。 */
+  workspacePath?: string;
+}
+
+export interface ExternalImportCategoryScanResult {
+  sourceId: ExternalImportSourceId;
+  category: ExternalImportCategoryId;
+  supported: boolean;
+  reason?: string;
+  items: ExternalImportCategoryItem[];
+  skipped: number;
+  breakdown?: Record<string, number>;
+}
+
+export interface ExternalImportCategoryCommitRequest {
+  sourceId: ExternalImportSourceId;
+  category: Exclude<ExternalImportCategoryId, "sessions">;
+  keys: string[];
+}
+
+export interface ExternalImportCategoryCommitResult {
+  committed: number;
+}
+
+export interface ExternalImportInspectRequest {
+  /** 当前 workspace；用于附带统计工作区级能力（project-scope Skill / Command / Plugin / MCP）。 */
+  workspacePath?: string;
 }
 
 export interface ExternalImportInspectResult {
@@ -755,6 +875,8 @@ export interface ExternalImportedSessionCandidate {
   sessionId: string;
   /** 来源端记录的工作目录；缺失表示只能由调用方指定目标工作区。 */
   workspacePath?: string;
+  /** 来源端项目显示名（如 Reasonix 的 Global）；缺省由工作目录名派生。 */
+  workspaceName?: string;
   sourcePath: string;
   title?: string;
   createdAt: number;
@@ -810,12 +932,21 @@ export interface ExternalImportRunResult {
 }
 
 export interface ExternalImportPlatformCapability {
-  inspect(): Promise<ExternalImportInspectResult>;
+  /** 检测各来源；带 workspacePath 时统计含工作区级能力（project-scope）。 */
+  inspect(request?: ExternalImportInspectRequest): Promise<ExternalImportInspectResult>;
   /** 只扫会话归属与条数，供 UI 在导入前展示"哪些能挂回原项目、哪些要指定目标工作区"。 */
   scanSessions(
     request: ExternalImportScanSessionsRequest,
   ): Promise<ExternalImportScanSessionsResult>;
   run(request: ExternalImportRunRequest): Promise<ExternalImportRunResult>;
+  /** 扫描一个非会话类目的新增条目（已按台账过滤）。 */
+  scanCategory(
+    request: ExternalImportCategoryScanRequest,
+  ): Promise<ExternalImportCategoryScanResult>;
+  /** renderer 落库成功后提交台账键，使下一次检测不再重复显示。 */
+  commitCategory(
+    request: ExternalImportCategoryCommitRequest,
+  ): Promise<ExternalImportCategoryCommitResult>;
 }
 
 /**
@@ -1599,6 +1730,8 @@ export interface IPlatformService {
   voiceEngineStatus?(model?: VoiceEngineModel): Promise<VoiceEngineStatusPayload>;
   /** 下载引擎运行库与指定模型；进度通过 onVoiceEngineProgress 订阅。 */
   voiceEngineDownload?(model: VoiceEngineModel): Promise<VoiceEngineStatusPayload>;
+  /** 只补下载声纹模型（CAM++）：ASR 已就绪但缺声纹模型的老用户使用；已就绪直接跳过。 */
+  voiceEngineEnsureSpeakerModel?(): Promise<VoiceEngineStatusPayload>;
   /** 删除已下载的引擎与模型。 */
   voiceEngineRemove?(): Promise<void>;
   /** 本地识别：16 kHz 单声道 float32 PCM（-1..1），返回识别文本。 */
@@ -1634,12 +1767,13 @@ export interface IPlatformService {
   /** 会议分组列表（左侧「分组」区）。 */
   meetingListGroups?(): Promise<MeetingGroup[]>;
   meetingCreateGroup?(request: { name: string }): Promise<MeetingGroup>;
-  /** 改名 / 移动到分组 / 归档统一入口（未提供的字段保持不变）。 */
+  /** 改名 / 移动到分组 / 归档 / 本场匿名统一入口（未提供的字段保持不变）。 */
   meetingUpdate?(request: {
     meetingId: string;
     title?: string;
     groupId?: string | null;
     archived?: boolean;
+    speakerAnonymous?: boolean;
   }): Promise<MeetingRecord>;
   meetingDelete?(meetingId: string): Promise<void>;
   meetingFeedAudio?(request: {
@@ -1648,8 +1782,10 @@ export interface IPlatformService {
     samples: Float32Array;
   }): Promise<void>;
   onMeetingEvent?(handler: (event: MeetingCaptureEvent) => void): () => void;
-  /** 检测到会议应用正在占用麦克风（只提示，绝不自动录音）。 */
-  onMeetingDetected?(handler: (payload: { appName: string }) => void): () => void;
+  /** 检测到会议应用正在占用麦克风（只提示，绝不自动录音）；窗口标题命中时附 windowTitle。 */
+  onMeetingDetected?(
+    handler: (payload: { appName: string; windowTitle?: string }) => void,
+  ): () => void;
   meetingSettings?(): Promise<MeetingSettings>;
   meetingUpdateSettings?(patch: Partial<MeetingSettings>): Promise<MeetingSettings>;
   /** 保存纪要正文（P3；生成在 renderer，校验与落库在 main）。 */
@@ -1661,11 +1797,65 @@ export interface IPlatformService {
   }): Promise<void>;
   /** 保存待办列表（整表替换）。 */
   meetingSaveTodos?(request: { meetingId: string; todos: MeetingTodo[] }): Promise<void>;
-  /** 导出会议：Markdown / Word（.doc）/ PDF；保存位置由用户在系统对话框中决定。 */
+  /** 导出会议：Markdown / Word（.doc）/ PDF / SRT / VTT；保存位置由用户在系统对话框中决定。 */
   meetingExport?(request: {
     meetingId: string;
-    format: "markdown" | "docx" | "pdf";
+    format: "markdown" | "docx" | "pdf" | "srt" | "vtt";
   }): Promise<{ saved: boolean; path?: string }>;
+  /** 说话人改名（空串清名）。 */
+  meetingSpeakerRename?(request: {
+    meetingId: string;
+    speakerId: string;
+    name: string;
+  }): Promise<MeetingSpeaker | null>;
+  /** 手动合并说话人（默认记撤销）。 */
+  meetingSpeakerMerge?(request: {
+    meetingId: string;
+    fromSpeakerId: string;
+    intoSpeakerId: string;
+  }): Promise<void>;
+  /** 改派片段说话人（null 清空）。 */
+  meetingSpeakerAssignSegment?(request: {
+    meetingId: string;
+    segmentId: string;
+    speakerId: string | null;
+  }): Promise<void>;
+  /** 撤销最近一条说话人/逐字稿用户操作。 */
+  meetingSpeakerUndo?(request: { meetingId: string }): Promise<boolean>;
+  /** 保存说话人猜名。 */
+  meetingSpeakerSaveGuess?(request: {
+    meetingId: string;
+    speakerId: string;
+    name: string;
+    evidence: string;
+    segmentId?: string;
+  }): Promise<void>;
+  /** 否决说话人猜名。 */
+  meetingSpeakerRejectGuess?(request: { meetingId: string; speakerId: string }): Promise<void>;
+  /** 把该说话人的声纹登记进跨会议声纹库。 */
+  meetingSpeakerRegisterVoice?(request: {
+    meetingId: string;
+    speakerId: string;
+    name: string;
+  }): Promise<MeetingVoiceProfile | null>;
+  /** 采用声纹库建议匹配。 */
+  meetingSpeakerUseSuggestion?(request: {
+    meetingId: string;
+    speakerId: string;
+  }): Promise<void>;
+  meetingVoiceLibraryList?(): Promise<MeetingVoiceProfile[]>;
+  meetingVoiceLibraryRename?(request: { id: string; name: string }): Promise<MeetingVoiceProfile | null>;
+  meetingVoiceLibraryRemove?(request: { id: string }): Promise<boolean>;
+  /** 编辑逐字稿片段文本。 */
+  meetingSegmentEdit?(request: {
+    meetingId: string;
+    segmentId: string;
+    text?: string;
+  }): Promise<MeetingSegment | null>;
+  /** 删除逐字稿片段。 */
+  meetingSegmentRemove?(request: { meetingId: string; segmentId: string }): Promise<boolean>;
+  /** 取消即将触发的自动结束。 */
+  meetingAutoEndCancel?(request: { meetingId: string }): Promise<void>;
 
   browserViewAttachGuest?(payload: {
     key: string;

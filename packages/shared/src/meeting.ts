@@ -56,6 +56,8 @@ export interface MeetingRecord {
   sourceApp?: string;
   /** 识别语言提示；缺省自动。 */
   language?: string;
+  /** 本场匿名：忽略姓名，只显示「发言人 N」。 */
+  speakerAnonymous?: boolean;
   /** 自定义分组 id（`MeetingGroup.id`）；缺省 = 未分组。 */
   groupId?: string;
   /** 已归档：默认列表的「未归档」标签不显示。 */
@@ -79,7 +81,7 @@ export interface MeetingSegment {
   startMs: number;
   endMs: number;
   text: string;
-  /** 说话人分离（首版未启用，字段先留位）。 */
+  /** 说话人键（远端 `remote-N`，本机不写）：展示名用 meeting-speakers.ts 解析。 */
   speaker?: string;
   createdAtMs: number;
 }
@@ -119,6 +121,8 @@ export interface MeetingDetail {
   segments: MeetingSegment[];
   summary?: MeetingSummary;
   todos: MeetingTodo[];
+  /** 说话人注册表（旧数据可为空）。 */
+  speakers?: MeetingSpeaker[];
 }
 
 /** 采集状态（renderer 工具条与 main 会话共享）。 */
@@ -138,10 +142,64 @@ export interface MeetingCaptureStatus {
 export type MeetingCaptureEvent =
   | { kind: "status"; status: MeetingCaptureStatus }
   | { kind: "segment"; segment: MeetingSegment }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string }
+  /** 检测到会议应用静音一段时间，将在 deadlineMs 时自动结束（可取消）。 */
+  | { kind: "autoEnd"; deadlineMs: number }
+  | { kind: "autoEndCancelled" };
 
 /** 分页/搜索入参（列表页）。 */
 export interface MeetingListQuery {
   query?: string;
   limit?: number;
+}
+
+/** 说话人显示模式（对齐 huiyi）：姓名 / 姓名（发言人 N）/ 仅编号。 */
+export type MeetingSpeakerDisplayMode = "name" | "name-number" | "number";
+export const MEETING_SPEAKER_DISPLAY_MODES: readonly MeetingSpeakerDisplayMode[] = [
+  "name",
+  "name-number",
+  "number",
+];
+
+/** LLM 猜名建议（带证据；可被用户否决；用户手填 name 优先）。 */
+export interface MeetingSpeakerGuess {
+  name: string;
+  /** 证据原文（截断 120 字）。 */
+  evidence: string;
+  segmentId?: string;
+  guessedAtMs: number;
+  rejectedAtMs?: number;
+}
+
+/** 声纹库「建议匹配」（第二档阈值）：UI 提示「像声纹库里的 XX」，需用户点「是 TA」才采用。 */
+export interface MeetingSpeakerVoiceSuggestion {
+  voiceId: string;
+  name: string;
+  similarity: number;
+}
+
+/** 一场会议内的说话人（stable key = speakerId，展示编号 number 永不改变）。 */
+export interface MeetingSpeaker {
+  meetingId: string;
+  speakerId: string;
+  source: MeetingAudioSource;
+  number: number;
+  /** 用户手动命名（最高优先级）。 */
+  name?: string;
+  /** 合并进的目标 speakerId（解析时跟随到根）。 */
+  mergedInto?: string;
+  guess?: MeetingSpeakerGuess;
+  /** 声纹库条目 id（「记住这个声音」/ 自动匹配后填写）。 */
+  voiceId?: string;
+  voiceSuggestion?: MeetingSpeakerVoiceSuggestion;
+  createdAtMs: number;
+}
+
+/** 跨会议声纹库条目（只存归一化向量，绝不存音频）。 */
+export interface MeetingVoiceProfile {
+  id: string;
+  name: string;
+  embedding: number[];
+  samples: number;
+  updatedAtMs: number;
 }

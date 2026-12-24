@@ -8,11 +8,13 @@
 import type { ExternalImportSourceId } from "@quin/shared";
 import { claudeCodeSessionAdapter } from "./claudeCodeSessionAdapter.js";
 import { codexSessionAdapter } from "./codexSessionAdapter.js";
+import { cursorSessionAdapter } from "./cursorSessionAdapter.js";
 import { deepseekHarnessSessionAdapter } from "./deepseekHarnessSessionAdapter.js";
 import { kimiCodeSessionAdapter } from "./kimiCodeSessionAdapter.js";
 import { minimaxCodeSessionAdapter } from "./minimaxCodeSessionAdapter.js";
 import { piSessionAdapter } from "./piSessionAdapter.js";
 import { qoderSessionAdapter } from "./qoderSessionAdapter.js";
+import { reasonixSessionAdapter } from "./reasonixSessionAdapter.js";
 import { workbuddySessionAdapter } from "./workbuddySessionAdapter.js";
 import { zcodeSessionAdapter } from "./zcodeSessionAdapter.js";
 import type { ExternalSessionSourceAdapter } from "./sessionSourceAdapter.js";
@@ -34,6 +36,8 @@ export const EXTERNAL_SESSION_SOURCE_ADAPTERS: Record<
   trae: null,
   "deepseek-harness": deepseekHarnessSessionAdapter,
   pi: piSessionAdapter,
+  reasonix: reasonixSessionAdapter,
+  cursor: cursorSessionAdapter,
 };
 
 export function resolveExternalSessionSourceAdapter(

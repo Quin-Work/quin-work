@@ -1,13 +1,13 @@
-/* eslint-disable max-lines -- 快捷键设置页集中处理命令表、录制、冲突与启动器快捷键行。 */
+/* eslint-disable max-lines -- 快捷键设置页集中处理命令表、录制、冲突与生效表展示。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import {
-  resolveLauncherShortcut,
+  detectShortcutPlatform,
   SHORTCUT_COMMANDS,
   getDefaultShortcutBindings,
+  resolveShortcutBindingsOverrides,
   type ShortcutCommandId,
 } from "@quin/shared";
-import { Kbd, KbdGroup } from "@/components/ui/kbd.js";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { useConfirmDialogStore } from "@/store/confirmDialogStore.js";
@@ -22,7 +22,7 @@ import {
   checkShortcutBindingConflict,
   isSamePhysicalBinding,
 } from "@/shortcuts/conflicts.js";
-import { formatShortcutBindingLabel, formatShortcutBindingLabelParts } from "@/shortcuts/label.js";
+import { formatShortcutBindingLabel } from "@/shortcuts/label.js";
 import {
   resolveEffectiveShortcutBindings,
   setShortcutRecordingActive,
@@ -40,25 +40,26 @@ import { useShortcutRecording } from "./useShortcutRecording.js";
  * 单行多绑定：一个命令一行，多组键帽在键位列纵向排列；每条可替换/删除，
  * 命令级「+」追加；同命令物理等价重复在录制入口拒绝。
  */
-function launcherShortcutParts(value: string): string[] {
-  if (value === "AltRight") return ["Alt", "Right"];
-  if (value === "AltLeft") return ["Alt", "Left"];
-  return formatShortcutBindingLabelParts(value);
-}
-
 export function ShortcutSettingsSection({ isDesktop = false }: { isDesktop?: boolean }) {
   const { intl } = useQuinIntl();
   const { settings, update } = useSettings();
   const platform = usePlatform();
   const [query, setQuery] = useState("");
   const [recording, setRecording] = useState<RecordingState | null>(null);
-  const [launcherRecording, setLauncherRecording] = useState(false);
-  const [launcherPreview, setLauncherPreview] = useState<string | null>(null);
   const keySearch = useShortcutKeySearch();
   const savingRef = useRef(false);
 
-  const overrides = settings?.shortcutBindings;
-  const effective = useMemo(() => resolveEffectiveShortcutBindings(overrides), [overrides]);
+  const shortcutBindings = settings?.shortcutBindings;
+  const launcherShortcut = settings?.launcherShortcut;
+  const overrides = useMemo(
+    () =>
+      resolveShortcutBindingsOverrides({ shortcutBindings, launcherShortcut }, detectShortcutPlatform()),
+    [shortcutBindings, launcherShortcut],
+  );
+  const effective = useMemo(
+    () => resolveEffectiveShortcutBindings(overrides, detectShortcutPlatform()),
+    [overrides],
+  );
   const commandLabel = useCallback(
     (commandId: ShortcutCommandId) =>
       intl.formatMessage({ id: `settings.shortcuts.command.${commandId}` }),
@@ -98,7 +99,7 @@ export function ShortcutSettingsSection({ isDesktop = false }: { isDesktop?: boo
       }
       savingRef.current = true;
       try {
-        await update({ shortcutBindings: next });
+        await update({ shortcutBindings: next, launcherShortcut: "" });
       } catch (error) {
         logger.error("[shortcuts] 保存快捷键绑定失败", { error: String(error) });
       } finally {
@@ -161,7 +162,7 @@ export function ShortcutSettingsSection({ isDesktop = false }: { isDesktop?: boo
       if (overrides?.[commandId] === undefined) {
         return;
       }
-      const defaultBinding = getDefaultShortcutBindings(commandId)[0];
+      const defaultBinding = getDefaultShortcutBindings(commandId, detectShortcutPlatform())[0];
       if (defaultBinding) {
         const conflict = checkShortcutBindingConflict(commandId, defaultBinding, overrides, {
           menuChannelReserved: !isDesktop,
@@ -227,68 +228,7 @@ export function ShortcutSettingsSection({ isDesktop = false }: { isDesktop?: boo
     replaceBindingAt,
   });
 
-  // 启动器唤起快捷键：与其他命令相同的「点击铅笔/键帽 → 录制」交互（支持右键 Alt 单键）。
-  useEffect(() => {
-    if (!launcherRecording) return;
-    const handler = (event: KeyboardEvent) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.key === "Escape") {
-        setLauncherRecording(false);
-        setLauncherPreview(null);
-        return;
-      }
-      if (event.key === "Backspace") {
-        void update({ launcherShortcut: "" });
-        setLauncherRecording(false);
-        setLauncherPreview(null);
-        return;
-      }
-      const isModifierKey =
-        event.key === "Control" || event.key === "Shift" || event.key === "Alt" || event.key === "Meta";
-      if (isModifierKey) {
-        if (
-          (event.code === "AltRight" || event.code === "AltLeft") &&
-          !event.ctrlKey &&
-          !event.shiftKey &&
-          !event.metaKey
-        ) {
-          void update({ launcherShortcut: event.code });
-          setLauncherRecording(false);
-          setLauncherPreview(null);
-          return;
-        }
-        const mods: string[] = [];
-        if (event.ctrlKey) mods.push("Control");
-        if (event.altKey) mods.push("Alt");
-        if (event.shiftKey) mods.push("Shift");
-        if (event.metaKey) mods.push("Super");
-        setLauncherPreview(mods.join("+") || event.key);
-        return;
-      }
-      const modifiers: string[] = [];
-      if (event.ctrlKey) modifiers.push("Control");
-      if (event.altKey) modifiers.push("Alt");
-      if (event.shiftKey) modifiers.push("Shift");
-      if (event.metaKey) modifiers.push("Super");
-      if (modifiers.length === 0) return;
-      let key = event.key === " " ? "Space" : event.key.length === 1 ? event.key.toUpperCase() : event.key;
-      if (key === "+") key = "Plus";
-      void update({ launcherShortcut: [...modifiers, key].join("+") });
-      setLauncherRecording(false);
-      setLauncherPreview(null);
-    };
-    window.addEventListener("keydown", handler, true);
-    return () => window.removeEventListener("keydown", handler, true);
-  }, [launcherRecording, update]);
-
   const recordingCommandId = recording?.commandId ?? null;
-  const isLinuxPlatform =
-    typeof navigator !== "undefined" && navigator.userAgent.toLowerCase().includes("linux");
-  const launcherShortcut = resolveLauncherShortcut(
-    settings?.launcherShortcut,
-    isLinuxPlatform ? "linux" : "darwin",
-  );
 
   return (
     <div className="space-y-4" data-testid="settings-shortcuts-section">
@@ -347,111 +287,7 @@ export function ShortcutSettingsSection({ isDesktop = false }: { isDesktop?: boo
             onClearAll={() => clearAllBindings(entry.id)}
           />
         ))}
-        <div
-          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_80px_72px] items-center border-t border-border px-4 py-3 text-ui-base"
-          data-testid="settings-shortcut-row-launcher"
-        >
-          <span className="flex min-w-0 items-center">
-            <span className="truncate">{intl.formatMessage({ id: "settings.launcher.shortcut" })}</span>
-          </span>
-          <span className="flex min-w-0 flex-col items-start gap-1.5">
-            {launcherRecording ? (
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="flex items-center gap-2">
-                  <Keyboard className="size-4 text-foreground-subtle" />
-                  <kbd
-                    ref={(el) => {
-                      el?.focus();
-                    }}
-                    tabIndex={-1}
-                    className="w-fit rounded-md bg-surface px-2 py-1 font-mono text-ui-sm outline-none"
-                  >
-                    {launcherPreview ?? intl.formatMessage({ id: "settings.shortcuts.recording" })}
-                  </kbd>
-                </span>
-                <span className="text-ui-xs text-foreground-subtlest">
-                  {intl.formatMessage({ id: "settings.shortcuts.recordingHint" })}
-                </span>
-              </span>
-            ) : launcherShortcut ? (
-              <span className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  className="w-fit rounded-lg px-0 py-1 text-start focus-visible:outline-2 focus-visible:outline-offset-4"
-                  aria-label={intl.formatMessage(
-                    { id: "settings.shortcuts.rebindAria" },
-                    { command: intl.formatMessage({ id: "settings.launcher.shortcut" }) },
-                  )}
-                  data-testid="settings-shortcut-bind-launcher"
-                  onClick={() => {
-                    keySearch.disarm();
-                    setRecording(null);
-                    setLauncherPreview(null);
-                    setLauncherRecording(true);
-                  }}
-                >
-                  <KbdGroup>
-                    {launcherShortcutParts(launcherShortcut).map((part, partIndex) => (
-                      <Kbd key={part + "-" + partIndex}>{part}</Kbd>
-                    ))}
-                  </KbdGroup>
-                </button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={intl.formatMessage(
-                    { id: "settings.shortcuts.rebindAria" },
-                    { command: intl.formatMessage({ id: "settings.launcher.shortcut" }) },
-                  )}
-                  data-testid="settings-shortcut-edit-launcher"
-                  onClick={() => {
-                    keySearch.disarm();
-                    setRecording(null);
-                    setLauncherPreview(null);
-                    setLauncherRecording(true);
-                  }}
-                >
-                  <Pencil className="size-3.5" />
-                </Button>
-              </span>
-            ) : (
-              <button
-                type="button"
-                className="w-fit rounded-lg px-0 py-1 text-start focus-visible:outline-2 focus-visible:outline-offset-4"
-                aria-label={intl.formatMessage(
-                  { id: "settings.shortcuts.rebindAria" },
-                  { command: intl.formatMessage({ id: "settings.launcher.shortcut" }) },
-                )}
-                data-testid="settings-shortcut-bind-launcher-unassigned"
-                onClick={() => {
-                  keySearch.disarm();
-                  setRecording(null);
-                  setLauncherPreview(null);
-                  setLauncherRecording(true);
-                }}
-              >
-                <Kbd>{intl.formatMessage({ id: "settings.shortcuts.notSet" })}</Kbd>
-              </button>
-            )}
-          </span>
-          <span className="text-ui-sm text-foreground-subtle">
-            {intl.formatMessage({ id: "settings.shortcuts.scopeGlobal" })}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={intl.formatMessage(
-              { id: "settings.shortcuts.clearAria" },
-              { command: intl.formatMessage({ id: "settings.launcher.shortcut" }) },
-            )}
-            disabled={launcherShortcut.length === 0}
-            onClick={() => void update({ launcherShortcut: "" })}
-            data-testid="settings-shortcut-clear-launcher"
-          >
-            <Trash2 className="size-4" />
-          </Button>
-        </div>
-        {launcherShortcut.length > 0 ? (
+        {(effective.openLauncher ?? []).length > 0 ? (
           <LauncherHotkeyStatusNotice className="border-t border-border px-4 py-3" />
         ) : null}
         {visibleCommands.length === 0 ? (

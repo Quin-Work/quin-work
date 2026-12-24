@@ -191,6 +191,53 @@ describe("外部来源会话落库通道", () => {
     ]);
   });
 
+  it("导入后补齐 CLI 事实并归入同根项目，任务进入项目树", async () => {
+    process.env.QUIN_DATA_BASE_DIR = makeTempDir("quin-external-import-project-");
+    const { TaskIndexRepo, buildImportedExternalTaskId, importExternalSessions } =
+      await loadModules();
+    const workspacePath = makeTempDir("quin-external-import-project-ws-");
+    const repo = new TaskIndexRepo();
+    await repo.ensureReady();
+    const database = await repo.getOrganizationDatabase();
+    const backupDirectory = makeTempDir("quin-external-import-project-backup-");
+    const { projectStorage } = await import("#src/project-storage/index.js");
+    await projectStorage.migrate(database, {
+      hostId: "local",
+      backupDirectories: [backupDirectory],
+    });
+    const project = projectStorage
+      .repository(database, "local")
+      .saveProject({ roots: [workspacePath], reuseExistingRoot: true });
+
+    const report = await importExternalSessions({
+      taskIndexRepo: repo,
+      sessions: [buildSession({ workspacePath })],
+      createImportedSession: async (item) => ({
+        taskId: buildImportedExternalTaskId(item.sourceId, item.workspacePath, item.sessionId),
+        traceId: "trace-demo",
+        title: item.title ?? "导入任务",
+        workspacePath: item.workspacePath,
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+        mode: "default",
+        provider: "glm",
+        status: "completed",
+      }),
+      onTaskImported: () => {},
+    });
+    expect(report.failed).toEqual([]);
+    expect(report.imported).toHaveLength(1);
+
+    const tree = (await repo.getProjectRepository()).readTree();
+    expect(tree.tasks).toEqual([
+      expect.objectContaining({
+        taskId: report.imported[0]?.taskId,
+        projectId: project.id,
+        title: "来源会话标题",
+      }),
+    ]);
+  });
+
   it("目标工作区不存在与同批重复都如实进 skipped，而不是假装导入成功", async () => {
     process.env.QUIN_DATA_BASE_DIR = makeTempDir("quin-external-import-data-");
     const { TaskIndexRepo, importExternalSessions } = await loadModules();
@@ -239,5 +286,19 @@ describe("外部来源会话落库通道", () => {
     };
     expect(persisted.meta.migrationSource).toBe("kimiCode");
     expect(persisted.messages).toHaveLength(2);
+  });
+
+  it("同一工作区的不同路径写法（尾部斜杠/重复斜杠）生成相同 taskId", async () => {
+    const { buildImportedExternalTaskId } = await loadModules();
+    const workspacePath = makeTempDir("quin-external-import-normalize-");
+    const variant = `${workspacePath}${workspacePath.includes("\\") ? "\\" : "/"}.${workspacePath.includes("\\") ? "\\" : "/"}`;
+    expect(buildImportedExternalTaskId("qoder", workspacePath, "session-a")).toBe(
+      buildImportedExternalTaskId("qoder", variant, "session-a"),
+    );
+    if (process.platform === "win32") {
+      expect(buildImportedExternalTaskId("qoder", workspacePath, "session-a")).toBe(
+        buildImportedExternalTaskId("qoder", workspacePath.toUpperCase(), "session-a"),
+      );
+    }
   });
 });

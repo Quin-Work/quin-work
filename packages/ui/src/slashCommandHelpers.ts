@@ -41,6 +41,77 @@ export interface AppSlashCommand {
 
 const APP_SLASH_SUGGESTION_ID_PREFIX = "app-slash:";
 
+/** 斜杠命令描述翻译函数；缺键时按 i18n 约定返回消息 id 本身。 */
+export type SlashCommandDescriptionTranslator = (messageId: string) => string;
+
+/**
+ * 内建斜杠命令 → 描述消息 id。
+ *
+ * 覆盖 CLI 内建目录（packages/shared/src/quin-slash-command-help.ts）与 App 协议专用的
+ * `/plan`；别名与规范命令共用同一文案。命令目录仍以 CLI catalog 为准，这里只在显示层
+ * 做文案映射；插件/自定义命令不在表内，保持原始 description。
+ */
+const BUILTIN_SLASH_COMMAND_DESCRIPTION_MESSAGE_KEYS: Readonly<Record<string, string>> = {
+  clear: "chat.slash.builtin.new.description",
+  compact: "chat.slash.builtin.compact.description",
+  continue: "chat.slash.builtin.resume.description",
+  dwf: "chat.slash.builtin.dwf.description",
+  effort: "chat.slash.builtin.effort.description",
+  expert: "chat.slash.builtin.expert.description",
+  fork: "chat.slash.builtin.fork.description",
+  goal: "chat.slash.builtin.goal.description",
+  help: "chat.slash.builtin.help.description",
+  init: "chat.slash.builtin.init.description",
+  language: "chat.slash.builtin.locale.description",
+  locale: "chat.slash.builtin.locale.description",
+  login: "chat.slash.builtin.login.description",
+  logout: "chat.slash.builtin.logout.description",
+  mcp: "chat.slash.builtin.mcp.description",
+  mode: "chat.slash.builtin.mode.description",
+  model: "chat.slash.builtin.model.description",
+  new: "chat.slash.builtin.new.description",
+  plan: "chat.slash.builtin.plan.description",
+  plugin: "chat.slash.builtin.plugins.description",
+  plugins: "chat.slash.builtin.plugins.description",
+  resume: "chat.slash.builtin.resume.description",
+  rewind: "chat.slash.builtin.rewind.description",
+  skill: "chat.slash.builtin.skill.description",
+  target: "chat.slash.builtin.goal.description",
+  variant: "chat.slash.builtin.effort.description",
+  workflow: "chat.slash.builtin.workflow.description",
+};
+
+/**
+ * 把内建斜杠命令的英文描述本地化为当前 UI 语言文案。
+ *
+ * - 未知命令（插件、技能、用户自定义）与显式 `source: "custom"` 直接回退原始描述；
+ * - 无译文（返回消息 id 本身）时同样回退，避免把键名暴露到 `/` 面板。
+ */
+export function localizeSlashCommandDescription(
+  command: Pick<QuinSlashCommand, "name" | "description" | "source">,
+  translate?: SlashCommandDescriptionTranslator,
+): string {
+  const original = command.description;
+  if (!translate || command.source === "custom") {
+    return original;
+  }
+  const value = normalizeSlashCommandValue(command.name).toLowerCase();
+  const messageId = BUILTIN_SLASH_COMMAND_DESCRIPTION_MESSAGE_KEYS[value];
+  if (!messageId) {
+    return original;
+  }
+  const localized = translate(messageId).trim();
+  if (!localized || localized === messageId) {
+    return original;
+  }
+  return localized;
+}
+
+export interface BuildSlashSuggestionsOptions {
+  /** 当前 UI 语言的翻译函数；缺省时保持 CLI 原始描述（兼容未接入 i18n 的调用方）。 */
+  translate?: SlashCommandDescriptionTranslator;
+}
+
 export function buildAppSlashCommandSuggestions(
   commands: readonly AppSlashCommand[],
 ): PromptInputSuggestionItem[] {
@@ -87,7 +158,10 @@ export function normalizeSlashCommandValue(name: string): string {
   return name.trim().replace(/^\/+/, "");
 }
 
-export function buildSlashSuggestions(commands: QuinSlashCommand[]): PromptInputSuggestionItem[] {
+export function buildSlashSuggestions(
+  commands: QuinSlashCommand[],
+  options: BuildSlashSuggestionsOptions = {},
+): PromptInputSuggestionItem[] {
   return commands.flatMap((command) => {
     const value = normalizeSlashCommandValue(command.name);
     // UI 曾同时维护内建白名单、GLM `/goal` fallback 和 v4 追加目录，
@@ -96,14 +170,24 @@ export function buildSlashSuggestions(commands: QuinSlashCommand[]): PromptInput
     if (!value) {
       return [];
     }
+    const description = localizeSlashCommandDescription(command, options.translate);
     return [
       {
         id: `slash:${value}`,
         trigger: "/",
         value,
         label: command.inputHint?.trim() || `/${value}`,
-        description: command.description,
-        keywords: [...new Set([value, command.name, command.description, command.inputHint ?? ""])],
+        description,
+        // 关键词同时保留原始英文描述与当前语言译文：中文输入与英文命令名都能搜到。
+        keywords: [
+          ...new Set([
+            value,
+            command.name,
+            command.description,
+            description,
+            command.inputHint ?? "",
+          ]),
+        ],
       },
     ];
   });

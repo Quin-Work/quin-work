@@ -27,3 +27,13 @@ test("补丁里没带 voice 时不做任何事（改无关开关不该顺手动�
   const patch = normalizeSettingsPatch({ offlineMode: true });
   assert.equal("voice" in patch, false);
 });
+
+test("清除旧 launcherShortcut：空串归一成 undefined，非空保留原样", () => {
+  assert.equal(normalizeSettingsPatch({ launcherShortcut: "" }).launcherShortcut, undefined);
+  assert.equal(normalizeSettingsPatch({ launcherShortcut: "   " }).launcherShortcut, undefined);
+  assert.equal(
+    normalizeSettingsPatch({ launcherShortcut: "AltRight" }).launcherShortcut,
+    "AltRight",
+  );
+  assert.equal("launcherShortcut" in normalizeSettingsPatch({ offlineMode: true }), false);
+});

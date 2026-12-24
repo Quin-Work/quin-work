@@ -16,6 +16,8 @@ export type SettingsSyncAgent =
   | "kiroCli"
   | "roo"
   | "codeBuddy"
+  | "workbuddy"
+  | "reasonix"
   | "agents";
 
 export type SettingsSyncCategory = "providers" | "skills" | "commands" | "plugins" | "mcpServers";

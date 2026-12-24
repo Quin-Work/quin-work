@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { QuinSlashCommand } from "@quin/shared";
+import { createStandaloneTranslator } from "../src/i18n/standalone.js";
 import {
   buildAppSlashCommandSuggestions,
   buildSkillSuggestions,
   buildSubagentSuggestions,
   buildSlashSuggestions,
   isAppSlashCommandSuggestion,
+  localizeSlashCommandDescription,
   replaceActiveSlashToken,
   shouldOfferSideSlashCommand,
 } from "../src/slashCommandHelpers.js";
@@ -279,6 +281,108 @@ describe("slashCommandHelpers", () => {
       { id: "app-slash:btw", label: "/btw" },
     ]);
     expect(result.every((item) => isAppSlashCommandSuggestion(item))).toBe(true);
+  });
+
+  // Task 19：输入 `/` 后命令面板的内建描述按当前 UI 语言显示。
+  describe("buildSlashSuggestions 内建命令描述本地化", () => {
+    it("zh-CN 下显示中文描述，关键词同时保留英文原文与中文译文", () => {
+      const translate = createStandaloneTranslator("zh-CN");
+      const result = buildSlashSuggestions(
+        [
+          {
+            name: "goal",
+            description: "Show or set the current session goal.",
+            source: "builtin",
+          },
+          {
+            name: "compact",
+            description: "Compact the current conversation with optional instructions.",
+            source: "builtin",
+          },
+          {
+            name: "init",
+            description: "Create or update workspace AGENTS.md instructions.",
+            inputHint: "/init [notes]",
+            source: "builtin",
+          },
+          {
+            name: "plan",
+            description: "Switch to Plan mode and optionally send a task.",
+            source: "builtin",
+          },
+        ],
+        { translate },
+      );
+
+      expect(result.map((item) => [item.value, item.description])).toEqual([
+        ["goal", "查看或设置当前会话目标。"],
+        ["compact", "压缩当前对话，可附加说明。"],
+        ["init", "创建或更新工作区的 AGENTS.md 指令。"],
+        ["plan", "切换到 Plan 模式，并可选择发送任务。"],
+      ]);
+      // 搜索兼容中英文：命令名、原始英文描述、中文译文都在关键词里。
+      expect(result[0]?.keywords).toEqual(
+        expect.arrayContaining([
+          "goal",
+          "Show or set the current session goal.",
+          "查看或设置当前会话目标。",
+        ]),
+      );
+      expect(result[2]?.label).toBe("/init [notes]");
+      expect(result[2]?.value).toBe("init");
+    });
+
+    it("其它 locale（ja-JP）同样显示本地化描述", () => {
+      const translate = createStandaloneTranslator("ja-JP");
+      const result = buildSlashSuggestions(
+        [{ name: "goal", description: "Show or set the current session goal.", source: "builtin" }],
+        { translate },
+      );
+
+      expect(result[0]?.description).toBe("現在のセッションゴールを表示または設定します。");
+    });
+
+    it("未知/插件命令保留原始描述，不被内建文案覆盖", () => {
+      const translate = createStandaloneTranslator("zh-CN");
+      const result = buildSlashSuggestions(
+        [
+          { name: "review", description: "run review", source: "custom" },
+          { name: "deploy", description: "Deploy to production", source: "builtin" },
+        ],
+        { translate },
+      );
+
+      expect(result.map((item) => item.description)).toEqual(["run review", "Deploy to production"]);
+    });
+
+    it("source 为 custom 时即使与内建命令重名也保留自定义描述", () => {
+      const translate = createStandaloneTranslator("zh-CN");
+      const result = buildSlashSuggestions(
+        [{ name: "goal", description: "团队自定义目标命令", source: "custom" }],
+        { translate },
+      );
+
+      expect(result[0]?.description).toBe("团队自定义目标命令");
+    });
+
+    it("无译文（翻译器返回消息 id 本身）时回退原始描述，不暴露键名", () => {
+      expect(
+        localizeSlashCommandDescription(
+          { name: "goal", description: "Show or set the current session goal." },
+          (messageId) => messageId,
+        ),
+      ).toBe("Show or set the current session goal.");
+    });
+
+    it("别名命令与规范命令共用同一译文", () => {
+      const translate = createStandaloneTranslator("zh-CN");
+      const result = buildSlashSuggestions(
+        [{ name: "clear", description: "Start a fresh session in the TUI." }],
+        { translate },
+      );
+
+      expect(result[0]?.description).toBe("在 TUI 中开始新会话。");
+    });
   });
 
   // SSC29：草稿态、辅助对话自身、只读与手机 viewport 不提供 `/side`。

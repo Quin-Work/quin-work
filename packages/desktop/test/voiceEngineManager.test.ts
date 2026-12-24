@@ -6,10 +6,12 @@ import {
   archiveRelativePath,
   buildHuggingFaceCandidates,
   buildNpmPackageCandidates,
+  buildSpeakerModelCandidates,
   extractArchiveCommand,
   resolveSherpaPlatformPackage,
   VoiceEngineManager,
   VOICE_ENGINE_MODELS,
+  VOICE_ENGINE_SPEAKER_ASSET,
   VOICE_ENGINE_VAD_ASSET,
 } from "../src/main/voiceEngine/engineManager.js";
 
@@ -103,5 +105,28 @@ describe("voice engine assets", () => {
 
     await manager.remove();
     await expect(stat(engineDir)).rejects.toThrow();
+  });
+});
+
+describe("声纹模型资产（CAM++）", () => {
+  it("候选源：GitHub release 官方在前，hf-mirror 在后", () => {
+    const candidates = buildSpeakerModelCandidates(VOICE_ENGINE_SPEAKER_ASSET.name);
+    expect(candidates[0]).toBe(
+      "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh-cn_16k-common.onnx",
+    );
+    expect(candidates[1]).toBe(
+      "https://hf-mirror.com/csukuangfj/speaker-embedding-models/resolve/main/3dspeaker_speech_campplus_sv_zh-cn_16k-common.onnx",
+    );
+    expect(VOICE_ENGINE_SPEAKER_ASSET.size).toBe(28_281_139);
+    expect(VOICE_ENGINE_SPEAKER_ASSET.relativePath).toBe("models/speaker/campplus.onnx");
+  });
+
+  it("embedSpeaker：太短返回 null；非 16 kHz 抛错；模型缺失返回 null", async () => {
+    const root = await makeTempRoot();
+    const manager = new VoiceEngineManager({ rootDir: root });
+    expect(await manager.speakerReady()).toBe(false);
+    await expect(manager.embedSpeaker(new Float32Array(16_000), 8_000)).rejects.toThrow("16 kHz");
+    expect(await manager.embedSpeaker(new Float32Array(4_000))).toBeNull();
+    expect(await manager.embedSpeaker(new Float32Array(16_000))).toBeNull();
   });
 });

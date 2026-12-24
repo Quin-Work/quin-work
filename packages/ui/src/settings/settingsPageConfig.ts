@@ -10,7 +10,6 @@ import {
   Sun,
   AudioLines,
   BarChart3,
-  RefreshCw,
   Server,
   Terminal,
   AlarmClock,
@@ -228,12 +227,13 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     titleId: "settings.workspaceFileSearch.title",
     groupId: "basics",
   },
-  // 数据同步是「数据与统计」的第一项，仅桌面端显示（与上游原型位置一致）。
+  // 「数据导入」排在「使用统计」之前（2026-12-23 需求）：同步本机配置区块已并入数据导入页。
+  // PRD 3.8 入口②：设置页「数据」分节里的一次性导入，必须常驻可发现，
+  // 不能只靠引导流程的分节意图跳转（那样用户无法「随时可再执行」）。
   {
-    id: "dataSync",
-    icon: RefreshCw,
-    titleId: "remoteSync.title",
-    contentTitleId: "remoteSync.title",
+    id: "dataImport",
+    icon: Import,
+    titleId: "settings.dataImport.title",
     groupId: "dataAndStats",
   },
   {
@@ -277,14 +277,6 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     id: "selfHostedEntitlement",
     icon: Server,
     titleId: "settings.selfHostedEntitlement.title",
-    groupId: "dataAndStats",
-  },
-  {
-    // PRD 3.8 入口②：设置页「数据」分节里的一次性导入，必须常驻可发现，
-    // 不能只靠引导流程的分节意图跳转（那样用户无法「随时可再执行」）。
-    id: "dataImport",
-    icon: Import,
-    titleId: "settings.dataImport.title",
     groupId: "dataAndStats",
   },
 ];

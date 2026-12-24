@@ -7,6 +7,7 @@ import {
   DEFAULT_IMPORTED_CLAUDE_TASK_FILTER_PATHS,
   filterImportedClaudeTaskFilePaths,
 } from "#src/session/claude-native/importedClaudeTaskFileFilter.js";
+import { normalizeImportedWorkspacePathForHash } from "#src/session/external-import/normalizeImportedWorkspacePath.js";
 
 /**
  * 导入 taskId 是**确定性**的：同一来源 + 同一目标工作区 + 同一来源会话 id 永远得到同一个 taskId。
@@ -19,8 +20,9 @@ export function buildImportedExternalTaskId(
   workspacePath: string,
   sessionId: string,
 ): string {
+  const normalizedWorkspacePath = normalizeImportedWorkspacePathForHash(workspacePath);
   const digest = createHash("sha256")
-    .update(`${sourceId}:${workspacePath}:${sessionId}`)
+    .update(`${sourceId}:${normalizedWorkspacePath}:${sessionId}`)
     .digest("hex")
     .slice(0, 24);
   return `${sourceId}-import-${digest}`;

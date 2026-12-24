@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRightLeft, Info, LoaderCircle, Plug, RotateCcw, Server, Upload } from "lucide-react";
+import { Info, LoaderCircle, Plug, RotateCcw, Server, Upload } from "lucide-react";
 import type { DeviceSyncState, SourceServerManagementSnapshot } from "@quin/shared";
 import type {
   DeviceAdditionReturnTarget,
@@ -33,8 +33,6 @@ export interface DataSyncSectionProps {
   requestSourceSettingsAttachment?: (sourceServerId: string) => Promise<{ attachmentId: string }>;
   /** 打开已有的全局连接向导（Root 注入）；返回 false 表示向导正忙、未接受本次意图。 */
   onOpenRemoteConnection?: (preference: RemoteConnectionOpenPreference) => boolean | void;
-  /** 打开迁移向导（直接进入第一步「会话」），从其他 AI 工具导入本机。 */
-  onOpenMigration?: () => void;
   now?: () => number;
 }
 
@@ -200,20 +198,6 @@ export function DataSyncSection(props: DataSyncSectionProps) {
           <h2 className="text-ui-settings-title font-semibold tracking-tight text-foreground lg:text-ui-settings-title-lg">
             {intl.formatMessage({ id: "remoteSync.title" })}
           </h2>
-          {props.onOpenMigration ? (
-            <div data-testid="remote-sync-list-actions">
-              <Button
-                type="button"
-                variant="ghost"
-                className="rounded-lg text-remote-foreground-muted"
-                data-testid="remote-sync-migrate"
-                onClick={props.onOpenMigration}
-              >
-                <ArrowRightLeft className="size-3.5" aria-hidden="true" />
-                {intl.formatMessage({ id: "remoteSync.action.migrate" })}
-              </Button>
-            </div>
-          ) : null}
         </div>
         <div className="flex items-center gap-1 text-remote-foreground-muted">
           <p className="text-ui-base" data-testid="remote-sync-description">

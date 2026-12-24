@@ -14,6 +14,7 @@ import {
   PlatformChannels,
   resolveLauncherSettings,
   resolveLauncherShortcut,
+  resolveLauncherShortcutBindings,
   resolveOcrSettings,
   resolveRecordingSettings,
   resolveScreenshotSettings,
@@ -33,8 +34,10 @@ import {
   type LauncherTranscribeVoiceResult,
   type ScreenshotOcrRemoteRequest,
   type ScreenshotOcrResult,
+  type ShortcutPlatform,
 } from "@quin/shared";
 import { createLauncherPressController } from "./launcherPressController.js";
+import { toLauncherHotkeyAccelerator } from "./launcherHotkeyAccelerator.js";
 import { registerAuxiliaryWindow } from "./auxiliaryWindows.js";
 import {
   GlobalHotkeyArbitrator,
@@ -44,6 +47,13 @@ import {
 
 const LAUNCHER_WILL_HIDE_FALLBACK_MS = 400;
 const DISPLAY_FOLLOW_INTERVAL_MS = 16;
+
+/** process.platform → 快捷键三平台（其它 Node 平台按 linux 处理，与 detectShortcutPlatform 兜底一致）。 */
+function currentShortcutPlatform(): ShortcutPlatform {
+  return process.platform === "darwin" || process.platform === "win32"
+    ? process.platform
+    : "linux";
+}
 
 export interface DesktopLauncherLogger {
   info: (message: string, ...args: unknown[]) => void;
@@ -136,7 +146,7 @@ export function createDesktopLauncherService(
   let followTimer: NodeJS.Timeout | null = null;
   let willHideTimer: NodeJS.Timeout | null = null;
   let disposed = false;
-  let registeredShortcut: string | null = null;
+  let registeredShortcuts: string[] = [];
   let lastDisplayId: number | null = null;
   let registrar: GlobalHotkeyArbitrator | null = null;
   let dictationActive = false;
@@ -219,7 +229,7 @@ export function createDesktopLauncherService(
       ? activeSession.workspacePath
       : conversationWorkspacePath;
     return {
-      shortcut: launcher.shortcut,
+      shortcut: resolveLauncherShortcutBindings(settings, currentShortcutPlatform())[0] ?? "",
       platform: process.platform,
       hotkeyStatus,
       launcherEnabled: launcher.enabled,
@@ -531,64 +541,114 @@ export function createDesktopLauncherService(
     settingsTheme = "system";
     settingsLocale = settings.locale || settingsLocale;
     const launcher = resolveLauncherSettings(settings);
-    const desired =
-      options.getShortcutOverride
-        ? ((await options.getShortcutOverride()) ?? launcher.shortcut)
-        : launcher.shortcut;
+    const shortcutOverride = options.getShortcutOverride
+      ? await options.getShortcutOverride()
+      : undefined;
+    const desiredBindings: readonly string[] =
+      shortcutOverride !== undefined
+        ? shortcutOverride.trim().length === 0
+          ? []
+          : [shortcutOverride.trim()]
+        : resolveLauncherShortcutBindings(settings, currentShortcutPlatform());
     const arbitrator = getArbitrator();
     const ownerId = "launcher";
-    if (refreshOptions?.force && registeredShortcut) {
+    const releaseRegistered = (): void => {
+      for (const accelerator of registeredShortcuts) {
+        arbitrator.unregister(ownerId, accelerator);
+      }
+      registeredShortcuts = [];
+    };
+    if (refreshOptions?.force && registeredShortcuts.length > 0) {
       // 「重新检测 / 授权后重试」：先放开旧的再重注册，不能走下面的幂等短路。
-      arbitrator.unregister(ownerId, registeredShortcut);
-      registeredShortcut = null;
+      releaseRegistered();
       pressController.cancelPress();
     }
-    if (registeredShortcut && registeredShortcut !== desired) {
-      arbitrator.unregister(ownerId, registeredShortcut);
-      registeredShortcut = null;
-      pressController.cancelPress();
-    }
-    if (!launcher.enabled || desired.trim().length === 0) {
-      if (registeredShortcut) {
-        arbitrator.unregister(ownerId, registeredShortcut);
-        registeredShortcut = null;
+    if (!launcher.enabled || desiredBindings.length === 0) {
+      if (registeredShortcuts.length > 0) {
+        releaseRegistered();
+        pressController.cancelPress();
       }
       setHotkeyStatus({ state: "disabled" });
       lastRuntimeState = await buildRuntimeState();
       return;
     }
-    if (registeredShortcut === desired) {
+    const accelerators: string[] = [];
+    for (const binding of desiredBindings) {
+      const accelerator = toLauncherHotkeyAccelerator(binding);
+      if (accelerator !== null && !accelerators.includes(accelerator)) {
+        accelerators.push(accelerator);
+      }
+    }
+    if (accelerators.length === 0) {
+      // 绑定串全部无法映射为可注册加速键：如实上报不可用。
+      releaseRegistered();
+      pressController.cancelPress();
+      setHotkeyStatus({
+        state: "unavailable",
+        accelerator: desiredBindings[0] ?? "",
+        reason: "invalid",
+      });
       lastRuntimeState = await buildRuntimeState();
       return;
     }
-    const result = arbitrator.register(ownerId, desired, {
-      down: () => pressController.press(),
-      up: () => pressController.release(),
-      trigger: () => {
-        pressController.press();
-        setTimeout(() => pressController.release(), 0);
-      },
-      // helper 的失败（如 macOS 辅助功能未授权）发生在 register 返回之后：如实更新状态。
-      onStatusChange: (status) => {
-        if (registeredShortcut !== desired) return;
-        if (status.state === "registered") {
-          setHotkeyStatus({ state: "registered", accelerator: desired });
-        } else {
-          setHotkeyStatus({ state: "unavailable", accelerator: desired, reason: status.reason });
-        }
-      },
-    });
-    if (result.ok) {
-      registeredShortcut = desired;
-      setHotkeyStatus({ state: "registered", accelerator: desired });
+    const sameSet =
+      registeredShortcuts.length === accelerators.length &&
+      registeredShortcuts.every((accelerator) => accelerators.includes(accelerator));
+    if (!sameSet && registeredShortcuts.length > 0) {
+      releaseRegistered();
+      pressController.cancelPress();
+    }
+    if (sameSet) {
+      lastRuntimeState = await buildRuntimeState();
+      return;
+    }
+    let firstFailure: { accelerator: string; reason: "invalid" | "conflict" | "unavailable" } | null =
+      null;
+    for (const accelerator of accelerators) {
+      const result = arbitrator.register(ownerId, accelerator, {
+        down: () => pressController.press(),
+        up: () => pressController.release(),
+        trigger: () => {
+          pressController.press();
+          setTimeout(() => pressController.release(), 0);
+        },
+        // helper 的失败（如 macOS 辅助功能未授权）发生在 register 返回之后：如实更新状态。
+        onStatusChange: (status) => {
+          if (!registeredShortcuts.includes(accelerator)) return;
+          if (status.state === "registered") {
+            setHotkeyStatus({
+              state: "registered",
+              accelerator: desiredBindings[0] ?? accelerator,
+            });
+          } else {
+            setHotkeyStatus({
+              state: "unavailable",
+              accelerator: desiredBindings[0] ?? accelerator,
+              reason: status.reason,
+            });
+          }
+        },
+      });
+      if (result.ok) {
+        registeredShortcuts.push(accelerator);
+      } else if (firstFailure === null) {
+        firstFailure = { accelerator: result.accelerator, reason: result.reason };
+      }
+    }
+    if (firstFailure !== null) {
+      logger.warn("[launcher] hotkey registration failed", firstFailure);
+      setHotkeyStatus({
+        state: "unavailable",
+        accelerator: desiredBindings[0] ?? firstFailure.accelerator,
+        reason: firstFailure.reason,
+      });
     } else {
-      logger.warn("[launcher] hotkey registration failed", result);
-      setHotkeyStatus({ state: "unavailable", accelerator: desired, reason: result.reason });
+      setHotkeyStatus({
+        state: "registered",
+        accelerator: desiredBindings[0] ?? accelerators[0] ?? "",
+      });
     }
     lastRuntimeState = await buildRuntimeState();
-    if (settingsLocale) {
-      // 启动器窗口在屏时，语言切换后下次显示即可生效；窗口重建会读取 settingsLocale。
-    }
   };
 
   const registerIpc = (): void => {
@@ -751,10 +811,10 @@ export function createDesktopLauncherService(
       if (willHideTimer) clearTimeout(willHideTimer);
       willHideTimer = null;
       stopFollow();
-      if (registeredShortcut) {
-        getArbitrator().unregister("launcher", registeredShortcut);
-        registeredShortcut = null;
+      for (const accelerator of registeredShortcuts) {
+        getArbitrator().unregister("launcher", accelerator);
       }
+      registeredShortcuts = [];
       ipcMain.removeHandler(PlatformChannels.LauncherRendererReady);
       ipcMain.removeHandler(PlatformChannels.LauncherHide);
       ipcMain.removeHandler(PlatformChannels.LauncherRelocateReady);

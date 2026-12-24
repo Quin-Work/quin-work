@@ -318,6 +318,8 @@ export { createSubagentsService } from "./subagents/subagentsService.js";
 export { createCommandsService } from "./commands/commandsService.js";
 export { createHooksService } from "./hooks/hooksService.js";
 export { createMemoryService } from "./memory/memoryService.js";
+// 项目记忆 workspaceId 计算：外部导入（记忆类目）与 CLI 侧同口径，统一从 node 入口导出。
+export { resolveProjectMemoryWorkspaceId } from "./memory/projectMemoryWorkspaceId.js";
 export { createIdentityService } from "./identity/identityService.js";
 export { createCanvasService } from "./canvas/canvasService.js";
 export {
@@ -356,6 +358,10 @@ export type {
 } from "./evolution/evolutionSchedule.js";
 export { createOutputStyleService } from "./output-style/outputStyleService.js";
 export { createSettingsSyncService } from "./settings-sync/settingsSyncService.js";
+export { scanExternalSyncCapabilities } from "./settings-sync/settingsSyncService.js";
+export type { ExternalSyncCapabilityCandidate } from "./settings-sync/settingsSyncService.js";
+// Reasonix 全局根解析（数据导入页与 settingsSync 同口径，避免两处各算一份 APPDATA/skills 路径）。
+export { resolveReasonixHome } from "./settings-sync/externalSyncPaths.js";
 export { createFeedbackDiagnosticArchive } from "./feedback/feedbackLogArchive.js";
 export { createFeedbackService } from "./feedback/feedbackService.js";
 export type { CreateFeedbackServiceOptions } from "./feedback/feedbackService.js";

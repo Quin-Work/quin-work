@@ -1,6 +1,9 @@
 import type {
   MeetingRecord,
   MeetingSegment,
+  MeetingSpeaker,
+  MeetingSpeakerGuess,
+  MeetingSpeakerVoiceSuggestion,
   MeetingStatus,
   MeetingSummary,
   MeetingSummaryTemplate,
@@ -19,6 +22,7 @@ export interface MeetingRow {
   language: string | null;
   group_id: string | null;
   archived: number;
+  speaker_anonymous: number;
   created_at: number;
   updated_at: number;
 }
@@ -53,6 +57,21 @@ export interface TodoRow {
   created_at: number;
 }
 
+/** 说话人注册表行（`centroid_json` 只在存储内部读写，不进 `MeetingSpeaker` 契约）。 */
+export interface SpeakerRow {
+  meeting_id: string;
+  speaker_id: string;
+  source: string;
+  number: number;
+  name: string | null;
+  merged_into: string | null;
+  guess_json: string | null;
+  voice_id: string | null;
+  voice_suggestion_json: string | null;
+  centroid_json: string | null;
+  created_at: number;
+}
+
 export function toRecord(row: MeetingRow): MeetingRecord {
   return {
     id: row.id,
@@ -67,8 +86,37 @@ export function toRecord(row: MeetingRow): MeetingRecord {
     ...(row.language ? { language: row.language } : {}),
     ...(row.group_id ? { groupId: row.group_id } : {}),
     ...(row.archived === 1 ? { archived: true } : {}),
+    ...(row.speaker_anonymous === 1 ? { speakerAnonymous: true } : {}),
     createdAtMs: row.created_at,
     updatedAtMs: row.updated_at,
+  };
+}
+
+/** 解析 JSON 列；空值/损坏/非对象一律当 undefined。 */
+export function parseJsonObject<T>(raw: string | null | undefined): T | undefined {
+  if (!raw) return undefined;
+  try {
+    const value: unknown = JSON.parse(raw);
+    return typeof value === "object" && value !== null ? (value as T) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function toSpeaker(row: SpeakerRow): MeetingSpeaker {
+  const guess = parseJsonObject<MeetingSpeakerGuess>(row.guess_json);
+  const voiceSuggestion = parseJsonObject<MeetingSpeakerVoiceSuggestion>(row.voice_suggestion_json);
+  return {
+    meetingId: row.meeting_id,
+    speakerId: row.speaker_id,
+    source: row.source === "local" ? "local" : "remote",
+    number: row.number,
+    ...(row.name ? { name: row.name } : {}),
+    ...(row.merged_into ? { mergedInto: row.merged_into } : {}),
+    ...(guess ? { guess } : {}),
+    ...(row.voice_id ? { voiceId: row.voice_id } : {}),
+    ...(voiceSuggestion ? { voiceSuggestion } : {}),
+    createdAtMs: row.created_at,
   };
 }
 

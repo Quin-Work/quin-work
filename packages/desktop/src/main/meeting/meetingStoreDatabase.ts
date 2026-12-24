@@ -70,6 +70,28 @@ export function openMeetingDatabase(dbPath: string): DatabaseSync | null {
       );
       CREATE INDEX IF NOT EXISTS meeting_todos_meeting
         ON meeting_todos(meeting_id, created_at);
+      CREATE TABLE IF NOT EXISTS meeting_speakers (
+        meeting_id TEXT NOT NULL,
+        speaker_id TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'remote',
+        number INTEGER NOT NULL,
+        name TEXT,
+        merged_into TEXT,
+        guess_json TEXT,
+        voice_id TEXT,
+        voice_suggestion_json TEXT,
+        centroid_json TEXT,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (meeting_id, speaker_id)
+      );
+      CREATE TABLE IF NOT EXISTS meeting_speaker_ops (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        meeting_id TEXT NOT NULL,
+        op_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS meeting_speaker_ops_meeting
+        ON meeting_speaker_ops(meeting_id, id);
     `);
     // 旧库迁移：分组与归档是后加的列（CREATE TABLE IF NOT EXISTS 不会补列）。
     const meetingColumns = new Set(
@@ -82,6 +104,9 @@ export function openMeetingDatabase(dbPath: string): DatabaseSync | null {
     }
     if (!meetingColumns.has("archived")) {
       db.exec("ALTER TABLE meetings ADD COLUMN archived INTEGER NOT NULL DEFAULT 0");
+    }
+    if (!meetingColumns.has("speaker_anonymous")) {
+      db.exec("ALTER TABLE meetings ADD COLUMN speaker_anonymous INTEGER NOT NULL DEFAULT 0");
     }
     return db;
   } catch (error) {

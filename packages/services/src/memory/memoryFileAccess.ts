@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { lstat, open, readdir, realpath, rename, unlink } from "node:fs/promises";
+import { lstat, mkdir, open, readdir, realpath, rename, unlink } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, sep } from "node:path";
 import {
   PROJECT_MEMORY_FILE_CHANGED_ERROR_CODE,
+  PROJECT_MEMORY_FILE_EXISTS_ERROR_CODE,
   PROJECT_MEMORY_INDEX_PROTECTED_ERROR_CODE,
   PROJECT_MEMORY_WRITE_FAILED_ERROR_CODE,
 } from "./memory.js";
@@ -38,6 +39,10 @@ export interface ProjectMemoryTarget {
 
 function isNotFoundError(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
+}
+
+function isAlreadyExistsError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "EEXIST";
 }
 
 export function getProjectMemoriesRoot(): string {
@@ -174,6 +179,129 @@ export async function resolveProjectMemoryRoot(workspaceId: string): Promise<{
   await requirePlainDirectory(workspaceRoot);
   await requirePlainDirectory(memoryRoot);
   return { projectsRoot, workspaceRoot, memoryRoot };
+}
+
+/** 确保一个目录存在且是「普通目录」（不是符号链接）：不存在才创建，已存在则只校验。 */
+async function ensurePlainProjectMemoryDirectory(path: string): Promise<void> {
+  try {
+    await requirePlainDirectory(path);
+    return;
+  } catch (error) {
+    if (!isNotFoundError(error)) throw error;
+  }
+  try {
+    await mkdir(path);
+  } catch (error) {
+    // 并发创建同名目录不算失败：随后统一走 lstat 校验它是不是普通目录。
+    if (!isAlreadyExistsError(error)) throw error;
+  }
+  await requirePlainDirectory(path);
+}
+
+/**
+ * 解析「导入新建记忆文件」的目标路径（数据导入页用）。
+ *
+ * 与 {@link resolveProjectMemoryTarget} 同一套路径白名单，唯一差别是允许
+ * `<projects>/<workspaceId>/memory` 各级目录**不存在时自动创建**——外部导入
+ * 常常碰到一个还没有任何记忆的工作区。创建之后立即逐级 `lstat` 拒绝符号链接，
+ * 并用 `realpath` 再确认真实落点仍在本 profile 内（`mkdir` 会跟随既有链接，必须补这一刀）。
+ * 索引文件 `MEMORY.md` 不属于导入条目，单独拒绝。
+ */
+export async function prepareProjectMemoryImportTarget(params: {
+  workspaceId: string;
+  fileName: string;
+}): Promise<ProjectMemoryTarget> {
+  if (
+    !isValidPathSegment(params.workspaceId) ||
+    !isValidPathSegment(params.fileName) ||
+    !isProjectMemoryFileName(params.fileName)
+  ) {
+    throw new Error("Invalid Project Memory path");
+  }
+  if (isProjectMemoryIndexFileName(params.fileName)) {
+    throw Object.assign(
+      new Error("MEMORY.md is maintained by the memory extractor and cannot be imported here"),
+      { code: PROJECT_MEMORY_INDEX_PROTECTED_ERROR_CODE },
+    );
+  }
+
+  const dataRoot = getQuinDataRootDir();
+  const projectsRoot = getProjectMemoriesRoot();
+  await mkdir(projectsRoot, { recursive: true });
+  await requirePlainDirectory(projectsRoot);
+  await assertContainedProjectMemoryPath(dataRoot, projectsRoot);
+
+  const workspaceRoot = join(projectsRoot, params.workspaceId);
+  await ensurePlainProjectMemoryDirectory(workspaceRoot);
+  await assertContainedProjectMemoryPath(projectsRoot, workspaceRoot);
+
+  const memoryRoot = join(workspaceRoot, PROJECT_MEMORY_DIRECTORY_NAME);
+  await ensurePlainProjectMemoryDirectory(memoryRoot);
+  await assertContainedProjectMemoryPath(workspaceRoot, memoryRoot);
+
+  return {
+    projectsRoot,
+    workspaceRoot,
+    memoryRoot,
+    filePath: join(memoryRoot, params.fileName),
+  };
+}
+
+/**
+ * 独占新建项目记忆文件（`O_CREAT | O_EXCL`，等同 `wx`）：文件已存在则拒绝，绝不覆盖。
+ *
+ * 返回 `created: true` 与 lstat 得到的毫秒时间戳；既有文件的 EEXIST 统一转成
+ * {@link PROJECT_MEMORY_FILE_EXISTS_ERROR_CODE}，供调用方区分「已存在跳过」与真正失败。
+ */
+export async function createProjectMemoryFileExclusive(params: {
+  target: ProjectMemoryTarget;
+  fileName: string;
+  content: string;
+}): Promise<{ created: true; updatedAt: number }> {
+  const { target } = params;
+  // 打开前再核一次目录链：准备目标与真正创建之间目录可能被并发替换成符号链接。
+  await requirePlainDirectory(target.projectsRoot);
+  await requirePlainDirectory(target.workspaceRoot);
+  await requirePlainDirectory(target.memoryRoot);
+  await assertContainedProjectMemoryPath(target.projectsRoot, target.memoryRoot);
+
+  const noFollowFlag = typeof constants.O_NOFOLLOW === "number" ? constants.O_NOFOLLOW : 0;
+  let handle;
+  try {
+    handle = await open(
+      target.filePath,
+      constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | noFollowFlag,
+      0o600,
+    );
+  } catch (error) {
+    if (isAlreadyExistsError(error)) {
+      throw Object.assign(
+        new Error(`Project Memory file already exists: ${params.fileName}`),
+        { code: PROJECT_MEMORY_FILE_EXISTS_ERROR_CODE, cause: error },
+      );
+    }
+    throw error;
+  }
+  try {
+    await handle.writeFile(params.content, "utf-8");
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+
+  const postStat = await lstat(target.filePath, { bigint: true });
+  if (!postStat.isFile() || postStat.isSymbolicLink()) {
+    throw writeFailure(`Project Memory file is not a regular file after import: ${target.filePath}`);
+  }
+  return { created: true, updatedAt: Number(postStat.mtimeNs) / 1_000_000 };
+}
+
+/** 导入时「目标文件已存在」的错误判定：服务错误码与底层 EEXIST 都算。 */
+export function isProjectMemoryFileExistsError(error: unknown): boolean {
+  return (
+    hasErrorCode(error, PROJECT_MEMORY_FILE_EXISTS_ERROR_CODE) ||
+    hasErrorCode(error, "EEXIST")
+  );
 }
 
 /** 目录列表只需要 frontmatter：只读文件开头一段，不把整篇正文读进来。 */

@@ -5,7 +5,6 @@ export type SettingsSectionId =
   | "general"
   | "shares"
   | "remoteDevices"
-  | "dataSync"
   | "appearance"
   | "personalization"
   | "migration"
@@ -184,6 +183,11 @@ export function readLastSettingsSectionPreference(
     if (raw === "skills") {
       storage.setItem(SETTINGS_LAST_SECTION_STORAGE_KEY, "skill");
       return "skill";
+    }
+    // 「数据同步」分区已并入「数据导入」，旧偏好迁移到新分区入口。
+    if (raw === "dataSync") {
+      storage.setItem(SETTINGS_LAST_SECTION_STORAGE_KEY, "dataImport");
+      return "dataImport";
     }
     // 旧版“代码预览”已并入“外观”，保留用户上次停留位置的迁移语义。
     if (raw === "codePreview") {

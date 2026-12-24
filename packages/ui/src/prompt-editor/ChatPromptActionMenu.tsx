@@ -10,6 +10,7 @@ import { useChatViewActiveTaskProvider } from "@/v4/activeTaskProvider.js";
 import { useMemo, useRef, useState, type MutableRefObject } from "react";
 import type { EditorState } from "lexical";
 import { GoalIcon, Info, PaperclipIcon, PlusIcon, Workflow } from "lucide-react";
+import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { Button } from "@/components/ui/button.js";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover.js";
 import { buildSlashApplyMentionPayload } from "@/lib/slashApplyMentionPayload.js";
@@ -220,15 +221,17 @@ export function ChatPromptActionMenu({
       onOpenChange={(nextOpen) => {
         if (nextOpen) {
           // 打开瞬间快照，菜单打开期间候选不平移，键盘选择不会错位。
-          // /goal 仍是消息开头命令且是会话级目标：仅新会话空草稿提供，避免在消息中间插入后被忽略。
-          // /workflow 同样只在消息开头展开，但不绑定会话状态：任意会话空草稿都提供；
-          // 命令目录以 CLI catalog 为权威，catalog 缺 workflow（插件被禁用）时不提供，
+          // /goal 与 /workflow 都只在消息开头解析/展开，所以只对严格空草稿提供，
+          // 避免在消息中间插入后不生效或被当成普通文本发送。
+          // /goal 是会话级目标命令：新会话与已有会话的空草稿都提供（已有会话可替换目标），
+          // 但遵守排除名单（如侧聊/副屏不提供 goal）。
+          // /workflow 命令目录以 CLI catalog 为权威：catalog 缺 workflow（插件被禁用）时不提供，
           // 否则会把 CLI 不会展开的裸文本发给模型。
           const emptyDraft = inputApiRef.current?.getText() === "";
           const offered = (command: QuickCommand, available: boolean) =>
             emptyDraft && available && !excludedSlashCommandNames?.includes(command);
           setQuickCommands([
-            ...(offered("goal", sessionId === null) ? (["goal"] as const) : []),
+            ...(offered("goal", true) ? (["goal"] as const) : []),
             ...(offered(
               "workflow",
               slashCommands.some((entry) => normalizeSlashCommandValue(entry.name) === "workflow"),
@@ -242,24 +245,25 @@ export function ChatPromptActionMenu({
         setOpen(nextOpen);
       }}
     >
-      {/* 按钮自带原生 title，提示不缺；这里不再叠一层 Tooltip：Tooltip 包 asChild 触发器
-          是本仓库已知的脆弱组合（两层 asChild 互挂 ref）。 */}
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-md"
-          className="gap-1 rounded-lg text-ui-base"
-          onMouseDown={(event) => event.preventDefault()}
-          aria-label={actionMenuTitle}
-          data-testid={attachmentAction?.testId}
-          disabled={disabled}
-          title={disabledReason}
-        >
-          <PlusIcon className="size-4" />
-          <span className="sr-only">{actionMenuTitle}</span>
-        </Button>
-      </PopoverTrigger>
+      {/* 悬停提示沿用 Quin 统一的 ControlHintTooltip（与上游一致）：禁用时优先显示禁用原因，
+          否则显示「添加上下文」。不再用原生 title。 */}
+      <ControlHintTooltip title={disabledReason ?? actionMenuTitle}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-md"
+            className="gap-1 rounded-lg text-ui-base"
+            onMouseDown={(event) => event.preventDefault()}
+            aria-label={actionMenuTitle}
+            data-testid={attachmentAction?.testId}
+            disabled={disabled}
+          >
+            <PlusIcon className="size-4" />
+            <span className="sr-only">{actionMenuTitle}</span>
+          </Button>
+        </PopoverTrigger>
+      </ControlHintTooltip>
       {/* 默认按钮锚点在首次挂载时也会注册；自定义锚点必须随后注册，避免被即将卸载的旧按钮覆盖。 */}
       {container ? <PopoverAnchor virtualRef={anchorRef} /> : null}
       <PopoverContent

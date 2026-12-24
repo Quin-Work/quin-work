@@ -13,9 +13,10 @@ import {
   type MeetingTodo,
 } from "@quin/shared";
 import { armMeetingSystemAudio, disarmMeetingSystemAudio } from "./meetingSystemAudio.js";
-import { startMeetingDetectionLoop } from "./meetingDetectionLoop.js";
-import { exportMeetingToFile } from "./meetingExportService.js";
+import { startMeetingLoops } from "./meetingLoops.js";
+import { exportMeetingToFile, type MeetingExportFormat } from "./meetingExportService.js";
 import { createMeetingResources } from "./meetingResources.js";
+import { createMeetingSpeakerSessionOptionsFactory, registerMeetingSpeakerIpc } from "./meetingSpeakerIpc.js";
 import {
   createMeetingTranscriptionPlan,
   type MeetingRemoteTranscriptionInput,
@@ -23,6 +24,9 @@ import {
   type MeetingRemoteTranscriptionResult,
 } from "./meeting/meetingTranscriptionPlan.js";
 import { MeetingSession } from "./meeting/meetingSession.js";
+
+/** 导出格式白名单（与 meetingExportService 的 MeetingExportFormat 对应）。 */
+const MEETING_EXPORT_FORMATS: ReadonlySet<string> = new Set(["markdown", "docx", "pdf", "srt", "vtt"]);
 
 /**
  * 会议助手的 main 侧 IPC（P1）。
@@ -43,8 +47,11 @@ export function registerMeetingIpc(options: {
   ) => Promise<MeetingRemoteTranscriptionResult>;
   /** 远程 ASR 是否就绪（至少有一个可用的「语音识别（ASR）」能力 provider）。 */
   checkRemoteTranscriptionReady?: () => Promise<MeetingRemoteTranscriptionReadyResult>;
+  /** 取消即将触发的自动结束（Task 13 接入自动结束循环；未注入时为 no-op）。 */
+  cancelAutoEnd?: () => void;
 }): { shutdown: () => Promise<void> } {
-  const { storeFor, engineFor, readModel } = createMeetingResources(options);
+  const { storeFor, engineFor, readModel, voiceLibraryFor } = createMeetingResources(options);
+  const speakerSessionFor = createMeetingSpeakerSessionOptionsFactory({ storeFor, voiceLibraryFor, engineFor });
 
   // 当前唯一的采集会话（同一时刻只允许一场；null = 没有在录）。
   let active: {
@@ -123,17 +130,19 @@ export function registerMeetingIpc(options: {
     // 单采集会话：新会议会先结束上一场，绝不并行占两路麦克风。
     await stopActive();
     const now = Date.now();
+    const sourceApp = typeof request.sourceApp === "string" && request.sourceApp.trim().length > 0 ? request.sourceApp.trim() : undefined;
+    // 无标题时：有来源应用用「应用名 会议 HH:mm」（自行补零保证跨平台一致），否则回退本地时间串。
+    const stamp = new Date(now);
+    const hm = `${String(stamp.getHours()).padStart(2, "0")}:${String(stamp.getMinutes()).padStart(2, "0")}`;
     const title =
       typeof request.title === "string" && request.title.trim().length > 0
         ? request.title.trim().slice(0, 120)
-        : `会议 ${new Date(now).toLocaleString()}`;
+        : (sourceApp ? `${sourceApp} 会议 ${hm}` : `会议 ${stamp.toLocaleString()}`).slice(0, 120);
     const meeting = storeFor().create({
       id: randomUUID(),
       title,
       startedAtMs: now,
-      ...(typeof request.sourceApp === "string" && request.sourceApp.trim().length > 0
-        ? { sourceApp: request.sourceApp.trim() }
-        : {}),
+      ...(sourceApp ? { sourceApp } : {}),
       ...(typeof request.language === "string" && request.language.trim().length > 0
         ? { language: request.language.trim() }
         : {}),
@@ -175,6 +184,7 @@ export function registerMeetingIpc(options: {
         broadcast({ kind: "segment", segment });
       },
       onError: (message) => broadcast({ kind: "error", message }),
+      ...speakerSessionFor(meeting.id, meetingSettings.echoDedupeEnabled),
     });
     await session.setEngineReady(await transcription.checkReady().catch(() => false));
 
@@ -296,9 +306,10 @@ export function registerMeetingIpc(options: {
       title?: unknown;
       groupId?: unknown;
       archived?: unknown;
+      speakerAnonymous?: unknown;
     };
     const meetingId = requireMeetingId(request.meetingId);
-    const patch: { title?: string; groupId?: string | null; archived?: boolean } = {};
+    const patch: { title?: string; groupId?: string | null; archived?: boolean; speakerAnonymous?: boolean } = {};
     if (request.title !== undefined) {
       const title = typeof request.title === "string" ? request.title.trim().slice(0, 120) : "";
       if (title.length === 0) throw new Error("会议标题不能为空");
@@ -312,6 +323,9 @@ export function registerMeetingIpc(options: {
     }
     if (request.archived !== undefined) {
       patch.archived = request.archived === true;
+    }
+    if (request.speakerAnonymous !== undefined) {
+      patch.speakerAnonymous = request.speakerAnonymous === true;
     }
     const updated = storeFor().updateMeeting(meetingId, patch);
     if (!updated) throw new Error("会议不存在");
@@ -328,18 +342,18 @@ export function registerMeetingIpc(options: {
     storeFor().remove(meetingId);
   });
 
-  // P3 导出：Markdown / Word（HTML .doc）/ PDF（printToPDF）。保存位置由用户选择。
+  // P3 导出：Markdown / Word（HTML .doc）/ PDF（printToPDF）/ SRT / VTT。保存位置由用户选择。
   ipcMain.handle(PlatformChannels.MeetingExport, async (event, payload: unknown) => {
     const win = senderWindow(event);
     const request = (payload ?? {}) as { meetingId?: unknown; format?: unknown };
     const meetingId = requireMeetingId(request.meetingId);
     const format = request.format;
-    if (format !== "markdown" && format !== "docx" && format !== "pdf") {
+    if (typeof format !== "string" || !MEETING_EXPORT_FORMATS.has(format)) {
       throw new Error("Invalid export format");
     }
     const detail = storeFor().get(meetingId);
     if (!detail) throw new Error("会议不存在");
-    return await exportMeetingToFile(win, detail, format);
+    return await exportMeetingToFile(win, detail, format as MeetingExportFormat);
   });
 
   ipcMain.handle(PlatformChannels.MeetingSettings, async (event) => {
@@ -418,16 +432,22 @@ export function registerMeetingIpc(options: {
     return next;
   });
 
-  // 检测提示（P2）：只提示，绝不自动录；录制中不提示。
-  const stopDetection = startMeetingDetectionLoop({
-    readSettings: async () =>
-      normalizeMeetingSettings((await options.loadSettings().catch(() => undefined))?.meeting),
+  // 会议检测提示（P2）与挂断自动结束（Task 13）：后台循环统一接线，录音中不提示。
+  const meetingLoops = startMeetingLoops(options, {
     isRecording: () => active !== null,
+    broadcast,
+    stopActive,
   });
+
+  // 说话人 / 逐字稿 / 声纹库：独立文件注册，沿用同一套 senderWindow 校验
+  const speakerIpcOptions = {
+    ...options, cancelAutoEnd: options.cancelAutoEnd ?? meetingLoops.cancelAutoEnd,
+  };
+  registerMeetingSpeakerIpc({ ...speakerIpcOptions, storeFor, voiceLibraryFor, senderWindow });
 
   return {
     shutdown: async () => {
-      stopDetection();
+      meetingLoops.stop();
       await stopActive().catch(() => undefined);
     },
   };

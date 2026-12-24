@@ -25,6 +25,9 @@ class MockProcessManagerBase {
     return { dispose() {} };
   }
   markReady() {}
+  async getRuntimeIdentity(params: { workspacePath: string }) {
+    return { generation: 1, identity: "test-runtime", workspaceKey: params.workspacePath };
+  }
 }
 
 function sessionSnapshot(sessionId: string) {
@@ -43,6 +46,8 @@ async function setup(params: {
   /** 本机设置权威：每次使用时读用户选择（launch.md「The user's choice」）。 */
   userModeResolver?: () => Promise<DynamicWorkflowMode | undefined>;
   forwardUserMode?: (mode: DynamicWorkflowMode | undefined) => void;
+  /** processManager 里已有可用 client（runtime available 先于启动 continuation 到达）。 */
+  existingClient?: boolean;
 }) {
   const resolveConfig = vi.fn(
     params.configResolver ??
@@ -72,17 +77,20 @@ async function setup(params: {
     }
     throw new Error(`Unexpected method ${method}`);
   });
-  const getClient = vi.fn(async () => ({
+  const client = {
     request,
     transportKind: "stdio" as const,
     onNotification: () => ({ dispose() {} }),
     onRequest: () => ({ dispose() {} }),
     onClose: () => ({ dispose() {} }),
-  }));
+  };
+  const getClient = vi.fn(async () => client);
+  const getExistingClient = vi.fn(() => (params.existingClient ? client : undefined));
   vi.resetModules();
   vi.doMock("../src/agent-runtime/quinAgentProcessManager.js", () => ({
     QuinAgentProcessManager: class extends MockProcessManagerBase {
       getClient = getClient;
+      getExistingClient = getExistingClient;
       disposeAll() {}
     },
   }));
@@ -95,7 +103,7 @@ async function setup(params: {
     ...(params.userModeResolver ? { resolveDynamicWorkflowUserMode: params.userModeResolver } : {}),
     ...(params.forwardUserMode ? { forwardDynamicWorkflowUserMode: params.forwardUserMode } : {}),
   });
-  return { service, request, getClient, resolveConfig };
+  return { service, request, getClient, getExistingClient, resolveConfig };
 }
 
 function policyCalls(request: ReturnType<typeof vi.fn>) {
@@ -155,6 +163,24 @@ describe("workspace/updateDynamicWorkflowPolicy 同步（DWG-02）", () => {
         enabled: true,
         mode: "alwaysOn",
       });
+    } finally {
+      service.disposeAll();
+    }
+  });
+
+  it("existing-only 提升已有 client 时也走准备屏障并下发动态工作流策略", async () => {
+    const { service, request, getExistingClient, getClient } = await setup({
+      enabled: true,
+      existingClient: true,
+    });
+    try {
+      await service.getWorkspaceRuntimeIdentity({ workspacePath: WORKSPACE_PATH });
+      // 只提升已有进程，不拉起新进程。
+      expect(getExistingClient).toHaveBeenCalled();
+      expect(getClient).not.toHaveBeenCalled();
+      const calls = policyCalls(request);
+      expect(calls).toHaveLength(1);
+      expect(calls[0]?.[1]).toMatchObject({ enabled: true, mode: "alwaysOn" });
     } finally {
       service.disposeAll();
     }

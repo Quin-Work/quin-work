@@ -1,4 +1,9 @@
-import { MEETING_SUMMARY_TEMPLATE_IDS, type MeetingSummaryTemplate } from "./meeting.js";
+import {
+  MEETING_SPEAKER_DISPLAY_MODES,
+  MEETING_SUMMARY_TEMPLATE_IDS,
+  type MeetingSpeakerDisplayMode,
+  type MeetingSummaryTemplate,
+} from "./meeting.js";
 
 /**
  * 会议助手设置（设置 › 会议助手）。
@@ -28,6 +33,18 @@ export interface MeetingSettings {
   retentionDays: number;
   /** 默认纪要模板。 */
   summaryTemplate: MeetingSummaryTemplate;
+  /** 是否用当前主模型从对话线索猜远端说话人姓名（只发文本；默认开）。 */
+  speakerGuessEnabled: boolean;
+  /** 说话人显示模式（默认 name）。 */
+  speakerDisplayMode: MeetingSpeakerDisplayMode;
+  /** 麦克风路回声去重（文本近似）：外放时丢弃重复的本机句（默认开）。 */
+  echoDedupeEnabled: boolean;
+  /** 录制中定时刷新纪要（默认关）。 */
+  incrementalSummaryEnabled: boolean;
+  /** 会议应用挂断 30 秒宽限后自动结束（默认开）。 */
+  autoEndEnabled: boolean;
+  /** 识别语言提示；缺省自动。 */
+  language?: string;
   /** 首选麦克风设备 id；缺省 = 系统默认。 */
   micDeviceId?: string;
 }
@@ -72,6 +89,11 @@ export function defaultMeetingSettings(): MeetingSettings {
     keepAudio: false,
     retentionDays: 0,
     summaryTemplate: "general",
+    speakerGuessEnabled: true,
+    speakerDisplayMode: "name",
+    echoDedupeEnabled: true,
+    incrementalSummaryEnabled: false,
+    autoEndEnabled: true,
   };
 }
 
@@ -128,6 +150,28 @@ export function normalizeMeetingSettings(input: unknown): MeetingSettings {
     keepAudio: false,
     retentionDays: retention,
     summaryTemplate: template,
+    speakerGuessEnabled:
+      typeof raw["speakerGuessEnabled"] === "boolean"
+        ? raw["speakerGuessEnabled"]
+        : defaults.speakerGuessEnabled,
+    speakerDisplayMode: (MEETING_SPEAKER_DISPLAY_MODES as readonly string[]).includes(
+      raw["speakerDisplayMode"] as string,
+    )
+      ? (raw["speakerDisplayMode"] as MeetingSpeakerDisplayMode)
+      : defaults.speakerDisplayMode,
+    echoDedupeEnabled:
+      typeof raw["echoDedupeEnabled"] === "boolean"
+        ? raw["echoDedupeEnabled"]
+        : defaults.echoDedupeEnabled,
+    incrementalSummaryEnabled:
+      typeof raw["incrementalSummaryEnabled"] === "boolean"
+        ? raw["incrementalSummaryEnabled"]
+        : defaults.incrementalSummaryEnabled,
+    autoEndEnabled:
+      typeof raw["autoEndEnabled"] === "boolean" ? raw["autoEndEnabled"] : defaults.autoEndEnabled,
+    ...(nonEmpty(typeof raw["language"] === "string" ? raw["language"] : undefined)
+      ? { language: nonEmpty(raw["language"] as string)! }
+      : {}),
     ...(nonEmpty(typeof raw["micDeviceId"] === "string" ? raw["micDeviceId"] : undefined)
       ? { micDeviceId: nonEmpty(raw["micDeviceId"] as string)! }
       : {}),

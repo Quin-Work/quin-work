@@ -688,3 +688,84 @@ describe("快捷键展示 label", () => {
     expect(formatShortcutBindingLabelParts("not-a-binding", WIN)).toEqual(["not-a-binding"]);
   });
 });
+
+describe("openLauncher 相关内核能力", () => {
+  it("裸 AltRight/AltLeft 仅 allowModifierOnlyKey 时产出绑定", () => {
+    const altRight = keyEvent({ key: "Alt", code: "AltRight", altKey: true });
+    expect(recordShortcutBinding(altRight, WIN)).toEqual({ kind: "pending" });
+    expect(recordShortcutBinding(altRight, WIN, { allowModifierOnlyKey: true })).toEqual({
+      kind: "binding",
+      binding: "AltRight",
+    });
+    const ctrlAltRight = keyEvent({ key: "Alt", code: "AltRight", altKey: true, ctrlKey: true });
+    expect(recordShortcutBinding(ctrlAltRight, WIN, { allowModifierOnlyKey: true })).toEqual({
+      kind: "pending",
+    });
+  });
+
+  it("Ctrl+Shift+Space 可录制且 Space 为合法绑定键", () => {
+    const space = keyEvent({ key: " ", code: "Space", ctrlKey: true, shiftKey: true });
+    expect(recordShortcutBinding(space, LINUX)).toEqual({
+      kind: "binding",
+      binding: "CmdOrCtrl+Shift+Space",
+    });
+    expect(isValidShortcutBinding("CmdOrCtrl+Shift+Space")).toBe(true);
+  });
+
+  it("生效表按平台解析 openLauncher 默认绑定", () => {
+    expect(resolveEffectiveShortcutBindings(undefined, "linux").openLauncher).toEqual([
+      "CmdOrCtrl+Shift+Space",
+    ]);
+    expect(resolveEffectiveShortcutBindings(undefined, "win32").openLauncher).toEqual(["AltRight"]);
+  });
+
+  it("Space 为 global 作用域保留键，composer 不受限", () => {
+    expect(checkShortcutBindingConflict("toggleSidebar", "Space")).toMatchObject({
+      kind: "reserved",
+    });
+    expect(checkShortcutBindingConflict("composerSend", "Space")).toBeNull();
+  });
+
+  it("openLauncher 的默认键被其它命令占用时给出占用者，抢绑后 openLauncher 清空", () => {
+    expect(
+      checkShortcutBindingConflict("toggleSidebar", "AltRight", undefined, {
+        platformInfo: WIN,
+      }),
+    ).toEqual({ kind: "occupied", ownerCommandId: "openLauncher", binding: "AltRight" });
+    const next = buildShortcutOverridesAfterSteal(undefined, "toggleSidebar", "AltRight", {
+      platformInfo: WIN,
+    });
+    expect(next.openLauncher).toEqual([]);
+    expect(next.toggleSidebar).toEqual(["AltRight"]);
+  });
+
+  it("openLauncher 录制裸命名键后冲突检测为保留键（禁止注册裸系统键）", () => {
+    const recorded = recordShortcutBinding(keyEvent({ key: "Delete", code: "Delete" }), WIN, {
+      allowModifierOnlyKey: true,
+    });
+    expect(recorded).toEqual({ kind: "binding", binding: "Delete" });
+    expect(checkShortcutBindingConflict("openLauncher", "Delete")).toMatchObject({
+      kind: "reserved",
+    });
+    expect(checkShortcutBindingConflict("toggleSidebar", "Home")).toMatchObject({
+      kind: "reserved",
+    });
+  });
+
+  it("Linux 默认键被 openLauncher 占用（固定平台透传）", () => {
+    expect(
+      checkShortcutBindingConflict("toggleSidebar", "CmdOrCtrl+Shift+Space", undefined, {
+        platformInfo: LINUX,
+      }),
+    ).toEqual({
+      kind: "occupied",
+      ownerCommandId: "openLauncher",
+      binding: "CmdOrCtrl+Shift+Space",
+    });
+    expect(
+      checkShortcutBindingConflict("toggleSidebar", "CmdOrCtrl+Shift+Space", undefined, {
+        platformInfo: WIN,
+      }),
+    ).toBeNull();
+  });
+});

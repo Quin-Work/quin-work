@@ -3,6 +3,7 @@ import { Loader2, Send } from "lucide-react";
 import {
   buildMeetingTranscript,
   type MeetingSegment,
+  type MeetingSpeaker,
   type MeetingSummary,
 } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
@@ -23,6 +24,8 @@ export function MeetingAskPanel({
   meetingId,
   segments,
   summary,
+  speakers,
+  anonymous = false,
   workspacePath,
   workspaceIdentity,
   onError,
@@ -30,6 +33,10 @@ export function MeetingAskPanel({
   meetingId: string;
   segments: readonly MeetingSegment[];
   summary?: MeetingSummary;
+  /** 说话人注册表：用于转写里的说话人标签。 */
+  speakers?: readonly MeetingSpeaker[];
+  /** 本场匿名：转写标签只显示「发言人 N」。 */
+  anonymous?: boolean;
   workspacePath?: string;
   workspaceIdentity?: string;
   onError: (message: string | null) => void;
@@ -71,7 +78,10 @@ export function MeetingAskPanel({
     setAsking(true);
     onError(null);
     try {
-      const transcript = buildMeetingTranscript(segments).slice(-TRANSCRIPT_LIMIT);
+      const transcript = buildMeetingTranscript(segments, {
+        ...(speakers ? { speakers } : {}),
+        ...(anonymous ? { anonymous: true } : {}),
+      }).slice(-TRANSCRIPT_LIMIT);
       const prompt = [
         "你是会议助手。请根据下面的会议转写回答用户的问题。",
         "只使用转写中出现的信息；若无法从转写得出答案，请直接说明会议内容中没有提到。",
@@ -103,6 +113,7 @@ export function MeetingAskPanel({
       setAsking(false);
     }
   }, [
+    anonymous,
     asking,
     label,
     onError,
@@ -110,6 +121,7 @@ export function MeetingAskPanel({
     quinAgentService,
     segments,
     selection,
+    speakers,
     summary,
     workspaceIdentity,
     workspacePath,

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   SHORTCUT_COMMANDS,
+  detectShortcutPlatform,
   getDefaultShortcutBindings,
   isValidShortcutBinding,
   parseShortcutBinding,
   serializeShortcutBinding,
+  toElectronAccelerator,
 } from "../src/shortcutCommands.js";
 
 describe("shortcutCommands 序列化格式", () => {
@@ -150,5 +152,56 @@ describe("shortcutCommands 命令表", () => {
         "navigateForward",
       ]),
     );
+  });
+});
+
+describe("openLauncher 与平台默认绑定", () => {
+  it("openLauncher 统一命令存在，voiceDictationHold 已移除", () => {
+    const ids = SHORTCUT_COMMANDS.map((entry) => entry.id);
+    expect(ids).toContain("openLauncher");
+    expect(ids).not.toContain("voiceDictationHold");
+  });
+
+  it("平台默认：win32/darwin AltRight，linux CmdOrCtrl+Shift+Space；缺省平台回退 defaultBindings", () => {
+    expect(getDefaultShortcutBindings("openLauncher", "win32")).toEqual(["AltRight"]);
+    expect(getDefaultShortcutBindings("openLauncher", "darwin")).toEqual(["AltRight"]);
+    expect(getDefaultShortcutBindings("openLauncher", "linux")).toEqual([
+      "CmdOrCtrl+Shift+Space",
+    ]);
+    expect(getDefaultShortcutBindings("openLauncher")).toEqual(["AltRight"]);
+  });
+
+  it("Space 是合法命名键", () => {
+    expect(isValidShortcutBinding("CmdOrCtrl+Shift+Space")).toBe(true);
+    expect(parseShortcutBinding("CmdOrCtrl+Shift+Space")?.key).toBe("Space");
+  });
+
+  it("detectShortcutPlatform 按 platformInfo 判定三平台", () => {
+    expect(detectShortcutPlatform({ platform: "MacIntel", userAgent: "Mozilla/5.0 (Macintosh)" })).toBe(
+      "darwin",
+    );
+    expect(detectShortcutPlatform({ platform: "Win32", userAgent: "Mozilla/5.0 (Windows NT 10.0)" })).toBe(
+      "win32",
+    );
+    expect(detectShortcutPlatform({ platform: "Linux x86_64", userAgent: "Mozilla/5.0 (X11; Linux x86_64)" })).toBe(
+      "linux",
+    );
+    expect(detectShortcutPlatform({ platform: "darwin" })).toBe("darwin");
+  });
+});
+
+describe("toElectronAccelerator（内核绑定 → Electron 加速键）", () => {
+  it("修饰键与键名转换", () => {
+    expect(toElectronAccelerator("CmdOrCtrl+Shift+Space")).toBe("CommandOrControl+Shift+Space");
+    expect(toElectronAccelerator("Ctrl+Alt+k")).toBe("Control+Alt+K");
+    expect(toElectronAccelerator("F11")).toBe("F11");
+    expect(toElectronAccelerator("CmdOrCtrl+ArrowUp")).toBe("CommandOrControl+Up");
+  });
+
+  it("裸 AltRight/AltLeft 返回 null（走键盘钩子 helper）；不可映射/非法返回 null", () => {
+    expect(toElectronAccelerator("AltRight")).toBeNull();
+    expect(toElectronAccelerator("AltLeft")).toBeNull();
+    expect(toElectronAccelerator("CmdOrCtrl+Escape")).toBeNull();
+    expect(toElectronAccelerator("not-legal!!")).toBeNull();
   });
 });

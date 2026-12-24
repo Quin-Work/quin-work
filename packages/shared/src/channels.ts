@@ -7,11 +7,16 @@ import type {
   MigrateLegacyCommonMcpResult,
   SaveCliMcpToUserDirectoryRequest,
   MobilePairingStatus,
+  ExternalImportInspectRequest,
   ExternalImportInspectResult,
   ExternalImportRunRequest,
   ExternalImportRunResult,
   ExternalImportScanSessionsRequest,
   ExternalImportScanSessionsResult,
+  ExternalImportCategoryScanRequest,
+  ExternalImportCategoryScanResult,
+  ExternalImportCategoryCommitRequest,
+  ExternalImportCategoryCommitResult,
 } from "./index.js";
 import type { OAuthStateRegistration } from "./oauth.js";
 import type {
@@ -337,6 +342,10 @@ export const PlatformChannels = {
   ExternalImportScanSessions: "quin:external-import-scan-sessions",
   /** Renderer → Main：执行外部会话记录导入 */
   ExternalImportRun: "quin:external-import-run",
+  /** Renderer → Main：扫描某来源某一类目的新增可导入条目 */
+  ExternalImportScanCategory: "quin:external-import-scan-category",
+  /** Renderer → Main：renderer 落库成功后提交导入台账键 */
+  ExternalImportCommitCategory: "quin:external-import-commit-category",
   /** Renderer → Main：写入系统剪贴板（Electron 下不受 renderer clipboard 许可限制） */
   WriteClipboardText: "quin:write-clipboard-text",
   /** Renderer → Main：为皮肤壁纸路径登记本机媒体白名单（返回规范化路径） */
@@ -430,6 +439,8 @@ export const PlatformChannels = {
   VoiceEngineStatus: "quin:voice-engine-status",
   /** Renderer → Main：下载引擎与模型（进度经 VoiceEngineProgress 广播）。 */
   VoiceEngineDownload: "quin:voice-engine-download",
+  /** Renderer → Main：只补下载声纹模型 CAM++（老用户升级后缺模型时用）。 */
+  VoiceEngineEnsureSpeakerModel: "quin:voice-engine-ensure-speaker-model",
   /** Renderer → Main：删除已下载的引擎与模型。 */
   VoiceEngineRemove: "quin:voice-engine-remove",
   /** Renderer → Main：16 kHz 单声道 PCM 本地识别。 */
@@ -471,6 +482,34 @@ export const PlatformChannels = {
   MeetingEvent: "quin:meeting-event",
   /** Main → Renderer：检测到会议应用正在占用麦克风（只提示，绝不自动录）。 */
   MeetingDetected: "quin:meeting-detected",
+  /** Renderer → Main：说话人改名（空串 = 清除手填名）。 */
+  MeetingSpeakerRename: "quin:meeting-speaker-rename",
+  /** Renderer → Main：手动合并两个说话人。 */
+  MeetingSpeakerMerge: "quin:meeting-speaker-merge",
+  /** Renderer → Main：改派片段说话人（null = 清空）。 */
+  MeetingSpeakerAssignSegment: "quin:meeting-speaker-assign-segment",
+  /** Renderer → Main：撤销最近一条说话人/逐字稿操作。 */
+  MeetingSpeakerUndo: "quin:meeting-speaker-undo",
+  /** Renderer → Main：保存说话人猜名。 */
+  MeetingSpeakerSaveGuess: "quin:meeting-speaker-save-guess",
+  /** Renderer → Main：否决说话人猜名。 */
+  MeetingSpeakerRejectGuess: "quin:meeting-speaker-reject-guess",
+  /** Renderer → Main：把说话人声纹登记进跨会议声纹库。 */
+  MeetingSpeakerRegisterVoice: "quin:meeting-speaker-register-voice",
+  /** Renderer → Main：采用声纹库建议匹配。 */
+  MeetingSpeakerUseSuggestion: "quin:meeting-speaker-use-suggestion",
+  /** Renderer → Main：声纹库列表。 */
+  MeetingVoiceLibraryList: "quin:meeting-voice-library-list",
+  /** Renderer → Main：声纹库改名。 */
+  MeetingVoiceLibraryRename: "quin:meeting-voice-library-rename",
+  /** Renderer → Main：删除声纹库条目。 */
+  MeetingVoiceLibraryRemove: "quin:meeting-voice-library-remove",
+  /** Renderer → Main：编辑逐字稿片段文本。 */
+  MeetingSegmentEdit: "quin:meeting-segment-edit",
+  /** Renderer → Main：删除逐字稿片段。 */
+  MeetingSegmentRemove: "quin:meeting-segment-remove",
+  /** Renderer → Main：取消即将触发的自动结束。 */
+  MeetingAutoEndCancel: "quin:meeting-auto-end-cancel",
   /** Main → Renderer：guest 内导航是下载响应（不会提交页面），用于区分网络失败与下载。 */
   BrowserViewDownloadStarted: "quin:browser-view-download-started",
   /** Main → Renderer：预算淘汰时卸载 guest，但保留 logical tab shell。 */
@@ -1174,7 +1213,7 @@ export interface PlatformChannelMap {
     response: void;
   };
   [PlatformChannels.ExternalImportInspect]: {
-    request: void;
+    request: ExternalImportInspectRequest | undefined;
     response: ExternalImportInspectResult;
   };
   [PlatformChannels.ExternalImportScanSessions]: {
@@ -1184,6 +1223,14 @@ export interface PlatformChannelMap {
   [PlatformChannels.ExternalImportRun]: {
     request: ExternalImportRunRequest;
     response: ExternalImportRunResult;
+  };
+  [PlatformChannels.ExternalImportScanCategory]: {
+    request: ExternalImportCategoryScanRequest;
+    response: ExternalImportCategoryScanResult;
+  };
+  [PlatformChannels.ExternalImportCommitCategory]: {
+    request: ExternalImportCategoryCommitRequest;
+    response: ExternalImportCategoryCommitResult;
   };
   [PlatformChannels.WriteClipboardText]: {
     request: { text: string };

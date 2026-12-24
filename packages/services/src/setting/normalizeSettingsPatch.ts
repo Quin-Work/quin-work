@@ -105,5 +105,15 @@ export function normalizeSettingsPatch(patch: Partial<AppSettings>): Partial<App
     normalizedPatch.dynamicWorkflowMode = undefined;
   }
 
+  if (
+    "launcherShortcut" in normalizedPatch &&
+    typeof normalizedPatch.launcherShortcut === "string" &&
+    normalizedPatch.launcherShortcut.trim().length === 0
+  ) {
+    // 旧 launcherShortcut 已并入 shortcutBindings.openLauncher；设置页改键时附带空串哨兵
+    // 清除旧字段（RPC 会吞 undefined，空串在这里归一成删除）。
+    normalizedPatch.launcherShortcut = undefined;
+  }
+
   return normalizedPatch;
 }

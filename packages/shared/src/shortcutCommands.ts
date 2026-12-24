@@ -7,8 +7,14 @@
  * - 键位知识只允许收敛在这里，消费方（useAppKeyboard、设置页、菜单）不得自行解析键位。
  */
 
-/** 快捷键命令的分发通道：window = renderer 键盘分发（三端一致）；menu = 桌面应用菜单 accelerator。 */
-export type ShortcutChannel = "window" | "menu";
+/** 快捷键命令的分发通道：window = renderer 键盘分发（三端一致）；menu = 桌面应用菜单 accelerator；global = OS 级全局热键（主进程注册，仅桌面端消费）。 */
+export type ShortcutChannel = "window" | "menu" | "global";
+
+/** 快捷键平台（node 平台名子集）：用于平台专用默认绑定与旧热键串迁移。 */
+export type ShortcutPlatform = "darwin" | "win32" | "linux";
+
+/** 启动器「唤起 / 按住听写」命令 ID：shortcutBindings 中的覆盖键。 */
+export const LAUNCHER_SHORTCUT_COMMAND_ID = "openLauncher";
 
 /** 可配置快捷键的命令 ID，与 SHORTCUT_COMMANDS 一一对应。 */
 export type ShortcutCommandId =
@@ -38,8 +44,8 @@ export type ShortcutCommandId =
   | "toggleFullScreen"
   | "composerSend"
   | "composerInsertNewline"
-  | "voiceDictationHold"
-  | "voiceDictationToggle";
+  | "voiceDictationToggle"
+  | "openLauncher";
 
 /**
  * 命令作用域：global = 全局分发（useAppKeyboard / 菜单 accelerator）；
@@ -55,6 +61,10 @@ export interface ShortcutCommandEntry {
   readonly scope?: ShortcutScope;
   /** 默认绑定，规范形式序列化串；多条表示双默认（覆盖时整组替换）。 */
   readonly defaultBindings: readonly string[];
+  /** 平台专用默认绑定（按平台键）；缺省用 defaultBindings。 */
+  readonly defaultBindingsByPlatform?: Partial<Record<ShortcutPlatform, readonly string[]>>;
+  /** 允许录制裸 AltLeft/AltRight 单键（仅 OS 级全局热键命令使用）。 */
+  readonly allowsModifierOnlyKey?: boolean;
 }
 
 /**
@@ -106,14 +116,36 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommandEntry[] = [
   { id: "toggleInterfaceMode", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+u"] },
   { id: "openOnboarding", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+o"] },
   // 语音听写（设置 › 语音 › 听写）：与语音页共享同一份覆盖数据（settings.shortcutBindings）。
-  // 「开始或结束语音输入」默认 Ctrl+Shift+D（与上游默认一致）；「按住听写」默认 Ctrl+Alt+D。
-  { id: "voiceDictationHold", channel: "window", defaultBindings: ["AltRight"] },
+  // 「开始或结束语音输入」默认 Ctrl+Shift+D（与上游默认一致）；隐藏展示，仅保留分发与冲突检测。
   { id: "voiceDictationToggle", channel: "window", defaultBindings: ["Ctrl+Shift+d"] },
+  // 启动器唤起（原 settings.launcherShortcut）：OS 级全局热键（主进程注册），由
+  // createLauncherPressController 按主窗聚焦状态分流为「唤起启动器 / 按住听写 / 主窗录音」。
+  // channel="global" 只由主进程消费：renderer 的 useAppKeyboard 与菜单构建都跳过它。
+  {
+    id: "openLauncher",
+    channel: "global",
+    defaultBindings: ["AltRight"],
+    defaultBindingsByPlatform: { linux: ["CmdOrCtrl+Shift+Space"] },
+    allowsModifierOnlyKey: true,
+  },
 ];
 
-/** 按命令 ID 取默认绑定；未知命令返回空数组（生效表 resolve 对未知命令整体忽略）。 */
-export function getDefaultShortcutBindings(id: string): readonly string[] {
-  return SHORTCUT_COMMANDS.find((entry) => entry.id === id)?.defaultBindings ?? [];
+/** 按命令 ID 取默认绑定（可传平台取平台专用默认）；未知命令返回空数组（生效表 resolve 对未知命令整体忽略）。 */
+export function getDefaultShortcutBindings(
+  id: string,
+  platform?: ShortcutPlatform,
+): readonly string[] {
+  const entry = SHORTCUT_COMMANDS.find((item) => item.id === id);
+  if (!entry) {
+    return [];
+  }
+  if (platform !== undefined) {
+    const platformBindings = entry.defaultBindingsByPlatform?.[platform];
+    if (platformBindings !== undefined && platformBindings.length > 0) {
+      return platformBindings;
+    }
+  }
+  return entry.defaultBindings;
 }
 
 // ============================================================================
@@ -164,6 +196,7 @@ const NAMED_KEYS: ReadonlySet<string> = new Set([
   "Delete",
   "Insert",
   "Enter",
+  "Space",
   "AltRight",
   "AltLeft",
 ]);
@@ -236,4 +269,95 @@ export function serializeShortcutBinding(parsed: ParsedShortcutBinding): string 
 export function isValidShortcutBinding(binding: string): boolean {
   const parsed = parseShortcutBinding(binding);
   return parsed !== null && serializeShortcutBinding(parsed) === binding;
+}
+
+// ============================================================================
+// 平台探测与 Electron 加速键转换
+// ============================================================================
+
+/** 内核命名键 → Electron 加速键键名（单字符键另行大写化；F1..F12 同名直通）。 */
+const ELECTRON_NAMED_KEYS: Readonly<Record<string, string>> = {
+  Space: "Space",
+  Enter: "Enter",
+  Delete: "Delete",
+  Insert: "Insert",
+  Home: "Home",
+  End: "End",
+  PageUp: "PageUp",
+  PageDown: "PageDown",
+  ArrowUp: "Up",
+  ArrowDown: "Down",
+  ArrowLeft: "Left",
+  ArrowRight: "Right",
+};
+
+/**
+ * 当前平台探测：优先 platformInfo（renderer 传 KeyboardShortcutPlatformInfo），否则读
+ * navigator（浏览器 / Node 21+ 有 navigator），最后退回 node process.platform；未知按 linux。
+ */
+export function detectShortcutPlatform(platformInfo?: {
+  platform?: string;
+  userAgent?: string;
+}): ShortcutPlatform {
+  let probe = "";
+  if (platformInfo !== undefined) {
+    probe = `${platformInfo.platform ?? ""} ${platformInfo.userAgent ?? ""}`.toLowerCase();
+  } else {
+    const nav = (globalThis as { navigator?: { platform?: string; userAgent?: string } })
+      .navigator;
+    probe = nav ? `${nav.platform ?? ""} ${nav.userAgent ?? ""}`.toLowerCase() : "";
+  }
+  if (
+    probe.includes("mac") ||
+    probe.includes("darwin") ||
+    probe.includes("iphone") ||
+    probe.includes("ipad")
+  ) {
+    return "darwin";
+  }
+  if (probe.includes("win")) {
+    return "win32";
+  }
+  if (probe.includes("linux") || probe.includes("x11")) {
+    return "linux";
+  }
+  const nodePlatform = (globalThis as { process?: { platform?: string } }).process?.platform;
+  if (nodePlatform === "darwin" || nodePlatform === "win32" || nodePlatform === "linux") {
+    return nodePlatform;
+  }
+  return "linux";
+}
+
+/**
+ * 内核绑定串 → Electron 加速键（globalShortcut 等注册用）。
+ * 裸 AltLeft/AltRight 无法用 Electron 加速键表达（桌面端由键盘钩子 helper 处理），返回 null；
+ * 无法映射的键（如内核暂不支持的命名键）同样返回 null，调用方按不可用上报。
+ */
+export function toElectronAccelerator(binding: string): string | null {
+  const parsed = parseShortcutBinding(binding);
+  if (parsed === null) {
+    return null;
+  }
+  if (parsed.key === "AltRight" || parsed.key === "AltLeft") {
+    return null;
+  }
+  const parts: string[] = [];
+  if (parsed.cmdOrCtrl) parts.push("CommandOrControl");
+  if (parsed.ctrl) parts.push("Control");
+  if (parsed.alt) parts.push("Alt");
+  if (parsed.shift) parts.push("Shift");
+  if (parsed.altGr) parts.push("AltGr");
+  let key: string | null;
+  if (parsed.key.length === 1) {
+    key = parsed.key.toUpperCase();
+  } else if (/^F([1-9]|1[0-2])$/.test(parsed.key)) {
+    key = parsed.key;
+  } else {
+    key = ELECTRON_NAMED_KEYS[parsed.key] ?? null;
+  }
+  if (key === null) {
+    return null;
+  }
+  parts.push(key);
+  return parts.join("+");
 }

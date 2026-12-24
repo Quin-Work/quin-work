@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Blocks } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
-import { resolvePluginIconSource } from "@/lib/pluginIconSource.js";
+import { resolvePluginFallbackIcon, resolvePluginIconSource } from "@/lib/pluginIconSource.js";
 
 /** Plugin 原始图标；支持官方内置图标与 HTTPS，缺失或失败时使用调用方兜底，默认回退 Blocks。 */
 export function PluginIcon({
@@ -19,6 +19,7 @@ export function PluginIcon({
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const resolvedSrc = resolvePluginIconSource(pluginId, src);
+  const FallbackIcon = resolvePluginFallbackIcon(pluginId);
   const showImage = Boolean(resolvedSrc) && !imageFailed;
   return (
     <span
@@ -39,6 +40,8 @@ export function PluginIcon({
         />
       ) : fallbackIcon ? (
         fallbackIcon
+      ) : FallbackIcon ? (
+        <FallbackIcon className={cn("size-4", iconClassName)} />
       ) : (
         <Blocks className={cn("size-4", iconClassName)} />
       )}

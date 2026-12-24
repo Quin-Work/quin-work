@@ -22,6 +22,11 @@ import {
   type SummaryRow,
   type TodoRow,
 } from "./meetingStoreModel.js";
+import {
+  createEmptyMeetingSpeakerStore,
+  createMeetingSpeakerStore,
+  type MeetingSpeakerStore,
+} from "./meetingSpeakerStore.js";
 
 import { openMeetingDatabase } from "./meetingStoreDatabase.js";
 
@@ -37,7 +42,7 @@ import { openMeetingDatabase } from "./meetingStoreDatabase.js";
  * - 所有写入都是同步 `node:sqlite`（片段约 2–5 秒一条，主线程压力可忽略）；
  * - 读形状不认识/库损坏一律退化为"没有数据"，不让会议页拖垮整窗。
  */
-export interface MeetingStore {
+export interface MeetingStore extends MeetingSpeakerStore {
   list(query?: MeetingListQuery): MeetingListEntry[];
   get(meetingId: string): MeetingDetail | null;
   create(input: {
@@ -51,10 +56,15 @@ export interface MeetingStore {
   /** 分组：左侧「分组」区。 */
   listGroups(): MeetingGroup[];
   createGroup(name: string): MeetingGroup;
-  /** 改名 / 移动分组 / 归档（未提供的字段保持原值）；会议不存在返回 null。 */
+  /** 改名 / 移动分组 / 归档 / 匿名（未提供的字段保持原值）；会议不存在返回 null。 */
   updateMeeting(
     meetingId: string,
-    patch: { title?: string; groupId?: string | null; archived?: boolean },
+    patch: {
+      title?: string;
+      groupId?: string | null;
+      archived?: boolean;
+      speakerAnonymous?: boolean;
+    },
   ): MeetingRecord | null;
   setStatus(
     meetingId: string,
@@ -82,6 +92,7 @@ export function createMeetingStore(dataBaseDir: string): MeetingStore {
 
   if (!db) {
     return {
+      ...createEmptyMeetingSpeakerStore(),
       list: () => [],
       get: () => null,
       create: (input) => ({
@@ -119,8 +130,10 @@ export function createMeetingStore(dataBaseDir: string): MeetingStore {
   const listTodos = db.prepare(
     "SELECT * FROM meeting_todos WHERE meeting_id = ? ORDER BY created_at ASC",
   );
+  const speakerStore = createMeetingSpeakerStore(db);
 
   return {
+    ...speakerStore,
     list(query = {}) {
       const limit = Math.min(500, Math.max(1, query.limit ?? 200));
       const text = query.query?.trim();
@@ -177,6 +190,7 @@ export function createMeetingStore(dataBaseDir: string): MeetingStore {
           segments,
           ...(summaryRow ? { summary: toSummary(summaryRow) } : {}),
           todos,
+          speakers: speakerStore.listSpeakers(meetingId),
         };
       } catch (error) {
         logger.warn("[meeting] 详情读取失败", {
@@ -261,9 +275,17 @@ export function createMeetingStore(dataBaseDir: string): MeetingStore {
         const nextGroupId = patch.groupId === undefined ? current.group_id : patch.groupId;
         const nextArchived =
           patch.archived === undefined ? current.archived : patch.archived ? 1 : 0;
+        const nextAnonymous =
+          patch.speakerAnonymous === undefined
+            ? current.speaker_anonymous
+            : patch.speakerAnonymous
+              ? 1
+              : 0;
         db.prepare(
-          "UPDATE meetings SET title = ?, group_id = ?, archived = ?, updated_at = ? WHERE id = ?",
-        ).run(nextTitle, nextGroupId, nextArchived, Date.now(), meetingId);
+          `UPDATE meetings
+           SET title = ?, group_id = ?, archived = ?, speaker_anonymous = ?, updated_at = ?
+           WHERE id = ?`,
+        ).run(nextTitle, nextGroupId, nextArchived, nextAnonymous, Date.now(), meetingId);
         const row = db
           .prepare("SELECT * FROM meetings WHERE id = ?")
           .get(meetingId) as unknown as MeetingRow;
@@ -306,10 +328,14 @@ export function createMeetingStore(dataBaseDir: string): MeetingStore {
         segment.speaker ?? null,
         segment.createdAtMs,
       );
+      // 首次见到的说话人自动登记（不记撤销；ensureSpeaker 内部吞错，不影响片段落库）
+      if (segment.speaker) speakerStore.ensureSpeaker(segment.meetingId, segment.speaker);
     },
 
     remove(meetingId) {
       db.prepare("DELETE FROM meeting_segments WHERE meeting_id = ?").run(meetingId);
+      db.prepare("DELETE FROM meeting_speakers WHERE meeting_id = ?").run(meetingId);
+      db.prepare("DELETE FROM meeting_speaker_ops WHERE meeting_id = ?").run(meetingId);
       db.prepare("DELETE FROM meeting_summaries WHERE meeting_id = ?").run(meetingId);
       db.prepare("DELETE FROM meeting_todos WHERE meeting_id = ?").run(meetingId);
       db.prepare("DELETE FROM meetings WHERE id = ?").run(meetingId);
@@ -357,6 +383,8 @@ export function createMeetingStore(dataBaseDir: string): MeetingStore {
           .all(cutoffMs) as Array<{ id: string }>;
         for (const row of rows) {
           db.prepare("DELETE FROM meeting_segments WHERE meeting_id = ?").run(row.id);
+          db.prepare("DELETE FROM meeting_speakers WHERE meeting_id = ?").run(row.id);
+          db.prepare("DELETE FROM meeting_speaker_ops WHERE meeting_id = ?").run(row.id);
           db.prepare("DELETE FROM meeting_summaries WHERE meeting_id = ?").run(row.id);
           db.prepare("DELETE FROM meeting_todos WHERE meeting_id = ?").run(row.id);
           db.prepare("DELETE FROM meetings WHERE id = ?").run(row.id);

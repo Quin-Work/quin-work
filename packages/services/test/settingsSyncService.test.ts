@@ -9,11 +9,34 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ISettingService } from "../src/setting/setting.js";
 
-const originalHome = process.env.HOME;
+// 记录并用例间恢复会影响路径解析的环境变量，避免真实机器上的外部 Agent 数据污染测试。
+const originalEnvironment = {
+  HOME: process.env.HOME,
+  APPDATA: process.env.APPDATA,
+  REASONIX_HOME: process.env.REASONIX_HOME,
+  REASONIX_STATE_HOME: process.env.REASONIX_STATE_HOME,
+};
 const tempHomes: string[] = [];
+
+/** 恢复单个环境变量：原本不存在时用 delete，避免把 undefined 写成字符串 "undefined"。 */
+function restoreEnv(name: keyof typeof originalEnvironment): void {
+  const value = originalEnvironment[name];
+  if (value === undefined) {
+    delete process.env[name];
+  } else {
+    process.env[name] = value;
+  }
+}
+
+beforeEach(() => {
+  // 清空可能指向真实机器数据的变量，让 Reasonix 等路径回落到当前用例的临时 HOME。
+  delete process.env.APPDATA;
+  delete process.env.REASONIX_HOME;
+  delete process.env.REASONIX_STATE_HOME;
+});
 
 function makeTempHome(): string {
   const home = mkdtempSync(join(tmpdir(), "quin-settings-sync-home-"));
@@ -73,7 +96,10 @@ function createSettingService(): ISettingService {
 }
 
 afterEach(() => {
-  process.env.HOME = originalHome;
+  restoreEnv("HOME");
+  restoreEnv("APPDATA");
+  restoreEnv("REASONIX_HOME");
+  restoreEnv("REASONIX_STATE_HOME");
   vi.resetModules();
   while (tempHomes.length > 0) {
     const home = tempHomes.pop();
@@ -868,6 +894,8 @@ describe("settingsSyncService MCP server import", () => {
         browser: {
           type: "local",
           command: ["npx", "-y", "browser-mcp"],
+          // OpenCode 真实字段 environment 与兼容变体 env 都应被剥离。
+          environment: { OPENCODE_TOKEN: "secret" },
           env: { DEBUG: "1" },
         },
       },
@@ -890,8 +918,102 @@ describe("settingsSyncService MCP server import", () => {
       type: "stdio",
       command: "npx",
       args: ["-y", "browser-mcp"],
-      env: { DEBUG: "1" },
     });
+    expect(config.mcp?.servers?.browser).not.toHaveProperty("environment");
+    expect(config.mcp?.servers?.browser).not.toHaveProperty("env");
+  });
+
+  it("strips sensitive MCP fields from Codex, WorkBuddy and Reasonix sources", async () => {
+    const home = makeTempHome();
+    const workspacePath = join(home, "workspace");
+    process.env.HOME = home;
+    // Codex：TOML 中的 http_headers/env_http_headers/bearer_token_env_var/env 均不应导入。
+    writeTextConfig(
+      join(home, ".codex", "config.toml"),
+      [
+        "[mcp_servers.codexMcp]",
+        'command = "npx"',
+        'args = ["-y", "codex-mcp"]',
+        'bearer_token_env_var = "CODEX_TOKEN"',
+        "[mcp_servers.codexMcp.env]",
+        'TOKEN = "secret"',
+        "[mcp_servers.codexMcp.env_http_headers]",
+        'X-Api-Key = "API_KEY_ENV"',
+        "[mcp_servers.codexMcp.http_headers]",
+        'Authorization = "Bearer secret"',
+      ].join("\n"),
+    );
+    // WorkBuddy：JSON 中的 headers/http_headers/staticHeaders/environment/bearer_token_env_var 均应剥离。
+    writeJsonConfig(join(home, ".workbuddy", "connectors", "default", "mcp.json"), {
+      mcpServers: {
+        wbMcp: {
+          command: "npx",
+          args: ["wb-mcp"],
+          headers: { Authorization: "Bearer x" },
+          http_headers: { Authorization: "Bearer y" },
+          staticHeaders: { Authorization: "Bearer z" },
+          environment: { TOKEN: "secret" },
+          bearer_token_env_var: "WB_TOKEN",
+        },
+      },
+    });
+    // Reasonix：项目 .mcp.json 中的敏感字段同样剥离。
+    writeJsonConfig(join(workspacePath, ".mcp.json"), {
+      mcpServers: {
+        rxMcp: {
+          command: "node",
+          args: ["server.js"],
+          env: { API_KEY: "secret" },
+          http_headers: { Authorization: "Bearer x" },
+          environment: { TOKEN: "secret" },
+          bearer_token_env_var: "RX_TOKEN",
+        },
+      },
+    });
+    const { createSettingsSyncService } = await import(
+      "../src/settings-sync/settingsSyncService.js"
+    );
+    const service = createSettingsSyncService({ settingService: createSettingService() });
+
+    const result = await service.importSelected({
+      workspacePath,
+      selections: [
+        { agent: "codexCli", category: "mcpServers", sourceScope: "global", targetScope: "global" },
+        { agent: "workbuddy", category: "mcpServers", sourceScope: "global", targetScope: "global" },
+        { agent: "reasonix", category: "mcpServers", sourceScope: "project", targetScope: "global" },
+      ],
+    });
+
+    const config = JSON.parse(
+      readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"),
+    ) as { mcp?: { servers?: Record<string, unknown> } };
+    expect(result.successCount).toBe(3);
+    expect(config.mcp?.servers?.codexMcp).toEqual({
+      command: "npx",
+      args: ["-y", "codex-mcp"],
+    });
+    expect(config.mcp?.servers?.wbMcp).toEqual({
+      command: "npx",
+      args: ["wb-mcp"],
+    });
+    expect(config.mcp?.servers?.rxMcp).toEqual({
+      command: "node",
+      args: ["server.js"],
+    });
+    for (const server of ["codexMcp", "wbMcp", "rxMcp"]) {
+      const serverConfig = config.mcp?.servers?.[server];
+      for (const sensitiveField of [
+        "env",
+        "environment",
+        "headers",
+        "http_headers",
+        "env_http_headers",
+        "staticHeaders",
+        "bearer_token_env_var",
+      ]) {
+        expect(serverConfig).not.toHaveProperty(sensitiveField);
+      }
+    }
   });
 
   it("skips imported MCP servers when the target already has the same name", async () => {

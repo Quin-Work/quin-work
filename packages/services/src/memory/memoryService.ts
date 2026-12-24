@@ -11,10 +11,12 @@ import {
   PROJECT_MEMORY_INDEX_PROTECTED_ERROR_CODE,
 } from "./memory.js";
 import {
+  createProjectMemoryFileExclusive,
   deleteProjectMemoryFileGuarded,
   isPlainDirectory,
   isProjectMemoryFileName,
   isProjectMemoryIndexFileName,
+  prepareProjectMemoryImportTarget,
   PROJECT_MEMORY_DIRECTORY_NAME,
   readProjectMemoryHead,
   requireExactProjectMemoryFile,
@@ -289,6 +291,26 @@ export function createMemoryService(): IMemoryService {
     });
   }
 
+  /**
+   * 导入新建记忆条目：允许自动创建记忆目录，但文件必须不存在（`wx` 独占创建）。
+   * 目标已存在时抛出 `PROJECT_MEMORY_FILE_EXISTS_ERROR_CODE`，绝不覆盖既有内容。
+   */
+  async function importProjectMemoryFile(params: {
+    workspaceId: string;
+    fileName: string;
+    content: string;
+  }): Promise<{ created: true; updatedAt: number }> {
+    const target = await prepareProjectMemoryImportTarget({
+      workspaceId: params.workspaceId,
+      fileName: params.fileName,
+    });
+    return createProjectMemoryFileExclusive({
+      target,
+      fileName: params.fileName,
+      content: params.content,
+    });
+  }
+
   async function deleteProjectMemoryFile(params: {
     workspaceId: string;
     fileName: string;
@@ -505,6 +527,7 @@ export function createMemoryService(): IMemoryService {
     listProjectMemories,
     readProjectMemoryFile,
     writeProjectMemoryFile,
+    importProjectMemoryFile,
     deleteProjectMemoryFile,
     setProjectMemoryFlags,
     setProjectMemoryLifecycle,

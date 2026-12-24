@@ -8,13 +8,16 @@ import {
   extractRemoteOcrText,
   formatFileNameTemplate,
   isSelectionTooSmall,
+  migrateLegacyLauncherAccelerator,
   resolveFrameScale,
   resolveLauncherCapsuleStyle,
   resolveLauncherSettings,
   resolveLauncherShortcut,
+  resolveLauncherShortcutBindings,
   resolveOcrSettings,
   resolveRecordingSettings,
   resolveScreenshotSettings,
+  resolveShortcutBindingsOverrides,
   sanitizeFileName,
   scaleRectToDevicePixels,
   selectionFromPoints,
@@ -170,4 +173,66 @@ test("远程 OCR 请求构造与响应提取", () => {
   );
   assert.equal(extractRemoteOcrText({}), "");
   assert.equal(extractRemoteOcrText(null), "");
+});
+
+test("旧 launcherShortcut 迁移到内核绑定格式", () => {
+  assert.equal(migrateLegacyLauncherAccelerator("AltRight", "win32"), "AltRight");
+  assert.equal(
+    migrateLegacyLauncherAccelerator("Control+Shift+Space", "linux"),
+    "CmdOrCtrl+Shift+Space",
+  );
+  assert.equal(migrateLegacyLauncherAccelerator("Control+Alt+A", "win32"), "CmdOrCtrl+Alt+a");
+  assert.equal(migrateLegacyLauncherAccelerator("Control+Alt+A", "darwin"), "Ctrl+Alt+a");
+  assert.equal(migrateLegacyLauncherAccelerator("Super+Space", "darwin"), "CmdOrCtrl+Space");
+  assert.equal(migrateLegacyLauncherAccelerator("Super+Space", "win32"), null);
+  assert.equal(migrateLegacyLauncherAccelerator("Control+Escape", "win32"), null);
+  assert.equal(migrateLegacyLauncherAccelerator("Control+Plus", "win32"), "CmdOrCtrl+=");
+  assert.equal(migrateLegacyLauncherAccelerator("", "win32"), null);
+});
+
+test("resolveLauncherShortcutBindings 优先级：shortcutBindings 覆盖 > 旧 launcherShortcut > 平台默认", () => {
+  assert.deepEqual(resolveLauncherShortcutBindings(undefined, "win32"), ["AltRight"]);
+  assert.deepEqual(resolveLauncherShortcutBindings(undefined, "linux"), [
+    "CmdOrCtrl+Shift+Space",
+  ]);
+  assert.deepEqual(resolveLauncherShortcutBindings({ launcherShortcut: "" }, "win32"), []);
+  assert.deepEqual(
+    resolveLauncherShortcutBindings({ launcherShortcut: "Control+Alt+A" }, "win32"),
+    ["CmdOrCtrl+Alt+a"],
+  );
+  assert.deepEqual(
+    resolveLauncherShortcutBindings(
+      { shortcutBindings: { openLauncher: ["F9"] }, launcherShortcut: "Control+Alt+A" },
+      "win32",
+    ),
+    ["F9"],
+  );
+  assert.deepEqual(
+    resolveLauncherShortcutBindings({ shortcutBindings: { openLauncher: [] } }, "win32"),
+    [],
+  );
+  assert.deepEqual(
+    resolveLauncherShortcutBindings(
+      { shortcutBindings: { openLauncher: ["not-legal!!"] } },
+      "linux",
+    ),
+    ["CmdOrCtrl+Shift+Space"],
+  );
+});
+
+test("resolveShortcutBindingsOverrides 把旧 launcherShortcut 折算为 openLauncher 覆盖", () => {
+  assert.equal(resolveShortcutBindingsOverrides(undefined, "win32"), undefined);
+  assert.deepEqual(resolveShortcutBindingsOverrides({ launcherShortcut: "" }, "win32"), {
+    openLauncher: [],
+  });
+  assert.deepEqual(resolveShortcutBindingsOverrides({ launcherShortcut: "AltRight" }, "win32"), {
+    openLauncher: ["AltRight"],
+  });
+  assert.deepEqual(
+    resolveShortcutBindingsOverrides(
+      { shortcutBindings: { openLauncher: ["F9"] }, launcherShortcut: "AltRight" },
+      "win32",
+    ),
+    { openLauncher: ["F9"] },
+  );
 });

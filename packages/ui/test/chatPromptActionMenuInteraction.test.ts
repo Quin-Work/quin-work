@@ -28,7 +28,8 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
   useQuinIntl: () => ({ intl: { formatMessage: ({ id }: { id: string }) => id } }),
 }));
 vi.mock("@/ControlHintTooltip.js", () => ({
-  ControlHintTooltip: ({ children }: { children: ReactNode }) => children,
+  ControlHintTooltip: ({ children, title }: { children: ReactNode; title?: ReactNode }) =>
+    createElement("span", { "data-tooltip-title": title }, children),
 }));
 // 虚拟列表的尺寸与真实焦点由 Electron E2E 验证；这里保留菜单接线和所有候选。
 vi.mock("@/mentions/components/MentionPanel.js", () => ({
@@ -73,6 +74,8 @@ function setup(
   text = "",
   excludedSlashCommandNames: readonly string[] = [],
   workflowInCatalog = false,
+  disabled = false,
+  disabledReason?: string,
 ) {
   // 命令目录以 CLI catalog 为权威：仅当 catalog 含 workflow 时 + 菜单才提供工作流。
   mocks.slashCommands.mockReturnValue(
@@ -107,9 +110,13 @@ function setup(
       container: null,
       showPlugins: true,
       excludedSlashCommandNames,
+      disabled,
+      disabledReason,
     }),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Add context" }));
+  if (!disabled) {
+    fireEvent.click(screen.getByRole("button", { name: "Add context" }));
+  }
   return { ...result, api, savedState, onSelect, pluginItems, fileItems, sessionItems };
 }
 afterEach(() => {
@@ -154,11 +161,21 @@ describe("plus menu wiring", () => {
   });
   it.each([
     [null, "draft text"],
-    ["session-1", ""],
     ["session-1", "message"],
   ] as const)("hides Goal for session=%s text=%s", (sessionId, text) => {
     setup(true, sessionId, text);
     expect(screen.queryByText("add-goal")).toBeNull();
+  });
+  it("offers Goal in an existing session with an empty draft and inserts canonical payload", () => {
+    const { api, savedState } = setup(false, "session-1", "", [], false);
+    expect(
+      [...document.querySelectorAll('[data-section="add"] button')].map((e) => e.textContent),
+    ).toEqual(["add-goal"]);
+    fireEvent.click(screen.getByText("add-goal"));
+    expect(api.insertMention).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "commands", markdown: "/goal", value: "goal" }),
+      savedState,
+    );
   });
   it("offers Workflow right after Goal in an empty new draft when the catalog has it", () => {
     const { api, savedState } = setup(true, null, "", [], true);
@@ -171,8 +188,19 @@ describe("plus menu wiring", () => {
       savedState,
     );
   });
-  it("offers Workflow without Goal in an existing session with an empty draft", () => {
-    const { api } = setup(false, "session-1", "", [], true);
+  it("offers Goal then Workflow in an existing session with an empty draft", () => {
+    const { api } = setup(true, "session-1", "", [], true);
+    expect(
+      [...document.querySelectorAll('[data-section="add"] button')].map((e) => e.textContent),
+    ).toEqual(["attach-files", "add-goal", "add-workflow"]);
+    fireEvent.click(screen.getByText("add-goal"));
+    expect(api.insertMention).toHaveBeenCalledWith(
+      expect.objectContaining({ markdown: "/goal" }),
+      expect.anything(),
+    );
+  });
+  it("offers Workflow without Goal in an existing session when goal is excluded", () => {
+    const { api } = setup(false, "session-1", "", ["goal"], true);
     expect(screen.queryByText("add-goal")).toBeNull();
     fireEvent.click(screen.getByText("add-workflow"));
     expect(api.insertMention).toHaveBeenCalledWith(
@@ -181,7 +209,8 @@ describe("plus menu wiring", () => {
     );
   });
   it("keeps mention indices aligned when Workflow is the only quick command", () => {
-    const { api } = setup(true, "session-1", "", [], true);
+    // 无附件、排除 goal：工作流是唯一命令快捷项，验证后续 mention 索引不错位。
+    const { api } = setup(false, "session-1", "", ["goal"], true);
     fireEvent.click(screen.getByText("enabled"));
     expect(api.insertMention).toHaveBeenCalledWith(
       expect.objectContaining({ id: "enabled" }),
@@ -205,7 +234,8 @@ describe("plus menu wiring", () => {
     expect(screen.queryByText("add-goal")).toBeNull();
   });
   it("omits an empty Add section", () => {
-    setup(false, "session-1");
+    // 无附件且目标被排除（如侧聊）时「添加」分区没有任何候选，应整体隐藏。
+    setup(false, "session-1", "", ["goal"]);
     expect(document.querySelector('[data-section="add"]')).toBeNull();
   });
   it("calls the attachment action once without inserting a mention", () => {
@@ -215,7 +245,8 @@ describe("plus menu wiring", () => {
     expect(api.insertMention).not.toHaveBeenCalled();
   });
   it("rejects conflicts and skips them during keyboard navigation", () => {
-    const { api } = setup();
+    // 排除 goal 以保持原来的候选序列：附件 → 冲突插件（禁用）→ enabled。
+    const { api } = setup(true, "session-1", "", ["goal"]);
     fireEvent.click(screen.getByText("conflict"));
     expect(api.insertMention).not.toHaveBeenCalled();
     const dialog = screen.getByRole("dialog");
@@ -224,6 +255,25 @@ describe("plus menu wiring", () => {
     expect(api.insertMention).toHaveBeenCalledWith(
       expect.objectContaining({ id: "enabled" }),
       expect.anything(),
+    );
+  });
+  it("shows the localized action menu title as the hover hint via ControlHintTooltip", () => {
+    setup();
+    expect(document.querySelector("[data-tooltip-title]")?.getAttribute("data-tooltip-title")).toBe(
+      "Add context",
+    );
+    expect(screen.getByRole("button", { name: "Add context" }).hasAttribute("title")).toBe(false);
+  });
+  it("prefers disabledReason as the hover hint when disabled", () => {
+    setup(true, "session-1", "", [], false, true, "Read only");
+    expect(document.querySelector("[data-tooltip-title]")?.getAttribute("data-tooltip-title")).toBe(
+      "Read only",
+    );
+  });
+  it("falls back to the action menu title when disabled without a reason", () => {
+    setup(true, "session-1", "", [], false, true);
+    expect(document.querySelector("[data-tooltip-title]")?.getAttribute("data-tooltip-title")).toBe(
+      "Add context",
     );
   });
 });

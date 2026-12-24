@@ -1,18 +1,26 @@
 /**
- * 外部编码工具**会话记录**导入（数据导入「从应用导入」）。
+ * 外部编码工具**数据导入**（数据导入「从应用导入」）。
  *
  * 检测与解析收敛在 main：只有这里能读其它应用的家目录数据。各来源按「能确定的默认路径」
  * 探测——路径不存在就是未检测到，不做模糊猜测。导入只做一件事：各来源解析器
  * （`externalImport/`）产出**统一中间格式**，正文带回 renderer，由 renderer 经
  * quinTaskService 落盘成真实 Quin session。
  *
- * 记忆与 MCP 不再从这里导入：前者的落库目标是用户自己的记忆库、后者是用户自己的 MCP
- * 目录，混在「会话记录」这个入口里既说不清归属也说不清影响面。
+ * 非会话类目（项目/自动化/记忆/能力）走「provider 扫描 + 台账过滤 + 落库后提交」：
+ * 本文件只负责 IPC 胶水、是否受支持与台账读写，具体读取归一化在 categoryRegistry 的
+ * provider 里。会话记录仍走专属的 scanSessions/run 链路，不记台账。
  */
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   PlatformChannels,
+  type ExternalImportCategoryCommitRequest,
+  type ExternalImportCategoryCommitResult,
+  type ExternalImportCategoryId,
+  type ExternalImportCategoryScanRequest,
+  type ExternalImportCategoryScanResult,
+  type ExternalImportCategoryStatus,
+  type ExternalImportInspectRequest,
   type ExternalImportInspectResult,
   type ExternalImportRunRequest,
   type ExternalImportRunResult,
@@ -22,7 +30,21 @@ import {
   type ExternalImportSourceId,
   type ExternalImportSourceStatus,
 } from "@quin/shared";
+import { getAppConfigDir } from "@quin/services/node";
 import { ipcMain } from "electron";
+import { logger } from "./logger.js";
+import {
+  resolveExternalImportCategoryProvider,
+  resolveUnsupportedCategoryReason,
+  type ExternalImportLedgerCategory,
+} from "./externalImport/categoryRegistry.js";
+import {
+  commitExternalImportLedger,
+  countCommittedForCategory,
+  filterUncommittedItems,
+  readExternalImportLedger,
+} from "./externalImport/externalImportLedger.js";
+import { resolveReasonixRoots } from "./externalImport/reasonixPaths.js";
 import { resolveExternalSessionSourceAdapter } from "./externalImport/sessionSourceRegistry.js";
 import { countJsonlFiles, pathExists } from "./externalImport/sessionImportUtils.js";
 
@@ -40,9 +62,10 @@ interface SourceDefinition {
   sessionDir: string;
 }
 
-function sourceDefinitions(): SourceDefinition[] {
+async function sourceDefinitions(): Promise<SourceDefinition[]> {
   const home = homedir();
-  return [
+  const reasonix = await resolveReasonixRoots();
+  const definitions: SourceDefinition[] = [
     {
       id: "claude-code",
       dir: join(home, ".claude"),
@@ -108,7 +131,103 @@ function sourceDefinitions(): SourceDefinition[] {
       dir: join(home, ".pi", "agent"),
       sessionDir: join(home, ".pi", "agent", "sessions"),
     },
+    {
+      // DeepSeek Reasonix Studio：home 与 state 由 reasonixPaths 解析
+      // （REASONIX_HOME > 平台默认；state 还认 config.toml 的 [storage].state）。
+      id: "reasonix",
+      dir: reasonix.home,
+      sessionDir: join(reasonix.state, "sessions"),
+    },
+    {
+      // Cursor（VS Code 派生 IDE）：Composer/聊天会话存在用户数据目录的
+      // User/globalStorage/state.vscdb；会话解析由 cursorSessionAdapter 负责。
+      id: "cursor",
+      dir: join(
+        process.platform === "win32"
+          ? process.env.APPDATA || join(home, "AppData", "Roaming")
+          : process.platform === "darwin"
+            ? join(home, "Library", "Application Support")
+            : process.env.XDG_CONFIG_HOME || join(home, ".config"),
+        "Cursor",
+      ),
+      sessionDir: join(home, ".cursor"),
+    },
   ];
+  return definitions;
+}
+
+/** 走台账的非会话类目顺序，与 inspect 结果里的字段一一对应。 */
+const LEDGER_CATEGORIES: ExternalImportLedgerCategory[] = [
+  "projects",
+  "automations",
+  "memory",
+  "capabilities",
+];
+
+/** 外部导入台账文件：放在 Quin 自己的配置目录下，不写别的应用目录。 */
+function ledgerFilePath(): string {
+  return join(getAppConfigDir(), "external-import-ledger.json");
+}
+
+/** 把旧字段 sessions 的状态投影成 categories.sessions 的新形状。 */
+function categoryStatusFromSessions(
+  sessions: ExternalImportSessionStatus,
+): ExternalImportCategoryStatus {
+  return sessions.supported
+    ? { supported: true, total: sessions.count }
+    : { supported: false, reason: sessions.reason, total: sessions.count };
+}
+
+/**
+ * 检测单个非会话类目：有 provider 就扫描并过滤掉台账里已提交的条目；
+ * 没有 provider 就按注册表给出不支持原因（同时带上已提交数量，让 UI 能显示"导过 N 条"）。
+ */
+async function inspectCategoryStatus(params: {
+  sourceId: ExternalImportSourceId;
+  category: ExternalImportLedgerCategory;
+  nowMs: number;
+  ledger: Record<string, number>;
+  /** 当前 workspace；存在时附带扫描工作区级能力（project-scope Skill / Command / Plugin / MCP）。 */
+  workspacePath?: string;
+}): Promise<ExternalImportCategoryStatus> {
+  const provider = resolveExternalImportCategoryProvider(params.sourceId, params.category);
+  const imported = countCommittedForCategory(params.ledger, params.sourceId, params.category);
+  if (!provider) {
+    return {
+      supported: false,
+      reason: resolveUnsupportedCategoryReason(params.sourceId, params.category),
+      total: 0,
+      ...(imported > 0 ? { imported } : {}),
+    };
+  }
+  try {
+    const scan = await provider.scan({
+      nowMs: params.nowMs,
+      ...(params.workspacePath ? { workspacePath: params.workspacePath } : {}),
+    });
+    const items = filterUncommittedItems(scan.items, params.ledger, params.sourceId, params.category);
+    return {
+      supported: true,
+      total: items.length,
+      ...(imported > 0 ? { imported } : {}),
+      ...(scan.skipped > 0 ? { skipped: scan.skipped } : {}),
+      ...(scan.breakdown ? { breakdown: scan.breakdown } : {}),
+    };
+  } catch (error) {
+    // provider 失败不能让整页检测崩掉，但也**不得伪装成「没有新增」**：
+    // 以可区分的 reason=scanFailed 返回，UI 据此渲染「检测失败，请重试」。
+    logger.warn("[external-import] 类目检测失败", {
+      sourceId: params.sourceId,
+      category: params.category,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return {
+      supported: true,
+      total: 0,
+      reason: "scanFailed",
+      ...(imported > 0 ? { imported } : {}),
+    };
+  }
 }
 
 /**
@@ -127,12 +246,35 @@ async function inspectSessions(source: SourceDefinition): Promise<ExternalImport
   return { found: count > 0, count, supported: false, reason: "memorySummaryOnly" };
 }
 
-async function inspectSource(source: SourceDefinition): Promise<ExternalImportSourceStatus> {
-  const [detected, sessions] = await Promise.all([
+async function inspectSource(
+  source: SourceDefinition,
+  workspacePath?: string,
+): Promise<ExternalImportSourceStatus> {
+  const nowMs = Date.now();
+  const ledger = await readExternalImportLedger(ledgerFilePath());
+  const [dirExists, sessions, nonSessionStatuses] = await Promise.all([
     pathExists(source.dir),
     inspectSessions(source),
+    Promise.all(
+      LEDGER_CATEGORIES.map((category) =>
+        inspectCategoryStatus({ sourceId: source.id, category, nowMs, ledger, ...(workspacePath ? { workspacePath } : {}) }),
+      ),
+    ),
   ]);
-  return { id: source.id, detected, sourceDir: source.dir, sessions };
+  // 检测判定综合多路证据：目录存在、会话解析器实际读到文件、或任一类目有可导入条目。
+  // 只看单个默认目录会让「只有 ~/.qoder-cn」或「只配了 REASONIX_STATE_HOME」的用户整行被误禁用。
+  const detected =
+    dirExists ||
+    sessions.count > 0 ||
+    nonSessionStatuses.some((status) => status.supported && status.total > 0);
+  const categories: Record<ExternalImportCategoryId, ExternalImportCategoryStatus> = {
+    sessions: categoryStatusFromSessions(sessions),
+    projects: nonSessionStatuses[0]!,
+    automations: nonSessionStatuses[1]!,
+    memory: nonSessionStatuses[2]!,
+    capabilities: nonSessionStatuses[3]!,
+  };
+  return { id: source.id, detected, sourceDir: source.dir, sessions, categories };
 }
 
 /**
@@ -181,10 +323,16 @@ async function parseRequestedSessions(
 }
 
 export function registerDesktopExternalImportIpc(): void {
-  ipcMain.handle(PlatformChannels.ExternalImportInspect, async (): Promise<ExternalImportInspectResult> => {
-    const sources = await Promise.all(sourceDefinitions().map(inspectSource));
-    return { sources };
-  });
+  ipcMain.handle(
+    PlatformChannels.ExternalImportInspect,
+    async (_event, request?: ExternalImportInspectRequest): Promise<ExternalImportInspectResult> => {
+      const workspacePath = request?.workspacePath;
+      const sources = await Promise.all(
+        (await sourceDefinitions()).map((source) => inspectSource(source, workspacePath)),
+      );
+      return { sources };
+    },
+  );
 
   ipcMain.handle(
     PlatformChannels.ExternalImportScanSessions,
@@ -203,6 +351,65 @@ export function registerDesktopExternalImportIpc(): void {
       const result: ExternalImportRunResult = { sessionItems: [], skipped: [], errors: [] };
       await parseRequestedSessions(request, result);
       return result;
+    },
+  );
+
+  ipcMain.handle(
+    PlatformChannels.ExternalImportScanCategory,
+    async (_event, request: ExternalImportCategoryScanRequest): Promise<ExternalImportCategoryScanResult> => {
+      const base = { sourceId: request.sourceId, category: request.category };
+      if (request.category === "sessions") {
+        // 会话类目不走台账扫描：契约里 scanCategory 只服务非会话类目，这里兜底返回空。
+        return { ...base, supported: true, items: [], skipped: 0 };
+      }
+      const provider = resolveExternalImportCategoryProvider(request.sourceId, request.category);
+      if (!provider) {
+        return {
+          ...base,
+          supported: false,
+          reason: resolveUnsupportedCategoryReason(request.sourceId, request.category),
+          items: [],
+          skipped: 0,
+        };
+      }
+      try {
+        const scan = await provider.scan({
+          nowMs: Date.now(),
+          ...(request.workspacePath ? { workspacePath: request.workspacePath } : {}),
+        });
+        const ledger = await readExternalImportLedger(ledgerFilePath());
+        const items = filterUncommittedItems(scan.items, ledger, request.sourceId, request.category);
+        return {
+          ...base,
+          supported: true,
+          items,
+          skipped: scan.skipped,
+          ...(scan.breakdown ? { breakdown: scan.breakdown } : {}),
+        };
+      } catch (error) {
+        // 扫描失败不得伪装成「0 条」成功：记录日志后让 IPC 拒绝，renderer 捕获后进入 scanFailed 态。
+        logger.warn("[external-import] 类目扫描失败", {
+          sourceId: request.sourceId,
+          category: request.category,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        throw error;
+      }
+    },
+  );
+
+  ipcMain.handle(
+    PlatformChannels.ExternalImportCommitCategory,
+    async (
+      _event,
+      request: ExternalImportCategoryCommitRequest,
+    ): Promise<ExternalImportCategoryCommitResult> => {
+      // 一条都没选就不碰台账（避免无意义地建目录/重写文件）。
+      if (request.keys.length === 0) return { committed: 0 };
+      const committed = await commitExternalImportLedger(ledgerFilePath(), [
+        { sourceId: request.sourceId, category: request.category, keys: request.keys },
+      ]);
+      return { committed };
     },
   );
 }

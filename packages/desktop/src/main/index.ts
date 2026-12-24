@@ -1352,6 +1352,8 @@ function syncImmediateAppSettings(patch: AppSettingsPatch) {
         win.webContents.send(PlatformChannels.SettingsChanged);
       }
     }
+    // 启动器热键（openLauncher）同样存于 shortcutBindings：改绑后按生效绑定重注册 OS 级热键。
+    void refreshDesktopToolHotkeys();
   }
 
   if (patch.launcherEnabled !== undefined || patch.launcherShortcut !== undefined) {

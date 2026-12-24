@@ -3667,6 +3667,7 @@ export function createQuinAgentService(
 
   async function getOrStartReadOnlyClient(
     params: QuinAgentWorkspaceTarget,
+    existingClient?: QuinProtocolClient,
   ): Promise<ActiveWorkspaceClient> {
     const workspaceKey = resolveWorkspaceKey(params);
     const active = activeClientsByWorkspaceKey.get(workspaceKey);
@@ -3676,7 +3677,7 @@ export function createQuinAgentService(
       return active;
     }
 
-    const client = await processManager.getClient(params);
+    const client = existingClient ?? (await processManager.getClient(params));
     wireClient(client, params);
 
     // processManager 会按 workspaceKey 对并发启动 single-flight。await 期间若另一条
@@ -3855,15 +3856,10 @@ export function createQuinAgentService(
       if (!existingClient) {
         throw createRuntimeUnavailableError(params);
       }
-      wireClient(existingClient, params);
-      activeClientsByWorkspaceKey.set(workspaceKey, {
-        client: existingClient,
-        modelExecutionEnabled: false,
-        workspace: params,
-        // 只提升已有 client，不重放就绪阶段的策略同步；按 CLI 缺省记为关闭，用户改选择时再补发。
-        dynamicWorkflowPolicyMode: "disabled",
-      });
-      return existingClient;
+      // 共享进程 available 事件可能抢先触发订阅；复用同一准备屏障（交互偏好 + 动态工作流
+      // 策略同步），不能直接登记一个未初始化策略的 entry —— 否则 CLI 保持缺省的灰度关闭，
+      // `/workflow` 会从 slash 目录里消失（加号菜单「工作流」项随之缺失）。
+      return (await getOrStartReadOnlyClient(params, existingClient)).client;
     }
     return (await getOrStartReadOnlyClient(params)).client;
   }

@@ -58,6 +58,7 @@ export function buildCandidate(params: {
   sessionId: string;
   sourcePath: string;
   workspacePath?: string;
+  workspaceName?: string;
   title?: string;
   createdAt?: number;
   updatedAt?: number;
@@ -69,6 +70,7 @@ export function buildCandidate(params: {
     sessionId: params.sessionId,
     sourcePath: params.sourcePath,
     ...(params.workspacePath ? { workspacePath: params.workspacePath } : {}),
+    ...(params.workspaceName ? { workspaceName: params.workspaceName } : {}),
     ...(params.title ? { title: params.title } : {}),
     createdAt: params.createdAt ?? updatedAt,
     updatedAt,
