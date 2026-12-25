@@ -54,6 +54,14 @@ function createFakeWindow(): {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** 条件等待：轮询直到谓词满足或超时（真实定时器在并发负载下可能迟到，不能用固定 sleep 判 tick 次数）。 */
+async function waitUntil(predicate: () => boolean, timeoutMs = 2_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate() && Date.now() < deadline) {
+    await wait(5);
+  }
+}
+
 test("创建即声明 screen-saver 层级并 moveTop", () => {
   const { win, state } = createFakeWindow();
   const guard = installDesktopPetTopmostGuard(win, { platform: "win32" });
@@ -121,7 +129,8 @@ test("定时器低频重申，窗口隐藏时跳过", async () => {
     platform: "win32",
     intervalMs: 10,
   });
-  await wait(35);
+  // 真实定时器在并发负载下可能迟到：轮询等到至少 3 次 tick，而不是固定 sleep 35ms。
+  await waitUntil(() => state.alwaysOnTopCalls >= 3);
   assert.ok(state.alwaysOnTopCalls >= 3, `expected >= 3, got ${state.alwaysOnTopCalls}`);
 
   state.visible = false;

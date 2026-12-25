@@ -11,9 +11,33 @@
 /** 热键后端异步失败原因的细分（helper 退出、权限缺失等发生在 register 返回之后）。 */
 export type HotkeyStatusUnavailableReason = "accessibility" | "unavailable";
 
+/** 热键按压能力：hold=原生钩子 down/up 两相；tap-only=Electron globalShortcut 仅单击。 */
+export type HotkeyPressMode = "hold" | "tap-only";
+
+/**
+ * Electron globalShortcut 只有「按下触发一次」、没有 keyup：按住时系统 key repeat 会反复回调。
+ * 这个去抖窗口吃掉同一次按压的重复触发（真实两次按键间隔远大于该值），避免启动器在按住期间
+ * 被反复 summon/dismiss。单位 ms。
+ */
+export const GLOBAL_SHORTCUT_TRIGGER_DEBOUNCE_MS = 400;
+
+/** 生成「去抖判断」：窗口内重复触发返回 false；窗口外返回 true 并推进时间。 */
+export function createTriggerDebounce(
+  windowMs: number = GLOBAL_SHORTCUT_TRIGGER_DEBOUNCE_MS,
+  now: () => number = () => Date.now(),
+): () => boolean {
+  let lastTriggeredAt = Number.NEGATIVE_INFINITY;
+  return () => {
+    const current = now();
+    if (current - lastTriggeredAt < windowMs) return false;
+    lastTriggeredAt = current;
+    return true;
+  };
+}
+
 /** 热键后端的真实运行状态：注册成功 / 异步失败（如 macOS 辅助功能未授权）。 */
 export type HotkeyBackendStatus =
-  | { state: "registered" }
+  | { state: "registered"; mode?: HotkeyPressMode }
   | { state: "unavailable"; reason: HotkeyStatusUnavailableReason };
 
 export interface HotkeyHandlers {
@@ -28,11 +52,16 @@ export interface HotkeyBackend {
   /** 返回是否注册成功（Electron globalShortcut.register 返回 boolean）。 */
   register(accelerator: string, handlers: HotkeyHandlers): boolean;
   unregister(accelerator: string): void;
+  /**
+   * 可选：该键位当前注册路径的按压能力（hold = helper down/up 两相；tap-only = 仅单击）。
+   * 后端不提供时视为 hold（保持旧行为）。
+   */
+  registrationMode?(accelerator: string): HotkeyPressMode;
 }
 
 export type HotkeyRegisterFailureReason = "invalid" | "conflict" | "unavailable";
 export type HotkeyRegisterResult =
-  | { ok: true; accelerator: string }
+  | { ok: true; accelerator: string; mode?: HotkeyPressMode }
   | { ok: false; reason: HotkeyRegisterFailureReason; accelerator: string };
 
 export interface HotkeyRegistrationView {
@@ -75,7 +104,10 @@ export class GlobalHotkeyArbitrator {
       return { ok: false, reason: "unavailable", accelerator: trimmed };
     }
     this.entries.set(key, { ownerId, accelerator: trimmed, handlers });
-    return { ok: true, accelerator: trimmed };
+    const mode = this.backend.registrationMode?.(trimmed);
+    return mode !== undefined
+      ? { ok: true, accelerator: trimmed, mode }
+      : { ok: true, accelerator: trimmed };
   }
 
   unregister(ownerId: string, accelerator: string): boolean {

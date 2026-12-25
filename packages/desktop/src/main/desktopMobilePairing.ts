@@ -267,6 +267,79 @@ function stopPairingChild(): void {
   }
 }
 
+/** 退出清理等待 server 子进程真正退出的上限（更新安装 9s 预算内的子阶段）。 */
+const PAIRING_CHILD_EXIT_TIMEOUT_MS = 1_500;
+
+/**
+ * 应用退出 / 更新安装时停止配对 server 子进程并等待它真正退出。
+ *
+ * 该子进程打包态以 ELECTRON_RUN_AS_NODE 复用 Quin Work 可执行文件（活动监视器里显示为
+ * Quin Work）；主进程退出不会自动带走它，必须显式回收并等待退出——否则更新安装后旧版本
+ * server 会残留（继续监听端口、占用旧 app 路径）。超时后 SIGKILL / taskkill 兜底。
+ */
+export function stopDesktopMobilePairingForExit(): Promise<void> {
+  if (autoRestartTimer) {
+    clearTimeout(autoRestartTimer);
+    autoRestartTimer = null;
+  }
+  stopStatusPolling();
+  activeRuntime = null;
+  lastReadyStatus = null;
+  lastBroadcastRemoteKey = "";
+  if (!pairingChild) return Promise.resolve();
+  const child = pairingChild;
+  pairingChild = null;
+  stoppingIntentionally = true;
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer: NodeJS.Timeout | null = null;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      resolve();
+    };
+    timer = setTimeout(() => {
+      try {
+        if (process.platform === "win32" && child.pid) {
+          spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
+            stdio: "ignore",
+            windowsHide: true,
+          });
+        } else {
+          child.kill("SIGKILL");
+        }
+      } catch {
+        // 进程已退出时忽略。
+      }
+      finish();
+    }, PAIRING_CHILD_EXIT_TIMEOUT_MS);
+    timer.unref?.();
+    child.once("exit", finish);
+    child.once("error", finish);
+    try {
+      // Windows 上 spawn 的 node 子进程可能再派生 worker；按进程树结束，避免服务残留监听端口。
+      if (process.platform === "win32" && child.pid) {
+        const killer = spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
+          stdio: "ignore",
+          windowsHide: true,
+        });
+        killer.once("error", () => {
+          try {
+            child.kill("SIGKILL");
+          } catch {
+            // 忽略。
+          }
+        });
+      } else {
+        child.kill("SIGTERM");
+      }
+    } catch {
+      finish();
+    }
+  });
+}
+
 function probeHttpReady(url: string, timeoutMs: number): Promise<boolean> {
   const startedAt = Date.now();
   return new Promise((resolve) => {
@@ -526,7 +599,7 @@ export function registerDesktopMobilePairingIpc(options: {
   ipcMain.handle(PlatformChannels.MobilePairingGetStatus, () => pairingStatus);
 
   options.onShutdown?.(async () => {
-    stopPairingChild();
+    await stopDesktopMobilePairingForExit();
   });
 
   // 【持久化恢复】应用启动时，若上次会话开启了配对服务，则自动拉起（广播会在

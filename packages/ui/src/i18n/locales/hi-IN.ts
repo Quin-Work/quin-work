@@ -8,6 +8,7 @@ const hiIN: Record<string, string> = {
   "settings.launcher.hotkeyUnavailable.other": "शॉर्टकट पंजीकृत नहीं हो सका; यह किसी अन्य ऐप द्वारा उपयोग में हो सकता है",
   "settings.launcher.hotkeyUnavailable.openSettings": "सिस्टम सेटिंग खोलें",
   "settings.launcher.hotkeyUnavailable.retry": "फिर से जांचें",
+  "settings.launcher.hotkeyUnavailable.tapOnly": "यहाँ दबाकर रखने पर डिक्टेशन उपलब्ध नहीं है; यह शॉर्टकट केवल टैप से बुलाने का समर्थन करता है",
   "settings.launcher.shortcut": "समन शॉर्टकट",
   "settings.launcher.shortcutHint": "खाली छोड़ने पर ग्लोबल हॉटकी पंजीकृत नहीं होगी। डिफ़ॉल्ट: {default}।",
   "settings.launcher.sound": "सूचना ध्वनियाँ",

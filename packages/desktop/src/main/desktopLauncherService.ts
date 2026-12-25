@@ -41,6 +41,7 @@ import { toLauncherHotkeyAccelerator } from "./launcherHotkeyAccelerator.js";
 import { registerAuxiliaryWindow } from "./auxiliaryWindows.js";
 import {
   GlobalHotkeyArbitrator,
+  createTriggerDebounce,
   type HotkeyBackend,
   type HotkeyHandlers,
 } from "./launcherHotkeyArbitrator.js";
@@ -60,21 +61,26 @@ export interface DesktopLauncherLogger {
   warn: (message: string, ...args: unknown[]) => void;
 }
 
-/** 热键后端：优先使用奖励仲裁器（由 index 注入），缺省用 Electron globalShortcut（单击触发）。 */
+/** 热键后端：Electron globalShortcut 兜底（仅单击触发，按压能力为 tap-only）。 */
 export function createElectronGlobalHotkeyBackend(): HotkeyBackend {
   return {
-    register: (accelerator, handlers: HotkeyHandlers) =>
-      globalShortcut.register(accelerator, () => {
+    register: (accelerator, handlers: HotkeyHandlers) => {
+      // 按住时的系统 key repeat 会反复回调；去抖只吃掉同一次按压的重复触发。
+      const allowTrigger = createTriggerDebounce();
+      return globalShortcut.register(accelerator, () => {
+        if (!allowTrigger()) return;
         if (handlers.trigger) handlers.trigger();
         else {
           // 只提供 down/up 的调用方：用同步的 down → 异步 up 模拟单击。
           handlers.down?.();
           setTimeout(() => handlers.up?.(), 0);
         }
-      }),
+      });
+    },
     unregister: (accelerator) => {
       if (globalShortcut.isRegistered(accelerator)) globalShortcut.unregister(accelerator);
     },
+    registrationMode: () => "tap-only",
   };
 }
 
@@ -604,6 +610,8 @@ export function createDesktopLauncherService(
     }
     let firstFailure: { accelerator: string; reason: "invalid" | "conflict" | "unavailable" } | null =
       null;
+    /** 本次注册的按压能力（hold = helper 两相；tap-only = globalShortcut 仅单击）。 */
+    let pressMode: "hold" | "tap-only" | undefined;
     for (const accelerator of accelerators) {
       const result = arbitrator.register(ownerId, accelerator, {
         down: () => pressController.press(),
@@ -614,23 +622,27 @@ export function createDesktopLauncherService(
         },
         // helper 的失败（如 macOS 辅助功能未授权）发生在 register 返回之后：如实更新状态。
         onStatusChange: (status) => {
-          if (!registeredShortcuts.includes(accelerator)) return;
           if (status.state === "registered") {
+            if (pressMode === undefined && status.mode !== undefined) pressMode = status.mode;
+            if (!registeredShortcuts.includes(accelerator)) return;
             setHotkeyStatus({
               state: "registered",
               accelerator: desiredBindings[0] ?? accelerator,
+              ...(status.mode !== undefined ? { mode: status.mode } : {}),
             });
-          } else {
-            setHotkeyStatus({
-              state: "unavailable",
-              accelerator: desiredBindings[0] ?? accelerator,
-              reason: status.reason,
-            });
+            return;
           }
+          if (!registeredShortcuts.includes(accelerator)) return;
+          setHotkeyStatus({
+            state: "unavailable",
+            accelerator: desiredBindings[0] ?? accelerator,
+            reason: status.reason,
+          });
         },
       });
       if (result.ok) {
         registeredShortcuts.push(accelerator);
+        if (pressMode === undefined && result.mode !== undefined) pressMode = result.mode;
       } else if (firstFailure === null) {
         firstFailure = { accelerator: result.accelerator, reason: result.reason };
       }
@@ -646,6 +658,7 @@ export function createDesktopLauncherService(
       setHotkeyStatus({
         state: "registered",
         accelerator: desiredBindings[0] ?? accelerators[0] ?? "",
+        ...(pressMode !== undefined ? { mode: pressMode } : {}),
       });
     }
     lastRuntimeState = await buildRuntimeState();

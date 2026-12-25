@@ -207,6 +207,9 @@ export function registerPlatformIpcHandlers(options: {
         if (!win.isDestroyed()) win.webContents.send(channel, payload);
       }
     },
+    // 配对 server 是独立子进程（打包态以 ELECTRON_RUN_AS_NODE 复用 Quin Work 可执行文件），
+    // 退出/更新安装时必须显式回收——漏接这笔清理会让旧版本 server 残留在活动监视器里。
+    ...(options.onShutdown ? { onShutdown: options.onShutdown } : {}),
   });
   registerDesktopExternalImportIpc();
 

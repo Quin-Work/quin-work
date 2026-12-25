@@ -122,7 +122,7 @@ describe("desktopHotkeyBackend", () => {
     trusted = true;
     vi.advanceTimersByTime(1000);
     expect(mocks.spawn).toHaveBeenCalledTimes(2);
-    expect(onStatusChange).toHaveBeenLastCalledWith({ state: "registered" });
+    expect(onStatusChange).toHaveBeenLastCalledWith({ state: "registered", mode: "hold" });
 
     backend.unregister("AltRight");
     expect(mocks.children[1]?.kill).toHaveBeenCalled();
@@ -182,7 +182,107 @@ describe("desktopHotkeyBackend", () => {
     );
     expect(resolveGlobalShortcutFallbackAccelerator("AltRight")).toBeNull();
     expect(resolveGlobalShortcutFallbackAccelerator("AltLeft")).toBeNull();
-    expect(resolveGlobalShortcutFallbackAccelerator("Ctrl+Shift+Space")).toBe("Ctrl+Shift+Space");
+    // 绑定串（内核格式）转成 Electron 加速键格式后再注册 globalShortcut。
+    expect(resolveGlobalShortcutFallbackAccelerator("Ctrl+Shift+Space")).toBe(
+      "Control+Shift+Space",
+    );
     expect(resolveGlobalShortcutFallbackAccelerator("F1")).toBe("F1");
+  });
+
+  it("组合键（修饰键+主键）生成各平台 helper 参数（down/up 两相，支持长按听写）", async () => {
+    const { resolveHookHelperArgs } = await import("../src/main/desktopHotkeyBackend.js");
+    // macOS：字母/数字/F 键 keycode + 修饰 token；CmdOrCtrl 折算为 cmd。
+    expect(resolveHookHelperArgs("Ctrl+p", "darwin")).toEqual([
+      "--keycode",
+      "35",
+      "--modifiers",
+      "ctrl",
+    ]);
+    expect(resolveHookHelperArgs("CmdOrCtrl+Shift+p", "darwin")).toEqual([
+      "--keycode",
+      "35",
+      "--modifiers",
+      "cmd,shift",
+    ]);
+    expect(resolveHookHelperArgs("Ctrl+Alt+a", "darwin")).toEqual([
+      "--keycode",
+      "0",
+      "--modifiers",
+      "ctrl,alt",
+    ]);
+    expect(resolveHookHelperArgs("Ctrl+9", "darwin")).toEqual([
+      "--keycode",
+      "25",
+      "--modifiers",
+      "ctrl",
+    ]);
+    // Windows：虚拟键码；CmdOrCtrl 折算为 ctrl；Alt 组合走同一 vk 参数。
+    expect(resolveHookHelperArgs("Ctrl+p", "win32")).toEqual(["--vk", "0x50", "--modifiers", "ctrl"]);
+    expect(resolveHookHelperArgs("CmdOrCtrl+Alt+a", "win32")).toEqual([
+      "--vk",
+      "0x41",
+      "--modifiers",
+      "ctrl,alt",
+    ]);
+    expect(resolveHookHelperArgs("Ctrl+F5", "win32")).toEqual(["--vk", "0x74", "--modifiers", "ctrl"]);
+    // Linux：keysym；CmdOrCtrl 折算为 ctrl。
+    expect(resolveHookHelperArgs("Ctrl+p", "linux")).toEqual([
+      "--keysym",
+      "0x70",
+      "--modifiers",
+      "ctrl",
+    ]);
+    expect(resolveHookHelperArgs("CmdOrCtrl+Shift+p", "linux")).toEqual([
+      "--keysym",
+      "0x70",
+      "--modifiers",
+      "ctrl,shift",
+    ]);
+    // helper 不支持的键/修饰 → null（调用方回退 globalShortcut，能力降级 tap-only）。
+    expect(resolveHookHelperArgs("CmdOrCtrl+Shift+Space", "linux")).toBeNull();
+    expect(resolveHookHelperArgs("Alt+Space", "darwin")).toBeNull();
+    expect(resolveHookHelperArgs("Ctrl+AltGr+p", "win32")).toBeNull();
+    // 裸键规则保持不变。
+    expect(resolveHookHelperArgs("AltRight", "darwin")).toEqual(["--keycode", "61"]);
+    expect(resolveHookHelperArgs("F9", "win32")).toEqual(["--vk", "0x78"]);
+    expect(resolveHookHelperArgs("Home", "linux")).toBeNull();
+  });
+
+  it("只传 trigger 的单击调用方（语音全局热键）继续走 globalShortcut，不依赖辅助功能授权", async () => {
+    stubPlatform("darwin");
+    const { createDesktopHotkeyBackend } = await import(
+      "../src/main/desktopHotkeyBackend.js"
+    );
+    const backend = createDesktopHotkeyBackend({ logger });
+    const trigger = vi.fn();
+
+    expect(backend.register("CmdOrCtrl+Shift+d", { trigger })).toBe(true);
+    expect(mocks.spawn).not.toHaveBeenCalled();
+    expect(mocks.fallbackRegister).toHaveBeenCalledWith(
+      "CommandOrControl+Shift+D",
+      expect.any(Object),
+    );
+    expect(backend.registrationMode?.("CmdOrCtrl+Shift+d")).toBe("tap-only");
+    backend.unregister("CmdOrCtrl+Shift+d");
+  });
+
+  it("注册路径的按压能力：helper = hold；helper 缺失走 fallback = tap-only", async () => {
+    stubPlatform("darwin");
+    const { createDesktopHotkeyBackend } = await import(
+      "../src/main/desktopHotkeyBackend.js"
+    );
+    const backend = createDesktopHotkeyBackend({ logger });
+
+    expect(backend.register("Ctrl+p", { down: vi.fn(), up: vi.fn() })).toBe(true);
+    expect(backend.registrationMode?.("Ctrl+p")).toBe("hold");
+    const child = mocks.children[0]!;
+    child.stdout.emit("data", Buffer.from('{"type":"down"}\n{"type":"up"}\n'));
+    backend.unregister("Ctrl+p");
+
+    // 符号键 helper 不支持 → 直接走 globalShortcut 兜底。
+    expect(backend.register("Ctrl+/", { down: vi.fn(), up: vi.fn() })).toBe(true);
+    expect(backend.registrationMode?.("Ctrl+/")).toBe("tap-only");
+    expect(mocks.fallbackRegister).toHaveBeenCalledTimes(1);
+    backend.unregister("Ctrl+/");
   });
 });

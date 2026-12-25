@@ -63,6 +63,9 @@
     "packages/formal-proof",
     "apps/quin-cli",
     "docs/electron",
+    // 设计稿 HTML 生成脚本（一次性设计物料：页面模板与静态样式块天然超 400 行，不在产品代码路径内）。
+    "docs/design/enterprise-v4",
+    "docs/design/enterprise-v4.1",
     // 生成的工件（由 scripts/build-cua-helper.mjs 产出，行数由打包器决定，不受 400 行约束约束）。
     "packages/quin-cua/windows/helper-entry.cjs"
   ]

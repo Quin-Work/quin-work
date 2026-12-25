@@ -8,6 +8,7 @@ const idID: Record<string, string> = {
   "settings.launcher.hotkeyUnavailable.other": "Gagal mendaftarkan pintasan; mungkin sedang dipakai aplikasi lain",
   "settings.launcher.hotkeyUnavailable.openSettings": "Buka Pengaturan Sistem",
   "settings.launcher.hotkeyUnavailable.retry": "Periksa lagi",
+  "settings.launcher.hotkeyUnavailable.tapOnly": "Tahan untuk mendikte tidak tersedia di sini; pintasan ini hanya mendukung ketuk untuk memanggil",
   "settings.launcher.shortcut": "Pintasan pemanggil",
   "settings.launcher.shortcutHint": "Biarkan kosong untuk tidak mendaftarkan hotkey global. Bawaan: {default}.",
   "settings.launcher.sound": "Suara pemberitahuan",

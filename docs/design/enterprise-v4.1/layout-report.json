@@ -1,0 +1,102 @@
+{
+  "checks": [
+    {
+      "id": "desktop-workbench",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docW": 1440,
+      "docH": 900,
+      "overflowX": 0,
+      "boxes": {
+        ".tl-inner": {
+          "ch": 655,
+          "sh": 655,
+          "cw": 740,
+          "sw": 740
+        },
+        ".timeline": {
+          "ch": 711,
+          "sh": 711,
+          "cw": 848,
+          "sw": 848
+        },
+        ".sp-body": {
+          "ch": 738,
+          "sh": 738,
+          "cw": 335,
+          "sw": 335
+        }
+      }
+    },
+    {
+      "id": "admin-console",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docW": 1440,
+      "docH": 900,
+      "overflowX": 0,
+      "boxes": {
+        ".a-detail-body": {
+          "ch": 530,
+          "sh": 530,
+          "cw": 298,
+          "sw": 298
+        },
+        ".a-grid": {
+          "ch": 627,
+          "sh": 627,
+          "cw": 1184,
+          "sw": 1184
+        }
+      }
+    },
+    {
+      "id": "mobile-tasks",
+      "innerWidth": 430,
+      "innerHeight": 900,
+      "docW": 430,
+      "docH": 900,
+      "overflowX": 0,
+      "boxes": {
+        ".m-content": {
+          "ch": 676,
+          "sh": 676,
+          "cw": 388,
+          "sw": 388
+        }
+      }
+    },
+    {
+      "id": "mobile-run",
+      "innerWidth": 430,
+      "innerHeight": 900,
+      "docW": 430,
+      "docH": 900,
+      "overflowX": 0,
+      "boxes": {
+        ".m-content": {
+          "ch": 695,
+          "sh": 695,
+          "cw": 388,
+          "sw": 388
+        }
+      }
+    },
+    {
+      "id": "mobile-approval",
+      "innerWidth": 430,
+      "innerHeight": 900,
+      "docW": 430,
+      "docH": 900,
+      "overflowX": 0,
+      "boxes": {
+        ".m-content": {
+          "ch": 661,
+          "sh": 661,
+          "cw": 388,
+          "sw": 388
+        }
+      }
+    }
+  ]
+}

@@ -8,6 +8,7 @@ const esES: Record<string, string> = {
   "settings.launcher.hotkeyUnavailable.other": "No se pudo registrar el atajo; puede estar en uso por otra aplicación",
   "settings.launcher.hotkeyUnavailable.openSettings": "Abrir Ajustes del Sistema",
   "settings.launcher.hotkeyUnavailable.retry": "Comprobar de nuevo",
+  "settings.launcher.hotkeyUnavailable.tapOnly": "Mantener pulsado para dictar no está disponible aquí; este atajo solo admite pulsación breve para invocar",
   "settings.launcher.shortcut": "Atajo de invocación",
   "settings.launcher.shortcutHint": "Déjalo vacío para no registrar un atajo global. Predeterminado: {default}.",
   "settings.launcher.sound": "Sonidos de aviso",

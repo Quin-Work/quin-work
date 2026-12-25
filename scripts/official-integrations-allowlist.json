@@ -384,6 +384,18 @@
       "kind": "byok",
       "category": "dev-script",
       "reason": "开发期手动验证脚本：以官方端点为示例 provider 跑一次真实请求，属 BYOK 调试路径，不参与打包产物。"
+    },
+    {
+      "path": "packages/desktop/test/desktopCommandHandlers.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例把官方域名（一个 z.ai 子域、一个 bigmodel 子域）当作「不受信任反馈 URL 必须被拒」的负向断言输入，不构成官方集成。"
+    },
+    {
+      "path": "packages/shared/test/providerModelDiscovery.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点（bigmodel 的 open 子域）作为 BYOK 自定义 baseUrl 的候选端点构造示例，不内置凭据也不调用官方服务。"
     }
   ]
 }

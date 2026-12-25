@@ -876,9 +876,16 @@ export type LauncherHotkeyUnavailableReason =
   | "invalid"
   | "unavailable";
 
+/**
+ * 热键按压能力：
+ * - hold = 原生键盘钩子提供 down/up 两相（支持「按住听写」）；
+ * - tap-only = Electron globalShortcut 降级路径，只有单击触发（按住听写不可用）。
+ */
+export type LauncherHotkeyPressMode = "hold" | "tap-only";
+
 /** 启动器热键在系统层面的真实状态（给设置页/启动器展示引导与重试入口，不能把失败吞成成功）。 */
 export type LauncherHotkeyStatus =
-  | { state: "registered"; accelerator: string }
+  | { state: "registered"; accelerator: string; mode?: LauncherHotkeyPressMode }
   | { state: "disabled" }
   | { state: "unavailable"; accelerator: string; reason: LauncherHotkeyUnavailableReason };
 

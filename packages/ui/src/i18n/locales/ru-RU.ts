@@ -15,6 +15,7 @@ const ruRU: Record<string, string> = {
   "settings.launcher.hotkeyUnavailable.other": "Не удалось зарегистрировать сочетание: возможно, его использует другое приложение",
   "settings.launcher.hotkeyUnavailable.openSettings": "Открыть системные настройки",
   "settings.launcher.hotkeyUnavailable.retry": "Проверить снова",
+  "settings.launcher.hotkeyUnavailable.tapOnly": "Удержание для диктовки недоступно в этой среде; это сочетание поддерживает только нажатие для вызова",
   "settings.launcher.shortcut": "Клавиша вызова",
   "settings.launcher.shortcutHint": "Оставьте пустым, чтобы не регистрировать глобальную горячую клавишу. По умолчанию: {default}.",
   "settings.launcher.sound": "Звуковые сигналы",

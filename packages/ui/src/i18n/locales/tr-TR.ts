@@ -8,6 +8,7 @@ const trTR: Record<string, string> = {
   "settings.launcher.hotkeyUnavailable.other": "Kısayol kaydedilemedi; başka bir uygulama tarafından kullanılıyor olabilir",
   "settings.launcher.hotkeyUnavailable.openSettings": "Sistem Ayarlarını Aç",
   "settings.launcher.hotkeyUnavailable.retry": "Yeniden Denetle",
+  "settings.launcher.hotkeyUnavailable.tapOnly": "Burada basılı tutarak dikte kullanılamaz; bu kısayol yalnızca dokunarak çağırmayı destekler",
   "settings.launcher.shortcut": "Çağırma kısayolu",
   "settings.launcher.shortcutHint": "Genel kısayol tuşu kaydetmemek için boş bırakın. Varsayılan: {default}.",
   "settings.launcher.sound": "Uyarı sesleri",

@@ -57,7 +57,27 @@ export function LauncherHotkeyStatusNotice({ className }: { className?: string }
   const platform = useOptionalPlatform();
   const { status, retry } = useLauncherHotkeyStatus(platform);
 
-  if (!status || status.state !== "unavailable") return null;
+  if (!status) return null;
+
+  // 已注册但只有单击触发能力（helper 不可用，Electron globalShortcut 兜底）：如实提示不支持按住听写。
+  if (status.state === "registered" && status.mode === "tap-only") {
+    return (
+      <div
+        role="status"
+        data-testid="launcher-hotkey-status-tap-only"
+        className={cn(
+          "flex flex-wrap items-center gap-2 text-ui-sm text-foreground",
+          className,
+        )}
+      >
+        <span className="min-w-0 flex-1 text-warning">
+          {intl.formatMessage({ id: "settings.launcher.hotkeyUnavailable.tapOnly" })}
+        </span>
+      </div>
+    );
+  }
+
+  if (status.state !== "unavailable") return null;
 
   const isAccessibility = status.reason === "accessibility";
   const messageId = isAccessibility

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import test from "node:test";
+import { DEFAULT_ASSISTANT_NAME } from "@quin/shared/persona";
 import { createIdentityService } from "../src/identity/identityService.js";
 
 /**
@@ -31,7 +32,7 @@ test("读身份不建文件；目录落在 <dataRootDir>/identity", async () => 
 
     assert.equal(view.directory, join(root, "identity"));
     assert.deepEqual(view.files, { identity: null, soul: null, user: null });
-    assert.equal(view.snapshot.assistantName, "Quin");
+    assert.equal(view.snapshot.assistantName, DEFAULT_ASSISTANT_NAME);
     assert.equal(view.snapshot.assistantNameSource, "default");
     assert.equal(view.snapshot.userAddress, undefined);
     await assert.rejects(readdir(join(root, "identity")), /ENOENT/);
@@ -45,7 +46,7 @@ test("ensureIdentityFiles 补齐三个文件，第二次调用不再新建", asy
   try {
     const first = await service.ensureIdentityFiles();
     assert.deepEqual([...first.created].sort(), [...FILES].sort());
-    assert.equal(first.view.snapshot.assistantName, "Quin");
+    assert.equal(first.view.snapshot.assistantName, DEFAULT_ASSISTANT_NAME);
 
     const second = await service.ensureIdentityFiles();
     assert.deepEqual(second.created, []);

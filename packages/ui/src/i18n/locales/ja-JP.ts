@@ -15,6 +15,7 @@ const jaJP: Record<string, string> = {
   "settings.launcher.hotkeyUnavailable.other": "ショートカットを登録できませんでした。他のアプリが使用している可能性があります",
   "settings.launcher.hotkeyUnavailable.openSettings": "システム設定を開く",
   "settings.launcher.hotkeyUnavailable.retry": "再検出",
+  "settings.launcher.hotkeyUnavailable.tapOnly": "この環境では長押しでの音声入力は利用できません。このショートカットはタップによる呼び出しのみ対応しています",
   "settings.launcher.shortcut": "呼び出しショートカット",
   "settings.launcher.shortcutHint": "空欄にするとグローバルホットキーを登録しません。既定: {default}。",
   "settings.launcher.sound": "通知音",

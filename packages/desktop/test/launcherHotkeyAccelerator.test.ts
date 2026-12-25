@@ -8,10 +8,10 @@ describe("toLauncherHotkeyAccelerator", () => {
     expect(toLauncherHotkeyAccelerator("F9")).toBe("F9");
   });
 
-  it("组合键转 Electron 加速键；空串/无法映射返回 null", () => {
-    expect(toLauncherHotkeyAccelerator("CmdOrCtrl+Shift+Space")).toBe(
-      "CommandOrControl+Shift+Space",
-    );
+  it("组合键原样输出为内核规范绑定串（不再转 Electron 格式；helper 自己解析）", () => {
+    expect(toLauncherHotkeyAccelerator("CmdOrCtrl+Shift+Space")).toBe("CmdOrCtrl+Shift+Space");
+    expect(toLauncherHotkeyAccelerator("Ctrl+p")).toBe("Ctrl+p");
+    expect(toLauncherHotkeyAccelerator("  Shift+Ctrl+p  ")).toBe("Ctrl+Shift+p");
     expect(toLauncherHotkeyAccelerator("")).toBeNull();
     expect(toLauncherHotkeyAccelerator("CmdOrCtrl+Escape")).toBeNull();
   });

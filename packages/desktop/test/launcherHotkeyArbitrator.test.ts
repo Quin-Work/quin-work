@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { GlobalHotkeyArbitrator, type HotkeyBackend } from "../src/main/launcherHotkeyArbitrator.js";
+import {
+  GlobalHotkeyArbitrator,
+  createTriggerDebounce,
+  type HotkeyBackend,
+} from "../src/main/launcherHotkeyArbitrator.js";
 
 function createBackend(options?: { reject?: boolean }) {
   const registered = new Map<string, unknown>();
@@ -85,4 +89,41 @@ test("releaseOwner 只释放该 owner 的热键，dispose 释放全部", () => {
   arb.dispose();
   assert.equal(registered.size, 0);
   assert.deepEqual(arb.list(), []);
+});
+
+test("后端 registrationMode 透传到注册结果（后端不提供时不带 mode 字段）", () => {
+  const { backend } = createBackend();
+  const arb = new GlobalHotkeyArbitrator(backend);
+  // 旧后端（无 registrationMode）：结果保持原形状，便于旧断言/旧调用方无感。
+  assert.deepEqual(arb.register("launcher", "Ctrl+p", { down: () => {} }), {
+    ok: true,
+    accelerator: "Ctrl+p",
+  });
+
+  const modeBackend: HotkeyBackend = {
+    ...backend,
+    registrationMode: () => "hold",
+  };
+  const arbWithMode = new GlobalHotkeyArbitrator(modeBackend);
+  assert.deepEqual(arbWithMode.register("launcher", "Ctrl+p", { down: () => {} }), {
+    ok: true,
+    accelerator: "Ctrl+p",
+    mode: "hold",
+  });
+});
+
+test("globalShortcut 单击兜底的去抖：窗口内重复触发被吞掉，窗口外放行", () => {
+  let current = 0;
+  const allow = createTriggerDebounce(400, () => current);
+  assert.equal(allow(), true);
+  current = 100;
+  assert.equal(allow(), false);
+  current = 399;
+  assert.equal(allow(), false);
+  current = 400;
+  assert.equal(allow(), true);
+  current = 750;
+  assert.equal(allow(), false);
+  current = 900;
+  assert.equal(allow(), true);
 });

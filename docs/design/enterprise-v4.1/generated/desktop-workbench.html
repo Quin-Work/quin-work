@@ -1,0 +1,351 @@
+<!doctype html><html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><title>Quin Work · 桌面端工作台（现有工作台增强）</title><style>
+:root{
+  --font:"Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,"Microsoft YaHei",monospace;
+  --ui:14px; --ui-sm:12px; --ui-xs:10px;
+  --bg:#fafafa; --sidebar:#f5f5f5; --panel:#ffffff; --panel2:#f7f7f7;
+  --surface:rgba(10,10,10,.03); --hover:rgba(10,10,10,.06); --selected:rgba(10,10,10,.08);
+  --fg:#404040; --fg-strong:#171717; --fg2:rgba(64,64,64,.68); --fg3:rgba(64,64,64,.58); --fg4:rgba(64,64,64,.3);
+  --border:rgba(10,10,10,.10); --border2:rgba(10,10,10,.16); --border-strong:rgba(10,10,10,.22);
+  --primary:#0a0a0a; --primary-fg:#fafafa;
+  --brand:#00a6f4; --brand-bg:rgba(0,166,244,.10); --link:#0369a1;
+  --green:#15803d; --green-bg:rgba(22,163,74,.10);
+  --amber:#b45309; --amber-bg:rgba(245,158,11,.12);
+  --red:#b91c1c; --red-bg:rgba(239,68,68,.10);
+  --r-xs:2px; --r-sm:4px; --r-md:6px; --r-lg:8px; --r-xl:12px; --r-2xl:16px;
+}
+:root[data-theme="dark"]{
+  --bg:#171717; --sidebar:#1a1a1a; --panel:#262626; --panel2:#1f1f1f;
+  --surface:rgba(255,255,255,.04); --hover:rgba(255,255,255,.07); --selected:rgba(255,255,255,.10);
+  --fg:#e5e5e5; --fg-strong:#fafafa; --fg2:rgba(229,229,229,.68); --fg3:rgba(229,229,229,.58); --fg4:rgba(229,229,229,.3);
+  --border:rgba(250,250,250,.10); --border2:rgba(250,250,250,.16); --border-strong:rgba(250,250,250,.22);
+  --primary:#fafafa; --primary-fg:#0a0a0a;
+  --brand:#38bdf8; --brand-bg:rgba(56,189,248,.12); --link:#7dd3fc;
+  --green:#4ade80; --green-bg:rgba(74,222,128,.12);
+  --amber:#fbbf24; --amber-bg:rgba(251,191,36,.12);
+  --red:#f87171; --red-bg:rgba(248,113,113,.12);
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:var(--ui);line-height:1.45;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+.ic{display:block;flex:none}
+.muted{color:var(--fg2)}.faint{color:var(--fg3)}.strong{color:var(--fg-strong)}
+.truncate{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;align-items:center}.between{display:flex;align-items:center;justify-content:space-between}
+.grow{flex:1;min-width:0}.spacer{flex:1}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--av,#0f766e);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none}
+.avatar.sm{width:22px;height:22px;font-size:10px}
+.avatar.lg{width:38px;height:38px;font-size:13px}
+.btn{height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--r-md);padding:0 12px;font-size:13px;font-weight:500;white-space:nowrap;border:1px solid transparent}
+.btn.primary{background:var(--primary);color:var(--primary-fg)}
+.btn.outline{background:var(--panel);border-color:var(--border);color:var(--fg-strong)}
+.btn.ghost{color:var(--fg2)}
+.btn.sm{height:28px;padding:0 9px;font-size:12px;border-radius:var(--r-md)}
+.btn.icon{width:28px;padding:0}
+.btn .ic{width:14px;height:14px}
+.tag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--panel2);color:var(--fg2);font-size:10.5px;font-weight:500;white-space:nowrap}
+.tag.green{color:var(--green);background:var(--green-bg);border-color:transparent}
+.tag.amber{color:var(--amber);background:var(--amber-bg);border-color:transparent}
+.tag.red{color:var(--red);background:var(--red-bg);border-color:transparent}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex:none}
+.dot.green{background:var(--green)}.dot.amber{background:var(--amber)}.dot.red{background:var(--red)}.dot.muted{background:var(--fg4)}
+.progress{height:4px;border-radius:99px;background:var(--surface);overflow:hidden;display:block}
+.progress>span{display:block;height:100%;background:var(--primary);opacity:.8;border-radius:inherit}
+.scroll{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+.scroll::-webkit-scrollbar{width:6px}.scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+
+.app{width:100vw;height:100vh;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.titlebar{height:40px;flex:none;background:var(--sidebar);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:2px;padding:0 8px 0 6px;user-select:none}
+.tb-btn{width:28px;height:28px;border-radius:var(--r-md);display:inline-flex;align-items:center;justify-content:center;color:var(--fg2);flex:none}
+.tb-btn:hover{background:var(--hover);color:var(--fg-strong)}
+.tb-btn.disabled{color:var(--fg4)}
+.tb-menu{display:flex;align-items:center;gap:2px;margin-left:4px}
+.tb-menu span{font-size:12px;color:var(--fg2);padding:4px 8px;border-radius:var(--r-sm)}
+.tb-update{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--fg2);padding:3px 6px;border-radius:var(--r-sm);margin-left:2px}
+.tb-update:hover{background:var(--hover)}
+.win-controls{display:flex;align-items:center;gap:2px;margin-left:6px}
+.win-controls span{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-md);color:var(--fg2)}
+.win-controls span:hover{background:var(--hover)}
+.win-controls span.close:hover{background:var(--red);color:#fff}
+.shell{flex:1;min-height:0;display:flex}
+.sidebar{width:256px;flex:none;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.side-top{flex:none;padding:8px 8px 6px;display:flex;flex-direction:column;gap:1px}
+.side-btn{height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:var(--r-lg);font-size:14px;color:var(--fg);width:100%;text-align:left}
+.side-btn:hover{background:var(--hover)}
+.side-btn .ic{color:var(--fg2)}
+.side-btn .key{margin-left:auto;font-size:10px;color:var(--fg3);font-family:var(--font)}
+.side-btn .count{margin-left:auto;font-size:11px;color:var(--fg3)}
+.side-sep{height:1px;background:var(--border);margin:6px 12px 0}
+.side-main{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:8px 8px 0}
+.side-tools{display:flex;align-items:center;justify-content:space-between;padding:0 8px;height:24px}
+.side-tools b{font-size:12px;font-weight:500;color:var(--fg2)}
+.side-tools .row{gap:2px;color:var(--fg3)}
+.side-tools .tb-btn{width:22px;height:22px}
+.proj-group{display:flex;flex-direction:column;gap:1px}
+.proj-row{height:28px;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:var(--r-sm);font-size:13px;color:var(--fg);text-align:left}
+.proj-row:hover{background:var(--hover)}
+.proj-row .meta{margin-left:auto;font-size:10px;color:var(--fg3)}
+.task-row{height:32px;display:flex;align-items:center;gap:8px;padding:0 8px 0 28px;border-radius:var(--r-lg);font-size:13px;color:var(--fg2);position:relative}
+.task-row:hover{background:var(--hover);color:var(--fg-strong)}
+.task-row.active{background:var(--selected);color:var(--fg-strong);font-weight:500}
+.task-row .ic{width:14px;height:14px;color:var(--fg3)}
+.task-row .meta{margin-left:auto;font-size:10px;color:var(--fg3)}
+.task-row .spin{width:12px;height:12px;border:1.5px solid var(--border-strong);border-top-color:var(--fg2);border-radius:50%;animation:spin 1.2s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.side-footer{flex:none;border-top:1px solid var(--border);padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px}
+.usage{display:flex;flex-direction:column;gap:5px;padding:0 2px}
+.usage .row{justify-content:space-between;font-size:11px;color:var(--fg2)}
+.usage .row span:last-child{color:var(--fg3)}
+.user-row{display:flex;align-items:center;gap:8px;padding:4px 2px;border-radius:var(--r-lg)}
+.user-row:hover{background:var(--hover)}
+.user-row .uinfo{flex:1;min-width:0}
+.user-row b{display:block;font-size:12.5px;font-weight:500;color:var(--fg-strong);line-height:1.3}
+.user-row span{display:block;font-size:11px;color:var(--fg3);line-height:1.3}
+.main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.ws-header{height:48px;flex:none;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;background:var(--bg)}
+.ws-title{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px;color:var(--fg2)}
+.ws-title .proj{color:var(--fg2);font-size:13px}.ws-title .sep{color:var(--fg4)}
+.ws-title b{font-weight:500;color:var(--fg-strong);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg3);margin-left:2px;white-space:nowrap}
+.ws-meta .ic{width:13px;height:13px}
+.ws-actions{display:flex;align-items:center;gap:2px}
+.ws-actions .tb-btn.active{background:var(--selected);color:var(--fg-strong)}
+.body{flex:1;min-height:0;display:flex}
+.chat-col{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.timeline{flex:1;min-height:0;overflow:hidden;padding:20px 28px 0}
+.tl-inner{width:100%;max-width:740px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.user-row-msg{display:flex;justify-content:flex-end}
+.user-bubble{max-width:560px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl) var(--r-sm) var(--r-xl) var(--r-xl);padding:10px 13px;font-size:14px;line-height:1.6;color:var(--fg-strong)}
+.assistant{display:flex;flex-direction:column;gap:10px}
+.as-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fg3)}
+.as-meta b{font-size:13px;font-weight:500;color:var(--fg-strong)}
+.plan-block{border-left:2px solid var(--border);padding:1px 0 1px 12px;display:flex;flex-direction:column;gap:6px}
+.plan-head{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg2)}
+.plan-row{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--fg2);line-height:1.45}
+.plan-row .ic{width:14px;height:14px;margin-top:2px;color:var(--fg3)}
+.plan-row.done .ic{color:var(--green)}
+.plan-row.active{color:var(--fg-strong)}
+.plan-row.active .spinner{width:13px;height:13px;border:1.5px solid var(--border-strong);border-top-color:var(--fg2);border-radius:50%;margin-top:2px;flex:none;animation:spin 1s linear infinite}
+.tool-call{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--panel);padding:7px 10px;display:flex;align-items:center;gap:9px}
+.tool-call .ic{width:15px;height:15px;color:var(--fg2)}
+.tool-call .tmain{flex:1;min-width:0}
+.tool-call .tname{font-size:13px;font-weight:500;color:var(--fg-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tool-call .tsub{font-size:11.5px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.tool-call .tstatus{font-size:11px;color:var(--fg3);white-space:nowrap;display:flex;align-items:center;gap:5px}
+.tool-call .tchev{color:var(--fg4)}
+.answer{font-size:14px;line-height:1.7;color:var(--fg);display:flex;flex-direction:column;gap:8px}
+.answer p{margin:0}
+.answer b{color:var(--fg-strong);font-weight:600}
+.cite{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;margin:0 1px;border:1px solid var(--border2);border-radius:var(--r-sm);background:var(--panel);font-size:10px;line-height:1;color:var(--fg2);vertical-align:1px;font-family:var(--mono)}
+.approval{border:1px solid var(--border-strong);border-radius:var(--r-lg);background:var(--panel);padding:9px 11px;display:flex;flex-direction:column;gap:7px}
+.approval .ahead{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--fg-strong)}
+.approval .ahead .ic{width:15px;height:15px;color:var(--amber)}
+.approval .ahead .tag{margin-left:auto}
+.approval .adesc{font-size:12px;color:var(--fg2);line-height:1.5}
+.approval .arow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.artifact{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--panel);padding:8px 10px;display:flex;align-items:center;gap:10px}
+.file-icon{width:34px;height:34px;border-radius:var(--r-md);background:var(--panel2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--fg2);letter-spacing:.02em;flex:none}
+.artifact .aname{font-size:13px;font-weight:500;color:var(--fg-strong)}
+.artifact .ameta{font-size:11.5px;color:var(--fg3);margin-top:1px}
+.artifact .aprog{width:120px;margin-top:5px}
+.composer-wrap{flex:none;padding:8px 28px 14px;background:var(--bg)}
+.composer{max-width:740px;margin:0 auto;border:1px solid var(--border);border-radius:var(--r-xl);background:var(--panel);padding:10px 12px 8px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.composer .ph{font-size:14px;color:var(--fg3);min-height:26px;line-height:1.5;padding:2px 2px 6px}
+.composer .tools{display:flex;align-items:center;gap:2px}
+.composer .tools .tb-btn{width:28px;height:28px}
+.composer .tright{margin-left:auto;display:flex;align-items:center;gap:4px}
+.pill{height:28px;display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:var(--r-md);font-size:12px;color:var(--fg2);white-space:nowrap}
+.pill:hover{background:var(--hover)}
+.pill .ic{width:13px;height:13px}
+.ctx-ring{width:26px;height:26px;position:relative;display:inline-flex;align-items:center;justify-content:center;font-size:8px;font-weight:600;color:var(--fg2);flex:none}
+.ctx-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.send-btn{width:30px;height:30px;border-radius:var(--r-lg);background:var(--primary);color:var(--primary-fg);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.send-btn .ic{width:15px;height:15px}
+.side-pane{width:336px;flex:none;border-left:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.sp-tabs{height:36px;flex:none;border-bottom:1px solid var(--border);display:flex;align-items:stretch;padding:0 6px;gap:2px}
+.sp-tab{height:36px;display:inline-flex;align-items:center;gap:5px;padding:0 9px;font-size:12px;color:var(--fg3);border-bottom:2px solid transparent;white-space:nowrap}
+.sp-tab:hover{color:var(--fg2)}
+.sp-tab.active{color:var(--fg-strong);font-weight:500;border-bottom-color:var(--fg-strong)}
+.sp-tab .n{font-size:10px;color:var(--fg3)}
+.sp-body{flex:1;min-height:0;overflow:hidden;padding:14px 16px;display:flex;flex-direction:column;gap:16px}
+.sp-title{font-size:12px;font-weight:500;color:var(--fg2);display:flex;align-items:center;justify-content:space-between}
+.source-list{display:flex;flex-direction:column}
+.source-item{padding:9px 0;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:8px}
+.source-item:last-child{border-bottom:0}
+.source-type{width:34px;height:18px;border-radius:var(--r-sm);background:var(--panel2);border:1px solid var(--border);color:var(--fg3);font-size:9.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+.source-item .stitle{font-size:12.5px;color:var(--fg-strong);line-height:1.4;font-weight:500}
+.source-item .smeta{font-size:11px;color:var(--fg3);margin-top:2px;line-height:1.4}
+.source-item .sopen{color:var(--fg3);flex:none;margin-top:2px}
+.kv{display:flex;flex-direction:column;gap:7px}
+.kv-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;font-size:12px}
+.kv-row span:first-child{color:var(--fg3);white-space:nowrap}
+.kv-row span:last-child{color:var(--fg2);text-align:right}
+.sp-foot{flex:none;border-top:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--fg2)}
+</style></head><body><script>const q=new URLSearchParams(location.search);if(q.get('theme'))document.documentElement.dataset.theme=q.get('theme');</script><div class="app">
+    <div class="titlebar">
+      <button class="tb-btn"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+      <button class="tb-btn"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+      <button class="tb-btn disabled"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <span class="tb-update"><svg class="ic " width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg> 更新</span>
+      <div class="tb-menu"><span>文件</span><span>编辑</span><span>视图</span><span>帮助</span></div>
+      <div class="spacer"></div>
+      <div class="win-controls"><span><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></span><span><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg></span><span class="close"><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></span></div>
+    </div>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="side-top">
+          <button class="side-btn"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 9 9 0 0 1-3.8-.8L3 21l1.8-5a8.3 8.3 0 0 1-.8-3.7A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z"/><path d="M12 8v7M8.5 11.5h7"/></svg><span>新建任务</span><span class="key">⌘N</span></button>
+          <button class="side-btn"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>命令中心</span><span class="key">⌘K</span></button>
+          <button class="side-btn"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>自动化</span></button>
+          <button class="side-btn"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg><span>插件</span></button>
+          <button class="side-btn"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg><span>会议</span></button>
+          <button class="side-btn"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2Z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z"/></svg><span>资料库</span></button>
+          <button class="side-btn"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M9 7h7M9 11h7"/></svg><span>知识库</span></button>
+          <button class="side-btn"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg><span>审批</span><span class="count">2</span></button>
+        </div>
+        <div class="side-sep"></div>
+        <div class="side-main scroll">
+          <div class="side-tools"><b>项目</b><div class="row"><button class="tb-btn"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="tb-btn"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8Z"/></svg></button></div></div>
+          <div class="proj-group">
+            <button class="proj-row "><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span class="truncate">Q4 华东区续约</span></button>
+            <button class="task-row active"><span class="spin"></span><span class="truncate">续约风险分析</span><span class="meta">3/5</span></button>
+            <button class="task-row "><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 17v-4h2.2a1.4 1.4 0 0 1 0 2.8H9"/></svg><span class="truncate">续约汇报 PPT</span><span class="meta">68%</span></button>
+            <button class="task-row "><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg><span class="truncate">合同条款对比</span></button>
+          </div>
+          <div class="proj-group">
+            <button class="proj-row "><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span class="truncate">2026 产品战略</span></button>
+            <button class="proj-row "><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span class="truncate">合规与审计准备</span></button>
+            <button class="proj-row "><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span class="truncate">客户成功知识库</span></button>
+          </div>
+          <div class="side-tools" style="margin-top:2px"><b>最近对话</b></div>
+          <div class="proj-group">
+            <button class="task-row" style="padding-left:10px"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 9 9 0 0 1-3.8-.8L3 21l1.8-5a8.3 8.3 0 0 1-.8-3.7A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z"/><path d="M12 8v7M8.5 11.5h7"/></svg><span class="truncate">整理本周客户成功周报</span><span class="meta">昨天</span></button>
+            <button class="task-row" style="padding-left:10px"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 9 9 0 0 1-3.8-.8L3 21l1.8-5a8.3 8.3 0 0 1-.8-3.7A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z"/><path d="M12 8v7M8.5 11.5h7"/></svg><span class="truncate">Qwen3 与 DeepSeek 模型对比</span><span class="meta">周一</span></button>
+            <button class="task-row" style="padding-left:10px"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 9 9 0 0 1-3.8-.8L3 21l1.8-5a8.3 8.3 0 0 1-.8-3.7A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z"/><path d="M12 8v7M8.5 11.5h7"/></svg><span class="truncate">差旅与费用报销制度查询</span><span class="meta">12/22</span></button>
+          </div>
+        </div>
+        <div class="side-footer">
+          <div class="usage">
+            <div class="row"><span>本月用量</span><span>81.6M / 120M</span></div>
+            <span class="progress"><span style="width:68%"></span></span>
+          </div>
+          <div class="user-row">
+            <span class="avatar " style="--av:#0f766e">林</span>
+            <div class="uinfo"><b>林知远</b><span>产品负责人 · 企业管理员</span></div>
+            <svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+          </div>
+        </div>
+      </aside>
+      <main class="main">
+        <header class="ws-header">
+          <div class="ws-title">
+            <svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+            <span class="proj">Q4 华东区续约</span>
+            <span class="sep">/</span>
+            <b>续约风险分析</b>
+            <svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="ws-meta"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 7.5v9M18 10.5c0 4-7 2.5-12 6"/></svg> main <span class="dot green"></span> 运行中 · 步骤 3/5</div>
+          <div class="spacer"></div>
+          <div class="ws-actions">
+            <button class="tb-btn"><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.8 7.4-4.3M8.3 13.2l7.4 4.3"/></svg></button>
+            <button class="tb-btn"><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 6-6-6-6M12 19h8"/></svg></button>
+            <button class="tb-btn active"><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+          </div>
+        </header>
+        <div class="body">
+          <section class="chat-col">
+            <div class="timeline">
+              <div class="tl-inner">
+                <div class="user-row-msg"><div class="user-bubble">请分析星海集团 Q4 续约风险，重点看近 90 天客户成功记录、产品使用率、未关闭工单和竞品动态，并结合制度判断是否需要提前续约。</div></div>
+                <div class="assistant">
+                  <div class="as-meta"><b>Quin Agent</b><span>Qwen3-235B</span><span>·</span><span>2m 14s</span><span>·</span><span>已调用 2 个工具</span></div>
+                  <div class="plan-block">
+                    <div class="plan-head"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.3 2.3 4.7-4.8"/></svg> 执行计划 · 已完成 2 / 5</div>
+                    <div class="plan-row done"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> 理解任务与数据权限</div>
+                    <div class="plan-row done"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> 检索企业知识库与知识图谱</div>
+                    <div class="plan-row active"><span class="spinner"></span> 查询 CRM 续约记录与未关闭工单</div>
+                    <div class="plan-row"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg> 核验外部竞品动态</div>
+                    <div class="plan-row"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg> 生成结论与汇报材料</div>
+                  </div>
+                  <div class="tool-call">
+                    <svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M9 7h7M9 11h7"/></svg>
+                    <div class="tmain"><div class="tname">知识检索 · 客户成功知识库 / 制度与流程</div><div class="tsub">命中 14 个片段：RAG 8、Wiki 4、图谱 2</div></div>
+                    <span class="tstatus"><svg class="ic " width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> 完成</span>
+                    <svg class="ic tchev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                  </div>
+                  <div class="tool-call">
+                    <svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+                    <div class="tmain"><div class="tname">CRM 查询 · 星海集团续约记录</div><div class="tsub">近 90 天使用率、工单与回款 · 只读</div></div>
+                    <span class="tstatus"><span class="spin" style="width:11px;height:11px"></span> 执行中</span>
+                    <svg class="ic tchev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                  </div>
+                  <div class="answer">
+                    <p>星海集团 Q4 续约风险评级为 <b>中高</b>。产品使用率保持稳定，但近 60 天出现 3 个未关闭 P1 工单，且竞品在采购窗口前进行了两次拜访<span class="cite">1</span><span class="cite">2</span><span class="cite">3</span>。</p>
+                    <p>建议在 12 月 30 日前完成 P1 工单修复承诺与高层拜访；若工单未在 1 月 5 日前闭环，续约概率可能进一步下降<span class="cite">4</span>。</p>
+                  </div>
+                  <div class="approval">
+                    <div class="ahead"><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v6c0 4.6 3 7.8 7.5 9 4.5-1.2 7.5-4.4 7.5-9V6Z"/><path d="M12 8v5M12 16.5h.01"/></svg> 需要审批：读取 CRM 客户使用明细（脱敏）<span class="tag amber">L3</span></div>
+                    <div class="adesc">星海集团 · 12,480 条记录 · 仅允许合同金额、续约日期、工单摘要；有效期 24 小时。</div>
+                    <div class="arow"><span class="faint" style="font-size:11px">来源：合同审查助手 · 等待管理员确认</span><div class="row" style="gap:6px"><button class="btn sm ghost">查看范围</button><button class="btn sm primary">同意并继续</button></div></div>
+                  </div>
+                  <div class="artifact">
+                    <span class="file-icon">PPTX</span>
+                    <div class="grow"><div class="aname">Q4 华东区续约风险汇报.pptx</div><div class="ameta">12 页 · 正在生成第 8 页 · 68%</div><span class="progress aprog"><span style="width:68%"></span></span></div>
+                    <button class="btn sm outline">预览</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="composer-wrap">
+              <div class="composer">
+                <div class="ph">继续输入，或 @ 引用文件、/ 调用技能</div>
+                <div class="tools">
+                  <button class="tb-btn"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L15 3a3.5 3.5 0 0 1 5 5l-9.5 9.5a2 2 0 0 1-3-3L16 6"/></svg></button>
+                  <button class="tb-btn"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button>
+                  <div class="tright">
+                    <span class="pill"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.2 3.6L7 8l3.8 1.4L12 13l1.2-3.6L17 8l-3.8-1.4Z"/></svg> Qwen3-235B <svg class="ic " width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                    <span class="pill">高 <svg class="ic " width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                    <span class="ctx-ring"><svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="var(--border)" stroke-width="2"/><circle cx="13" cy="13" r="10" fill="none" stroke="var(--fg2)" stroke-width="2" stroke-dasharray="42.7 62.8" stroke-linecap="round"/></svg>68%</span>
+                    <button class="send-btn"><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <aside class="side-pane">
+            <div class="sp-tabs">
+              <div class="sp-tab active">来源 <span class="n">14</span></div>
+              <div class="sp-tab">产物 <span class="n">2</span></div>
+              <div class="sp-tab">浏览器</div>
+              <div class="spacer"></div>
+              <button class="tb-btn" style="margin-top:4px"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </div>
+            <div class="sp-body">
+              <div>
+                <div class="sp-title"><span>引用来源</span><span style="font-weight:400;color:var(--fg3)">按相关度</span></div>
+                <div class="source-list">
+                  <div class="source-item"><span class="source-type">RAG</span><div class="grow"><div class="stitle">星海集团 2026 Q3 客户成功复盘</div><div class="smeta">p.12 · 第 3 节 续约风险 · 内部资料</div></div><svg class="ic sopen" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>
+                  <div class="source-item"><span class="source-type">Wiki</span><div class="grow"><div class="stitle">星海集团续约风险</div><div class="smeta">客户成功知识库 · 更新于 2 分钟前</div></div><svg class="ic sopen" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>
+                  <div class="source-item"><span class="source-type">图谱</span><div class="grow"><div class="stitle">星海集团 ↔ 竞品 A ↔ Q4 采购窗口</div><div class="smeta">2 条关系 · 关联 2 份原始文档</div></div><svg class="ic sopen" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>
+                </div>
+              </div>
+              <div>
+                <div class="sp-title"><span>任务信息</span></div>
+                <div class="kv">
+                  <div class="kv-row"><span>运行 ID</span><span>run_01J8F3…</span></div>
+                  <div class="kv-row"><span>模型</span><span>Qwen3-235B · 私有节点</span></div>
+                  <div class="kv-row"><span>知识范围</span><span>客户成功知识库、制度与流程</span></div>
+                  <div class="kv-row"><span>上下文</span><span>136K / 200K · 68%</span></div>
+                  <div class="kv-row"><span>已用时间</span><span>2m 14s</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="sp-foot"><span>在知识库中打开</span><span style="color:var(--fg3)">复制运行 ID</span></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div></body></html>

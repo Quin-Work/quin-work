@@ -9,6 +9,7 @@ const enUS: Record<string, string> = {
   "settings.launcher.hotkeyUnavailable.other": "Shortcut registration failed; it may be in use by another app",
   "settings.launcher.hotkeyUnavailable.openSettings": "Open System Settings",
   "settings.launcher.hotkeyUnavailable.retry": "Check Again",
+  "settings.launcher.hotkeyUnavailable.tapOnly": "Hold-to-dictate is unavailable here; this shortcut only supports tap to summon",
   "settings.launcher.shortcut": "Summon shortcut",
   "settings.launcher.shortcutHint": "Leave empty to not register a global hotkey. Default: {default}.",
   "settings.launcher.sound": "Prompt sounds",

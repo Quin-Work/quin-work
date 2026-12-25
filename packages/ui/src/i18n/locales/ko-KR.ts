@@ -15,6 +15,7 @@ const koKR: Record<string, string> = {
   "settings.launcher.hotkeyUnavailable.other": "단축키를 등록하지 못했습니다. 다른 앱이 사용 중일 수 있습니다",
   "settings.launcher.hotkeyUnavailable.openSettings": "시스템 설정 열기",
   "settings.launcher.hotkeyUnavailable.retry": "다시 확인",
+  "settings.launcher.hotkeyUnavailable.tapOnly": "이 환경에서는 길게 눌러 받아쓰기를 사용할 수 없습니다. 이 단축키는 탭하여 호출만 지원합니다",
   "settings.launcher.shortcut": "호출 단축키",
   "settings.launcher.shortcutHint": "비워 두면 전역 단축키를 등록하지 않습니다. 기본값: {default}.",
   "settings.launcher.sound": "알림음",

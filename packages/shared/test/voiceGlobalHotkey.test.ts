@@ -54,7 +54,6 @@ test("非法格式：未知修饰键、重复修饰键、不在键名白名单�
     "Meta+k", // Electron 的 Meta 不是本仓库的修饰名
     "Command+k",
     "Ctrl+Ctrl+p", // 同一个修饰键写了两遍
-    "CmdOrCtrl+Space", // Space 不在键名白名单（见 shortcutCommands.ts）
     "CmdOrCtrl+Foo",
     "CmdOrCtrl+PP",
   ];
@@ -65,6 +64,15 @@ test("非法格式：未知修饰键、重复修饰键、不在键名白名单�
       `${raw} 必须按非法格式拒绝`,
     );
   }
+});
+
+test("Space 是合法命名键：带主修饰即可注册（与 shortcutCommands 的 NAMED_KEYS 一致）", () => {
+  // Linux 启动器默认绑定同为 Space 族（CmdOrCtrl+Shift+Space）；Space 已进入内核命名键白名单，
+  // 旧断言「Space 不在白名单」已过期，这里钉住当前实现口径。
+  assert.deepEqual(resolveVoiceGlobalHotkeyAccelerator("CmdOrCtrl+Space"), {
+    kind: "ok",
+    accelerator: "CmdOrCtrl+Space",
+  });
 });
 
 test("缺修饰键：裸键与 Shift 组合都拒绝——按下这个键就是打字，注册等于在所有应用里吞字符", () => {

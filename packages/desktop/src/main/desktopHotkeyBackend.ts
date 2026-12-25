@@ -15,11 +15,23 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { app, globalShortcut, systemPreferences } from "electron";
 import { createElectronGlobalHotkeyBackend } from "./desktopLauncherService.js";
+import {
+  resolveGlobalShortcutFallbackAccelerator,
+  resolveHookHelperArgs,
+} from "./desktopHotkeyHelperArgs.js";
 import type {
   HotkeyBackend,
   HotkeyHandlers,
+  HotkeyPressMode,
   HotkeyStatusUnavailableReason,
 } from "./launcherHotkeyArbitrator.js";
+
+// 保持既有导出面：helper 参数解析与 globalShortcut 兜底转换在同包独立模块，
+// 这里统一 re-export，调用方/测试继续从本模块导入。
+export {
+  resolveGlobalShortcutFallbackAccelerator,
+  resolveHookHelperArgs,
+} from "./desktopHotkeyHelperArgs.js";
 
 export interface DesktopHotkeyBackendLogger {
   info: (message: string, ...args: unknown[]) => void;
@@ -42,99 +54,13 @@ export function resolveKeyboardHookHelperPath(platform: NodeJS.Platform = proces
   return existsSync(candidate) ? candidate : null;
 }
 
-const VK_MAP: Record<string, string> = {
-  AltRight: "0xA5",
-  AltLeft: "0xA4",
-  F1: "0x70",
-  F2: "0x71",
-  F3: "0x72",
-  F4: "0x73",
-  F5: "0x74",
-  F6: "0x75",
-  F7: "0x76",
-  F8: "0x77",
-  F9: "0x78",
-  F10: "0x79",
-  F11: "0x7A",
-  F12: "0x7B",
-};
-
-const MAC_KEYCODE_MAP: Record<string, string> = {
-  AltRight: "61",
-  AltLeft: "58",
-  F1: "122",
-  F2: "120",
-  F3: "99",
-  F4: "118",
-  F5: "96",
-  F6: "97",
-  F7: "98",
-  F8: "100",
-  F9: "101",
-  F10: "109",
-  F11: "103",
-  F12: "111",
-};
-
-const X11_KEYSYM_MAP: Record<string, string> = {
-  AltRight: "0xffea",
-  AltLeft: "0xffe9",
-  F1: "0xffbe",
-  F2: "0xffbf",
-  F3: "0xffc0",
-  F4: "0xffc1",
-  F5: "0xffc2",
-  F6: "0xffc3",
-  F7: "0xffc4",
-  F8: "0xffc5",
-  F9: "0xffc6",
-  F10: "0xffc7",
-  F11: "0xffc8",
-  F12: "0xffc9",
-};
-
-/**
- * helper 不可用时，判断这组加速键能否用 Electron globalShortcut 兜底。
- *
- * Electron globalShortcut 不支持把单个修饰键（AltRight/AltLeft）当加速键——此前映射成
- * `Alt+Shift` 会直接抛错（只有修饰符、没有主键），而且语义完全不同。返回 null 表示
- * 无法兜底，调用方必须如实上报不可用，不能偷换成别的键位。
- */
-export function resolveGlobalShortcutFallbackAccelerator(accelerator: string): string | null {
-  const trimmed = accelerator.trim();
-  if (trimmed === "AltRight" || trimmed === "AltLeft") return null;
-  return trimmed;
-}
-
-/** 加速键 → helper 启动参数；组合键或未知键返回 null（走 globalShortcut）。 */
-export function resolveHookHelperArgs(
-  accelerator: string,
-  platform: NodeJS.Platform = process.platform,
-): string[] | null {
-  const trimmed = accelerator.trim();
-  if (!trimmed || trimmed.includes("+")) return null;
-  if (platform === "win32") {
-    const vk = VK_MAP[trimmed];
-    // 吞键模式（参考 Kimi）：右 Alt 不传给前台应用，否则主窗口/其它输入框会收到
-    // 这个按键，且按住 Alt 时的系统焦点行为会干扰启动器输入框聚焦。
-    return vk ? ["--vk", vk] : null;
-  }
-  if (platform === "darwin") {
-    const keycode = MAC_KEYCODE_MAP[trimmed];
-    return keycode ? ["--keycode", keycode] : null;
-  }
-  if (platform === "linux") {
-    const keysym = X11_KEYSYM_MAP[trimmed];
-    return keysym ? ["--keysym", keysym] : null;
-  }
-  return null;
-}
-
 export function createDesktopHotkeyBackend(options: {
   logger: DesktopHotkeyBackendLogger;
 }): HotkeyBackend & { dispose: () => void } {
   const fallback = createElectronGlobalHotkeyBackend();
   const children = new Map<string, ChildProcess>();
+  /** 已注册键位的真实按压能力：helper 路径 = hold，globalShortcut 兜底 = tap-only。 */
+  const registrationModes = new Map<string, HotkeyPressMode>();
   /** 被主动 unregister/退出清理杀掉的 helper：其 close/error 回调不得再触发兜底或恢复轮询。 */
   const stoppedChildren = new WeakSet<ChildProcess>();
   const recoveryTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -209,7 +135,8 @@ export function createDesktopHotkeyBackend(options: {
         reportUnavailable(handlers, "unavailable");
         return false;
       }
-      handlers.onStatusChange?.({ state: "registered" });
+      registrationModes.set(accelerator, "tap-only");
+      handlers.onStatusChange?.({ state: "registered", mode: "tap-only" });
       return true;
     } catch (error) {
       options.logger.warn("[hotkey] globalShortcut.register threw", fallbackAccelerator, error);
@@ -245,7 +172,10 @@ export function createDesktopHotkeyBackend(options: {
       const finishWithoutHelper = (reason: "accessibility" | "tap-create-failed") => {
         if (settled) return;
         settled = true;
-        if (children.get(accelerator) === child) children.delete(accelerator);
+        if (children.get(accelerator) === child) {
+          children.delete(accelerator);
+          registrationModes.delete(accelerator);
+        }
         if (reason === "accessibility") {
           // 主进程负责发起授权提示；裸修饰键没有合法兜底，直接上报未授权并等待授权后自动恢复。
           promptAccessibilityIfNeeded();
@@ -303,7 +233,8 @@ export function createDesktopHotkeyBackend(options: {
         finishWithoutHelper(helperErrorReason ?? "tap-create-failed");
       });
       children.set(accelerator, child);
-      if (reportRegisteredOnSpawn) handlers.onStatusChange?.({ state: "registered" });
+      registrationModes.set(accelerator, "hold");
+      if (reportRegisteredOnSpawn) handlers.onStatusChange?.({ state: "registered", mode: "hold" });
       return true;
     } catch (error) {
       options.logger.warn("[hotkey] helper 启动异常", error);
@@ -324,18 +255,28 @@ export function createDesktopHotkeyBackend(options: {
       }
     }
     children.clear();
+    registrationModes.clear();
   };
   app.once("will-quit", disposeAll);
 
   return {
     register(accelerator, handlers) {
       clearRecoveryTimer(accelerator);
+      // 只有「单击触发」语义的调用方（如语音全局热键只传 trigger，没有 down/up）继续走
+      // Electron globalShortcut：不引入「辅助功能授权」依赖，保持原有可用性。
+      // 需要按住两相（down/up）的调用方（启动器）才必须走原生 helper。
+      const triggerOnly =
+        typeof handlers.trigger === "function" &&
+        typeof handlers.down !== "function" &&
+        typeof handlers.up !== "function";
+      if (triggerOnly) return registerFallback(accelerator, handlers);
       const args = helperPath ? resolveHookHelperArgs(accelerator) : null;
       if (!helperPath || !args) return registerFallback(accelerator, handlers);
       return registerHelper(accelerator, handlers, args, false);
     },
     unregister(accelerator) {
       clearRecoveryTimer(accelerator);
+      registrationModes.delete(accelerator);
       const child = children.get(accelerator);
       if (child) {
         children.delete(accelerator);
@@ -354,6 +295,12 @@ export function createDesktopHotkeyBackend(options: {
           // 非法加速键直接忽略。
         }
       }
+    },
+    registrationMode(accelerator) {
+      const recorded = registrationModes.get(accelerator);
+      if (recorded !== undefined) return recorded;
+      // 尚未注册时的静态判断：有 helper 且有可用参数才具备 hold 能力。
+      return helperPath && resolveHookHelperArgs(accelerator) ? "hold" : "tap-only";
     },
     dispose: disposeAll,
   };

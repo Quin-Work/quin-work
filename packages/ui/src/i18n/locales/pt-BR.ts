@@ -8,6 +8,7 @@ const ptBR: Record<string, string> = {
   "settings.launcher.hotkeyUnavailable.other": "Falha ao registrar o atalho; pode estar em uso por outro aplicativo",
   "settings.launcher.hotkeyUnavailable.openSettings": "Abrir Ajustes do Sistema",
   "settings.launcher.hotkeyUnavailable.retry": "Verificar novamente",
+  "settings.launcher.hotkeyUnavailable.tapOnly": "Segurar para ditar não está disponível aqui; este atalho só suporta toque para invocar",
   "settings.launcher.shortcut": "Atalho de invocação",
   "settings.launcher.shortcutHint": "Deixe vazio para não registrar um atalho global. Padrão: {default}.",
   "settings.launcher.sound": "Sons de aviso",

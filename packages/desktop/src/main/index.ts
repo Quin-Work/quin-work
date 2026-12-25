@@ -238,6 +238,10 @@ import {
 } from "./desktopLauncherService.js";
 import { createDesktopHotkeyBackend } from "./desktopHotkeyBackend.js";
 import {
+  RESIDUAL_QUIN_COMMAND_MARKERS,
+  terminateResidualQuinProcesses,
+} from "./desktopResidualProcessCleanup.js";
+import {
   createForegroundSelection,
   createNativeScreenCapture,
 } from "./desktopNativeCapture.js";
@@ -1401,6 +1405,39 @@ async function setAutoDownloadAndInstallUpdates(enabled: boolean) {
   }
 }
 
+/**
+ * 应用退出时需要等待完成的清理（长期服务 / 独立子进程 / 落盘）。
+ *
+ * 统一在 prepareAppQuit 的退出屏障内按注册顺序 await；will-quit 只做兜底（屏障未覆盖的退出路径）。
+ * 例：协同 hub 落盘、语音全局热键释放、手机配对 server 子进程停止、会议助手关闭、扩展桥关闭、
+ * 启动器/截图服务释放（同步杀掉键盘钩子 helper）。
+ * 背景：打包态手机配对 server 以 ELECTRON_RUN_AS_NODE 复用 Quin Work 可执行文件，主进程退出
+ * 不会带走它；不等待退出会在更新安装后残留旧版本进程（活动监视器里同名）。
+ */
+const appShutdownCleanups: Array<{ label: string; run: () => Promise<void> | void }> = [];
+let appShutdownCleanupsStarted = false;
+
+async function runAppShutdownCleanups(reason: string): Promise<void> {
+  if (appShutdownCleanupsStarted) return;
+  appShutdownCleanupsStarted = true;
+  for (const entry of appShutdownCleanups) {
+    try {
+      await entry.run();
+    } catch (error) {
+      logger.warn(`[app-quit] ${entry.label} cleanup failed (${reason}):`, error);
+    }
+  }
+}
+
+function registerAppShutdownCleanup(label: string, run: () => Promise<void> | void): void {
+  appShutdownCleanups.push({ label, run });
+  // 兜底：prepareAppQuit 未覆盖的退出路径（尚未进入退出屏障就触发 will-quit）仍要清理一次。
+  app.once("will-quit", () => {
+    if (appShutdownCleanupsStarted) return;
+    void runAppShutdownCleanups("will-quit");
+  });
+}
+
 async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"): Promise<void> {
   const selection = selectAppShutdownPolicy(activeAppShutdownKind, kind, process.platform);
   activeAppShutdownKind = selection.kind;
@@ -1466,6 +1503,11 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
     // remote session、attachment 和 transport 都由窗口 Host 持有；这里先清理
     // Main 的请求关联，再由下方每窗口唯一 Host 的 shutdown barrier 释放真实连接与 Agent。
     remoteSessionManager.disposeAllAndWaitForAppShutdown(reason),
+    // 长期服务/独立子进程（协同 hub、语音热键、手机配对 server、会议助手、扩展桥、启动器/截图服务）
+    // 统一在退出屏障内等待完成：它们不随主进程退出被带走，必须显式停止并等真正退出。
+    (async () => {
+      await runAppShutdownCleanups(reason);
+    })(),
     ...hostProcesses.map((child, index) =>
       disposeHostProcessAndWait(
         child,
@@ -1657,7 +1699,12 @@ async function prepareWindowsProcessesForUpdateInstall() {
   logger.info(`[auto-update] preparing Windows update install: trackedAgent=${trackedAgentCount}`);
   logWindowsPackagedResourceSnapshot("before-dispose");
 
-  const resourceLockMarkers = resolveWindowsPackagedResourceLockMarkers(process.resourcesPath);
+  const resourceLockMarkers = [
+    ...resolveWindowsPackagedResourceLockMarkers(process.resourcesPath),
+    // 配对 server（entry-http.js，复用 Quin Work.exe 运行）与随包 helper 不在 resources/glm、
+    // resources/tools 标记内；补上独立子进程标记，避免 Windows 上现有扫描漏掉它们。
+    ...RESIDUAL_QUIN_COMMAND_MARKERS,
+  ];
   // prepareAppQuit 已经用同一屏障回收每窗口唯一 Host，并在 7.5 秒强杀、
   // 9 秒收口；Windows 专项阶段不能再追加一轮等待，也不能用退出前记录的 Host/Agent PID
   // 强杀，因为 PID 可能已经复用。这里只清理实时扫描仍引用随包资源的 runtime 进程，
@@ -2474,6 +2521,10 @@ app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
       win.show();
     }
     win.focus();
+  } else {
+    // macOS 关窗=隐藏、进程驻留（窗口若已被销毁则没有可显示的主窗）；旧实例收到 second-instance
+    // 必须兜底重建/显示主窗口，不能静默吞掉用户的新双击（表现为「好像没打开」）。
+    void primaryWindowCoordinator.ensurePrimaryWindow("second-instance");
   }
 });
 
@@ -2488,9 +2539,18 @@ if (!process.env.QUIN_E2E_RUN_ID?.trim()) {
     );
   });
 }
-app.on("will-quit", () => void chromeExtensionBrowserBridge.close());
+registerAppShutdownCleanup("chrome-extension-bridge", () => chromeExtensionBrowserBridge.close());
 
 app.whenReady().then(async () => {
+  // 启动自愈：清理上次更新/崩溃可能残留的旧版本独立子进程（配对 server / 键盘钩子等 helper；
+  // 打包态配对 server 复用 Quin Work 可执行文件，活动监视器里同名）。fail-open：失败只告警。
+  void terminateResidualQuinProcesses({
+    platform: process.platform,
+    selfPid: process.pid,
+    executablePath: process.execPath,
+    reason: "startup",
+    logger,
+  });
   // Bug 原因：系统凭据库可能不可用——Linux 没有 Secret Service 或 keyring 未解锁、Windows
   // Credential Manager 已满、macOS 授权框被拒绝或登录钥匙串被锁。Main 取不到系统密钥时失败缓存到
   // 进程退出，登录永远保存失败；已绑定系统库的目录丢失密钥后，用户手动删除凭据前一直无法登录。
@@ -2732,6 +2792,17 @@ app.whenReady().then(async () => {
       await prepareAppQuit("auto-update quitAndInstall", "update-install");
       if (process.platform === "win32") {
         await prepareWindowsProcessesForUpdateInstall();
+      } else {
+        // macOS/Linux 没有 Windows 安装器的进程检查（Squirrel 只等主 app 退出）：退出屏障之后
+        // 仍残留的独立子进程（旧版本配对 server / helper 等）在这里扫描终止，避免更新安装后
+        // 留下同名 Quin Work 进程。fail-open，不阻断安装。
+        await terminateResidualQuinProcesses({
+          platform: process.platform,
+          selfPid: process.pid,
+          executablePath: process.execPath,
+          reason: "update-install",
+          logger,
+        });
       }
     },
     settingService: mainSettingService,
@@ -2849,24 +2920,17 @@ app.whenReady().then(async () => {
     },
     checkRemoteTranscriptionReady: () => desktopLauncherBridge.transcriptionReady(),
   });
-  app.once("will-quit", () => {
-    void meetingAssistant.shutdown();
-  });
+  registerAppShutdownCleanup("meeting-assistant", () => meetingAssistant.shutdown());
   registerPlatformIpcHandlers({
     authorizeSkinMediaPath: localMediaPreviewPathRegistry.authorize.bind(
       localMediaPreviewPathRegistry,
     ),
     fetchHelpConfig: readHelpConfig,
     logger,
-    // 长期资源（协同房间 hub）交给 app 的退出流程统一销毁：先落盘再销毁房间，避免最后一段编辑丢失。
+    // 长期资源（协同房间 hub、语音热键、手机配对 server）交给 app 的退出屏障统一销毁/等待退出：
+    // 先落盘再销毁房间，避免最后一段编辑丢失；配对 server 子进程不随主进程退出被带走。
     onShutdown: (cleanup) => {
-      app.once("will-quit", () => {
-        void cleanup().catch((error: unknown) => {
-          logger.warn("[collab-hub] 退出清理失败", {
-            error: error instanceof Error ? error.message : String(error),
-          });
-        });
-      });
+      registerAppShutdownCleanup("platform-ipc", cleanup);
     },
     // CDP-on-guest pivot：renderer `<webview>` dom-ready 上报 guest webContentsId → attach。
     attachBrowserGuest: (key, webContentsId, options) => {
@@ -3206,7 +3270,7 @@ app.whenReady().then(async () => {
     logger.warn("[launcher] start failed", error);
   });
   await refreshDesktopToolHotkeys();
-  app.once("will-quit", () => {
+  registerAppShutdownCleanup("launcher-services", () => {
     desktopLauncherService?.dispose();
     desktopScreenshotService?.dispose();
     desktopLauncherService = null;

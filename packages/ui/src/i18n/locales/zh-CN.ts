@@ -9,6 +9,7 @@ const zhCN: Record<string, string> = {
   "settings.launcher.hotkeyUnavailable.other": "快捷键注册失败，可能被其他应用占用",
   "settings.launcher.hotkeyUnavailable.openSettings": "打开系统设置",
   "settings.launcher.hotkeyUnavailable.retry": "重新检测",
+  "settings.launcher.hotkeyUnavailable.tapOnly": "当前环境仅支持单击唤起，不支持长按听写",
   "settings.launcher.shortcut": "唤起快捷键",
   "settings.launcher.shortcutHint": "留空表示不注册全局热键。默认 {default}。",
   "settings.launcher.sound": "提示音",

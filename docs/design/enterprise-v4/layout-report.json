@@ -1,0 +1,471 @@
+{
+  "createdAt": "2026-12-25T04:59:25.833Z",
+  "counts": {
+    "total": 20,
+    "desktop": 8,
+    "mobile": 4,
+    "admin": 8
+  },
+  "checks": [
+    {
+      "id": "d01-home",
+      "group": "desktop",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": {
+          "clientWidth": 1196,
+          "scrollWidth": 1196,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "adminContent": null,
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "d02-session",
+      "group": "desktop",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": {
+          "clientWidth": 874,
+          "scrollWidth": 874,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "adminContent": null,
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "d03-research",
+      "group": "desktop",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": {
+          "clientWidth": 874,
+          "scrollWidth": 874,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "adminContent": null,
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "d04-knowledge",
+      "group": "desktop",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": {
+          "clientWidth": 1196,
+          "scrollWidth": 1196,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "adminContent": null,
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "d05-artifacts",
+      "group": "desktop",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": {
+          "clientWidth": 1196,
+          "scrollWidth": 1196,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "adminContent": null,
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "d06-agents",
+      "group": "desktop",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": {
+          "clientWidth": 1196,
+          "scrollWidth": 1196,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "adminContent": null,
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "d07-automations",
+      "group": "desktop",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": {
+          "clientWidth": 1196,
+          "scrollWidth": 1196,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "adminContent": null,
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "d08-memory",
+      "group": "desktop",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": {
+          "clientWidth": 1196,
+          "scrollWidth": 1196,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "adminContent": null,
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "m01-home",
+      "group": "mobile",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 430,
+        "innerHeight": 900,
+        "docScrollWidth": 430,
+        "docScrollHeight": 900,
+        "content": null,
+        "adminContent": null,
+        "phoneBody": {
+          "clientWidth": 388,
+          "scrollWidth": 388,
+          "clientHeight": 677,
+          "scrollHeight": 677,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "m02-run",
+      "group": "mobile",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 430,
+        "innerHeight": 900,
+        "docScrollWidth": 430,
+        "docScrollHeight": 900,
+        "content": null,
+        "adminContent": null,
+        "phoneBody": {
+          "clientWidth": 388,
+          "scrollWidth": 388,
+          "clientHeight": 640,
+          "scrollHeight": 640,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "m03-approval",
+      "group": "mobile",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 430,
+        "innerHeight": 900,
+        "docScrollWidth": 430,
+        "docScrollHeight": 900,
+        "content": null,
+        "adminContent": null,
+        "phoneBody": {
+          "clientWidth": 388,
+          "scrollWidth": 388,
+          "clientHeight": 656,
+          "scrollHeight": 656,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "m04-research",
+      "group": "mobile",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 430,
+        "innerHeight": 900,
+        "docScrollWidth": 430,
+        "docScrollHeight": 900,
+        "content": null,
+        "adminContent": null,
+        "phoneBody": {
+          "clientWidth": 388,
+          "scrollWidth": 388,
+          "clientHeight": 677,
+          "scrollHeight": 677,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "a01-overview",
+      "group": "admin",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": null,
+        "adminContent": {
+          "clientWidth": 1224,
+          "scrollWidth": 1224,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "a02-org",
+      "group": "admin",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": null,
+        "adminContent": {
+          "clientWidth": 1224,
+          "scrollWidth": 1224,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "a03-knowledge",
+      "group": "admin",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": null,
+        "adminContent": {
+          "clientWidth": 1224,
+          "scrollWidth": 1224,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "a04-models",
+      "group": "admin",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": null,
+        "adminContent": {
+          "clientWidth": 1224,
+          "scrollWidth": 1224,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "a05-agents",
+      "group": "admin",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": null,
+        "adminContent": {
+          "clientWidth": 1224,
+          "scrollWidth": 1224,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "a06-audit",
+      "group": "admin",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": null,
+        "adminContent": {
+          "clientWidth": 1224,
+          "scrollWidth": 1224,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "a07-runtime",
+      "group": "admin",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": null,
+        "adminContent": {
+          "clientWidth": 1224,
+          "scrollWidth": 1224,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    },
+    {
+      "id": "a08-automations",
+      "group": "admin",
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docScrollHeight": 900,
+        "content": null,
+        "adminContent": {
+          "clientWidth": 1224,
+          "scrollWidth": 1224,
+          "clientHeight": 808,
+          "scrollHeight": 808,
+          "overflowX": false,
+          "overflowY": false
+        },
+        "phoneBody": null,
+        "horizontalOverflowCount": 0,
+        "sampleOverflow": []
+      }
+    }
+  ]
+}

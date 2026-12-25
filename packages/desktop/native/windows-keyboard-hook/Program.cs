@@ -129,6 +129,10 @@ internal static class Program
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr GetModuleHandle(string? lpModuleName);
 
+    // 组合键模式：读取修饰键的实时按下状态（左右修饰都算）。
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
     [StructLayout(LayoutKind.Sequential)]
     private struct MSG
     {
@@ -156,12 +160,38 @@ internal static class Program
     private static bool _swallow = true;
     private static LowLevelKeyboardProc? _hookProc;
     private static bool _keyDown;
+    // 组合键模式：--modifiers 非空时要求修饰键集合与目标完全一致（精确匹配）。
+    private static bool _modifierFilterEnabled;
+    private static bool _requireCtrl;
+    private static bool _requireAlt;
+    private static bool _requireShift;
+    private static bool _requireWin;
 
     private static void Emit(string type)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         Console.WriteLine(JsonSerializer.Serialize(new { type }));
         Console.Out.Flush();
+    }
+
+    private static bool IsAnyKeyDown(params int[] vKeys)
+    {
+        foreach (var vKey in vKeys)
+        {
+            if ((GetAsyncKeyState(vKey) & 0x8000) != 0) return true;
+        }
+        return false;
+    }
+
+    // 精确匹配所需修饰集合：Ctrl+P 不会被 Ctrl+Shift+P / Alt+P 误触发，反之亦然。
+    private static bool ModifiersMatch()
+    {
+        if (!_modifierFilterEnabled) return true;
+        var ctrl = IsAnyKeyDown(0xA2, 0xA3); // VK_LCONTROL / VK_RCONTROL
+        var alt = IsAnyKeyDown(0xA4, 0xA5); // VK_LMENU / VK_RMENU
+        var shift = IsAnyKeyDown(0xA0, 0xA1); // VK_LSHIFT / VK_RSHIFT
+        var win = IsAnyKeyDown(0x5B, 0x5C); // VK_LWIN / VK_RWIN
+        return ctrl == _requireCtrl && alt == _requireAlt && shift == _requireShift && win == _requireWin;
     }
 
     private static IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
@@ -174,6 +204,8 @@ internal static class Program
                 var message = wParam.ToInt32();
                 if (message == WM_KEYDOWN || message == WM_SYSKEYDOWN)
                 {
+                    // 修饰不匹配（如只按了主键）：不吞，交给前台应用。
+                    if (!ModifiersMatch()) return CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
                     if (!_keyDown)
                     {
                         _keyDown = true;
@@ -202,16 +234,18 @@ internal static class Program
                         activator.IsBackground = true;
                         activator.Start();
                     }
+                    // 按住产生的 repeat keyDown 继续吞掉（不发 down）。
                     if (_swallow) return (IntPtr)1;
                 }
                 else if (message == WM_KEYUP || message == WM_SYSKEYUP)
                 {
+                    // 松开主键时修饰键可能已经先松开：按按下状态判断这次 up 是否属于本热键。
                     if (_keyDown)
                     {
                         _keyDown = false;
                         Emit("up");
+                        if (_swallow) return (IntPtr)1;
                     }
-                    if (_swallow) return (IntPtr)1;
                 }
             }
         }
@@ -229,6 +263,34 @@ internal static class Program
                 {
                     _targetVk = vk;
                 }
+            }
+            else if (args[i] == "--modifiers" && i + 1 < args.Length)
+            {
+                var hasAny = false;
+                foreach (var token in args[i + 1].Split(','))
+                {
+                    switch (token.Trim().ToLowerInvariant())
+                    {
+                        case "ctrl":
+                            _requireCtrl = true;
+                            hasAny = true;
+                            break;
+                        case "alt":
+                            _requireAlt = true;
+                            hasAny = true;
+                            break;
+                        case "shift":
+                            _requireShift = true;
+                            hasAny = true;
+                            break;
+                        case "win":
+                            _requireWin = true;
+                            hasAny = true;
+                            break;
+                    }
+                }
+                _modifierFilterEnabled = hasAny;
+                i++;
             }
             else if (args[i] == "--allow-foreground" && i + 1 < args.Length)
             {

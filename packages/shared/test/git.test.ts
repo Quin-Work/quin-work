@@ -56,18 +56,21 @@ const EXPECTED_LITERAL_UNIONS: Readonly<Record<string, readonly string[]>> = {
     "carry-failed",
     "copy-failed",
     "git-failed",
+    "git-unavailable",
     "invalid-start-ref",
-    "local-only",
     "not-managed",
     "not-repository",
+    "remove-failed",
     "session-close-failed",
     "session-failed",
+    "source-offline",
     "start-ref-missing-subdir",
+    "unborn-head",
     "unsupported-agent",
     "worktree-dirty",
     "worktree-in-use",
   ],
-  ManagedWorktreeState: ["missing", "ok"],
+  ManagedWorktreeState: ["missing", "ok", "removal-leftover", "source-missing"],
 };
 
 /**
@@ -79,6 +82,9 @@ const EXPECTED_STRUCTURAL_UNIONS = [
   // B0 #6b：分支对比失败按 code 判别，属结构化联合，不参与字面量快照。
   "GitBranchComparisonFailure",
   "ManagedWorktreeCreationSettlement",
+  // worktree 后台删除状态按 status 判别（{ status: "removing" } | { status: "failed"; error }）：
+  // 结构型联合，登记在此而不进字面量快照。
+  "ManagedWorktreeRemoval",
   "RemoveManagedWorktreeResult",
 ] as const;
 
@@ -172,7 +178,11 @@ function parseExtractProperty(
 }
 
 /** git.ts 的运行时面：只允许这里逐个登记的常量，其余一切导出必须是纯类型。 */
-const EXPECTED_RUNTIME_EXPORTS = ["MANAGED_WORKTREE_OUTPUT_LIMIT"] as const;
+const EXPECTED_RUNTIME_EXPORTS = [
+  "GIT_BINARY_UNAVAILABLE_ERROR",
+  "MANAGED_WORKTREE_OUTPUT_LIMIT",
+  "MANAGED_WORKTREE_UNSUPPORTED_DEVICE_ERROR",
+] as const;
 
 test("主路径：git.ts 的运行时面只有显式登记的常量，其余导出只能用 import type 消费", async () => {
   const namespace = await import("../src/git.js");
